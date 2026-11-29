@@ -100,7 +100,7 @@ export default function BibliothequeResumesLecons() {
   return (
     <section
       dir="rtl"
-      aria-label="مكتبة ملخّصات المُرشد للدروس"
+      aria-label="مكتبة ملخّصات المستكشف للدروس"
       className="card p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -109,7 +109,7 @@ export default function BibliothequeResumesLecons() {
             ملخّصات الدروس المكتوبة والصوتية · {nb(pistes.length)} درسًا
           </p>
           <h2 className="font-naskh mt-0.5 text-base font-bold text-ink">
-            مكتبة ملخّصات المُرشد في دقيقة
+            مكتبة ملخّصات المستكشف في دقيقة
           </h2>
           <p className="mt-0.5 text-xs text-mute">
             نقرة واحدة للاستماع الفوري، مع النصّ المكتوب كاملًا بلا إنترنت.
@@ -119,7 +119,7 @@ export default function BibliothequeResumesLecons() {
 
       <div className="mt-3">
         <label htmlFor={idRecherche} className="sr-only">
-          ابحث عن درس أو مفهوم في ملخّصات المُرشد
+          ابحث عن درس أو مفهوم في ملخّصات المستكشف
         </label>
         <input
           id={idRecherche}

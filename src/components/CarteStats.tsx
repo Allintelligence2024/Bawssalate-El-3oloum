@@ -19,7 +19,7 @@ export default function CarteStats({ complet = false }: Props) {
     <section className="card p-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">المُرشد · إحصاء الجواب</p>
+          <p className="eyebrow">المستكشف · إحصاء الجواب</p>
           <p className="mt-1 text-xs leading-relaxed text-mute">
             يقيس محاولاتك بلا ضغط: الخطأ هنا معلومة، لا حكم.
           </p>

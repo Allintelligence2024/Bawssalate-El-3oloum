@@ -15,9 +15,10 @@ function Plaque({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fond-schema-clair overflow-hidden rounded-2xl border border-line p-2">
+    <div className="fond-schema-clair overflow-hidden rounded-2xl border border-line p-2" dir="ltr">
       <svg
         viewBox={viewBox}
+        style={{ direction: 'ltr' }}
         role="img"
         aria-label={titreAria}
         className={CADRE}
@@ -37,47 +38,47 @@ export default function SchemasUltimesSvg({ id }: { id: SchemaUltimeId }) {
         <Plaque titreAria="تسجيلات راسم الذبذبات ج1 وج2 في غياب السم وفي وجوده">
           <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
           {/* لوحة 1: بدون سم */}
-          <rect x="12" y="12" width="190" height="211" rx="10" fill="#ffffff" stroke="#d4ddd6" />
+          <rect x="10" y="12" width="194" height="211" rx="10" fill="#ffffff" stroke="#d4ddd6" />
           <text x="107" y="30" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#173c35">
             بدون سمّ (شاهد)
           </text>
           {/* ج1 */}
-          <text x="190" y="50" textAnchor="end" fontSize="10" fontWeight="700" fill="#2f5d47">ج1 (قبل مشبكي)</text>
-          <line x1="34" y1="54" x2="34" y2="112" stroke="#64748b" strokeWidth="1.2" />
-          <line x1="34" y1="102" x2="188" y2="102" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
-          <line x1="34" y1="74" x2="188" y2="74" stroke="#cbd5e1" strokeDasharray="2 3" strokeWidth="1" />
-          <text x="30" y="105" textAnchor="end" fontSize="8.5" fill="#475569">-70</text>
-          <text x="30" y="77" textAnchor="end" fontSize="8.5" fill="#475569">0</text>
-          <text x="30" y="61" textAnchor="end" fontSize="8.5" fill="#475569">+30</text>
-          <path d="M36 102 L66 102 L76 58 L84 109 L92 102 L182 102" fill="none" stroke="#1e5a40" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="194" y="49" textAnchor="end" fontSize="9.5" fontWeight="700" fill="#2f5d47">ج1 (قبل مشبكي)</text>
+          <line x1="42" y1="54" x2="42" y2="112" stroke="#64748b" strokeWidth="1.2" />
+          <line x1="42" y1="102" x2="192" y2="102" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
+          <line x1="42" y1="76" x2="192" y2="76" stroke="#cbd5e1" strokeDasharray="2 3" strokeWidth="1" />
+          <text x="38" y="105" textAnchor="end" fontSize="8" fill="#475569">-70</text>
+          <text x="38" y="79" textAnchor="end" fontSize="8" fill="#475569">0</text>
+          <text x="38" y="62" textAnchor="end" fontSize="8" fill="#475569">+30</text>
+          <path d="M44 102 L72 102 L82 58 L90 109 L98 102 L188 102" fill="none" stroke="#1e5a40" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
           {/* ج2 */}
-          <text x="190" y="136" textAnchor="end" fontSize="10" fontWeight="700" fill="#1d4ed8">ج2 (بعد مشبكي)</text>
-          <line x1="34" y1="140" x2="34" y2="200" stroke="#64748b" strokeWidth="1.2" />
-          <line x1="34" y1="188" x2="188" y2="188" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
-          <text x="30" y="191" textAnchor="end" fontSize="8.5" fill="#475569">-70</text>
-          <text x="30" y="150" textAnchor="end" fontSize="8.5" fill="#475569">+30</text>
-          <path d="M36 188 L82 188 Q92 178 100 174 L108 145 L117 195 L125 188 L182 188" fill="none" stroke="#2563eb" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <text x="112" y="212" textAnchor="middle" fontSize="9" fontWeight="700" fill="#1d4ed8">PPSE ← كمون عمل</text>
+          <text x="194" y="135" textAnchor="end" fontSize="9.5" fontWeight="700" fill="#1d4ed8">ج2 (بعد مشبكي)</text>
+          <line x1="42" y1="140" x2="42" y2="198" stroke="#64748b" strokeWidth="1.2" />
+          <line x1="42" y1="186" x2="192" y2="186" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
+          <text x="38" y="189" textAnchor="end" fontSize="8" fill="#475569">-70</text>
+          <text x="38" y="150" textAnchor="end" fontSize="8" fill="#475569">+30</text>
+          <path d="M44 186 L86 186 Q96 176 104 172 L112 145 L121 193 L129 186 L188 186" fill="none" stroke="#2563eb" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="112" y="213" textAnchor="middle" fontSize="9" fontWeight="700" fill="#1d4ed8">PPSE ← كمون عمل</text>
 
           {/* لوحة 2: بوجود السم */}
-          <rect x="218" y="12" width="190" height="211" rx="10" fill="#ffffff" stroke="#e2cbc4" />
+          <rect x="216" y="12" width="194" height="211" rx="10" fill="#ffffff" stroke="#e2cbc4" />
           <text x="313" y="30" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#9a3412">
             في وجود السمّ (ألفا-توكسين)
           </text>
           {/* ج1 */}
-          <text x="396" y="50" textAnchor="end" fontSize="10" fontWeight="700" fill="#2f5d47">ج1 (قبل مشبكي)</text>
-          <line x1="240" y1="54" x2="240" y2="112" stroke="#64748b" strokeWidth="1.2" />
-          <line x1="240" y1="102" x2="394" y2="102" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
-          <text x="236" y="105" textAnchor="end" fontSize="8.5" fill="#475569">-70</text>
-          <text x="236" y="61" textAnchor="end" fontSize="8.5" fill="#475569">+30</text>
-          <path d="M242 102 L272 102 L282 58 L290 109 L298 102 L388 102" fill="none" stroke="#1e5a40" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="400" y="49" textAnchor="end" fontSize="9.5" fontWeight="700" fill="#2f5d47">ج1 (قبل مشبكي)</text>
+          <line x1="248" y1="54" x2="248" y2="112" stroke="#64748b" strokeWidth="1.2" />
+          <line x1="248" y1="102" x2="398" y2="102" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
+          <text x="244" y="105" textAnchor="end" fontSize="8" fill="#475569">-70</text>
+          <text x="244" y="62" textAnchor="end" fontSize="8" fill="#475569">+30</text>
+          <path d="M250 102 L278 102 L288 58 L296 109 L304 102 L394 102" fill="none" stroke="#1e5a40" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
           {/* ج2 مسطّح */}
-          <text x="396" y="136" textAnchor="end" fontSize="10" fontWeight="700" fill="#b91c1c">ج2 (بعد مشبكي)</text>
-          <line x1="240" y1="140" x2="240" y2="200" stroke="#64748b" strokeWidth="1.2" />
-          <line x1="240" y1="188" x2="394" y2="188" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
-          <text x="236" y="191" textAnchor="end" fontSize="8.5" fill="#475569">-70</text>
-          <line x1="242" y1="188" x2="388" y2="188" stroke="#dc2626" strokeWidth="2.8" strokeLinecap="round" />
-          <text x="315" y="212" textAnchor="middle" fontSize="9.2" fontWeight="700" fill="#b91c1c">كمون راحة ثابت (−70 mV)</text>
+          <text x="400" y="135" textAnchor="end" fontSize="9.5" fontWeight="700" fill="#b91c1c">ج2 (بعد مشبكي)</text>
+          <line x1="248" y1="140" x2="248" y2="198" stroke="#64748b" strokeWidth="1.2" />
+          <line x1="248" y1="186" x2="398" y2="186" stroke="#94a3b8" strokeDasharray="3 3" strokeWidth="1" />
+          <text x="244" y="189" textAnchor="end" fontSize="8" fill="#475569">-70</text>
+          <line x1="250" y1="186" x2="394" y2="186" stroke="#dc2626" strokeWidth="2.8" strokeLinecap="round" />
+          <text x="315" y="213" textAnchor="middle" fontSize="9" fontWeight="700" fill="#b91c1c">كمون راحة ثابت (−70 mV)</text>
         </Plaque>
       );
 
@@ -87,17 +88,17 @@ export default function SchemasUltimesSvg({ id }: { id: SchemaUltimeId }) {
         <Plaque titreAria="مقارنة الشق المشبكي بدون سم وفي وجود السم العصبي">
           <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
           {/* الزر قبل المشبكي */}
-          <path d="M55 18 Q55 96 125 96 L295 96 Q365 96 365 18" fill="#e6f2ea" stroke="#1e5a40" strokeWidth="2" />
-          <text x="210" y="42" textAnchor="middle" fontSize="12" fontWeight="800" fill="#173c35">نهاية محورية قبل مشبكية (ع1)</text>
+          <path d="M44 14 Q44 96 116 96 L304 96 Q376 96 376 14" fill="#e6f2ea" stroke="#1e5a40" strokeWidth="2" />
+          <text x="210" y="34" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#173c35">نهاية محورية قبل مشبكية (ع1)</text>
+          <text x="210" y="52" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#0f766e">تحرير الأستيل كولين: 100% في الحالتين</text>
           {/* حويصلات مشبكية */}
-          <circle cx="135" cy="70" r="14" fill="#ffffff" stroke="#1e5a40" strokeWidth="1.6" />
-          <circle cx="132" cy="68" r="2.5" fill="#0d9488" /><circle cx="139" cy="72" r="2.5" fill="#0d9488" />
-          <circle cx="285" cy="70" r="14" fill="#ffffff" stroke="#1e5a40" strokeWidth="1.6" />
-          <circle cx="282" cy="68" r="2.5" fill="#0d9488" /><circle cx="289" cy="72" r="2.5" fill="#0d9488" />
-          <text x="210" y="76" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f766e">تحرير الأستيل كولين: 100% في الحالتين</text>
+          <circle cx="116" cy="76" r="13" fill="#ffffff" stroke="#1e5a40" strokeWidth="1.6" />
+          <circle cx="113" cy="74" r="2.4" fill="#0d9488" /><circle cx="120" cy="78" r="2.4" fill="#0d9488" />
+          <circle cx="304" cy="76" r="13" fill="#ffffff" stroke="#1e5a40" strokeWidth="1.6" />
+          <circle cx="301" cy="74" r="2.4" fill="#0d9488" /><circle cx="308" cy="78" r="2.4" fill="#0d9488" />
 
           {/* جزيئات أستيل كولين في الشق */}
-          {[118, 134, 150, 272, 288, 304].map((x, i) => (
+          {[112, 128, 144, 276, 292, 308].map((x, i) => (
             <circle key={i} cx={x} cy={112 + (i % 2) * 10} r="4" fill="#0d9488" />
           ))}
 

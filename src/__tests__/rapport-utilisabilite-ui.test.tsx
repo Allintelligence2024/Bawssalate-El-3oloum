@@ -173,7 +173,7 @@ describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire'
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’entrée').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('المرشد يفتح الحصة');
+    expect(texte).toContain('المستكشف يفتح الحصة');
     expect(texte).toContain('مهمّة اليوم');
     localStorage.clear();
     sessionStorage.clear();

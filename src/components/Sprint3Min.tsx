@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Etat } from '../types';
 import { aujourdhui, nb } from '../utils/dates';
 import { composerSprint3Min } from '../utils/sprint3Min';
+import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
 import { IcoAide, IcoChrono, IcoRetour, IcoVerifie } from './Icones';
 
 interface Props {
@@ -59,13 +60,17 @@ export default function Sprint3Min({
     if (choix !== null || !courant) return;
     setChoix(option);
     if (option === courant.bonneReponse) {
+      sonJuste();
       setJustesDirects((n) => n + 1);
       onItemReussi?.(courant.id, 0);
+    } else {
+      sonFaux();
     }
   }
 
   function suivant(): void {
     if (index + 1 >= items.length) {
+      sonApplaudissement();
       setTermine(true);
       if (!termineNotifie.current) {
         termineNotifie.current = true;

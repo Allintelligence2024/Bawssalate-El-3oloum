@@ -171,7 +171,7 @@ export default function Principal({
           <span className="ico" aria-hidden="true">
             <IcoBoussole />
           </span>
-          المرشد يفتح الحصة
+          المستكشف يفتح الحصة
         </p>
         <h2>مهمّة اليوم</h2>
         <p className="mission">

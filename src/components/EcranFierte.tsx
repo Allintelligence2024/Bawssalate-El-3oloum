@@ -59,7 +59,7 @@ export default function EcranFierte({ etat, lessonId, onOuvrirItem, onFermer }: 
         <div className="mt-4 flex items-center gap-3">
           <img
             src="/guide-clair.webp"
-            alt="المرشد مفتاح"
+            alt="المستكشف"
             className="theme-clair block h-24 w-24 shrink-0 rounded-2xl object-cover object-top"
           />
           <img
@@ -69,7 +69,7 @@ export default function EcranFierte({ etat, lessonId, onOuvrirItem, onFermer }: 
             className="theme-sombre h-24 w-24 shrink-0 rounded-2xl object-cover object-top"
           />
           <p className="text-sm leading-relaxed">
-            ستّ مراحل، ودرس كامل. ماشي علامة تفوت: هذا عمل يبقى — والمرشد شهيد عليه.
+            خطوات متكاملة ودرس ثابت. ماشي علامة تفوت: هذا عمل يبقى — والمستكشف شهيد عليه.
           </p>
         </div>
       </header>

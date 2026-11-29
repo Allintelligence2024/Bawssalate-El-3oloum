@@ -11,6 +11,7 @@ import { uniteDeLaClasse } from '../utils/moteur';
 import { UNITE_PAR_ID } from '../data/programme';
 import type { Etat } from '../types';
 import { nb } from '../utils/dates';
+import { sonFaux, sonJuste } from '../utils/son';
 import MascotteKunz from './MascotteKunz';
 
 interface Props {
@@ -184,9 +185,11 @@ export default function Defi60({ etat: _etat, onItemReussi, onFermer, onTermine,
                 onClick={() => {
                   setChoix(option);
                   if (option === bonne) {
+                    sonJuste();
                     setJustes((n) => n + 1);
                     onItemReussi(item.id, 0);
                   } else {
+                    sonFaux();
                     onItemReussi(item.id, 1);
                   }
                   annulerDelaiSuivant();

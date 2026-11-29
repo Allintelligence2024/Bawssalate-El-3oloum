@@ -79,7 +79,7 @@ export function VisuelAnnote({
         decoding="async"
         className={
           zoom
-            ? 'fond-schema-clair block h-auto max-h-[74dvh] w-auto max-w-full object-contain'
+            ? 'fond-schema-clair mx-auto block h-auto max-h-[54dvh] w-auto max-w-full object-contain'
             : 'fond-schema-clair block h-auto w-full object-contain'
         }
       />

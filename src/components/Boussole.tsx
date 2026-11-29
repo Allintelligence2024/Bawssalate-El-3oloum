@@ -4,8 +4,7 @@ import type { BoussoleAttemptEvent } from "../types/boussoleBridge";
 import type { Etat } from "../types";
 import { useBoussoleBridge } from "../hooks/useBoussoleBridge";
 import TiroirBoussole, { type OngletTiroir } from "./TiroirBoussole";
-
-import { IcoBoussole, IcoRetour } from "./Icones";
+import LaboratoireCuriosite from "./LaboratoireCuriosite";
 
 /** Le même document embarqué dans l'app, consultable et imprimable sans réseau externe. */
 const LABO = "/boussole/index.html";
@@ -131,60 +130,12 @@ export default function Boussole({
   onBoussoleEvent?: (evt: BoussoleAttemptEvent) => void;
 }) {
   return (
-    <section
-      dir="rtl"
-      aria-label="مختبر الفضول"
-      data-module="boussole"
-      className="fixed inset-0 z-50 flex flex-col bg-[#f7f7ef]"
-    >
-      <header className="flex min-h-13 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1.5 sm:px-5">
-        <div className="flex items-center gap-2 min-w-0">
-          {onFermer && (
-            <button
-              type="button"
-              onClick={onFermer}
-              aria-label="رجوع إلى تدريباتي"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest"
-            >
-              <span className="block h-4 w-4" aria-hidden="true">
-                <IcoRetour />
-              </span>
-              <span>رجوع</span>
-            </button>
-          )}
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="hidden h-7 w-7 shrink-0 place-items-center rounded-lg bg-forest text-paper sm:grid" aria-hidden="true">
-              <span className="block h-4 w-4">
-                <IcoBoussole />
-              </span>
-            </span>
-            <h1 className="font-naskh truncate text-sm font-black text-ink sm:text-base">
-              مختبر الفضول
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          {onUltimes && (
-            <button
-              type="button"
-              onClick={onUltimes}
-              className="min-h-[40px] rounded-xl bg-forest px-3 text-xs font-extrabold text-paper transition-opacity hover:opacity-90"
-            >
-              التمارين القصوى
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onAteliers}
-            className="min-h-[40px] rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-forest transition-colors hover:border-forest"
-          >
-            تمارين المنهجية
-          </button>
-        </div>
-      </header>
-      <Laboratoire onBoussoleEvent={onBoussoleEvent} />
-    </section>
+    <LaboratoireCuriosite
+      onFermer={onFermer}
+      onAteliers={onAteliers}
+      onUltimes={onUltimes}
+      onBoussoleEvent={onBoussoleEvent}
+    />
   );
 }
 /** Le vrai laboratoire remplace aussi l'ancienne aide. L'exercice reste monté et la

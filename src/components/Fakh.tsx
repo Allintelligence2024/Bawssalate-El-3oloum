@@ -17,6 +17,7 @@ import {
   serieFakh,
   type Piege,
 } from '../utils/fakh';
+import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
 import { IcoRetour, IcoVerifie } from './Icones';
 import GuideIndice from './GuideIndice';
 import MascotteKunz from './MascotteKunz';
@@ -60,8 +61,11 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     const bon = ditVrai !== p.vrai;
     setReponse(ditVrai);
     if (bon) {
+      sonJuste();
       setJustes((j) => j + 1);
       onJugement(p.cle);
+    } else {
+      sonFaux();
     }
   };
 
@@ -71,6 +75,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
       setReponse(null);
       return;
     }
+    sonApplaudissement();
     if (uniteId) onSerieFinie(uniteId);
     setPhase('bilan');
   };
@@ -219,7 +224,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
       {!aRepondu && (
         <GuideIndice
           humeur="piege"
-          libelle="تلميح المرشد"
+          libelle="تلميح المستكشف"
           className=""
           indice={'الفخّ يبان غالبًا في كلمة مطلقة: دائمًا، أبدًا، وحده، لا يتأثّر… اسأل نفسك: هل هذا صحيح في كل الحالات؟'}
         />

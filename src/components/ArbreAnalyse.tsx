@@ -363,14 +363,14 @@ export default function ArbreAnalyse({
 
             <p className="text-xs font-extrabold text-forest">2. المهارات والنتائج الفعلية</p>
             <h3 className="font-naskh text-base font-black text-ink">
-              الإجابات، كفاءات الباك، والامتحانات
+              الإجابات والكفاءات العلمية
             </h3>
 
             <div className="mt-3 grid gap-5 border-t border-line pt-3.5 sm:grid-cols-2 sm:divide-x sm:divide-x-reverse sm:divide-line">
               {/* ورقة أ: دقّة المحاولات */}
               <div className="sm:pe-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-ink">إحصاء الإجابات (المُرشد)</span>
+                  <span className="text-xs font-extrabold text-ink">إحصاء الإجابات (المستكشف)</span>
                   <span className="tnum text-xs font-bold text-mute">
                     {nb(arbre.competences.reponsesTotal)} محاولة
                   </span>

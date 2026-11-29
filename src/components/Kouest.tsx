@@ -11,6 +11,7 @@ import type { Etat } from '../types';
 import { nb } from '../utils/dates';
 import { DUREE_TOTALE_MIN } from '../data/protocole';
 import { contexteKouest, etapesKouest } from '../utils/kouest';
+import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
 import { IcoRetour, IcoVerifie } from './Icones';
 
 interface Props {
@@ -97,9 +98,11 @@ export default function Kouest({ etat, lessonId, onBonneReponse, onTerminerSeanc
 
   const juste = (option: string) => {
     if (option !== etape.bonne) {
+      sonFaux();
       setFausses((f) => (f.includes(option) ? f : [...f, option]));
       return;
     }
+    sonJuste();
     onBonneReponse(etape.cle);
     setReussi(true);
   };
@@ -110,6 +113,7 @@ export default function Kouest({ etat, lessonId, onBonneReponse, onTerminerSeanc
       setFausses([]);
       setReussi(false);
     } else {
+      sonApplaudissement();
       setFin(true);
     }
   };

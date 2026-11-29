@@ -21,9 +21,10 @@ import {
   libererLecteurAudio,
   urlAudioLecon,
 } from '../utils/audioUrl';
+import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
 
 export const STATUT_AUDIO_RESUME = 'ملخّص صوتي — قيد مراجعة الأستاذ';
-export const STATUT_AUDIO_RESUME_VALIDE = 'ملخّص صوتي بصوت المُرشد';
+export const STATUT_AUDIO_RESUME_VALIDE = 'ملخّص صوتي بصوت المستكشف';
 
 interface Props {
   lessonId: string;
@@ -101,6 +102,7 @@ export default function LecteurAudioResume({
   const [enCache, setEnCache] = useState(false);
   const [erreurReseau, setErreurReseau] = useState(false);
   const [texteOuvertManuel, setTexteOuvertManuel] = useState<boolean | null>(null);
+  const [enLectureVoix, setEnLectureVoix] = useState(false);
 
   useEffect(() => {
     if (pistes) return;
@@ -167,6 +169,8 @@ export default function LecteurAudioResume({
       if (cible && !cible.paused && typeof cible.pause === 'function') {
         cible.pause();
       }
+      arreterVoixArabe();
+      setEnLectureVoix(false);
       libererLecteurAudio(arreterRef.current);
     };
   }, [piste?.lessonId, piste?.dureeSecondes, url]);
@@ -291,11 +295,11 @@ export default function LecteurAudioResume({
       <div className="flex items-center gap-3">
         <div
           className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper p-1 ring-2 transition-shadow ${
-            enLecture
+            enLecture || enLectureVoix
               ? 'animate-pulse ring-forest motion-reduce:animate-none'
               : 'ring-sage'
           }`}
-          data-etat-lecture={enLecture ? 'actif' : 'repos'}
+          data-etat-lecture={enLecture || enLectureVoix ? 'actif' : 'repos'}
         >
           <img
             src="/mascotte.webp"
@@ -327,7 +331,7 @@ export default function LecteurAudioResume({
               aria-label={
                 enLecture
                   ? 'إيقاف مؤقّت للملخّص الصوتي'
-                  : 'استمع للملخّص بصوت المرشد'
+                  : 'استمع للملخّص بصوت المستكشف'
               }
               className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                 indisponibleHorsLigne
@@ -337,7 +341,7 @@ export default function LecteurAudioResume({
             >
               {enLecture ? <IcoPause /> : <IcoLecture />}
               <span>
-                {enLecture ? 'إيقاف مؤقّت' : 'استمع للملخّص بصوت المرشد'}
+                {enLecture ? 'إيقاف مؤقّت' : 'استمع للملخّص بصوت المستكشف'}
               </span>
             </button>
 
@@ -420,12 +424,31 @@ export default function LecteurAudioResume({
       </div>
 
       {indisponibleHorsLigne && (
-        <p
-          role="status"
-          className="mt-2 rounded-xl border border-line bg-paper/80 px-3 py-1.5 text-[11px] font-bold text-mute"
-        >
-          {MESSAGE_AUDIO_RESUME_HORS_LIGNE}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper/80 px-3 py-1.5">
+          <p role="status" className="text-[11px] font-bold text-mute">
+            {MESSAGE_AUDIO_RESUME_HORS_LIGNE}
+          </p>
+          {paroleDisponible() && (
+            <button
+              type="button"
+              onClick={() => {
+                if (enLectureVoix) {
+                  arreterVoixArabe();
+                  setEnLectureVoix(false);
+                  return;
+                }
+                lireVoixArabe(piste.texteAr, {
+                  vitesse,
+                  onDebut: () => setEnLectureVoix(true),
+                  onFin: () => setEnLectureVoix(false),
+                });
+              }}
+              className="rounded-lg border border-forest/40 bg-sage-soft px-2.5 py-1 text-[11px] font-extrabold text-forest-deep hover:bg-sage"
+            >
+              {enLectureVoix ? 'إيقاف القراءة' : 'قراءة فورية بصوت المستكشف'}
+            </button>
+          )}
+        </div>
       )}
 
       {!masquerTexte && (
@@ -438,8 +461,8 @@ export default function LecteurAudioResume({
               className="text-[11px] font-bold text-forest hover:underline"
             >
               {texteOuvert
-                ? 'إخفاء ملخّص المُرشد المكتوب'
-                : 'قراءة ملخّص المُرشد المكتوب (متاح بلا إنترنت)'}
+                ? 'إخفاء ملخّص المستكشف المكتوب'
+                : 'قراءة ملخّص المستكشف المكتوب (متاح بلا إنترنت)'}
             </button>
             <span className="rounded-full bg-paper px-2 py-0.5 text-[10px] font-bold text-forest-deep">
               نصّ الملخّص · يعمل بلا إنترنت
@@ -448,7 +471,7 @@ export default function LecteurAudioResume({
           {texteOuvert && (
             <div className="mt-2 rounded-xl border border-line bg-paper p-3">
               <p className="text-[11px] font-bold text-forest-deep">
-                ملخّص المُرشد المكتوب — {piste.titreAr}
+                ملخّص المستكشف المكتوب — {piste.titreAr}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-ink">
                 {piste.texteAr}

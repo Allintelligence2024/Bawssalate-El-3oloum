@@ -16,6 +16,7 @@ import {
   libererLecteurAudio,
   urlAudioMourchid,
 } from '../utils/audioUrl';
+import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
 
 interface Props {
   piste: PisteAudioMourchid;
@@ -94,6 +95,7 @@ export default function LecteurAudioMourchid({
   const [enCache, setEnCache] = useState(false);
   const [erreurReseau, setErreurReseau] = useState(false);
   const [texteOuvertManuel, setTexteOuvertManuel] = useState<boolean | null>(null);
+  const [enLectureVoix, setEnLectureVoix] = useState(false);
 
   const url = urlAudioMourchid(piste.fichier, baseUrl);
   const vitesse = VITESSES_AUDIO[indexVitesse];
@@ -146,6 +148,8 @@ export default function LecteurAudioMourchid({
       if (cible && !cible.paused && typeof cible.pause === 'function') {
         cible.pause();
       }
+      arreterVoixArabe();
+      setEnLectureVoix(false);
       libererLecteurAudio(arreterRef.current);
     };
   }, [piste.id, piste.dureeSecondes, url]);
@@ -225,20 +229,20 @@ export default function LecteurAudioMourchid({
   return (
     <section
       className={`rounded-2xl border border-sage bg-paper ${compact ? 'p-3.5' : 'p-4'} shadow-sm`}
-      aria-label={`صوت المُرشد: ${piste.titreAr}`}
+      aria-label={`صوت المستكشف: ${piste.titreAr}`}
     >
       <div className="flex items-start gap-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-forest transition-shadow ${
-            enLecture ? 'animate-pulse ring-2 ring-forest motion-reduce:animate-none' : ''
+            enLecture || enLectureVoix ? 'animate-pulse ring-2 ring-forest motion-reduce:animate-none' : ''
           }`}
-          data-etat-lecture={enLecture ? 'actif' : 'repos'}
+          data-etat-lecture={enLecture || enLectureVoix ? 'actif' : 'repos'}
         >
           <IcoOndes />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-forest">صوت المُرشد</span>
+            <span className="text-[11px] font-bold text-forest">صوت المستكشف</span>
             <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute" dir="ltr">
               {formatDureeAudio(duree)}
             </span>
@@ -288,7 +292,7 @@ export default function LecteurAudioMourchid({
             type="button"
             onClick={basculerLecture}
             disabled={indisponible}
-            aria-label={enLecture ? 'إيقاف مؤقّت لصوت المُرشد' : 'تشغيل صوت المُرشد'}
+            aria-label={enLecture ? 'إيقاف مؤقّت لصوت المستكشف' : 'تشغيل صوت المستكشف'}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-paper transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-cream disabled:text-mute"
           >
             {enLecture ? <IcoPause /> : <IcoLecture />}
@@ -342,21 +346,41 @@ export default function LecteurAudioMourchid({
         </p>
       )}
 
-      <div className="mt-2.5">
+      <div className="mt-2.5 flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={() => setTexteOuvertManuel(!texteOuvert)}
           aria-expanded={texteOuvert}
           className="text-xs font-bold text-forest hover:underline"
         >
-          {texteOuvert ? 'إخفاء النصّ الكامل للمُرشد' : 'اقرأ النصّ الكامل للمُرشد'}
+          {texteOuvert ? 'إخفاء النصّ الكامل للمستكشف' : 'اقرأ النصّ الكامل للمستكشف'}
         </button>
-        {texteOuvert && (
-          <p className="mt-2 rounded-xl border border-line bg-cream/50 p-3 text-sm leading-relaxed text-ink">
-            {piste.texteAr}
-          </p>
+        {indisponible && paroleDisponible() && (
+          <button
+            type="button"
+            onClick={() => {
+              if (enLectureVoix) {
+                arreterVoixArabe();
+                setEnLectureVoix(false);
+                return;
+              }
+              lireVoixArabe(piste.texteAr, {
+                vitesse,
+                onDebut: () => setEnLectureVoix(true),
+                onFin: () => setEnLectureVoix(false),
+              });
+            }}
+            className="rounded-lg border border-forest/40 bg-sage-soft px-2.5 py-1 text-[11px] font-extrabold text-forest-deep hover:bg-sage"
+          >
+            {enLectureVoix ? 'إيقاف القراءة الصوتية' : 'استمع بالقراءة الفورية للمستكشف'}
+          </button>
         )}
       </div>
+      {texteOuvert && (
+        <p className="mt-2 rounded-xl border border-line bg-cream/50 p-3 text-sm leading-relaxed text-ink">
+          {piste.texteAr}
+        </p>
+      )}
     </section>
   );
 }

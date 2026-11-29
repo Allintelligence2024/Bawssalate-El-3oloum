@@ -269,41 +269,42 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
           aria-label={`عرض مكبّر: ${zoom.titreAr}`}
           aria-describedby="legende-illustration-zoom"
           dir="rtl"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-3 sm:p-6"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-start gap-2.5 bg-black/85 p-3 sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) fermer();
           }}
         >
-          <button
-            ref={boutonFermer}
-            type="button"
-            onClick={fermer}
-            aria-label="إغلاق التكبير"
-            className="fond-schema-clair absolute left-3 top-3 rounded-xl px-3 py-2 text-sm font-bold shadow-lg sm:left-6 sm:top-6"
-          >
-            ✕ إغلاق (Esc)
-          </button>
+          <div className="flex w-full max-w-5xl shrink-0 items-center justify-between gap-3 rounded-2xl bg-paper px-3.5 py-2.5 text-ink shadow-lg">
+            <p className="truncate text-sm font-extrabold">{zoom.titreAr}</p>
+            <button
+              ref={boutonFermer}
+              type="button"
+              onClick={fermer}
+              aria-label="إغلاق التكبير"
+              className="shrink-0 rounded-xl border border-line bg-bg px-3 py-1.5 text-xs font-extrabold text-ink hover:border-forest"
+            >
+              ✕ إغلاق (Esc)
+            </button>
+          </div>
 
           <div
-            className="fond-schema-clair flex max-h-[78dvh] w-full max-w-5xl flex-col items-center justify-center overflow-auto rounded-2xl p-2 shadow-2xl"
+            className="fond-schema-clair min-h-0 w-full max-w-5xl flex-1 overflow-y-auto rounded-2xl p-3 sm:p-5 shadow-2xl"
           >
             {aDesAnnotations(zoom) ? (
               <SchemaAnnoteBloc illustration={zoom} compacte={compacte} variante="zoom" />
             ) : (
-              <VisuelAnnote illustration={zoom} variante="zoom" />
+              <div className="flex justify-center">
+                <VisuelAnnote illustration={zoom} variante="zoom" />
+              </div>
             )}
+            <div
+              id="legende-illustration-zoom"
+              dir="rtl"
+              className="mt-4 border-t border-line pt-3 text-center text-sm leading-relaxed"
+            >
+              <p>{legende(zoom)}</p>
+            </div>
           </div>
-
-          <div
-            id="legende-illustration-zoom"
-            dir="rtl"
-            className="fond-schema-clair w-full max-w-5xl rounded-xl px-4 py-3 text-center text-sm leading-relaxed shadow-lg"
-          >
-            <p>{legende(zoom)}</p>
-          </div>
-          <p className="fond-schema-clair rounded-lg px-3 py-1 text-[11px] font-bold">
-            في انتظار مراجعة أستاذ · لم يُعتمد بعد
-          </p>
         </div>
       )}
     </section>

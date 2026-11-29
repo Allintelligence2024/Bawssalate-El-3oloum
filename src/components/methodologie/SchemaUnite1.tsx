@@ -52,6 +52,7 @@ export function SchemaUnite1({ type, className = 'h-44 w-full' }: { type: Exerci
   const common = {
     className,
     viewBox: '0 0 520 180',
+    style: { direction: 'ltr' as const },
     role: 'img' as const,
   };
   if (type === 'flux')

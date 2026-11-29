@@ -123,10 +123,10 @@ describe('LecteurAudioResume — contrôles, résumé écrit hors-ligne et acces
     Object.defineProperty(audio, 'pause', { value: pauseMock, configurable: true });
 
     const btnPlay = zone.querySelector(
-      'button[aria-label="استمع للملخّص بصوت المرشد"]',
+      'button[aria-label="استمع للملخّص بصوت المستكشف"]',
     ) as HTMLButtonElement;
     expect(btnPlay).not.toBeNull();
-    expect(btnPlay.textContent).toContain('استمع للملخّص بصوت المرشد');
+    expect(btnPlay.textContent).toContain('استمع للملخّص بصوت المستكشف');
     await act(async () => btnPlay.click());
     expect(playMock).toHaveBeenCalledTimes(1);
     expect(zone.querySelector('[data-etat-lecture]')?.getAttribute('data-etat-lecture')).toBe('actif');
@@ -198,11 +198,11 @@ describe('LecteurAudioResume — contrôles, résumé écrit hors-ligne et acces
 
     expect(zone.querySelector('[role="status"]')?.textContent).toBe(MESSAGE_AUDIO_RESUME_HORS_LIGNE);
     const btnPlay = zone.querySelector(
-      'button[aria-label="استمع للملخّص بصوت المرشد"]',
+      'button[aria-label="استمع للملخّص بصوت المستكشف"]',
     ) as HTMLButtonElement;
     expect(btnPlay.disabled).toBe(true);
     // Le résumé écrit du script est affiché automatiquement en vue complète hors-ligne
-    expect(zone.textContent).toContain('ملخّص المُرشد المكتوب');
+    expect(zone.textContent).toContain('ملخّص المستكشف المكتوب');
     expect(zone.textContent).toContain('الشبكة الهيولية الداخلية المحبّبة');
     expect(errSpy).not.toHaveBeenCalled();
 
@@ -230,7 +230,7 @@ describe('BibliothequeResumesLecons — bibliothèque des résumés écrits/audi
     reinitialiserChargeurAudioLeconsPourTests(importeur);
 
     const zone = await rendre(<BibliothequeResumesLecons />);
-    expect(zone.textContent).toContain('مكتبة ملخّصات المُرشد في دقيقة');
+    expect(zone.textContent).toContain('مكتبة ملخّصات المستكشف في دقيقة');
     expect(zone.querySelectorAll('li')).toHaveLength(AUDIO_LECONS.length);
 
     // Par défaut, les transcriptions longues sont repliées pour garder le défilement compact
@@ -250,7 +250,7 @@ describe('BibliothequeResumesLecons — bibliothèque des résumés écrits/audi
     expect(btnPlayRow).not.toBeNull();
     await act(async () => btnPlayRow!.click());
     expect(playSpy).toHaveBeenCalledTimes(1);
-    expect(zone.textContent).not.toContain('قراءة ملخّص المُرشد المكتوب');
+    expect(zone.textContent).not.toContain('قراءة ملخّص المستكشف المكتوب');
 
     // Bouton « قراءة النصّ » déplie le texte complet de la leçon
     const btnLireTexte = [...zone.querySelectorAll('li button')].find((b) =>
@@ -293,7 +293,7 @@ describe('BibliothequeResumesLecons — bibliothèque des résumés écrits/audi
     );
     const audioEl = zone.querySelector('audio');
     expect(audioEl).not.toBeNull();
-    expect(zone.textContent).not.toContain('قراءة ملخّص المُرشد المكتوب');
+    expect(zone.textContent).not.toContain('قراءة ملخّص المستكشف المكتوب');
     Object.defineProperty(audioEl!, 'paused', { value: false, configurable: true });
 
     await act(async () => {
