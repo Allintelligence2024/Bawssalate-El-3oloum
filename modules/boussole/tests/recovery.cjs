@@ -26,9 +26,9 @@ const book = (solo) => ({ version: 1, solo, link: "", first: "", events: "", inh
     const app = await ctx.newPage();
     app.setDefaultTimeout(5000);
     await app.goto(origin + "/");
-    // La méthodologie est devenue un sous-écran du الباك (barre à quatre portes).
-    await app.getByRole("button", { name: "الباك", exact: true }).click();
-    await app.getByRole("button", { name: "راجع", exact: true }).click();
+    // La méthodologie est devenue un sous-écran de تدريباتي (barre à quatre portes).
+    await app.getByRole("button", { name: "تدريباتي", exact: true }).click();
+    await app.getByRole("button", { name: "افتح المختبر", exact: true }).click();
     const labo = app.frameLocator('iframe[data-boussole="labo"]');
     await labo.locator('[data-id="atlas-paper"]').click();
     await labo.locator('[data-id="solo-edit"]').click();
@@ -101,6 +101,7 @@ const book = (solo) => ({ version: 1, solo, link: "", first: "", events: "", inh
     stale.setDefaultTimeout(5000);
     await first.goto(origin + "/");
     await first.getByRole("button", { name: "أنا", exact: true }).click();
+    await first.getByRole("tab", { name: "إعداداتي" }).click();
     await first.locator("#nom").waitFor();
     await stale.goto(origin + "/");
     await stale.getByRole("button", { name: "نقاط الخبرة وأيام النشاط" }).waitFor();
@@ -109,6 +110,7 @@ const book = (solo) => ({ version: 1, solo, link: "", first: "", events: "", inh
     await stale.getByRole("heading", { name: "توقّف هذا التبويب لحماية بياناتك" }).waitFor();
     await stale.getByRole("button", { name: "أعود لنسخ مسوّدتي المؤقّتة" }).click();
     await stale.getByRole("button", { name: "أنا", exact: true }).click();
+    await stale.getByRole("tab", { name: "إعداداتي" }).click();
     await stale.locator("#nom").fill("ancienne copie à ne pas écrire");
     assert.equal(await first.evaluate(() => JSON.parse(localStorage.getItem("murajih_svt_v1")).nom), "modification dans le premier onglet");
     // Les statistiques ont leur propre clé et doivent également geler l'autre copie.
@@ -171,9 +173,11 @@ const book = (solo) => ({ version: 1, solo, link: "", first: "", events: "", inh
     });
     await live.goto(origin + "/");
     await live.getByRole("button", { name: "أنا", exact: true }).click();
+    await live.getByRole("tab", { name: "إعداداتي" }).click();
     await live.locator("#nom").waitFor();
     await delayed.goto(origin + "/");
     await delayed.getByRole("button", { name: "أنا", exact: true }).click();
+    await delayed.getByRole("tab", { name: "إعداداتي" }).click();
     await delayed.locator("#nom").waitFor();
     await live.locator("#nom").fill("modification protégée malgré le retard");
     await live.waitForFunction(() => JSON.parse(localStorage.getItem("murajih_svt_v1")).nom === "modification protégée malgré le retard");
@@ -205,9 +209,9 @@ const book = (solo) => ({ version: 1, solo, link: "", first: "", events: "", inh
       ancien.setDefaultTimeout(5000);
       await ancien.goto(origin + "/");
       await ancien.getByRole("button", { name: "أنا", exact: true }).click();
-      await ancien.locator("#nom").waitFor();
       // Phase 3 : effacement et import vivent dans le volet « إعداداتي ».
       await ancien.getByRole("tab", { name: "إعداداتي" }).click();
+      await ancien.locator("#nom").waitFor();
       const etatAvant = await ancien.evaluate(() => localStorage.getItem("murajih_svt_v1"));
       await autre.goto(origin + "/boussole/index.html");
       const nouveau = JSON.stringify(book("version récente à conserver"));

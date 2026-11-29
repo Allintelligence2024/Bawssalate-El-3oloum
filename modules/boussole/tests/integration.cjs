@@ -69,20 +69,27 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     await p.goto(origin + "/");
     const nav = p.getByRole("navigation").last();
     const tab = (x) => nav.getByRole("button", { name: x, exact: true });
-    // Depuis la phase 3, « أنا » a trois volets (تقدّمي · كرّاستي · إعداداتي) : les cartes
+    // Depuis la phase 3, « أنا » a deux volets (تحليل أدائي · إعداداتي) : les cartes
     // repliées sont hors de l'arbre d'accessibilité, donc chaque parcours ouvre son volet.
     const volet = (x) => p.getByRole("tab", { name: x }).click();
-    // La méthodologie n'est plus un onglet : c'est un sous-écran du الباك.
+    // La méthodologie n'est plus un onglet : c'est un sous-écran de تدريباتي.
     const ouvrirBoussole = async () => {
-      await tab("الباك").click();
-      await p.getByRole("button", { name: "راجع", exact: true }).click();
+      await tab("تدريباتي").click();
+      await p.getByRole("button", { name: "افتح المختبر", exact: true }).click();
     };
-    // Depuis la v0.10 la barre a QUATRE portes (مساري · كويست · الباك · أنا) :
-    // la méthodologie n'est plus un onglet mais un sous-écran du الباك.
+    const fermerBoussole = async () => {
+      await p.getByRole("button", { name: "رجوع إلى تدريباتي" }).click();
+    };
+    // Quatre portes (الرئيسية · مساري · تدريباتي · أنا) :
+    // la méthodologie et le laboratoire s'ouvrent depuis تدريباتي.
     a.equal(await nav.getByRole("button").count(), 4);
-    await tab("الباك").click();
-    a.equal(await tab("الباك").getAttribute("aria-current"), "page");
-    await p.getByRole("button", { name: "راجع", exact: true }).click();
+    await tab("تدريباتي").click();
+    a.equal(await tab("تدريباتي").getAttribute("aria-current"), "page");
+    const accountMenu = p.getByRole("button", { name: "نقاط الخبرة وأيام النشاط" });
+    await accountMenu.click();
+    a((await p.locator("body").innerText()).includes("الخروج لا يمسح مسوّدات البوصلة"));
+    await accountMenu.click();
+    await p.getByRole("button", { name: "افتح المختبر", exact: true }).click();
     const frame = p.frameLocator('iframe[data-boussole="labo"]');
     await frame.locator(".case-nerve").waitFor();
     const id = (s) => frame.locator('[data-id="' + s + '"]');
@@ -91,12 +98,8 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
       "/boussole/index.html",
     );
     results.push(
-      "4 portes ; la méthodologie (sous-écran du الباك) ouvre directement le laboratoire de la même application.",
+      "4 portes ; le laboratoire (sous-écran de تدريباتي) s'ouvre directement dans la même application.",
     );
-    const accountMenu = p.getByRole("button", { name: "نقاط الخبرة وأيام النشاط" });
-    await accountMenu.click();
-    a((await p.locator("body").innerText()).includes("الخروج لا يمسح مسوّدات البوصلة"));
-    await accountMenu.click();
     for (const [width, height] of [
       [320, 568],
       [390, 844],
@@ -116,15 +119,14 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
           frameViewport: f.contentWindow.innerWidth,
           firstAction: Math.ceil(cond.bottom),
           bottom: Math.ceil(b.bottom),
-          navTop: document.querySelector("nav.fixed").getBoundingClientRect()
-            .top,
+          viewportH: window.innerHeight,
         };
       });
       a(
         geo.parentW <= width && geo.frameW <= geo.frameViewport,
         JSON.stringify(geo),
       );
-      a(geo.bottom <= geo.navTop + 1);
+      a(geo.bottom <= geo.viewportH + 1);
       if (width === 390) a(geo.firstAction <= geo.frameH);
       sizes.push({ width, height, ...geo });
       if (width === 390)
@@ -162,7 +164,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     results.push(
       "Notation authentique repliée par défaut ; ions et GABA disponibles à côté de la figure.",
     );
-    await frame.locator(".atlas-brand").click();
+    await frame.locator('.atlas-topnav a[href="#home"]').click();
     await id("case-protein").click();
     await id("cond-1").click();
     await id("source-path").click();
@@ -172,7 +174,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     results.push(
       "Laminine : figure recadrée, vrai passage à l’écrit et modèle seulement sur demande.",
     );
-    await p.getByRole("button", { name: "تمارين المنهجية الأخرى" }).click();
+    await p.getByRole("button", { name: "تمارين المنهجية", exact: true }).click();
     await p.getByRole("button", { name: "مستويات التدريب الأربعة" }).click();
     await p.getByRole("button", { name: /تركيب البروتين · 10 تمارين/ }).click();
     await p.locator("main article button").first().click();
@@ -221,13 +223,15 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     await tab("مساري").click();
     await ouvrirBoussole();
     // Le sous-écran méthodologie garde son accueil et ses exercices guidés.
-    await p.getByRole("button", { name: "تمارين المنهجية الأخرى" }).waitFor();
+    await p.getByRole("button", { name: "تمارين المنهجية", exact: true }).waitFor();
+    await fermerBoussole();
     await tab("أنا").click();
     await ouvrirBoussole();
     await id("atlas-paper").click();
     await id("solo-edit").click();
     await frame.locator("#txt-solo").fill("ملاحظة محليّة");
-    await tab("كويست").click();
+    await fermerBoussole();
+    await tab("الرئيسية").click();
     await ouvrirBoussole();
     await id("resume").click();
     a.equal(await frame.locator("#txt-solo").inputValue(), "ملاحظة محليّة");
@@ -240,7 +244,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     results.push(
       "Navigation et retour, carnet indépendant du favori témoin de Lite ; accès des entraînements inchangé.",
     );
-    await frame.locator(".atlas-brand").click();
+    await frame.locator('.atlas-topnav a[href="#home"]').click();
     await frame.locator(".class-resources summary").click();
     const files = frame.locator(".class-resources");
     for (const name of ["cahier-bac-2022.pdf", "memo.pdf"]) {
@@ -267,6 +271,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
       "Deux PDF sans ZIP et téléchargement du vrai HTML autonome (empreinte égale).",
     );
     // Sauvegarde réellement téléchargée depuis l'interface, puis restauration.
+    await fermerBoussole();
     await tab("أنا").click();
     await volet("إعداداتي");
     const [backupDownload] = await Promise.all([
@@ -280,6 +285,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     await ouvrirBoussole();
     await id("resume").click();
     await frame.locator("#txt-solo").fill("نسخة مختلفة");
+    await fermerBoussole();
     await tab("أنا").click();
     await volet("إعداداتي");
     // Un second onglet de l'application ne doit pas réécrire son ancien état
@@ -322,7 +328,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
           const c = new MessageChannel();
           c.port1.onmessage = (e) => resolve(e.data);
           navigator.serviceWorker.controller.postMessage(
-            { type: "TELECHARGER_HORS_LIGNE" },
+            { type: "TELECHARGER_CONTENU" },
             [c.port2],
           );
         }),
@@ -346,6 +352,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     results.push(
       "Coupure réseau Chromium après téléchargement PWA complet : réouverture via l’onglet, interaction et accès au PDF en cache.",
     );
+    await fermerBoussole();
     await tab("أنا").click();
     await volet("إعداداتي");
     await p.getByRole("button", { name: "مسح كل بياناتي" }).click();
