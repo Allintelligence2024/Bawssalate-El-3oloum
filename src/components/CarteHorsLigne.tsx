@@ -3,7 +3,15 @@
 // lourd (leçons, laboratoire Boussole, PDF) ne l'est que si l'élève le demande, et son poids
 // lui est annoncé avant de commencer — sur un forfait mobile, ce n'est pas un détail.
 import { useEffect, useState } from 'react';
-import { etatHorsLigne, verifierEspaceStockage, type EtatHorsLigne } from '../utils/pwa';
+import {
+  etatHorsLigne,
+  etatMedias,
+  telechargerPackMedias,
+  verifierEspaceStockage,
+  viderPackMedias,
+  type EtatHorsLigne,
+  type EtatMedias,
+} from '../utils/pwa';
 import { ecrireDataSaver4G, lireDataSaver4G, surChangementDataSaver } from '../utils/dataSaver';
 import { BoutonInstallerPwa } from './BoutonInstallerPwa';
 
@@ -15,7 +23,8 @@ function mo(octets: number): string {
 export default function CarteHorsLigne() {
   const [coquille, setCoquille] = useState<EtatHorsLigne | null>(null);
   const [complet, setComplet] = useState<EtatHorsLigne | null>(null);
-  const [occupé, setOccupe] = useState<'coquille' | 'complet' | null>(null);
+  const [medias, setMedias] = useState<EtatMedias | null>(null);
+  const [occupé, setOccupe] = useState<'coquille' | 'complet' | 'images' | 'audios' | 'vider' | null>(null);
   const [erreur, setErreur] = useState(false);
   const [quotaInsuffisant, setQuotaInsuffisant] = useState(false);
   const [dataSaver, setDataSaver] = useState<boolean>(() => lireDataSaver4G());
@@ -24,11 +33,13 @@ export default function CarteHorsLigne() {
     try {
       setCoquille(await etatHorsLigne(false, 'coquille'));
       setComplet(await etatHorsLigne(false, 'complet'));
+      setMedias(await etatMedias().catch(() => null));
       setErreur(false);
       setQuotaInsuffisant(false);
     } catch {
       setCoquille(null);
       setComplet(null);
+      setMedias(null);
       setErreur(true);
     }
   }
@@ -50,6 +61,42 @@ export default function CarteHorsLigne() {
       if (portee === 'coquille') setCoquille(etat);
       else setComplet(etat);
       if (etat.quotaDepasse) setQuotaInsuffisant(true);
+    } catch {
+      setErreur(true);
+    } finally {
+      setOccupe(null);
+    }
+  }
+
+  async function telechargerMedias(pack: 'images' | 'audios') {
+    setOccupe(pack);
+    setErreur(false);
+    setQuotaInsuffisant(false);
+    try {
+      const octetsRequis = pack === 'images' ? (medias?.octetsImages ?? 0) : (medias?.octetsAudio ?? 0);
+      if (octetsRequis > 0) {
+        const espace = await verifierEspaceStockage(octetsRequis);
+        if (!espace.suffisant) {
+          setQuotaInsuffisant(true);
+          return;
+        }
+      }
+      const etat = await telechargerPackMedias(pack);
+      setMedias(etat);
+      if (etat.quotaDepasse) setQuotaInsuffisant(true);
+    } catch {
+      setErreur(true);
+    } finally {
+      setOccupe(null);
+    }
+  }
+
+  async function nettoyerMedias() {
+    setOccupe('vider');
+    setErreur(false);
+    setQuotaInsuffisant(false);
+    try {
+      setMedias(await viderPackMedias());
     } catch {
       setErreur(true);
     } finally {
@@ -161,6 +208,76 @@ export default function CarteHorsLigne() {
           تحقّق
         </button>
       </div>
+
+      {medias && (medias.imagesTotal > 0 || medias.audiosTotal > 0) && (
+        <div className="mt-4 space-y-2.5 rounded-2xl border border-line bg-bg p-3.5">
+          <p className="text-xs font-extrabold text-ink">حِزَم الوسائط الاختيارية (حسب حاجتك ورصيد 4G)</p>
+          <p className="text-[11px] leading-relaxed text-mute">
+            الرسوم والصوتيات لا تُنزَّل تلقائيًا أبدًا. يمكنك تحميل كل حزمة يدويًا لاستعمالها تمامًا دون إنترنت.
+          </p>
+          {dataSaver && (
+            <p className="text-[11px] font-semibold leading-relaxed text-amber-800">
+              تنبيه: وضع توفير 4G مفعّل حاليًا؛ يُستحسن تنزيل الحزم الثقيلة عبر الواي فاي.
+            </p>
+          )}
+          <div className="space-y-2 pt-1">
+            {medias.imagesTotal > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper p-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-ink">حزمة الرسوم العلمية وخرائط الذهن</p>
+                  <p className="tnum text-[11px] text-mute">
+                    {medias.imagesPresents} من {medias.imagesTotal} محفوظة — {mo(medias.octetsImages)} ميغابايت
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={occupé !== null || medias.imagesPresents === medias.imagesTotal}
+                  onClick={() => void telechargerMedias('images')}
+                  className="btn btn-ghost min-h-[44px] border border-line px-3 text-xs font-bold"
+                >
+                  {occupé === 'images'
+                    ? 'جارٍ تنزيل الصور…'
+                    : medias.imagesPresents === medias.imagesTotal
+                      ? 'الصور مكتملة'
+                      : 'تنزيل الصور والرسوم'}
+                </button>
+              </div>
+            )}
+            {medias.audiosTotal > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper p-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-ink">حزمة الصوتيات (الدروس وكبسولات المُرشد)</p>
+                  <p className="tnum text-[11px] text-mute">
+                    {medias.audiosPresents} من {medias.audiosTotal} محفوظة — {mo(medias.octetsAudio)} ميغابايت
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={occupé !== null || medias.audiosPresents === medias.audiosTotal}
+                  onClick={() => void telechargerMedias('audios')}
+                  className="btn btn-ghost min-h-[44px] border border-line px-3 text-xs font-bold"
+                >
+                  {occupé === 'audios'
+                    ? 'جارٍ تنزيل الصوتيات…'
+                    : medias.audiosPresents === medias.audiosTotal
+                      ? 'الصوتيات مكتملة'
+                      : 'تنزيل الصوتيات الكاملة'}
+                </button>
+              </div>
+            )}
+            {(medias.imagesPresents > 0 || medias.audiosPresents > 0) && (
+              <button
+                type="button"
+                disabled={occupé !== null}
+                onClick={() => void nettoyerMedias()}
+                className="btn btn-ghost min-h-[44px] w-full border border-line text-xs text-mute"
+              >
+                {occupé === 'vider' ? 'جارٍ التفريغ…' : 'حذف حزم الوسائط المحفوظة لتوفير المساحة'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <BoutonInstallerPwa />
     </section>

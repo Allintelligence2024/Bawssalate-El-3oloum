@@ -92,6 +92,8 @@ function precacheManifest(): Plugin {
         // Ils entrent dans `contenu` (hors-ligne sur demande) et restent mis en cache
         // à la volée par le Service Worker dès la première ouverture.
         /^assets\/schemasSvt-/,
+        /^assets\/illustrationsLegacy\.gen-/,
+        /^assets\/illustrationsLegacy-/,
         // البطاقات البصرية للخريطة الذهنية تُحمّل عند فتح «الخريطة الذهنية» فقط ولا تثقل كاهل التشغيل الأول.
         /^assets\/Mindmap-/,
         // التحقّق من المزامنة يتطلّب الشبكة مثل عميل supabase، وبطاقة التلميذ للطباعة العرضية فقط.
@@ -108,7 +110,7 @@ function precacheManifest(): Plugin {
         .filter((f) => !HORS_PRECACHE.some((r) => r.test(f)))
         .sort().map((f) => `/${f}`);
       const assetsContenu = Object.keys(bundle)
-        .filter((f) => /^assets\/(schemasSvt|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(f))
+        .filter((f) => /^assets\/(schemasSvt|illustrationsLegacy(?:\.gen)?|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(f))
         .sort();
       const statiques = COQUILLE;
       // `public/lecons/img/*.{webp,svg}` reste volontairement hors de `statiques` et de `contenu` :
@@ -134,18 +136,32 @@ function precacheManifest(): Plugin {
         if (item) hash.update(f).update(item.type === 'asset' ? item.source : item.code);
       }
       // Phase 2/4 : les visuels (WebP et SVG) ne sont pas précachés, mais leur empreinte
-      // participe à la version du cache. Remplacer une image invalide donc l'ancien cache
-      // au build suivant, sans ajouter un seul octet à la coquille de démarrage.
-      if (existsSync('public/lecons/img')) {
-        for (const f of readdirSync('public/lecons/img').filter(x => /\.(webp|svg)$/.test(x)).sort()) {
-          hash.update(`lecons/img/${f}`).update(readFileSync(join('public/lecons/img', f)));
+      // participe à la version du cache et leur liste est publiée pour le pack optionnel.
+      const images: string[] = [];
+      const ajouterVisuels = (dossierPublic: string, prefixeUrl: string, exts: RegExp) => {
+        const dir = join('public', dossierPublic);
+        if (!existsSync(dir)) return;
+        for (const f of readdirSync(dir).filter(x => exts.test(x)).sort()) {
+          hash.update(`${dossierPublic}/${f}`).update(readFileSync(join(dir, f)));
+          images.push(`${prefixeUrl}/${f}`);
+        }
+      };
+      ajouterVisuels('lecons/img', '/lecons/img', /\.(webp|svg)$/);
+      ajouterVisuels('lecons/schemas', '/lecons/schemas', /\.webp$/);
+      ajouterVisuels('mindmap/img', '/mindmap/img', /\.(webp|svg)$/);
+
+      const audios: string[] = [];
+      for (const sous of ['lecons', 'mourchid']) {
+        const dir = join('public/audio', sous);
+        if (!existsSync(dir)) continue;
+        for (const f of readdirSync(dir).filter(x => /\.(mp3|opus|ogg|m4a)$/.test(x)).sort()) {
+          audios.push(`/audio/${sous}/${f}`);
         }
       }
-      if (existsSync('public/mindmap/img')) {
-        for (const f of readdirSync('public/mindmap/img').filter(x => /\.(webp|svg)$/.test(x)).sort()) {
-          hash.update(`mindmap/img/${f}`).update(readFileSync(join('public/mindmap/img', f)));
-        }
-      }
+      const octetsPublicUrls = (urls: string[]) => urls.reduce((s, u) => s + statSync(join('public', u.slice(1))).size, 0);
+      const octetsImages = octetsPublicUrls(images);
+      const octetsAudio = octetsPublicUrls(audios);
+
       identifiant = hash.digest('hex').slice(0, 20);
       this.emitFile({ type: 'asset', fileName: 'precache-manifest.json',
         source: JSON.stringify({
@@ -153,9 +169,13 @@ function precacheManifest(): Plugin {
           assets,
           statiques: statiques.map(f => `/${f}`),
           contenu: contenu.map(f => `/${f}`),
+          images,
+          audios,
           octets: octetsCoquille + octetsContenu,
           octetsCoquille,
           octetsContenu,
+          octetsImages,
+          octetsAudio,
         }, null, 2) });
     },
     writeBundle(options) {

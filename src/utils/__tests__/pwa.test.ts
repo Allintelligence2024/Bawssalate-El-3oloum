@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { etatHorsLigne } from '../pwa';
+import { etatHorsLigne, etatMedias, telechargerPackMedias, viderPackMedias } from '../pwa';
 import { legendeArSecurisee, urlIllustration } from '../illustrations';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); document.head.innerHTML = ''; });
@@ -45,6 +45,31 @@ describe('état hors ligne de la page courante', () => {
   it('indique l’indisponibilité sans worker contrôlant la page', async () => {
     vi.stubGlobal('navigator', {});
     await expect(etatHorsLigne()).rejects.toThrow();
+  });
+
+  it('gère les messages du pack médias optionnel (images et audios)', async () => {
+    const post = simulation({
+      ok: true,
+      version: 'abc',
+      imagesTotal: 120,
+      imagesPresents: 60,
+      octetsImages: 5_000_000,
+      audiosTotal: 65,
+      audiosPresents: 0,
+      octetsAudio: 30_000_000,
+    });
+    const etat = await etatMedias();
+    expect(etat.imagesTotal).toBe(120);
+    expect(post.mock.calls[0][0]).toEqual({ type: 'ETAT_MEDIAS' });
+
+    await telechargerPackMedias('images');
+    expect(post.mock.calls[1][0]).toEqual({ type: 'TELECHARGER_IMAGES' });
+
+    await telechargerPackMedias('audios');
+    expect(post.mock.calls[2][0]).toEqual({ type: 'TELECHARGER_AUDIO' });
+
+    await viderPackMedias();
+    expect(post.mock.calls[3][0]).toEqual({ type: 'SUPPRIMER_MEDIAS' });
   });
 });
 

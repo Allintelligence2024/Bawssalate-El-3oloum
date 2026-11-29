@@ -147,3 +147,55 @@ export function etatHorsLigne(telecharger = false, portee: Portee = 'complet'): 
     catch (e) { window.clearTimeout(delai); canal.port1.close(); reject(e); }
   });
 }
+
+export interface EtatMedias {
+  version: string;
+  imagesTotal: number;
+  imagesPresents: number;
+  octetsImages: number;
+  audiosTotal: number;
+  audiosPresents: number;
+  octetsAudio: number;
+  quotaDepasse?: boolean;
+}
+
+export type TypeMessageMedia = 'ETAT_MEDIAS' | 'TELECHARGER_IMAGES' | 'TELECHARGER_AUDIO' | 'SUPPRIMER_MEDIAS';
+
+function envoyerMessageMedia(type: TypeMessageMedia, delaiMs = 15_000): Promise<EtatMedias> {
+  return new Promise((resolve, reject) => {
+    const worker = navigator.serviceWorker?.controller;
+    const version = document.querySelector<HTMLMetaElement>('meta[name="kunz-build-id"]')?.content;
+    if (!worker || !version || version === '__KUNZ_BUILD_ID__' || typeof MessageChannel === 'undefined') {
+      reject(new Error('Service worker ou version indisponible'));
+      return;
+    }
+    const canal = new MessageChannel();
+    const delai = window.setTimeout(() => { canal.port1.close(); reject(new Error('délai dépassé')); }, delaiMs);
+    canal.port1.onmessage = (event: MessageEvent) => {
+      window.clearTimeout(delai);
+      canal.port1.close();
+      const r = event.data as Partial<EtatMedias> & { ok?: boolean };
+      const bornes = [r.imagesTotal, r.imagesPresents, r.octetsImages, r.audiosTotal, r.audiosPresents, r.octetsAudio];
+      if (!r.ok || r.version !== version || bornes.some((v) => typeof v !== 'number' || !Number.isFinite(v) || v < 0) ||
+          r.imagesPresents! > r.imagesTotal! || r.audiosPresents! > r.audiosTotal!) {
+        reject(new Error('État des médias non vérifiable pour cette version'));
+      } else {
+        resolve(r as EtatMedias);
+      }
+    };
+    try { worker.postMessage({ type }, [canal.port2]); }
+    catch (e) { window.clearTimeout(delai); canal.port1.close(); reject(e); }
+  });
+}
+
+export function etatMedias(): Promise<EtatMedias> {
+  return envoyerMessageMedia('ETAT_MEDIAS', 15_000);
+}
+
+export function telechargerPackMedias(pack: 'images' | 'audios'): Promise<EtatMedias> {
+  return envoyerMessageMedia(pack === 'images' ? 'TELECHARGER_IMAGES' : 'TELECHARGER_AUDIO', 900_000);
+}
+
+export function viderPackMedias(): Promise<EtatMedias> {
+  return envoyerMessageMedia('SUPPRIMER_MEDIAS', 30_000);
+}

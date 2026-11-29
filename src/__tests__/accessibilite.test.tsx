@@ -9,12 +9,13 @@
 // noir sur blanc dans les commentaires et dans l'assertion sur les règles non parties.
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import axe from 'axe-core';
 import CarteHorsLigne from '../components/CarteHorsLigne';
 import FigureSujet from '../components/FigureSujet';
 import IllustrationsLecon from '../components/IllustrationsLecon';
 import { FIGURES_SUJETS } from '../data/figuresSujets';
+import { chargerIllustrationsLegacy, chargerSchemasSvt } from '../utils/schemasSvtChargeur';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -205,6 +206,10 @@ describe('profil de compétences — accessibilité (§11)', () => {
 });
 
 describe('illustrations de leçon — accessibilité (Phase 3)', () => {
+  beforeAll(async () => {
+    await Promise.all([chargerIllustrationsLegacy(), chargerSchemasSvt()]);
+  });
+
   it('charge les WebP en lazy, avec alt arabe, légende RTL et aucune violation axe', async () => {
     const zone = await rendre(<IllustrationsLecon lessonId="phase10_chapitres_19_20_2" />);
     const images = zone.querySelectorAll('img');

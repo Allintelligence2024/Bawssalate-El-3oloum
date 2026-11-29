@@ -42,6 +42,7 @@ const FICHIERS = [
   'src/data/mindmapInfographies.ts',
   'src/components/CarteMindmapLecon.tsx',
   'src/components/Mindmap.tsx',
+  'src/components/CarteHorsLigne.tsx',
 ];
 
 /** Code seul : commentaires de ligne et blocs retirés (grossier, suffisant pour un grep-guard). */
