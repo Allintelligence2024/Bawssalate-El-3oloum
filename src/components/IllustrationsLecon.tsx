@@ -14,14 +14,18 @@
 // rendu au déclencheur à la fermeture, et la légende arabe toujours visible sous l'image.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ILLUSTRATIONS_LECONS_LEGACY } from '../data/illustrationsLegacy.gen';
 import {
   aDesAnnotations,
   typeVisuelDe,
   type IllustrationLecon,
 } from '../data/illustrationsTypes';
 import { analyserLegendeAr, type NoeudLegende } from '../utils/illustrations';
-import { chargerSchemasSvt, lireSchemasSvtCache } from '../utils/schemasSvtChargeur';
+import {
+  chargerIllustrationsLegacy,
+  chargerSchemasSvt,
+  lireIllustrationsLegacyCache,
+  lireSchemasSvtCache,
+} from '../utils/schemasSvtChargeur';
 import { SchemaAnnoteBloc, VisuelAnnote } from './SchemaAnnote';
 
 export const MESSAGE_HORS_LIGNE_SCHEMAS =
@@ -45,22 +49,37 @@ interface Props {
 }
 
 export default function IllustrationsLecon({ lessonId, compacte = false }: Props) {
-  // Les schémas créés (libellés arabes) sont chargés à la demande et mis en cache au niveau
-  // module : ils ne pèsent pas sur la coquille de démarrage et ne clignotent plus sur les
-  // leçons suivantes. Les 21 WebP du manuel, légères, restent disponibles immédiatement.
+  // Les schémas créés et les WebP documentaires sont chargés à la demande et mis en cache
+  // au niveau module : ils ne pèsent pas sur la coquille de démarrage et ne clignotent plus.
+  const [legacy, setLegacy] = useState<IllustrationLecon[]>(() => lireIllustrationsLegacyCache() ?? []);
   const [schemas, setSchemas] = useState<IllustrationLecon[]>(() => lireSchemasSvtCache() ?? []);
   const [etat, setEtat] = useState<'chargement' | 'pret' | 'erreur'>(() =>
     lireSchemasSvtCache() !== null ? 'pret' : 'chargement',
   );
 
   useEffect(() => {
+    const legacyEnCache = lireIllustrationsLegacyCache();
+    let vivant = true;
+    if (legacyEnCache !== null) {
+      setLegacy(legacyEnCache);
+    } else {
+      chargerIllustrationsLegacy()
+        .then((liste) => {
+          if (vivant) setLegacy(liste);
+        })
+        .catch(() => {
+          // Ne bloque jamais l'affichage des schémas déjà résolus.
+        });
+    }
+
     const dejaEnCache = lireSchemasSvtCache();
     if (dejaEnCache !== null) {
       setSchemas(dejaEnCache);
       setEtat('pret');
-      return;
+      return () => {
+        vivant = false;
+      };
     }
-    let vivant = true;
     chargerSchemasSvt()
       .then((liste) => {
         if (vivant) {
@@ -79,13 +98,13 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
 
   const illustrations = useMemo(
     () =>
-      [...ILLUSTRATIONS_LECONS_LEGACY, ...schemas]
+      [...legacy, ...schemas]
         .filter((i) => i.lessonId === lessonId)
         .sort(
           (a, b) =>
             (a.docNum ?? '').localeCompare(b.docNum ?? '') || a.fichier.localeCompare(b.fichier),
         ),
-    [schemas, lessonId],
+    [legacy, schemas, lessonId],
   );
   const [zoom, setZoom] = useState<IllustrationLecon | null>(null);
   const boutonFermer = useRef<HTMLButtonElement>(null);

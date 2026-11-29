@@ -48,6 +48,19 @@ export function urlIllustration(fichier: string): string {
 }
 
 /**
+ * URL d'une carte infographique de la الخريطة الذهنية (`public/mindmap/img/<fichier>`).
+ */
+export function urlMindmapInfographie(fichier: string): string {
+  if (!NOM_FICHIER.test(fichier)) {
+    throw new Error(`Nom d'infographie invalide (attendu : <nom>.webp ou <nom>.svg) : ${fichier}`);
+  }
+  const local = (import.meta.env.BASE_URL ?? '/').endsWith('/')
+    ? (import.meta.env.BASE_URL ?? '/')
+    : `${import.meta.env.BASE_URL ?? '/'}/`;
+  return `${local}mindmap/img/${fichier}`;
+}
+
+/**
  * `legendeAr` est du HTML éditorial généré par `scripts/importer-images-lecons.mjs`.
  * On ne garde qu'une poignée de balises de mise en forme, sans aucun attribut :
  * jamais de `onclick`, de `src`, de `style` ni de balise exécutable.

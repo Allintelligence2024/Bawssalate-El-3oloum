@@ -19,6 +19,8 @@ const html = readFileSync('dist/index.html', 'utf8');
 const version = manifeste.version;
 const problemes = [];
 const DOSSIER_IMAGES = 'public/lecons/img';
+const DOSSIER_SCHEMAS_HTML = 'public/lecons/schemas';
+const DOSSIER_MINDMAP_IMAGES = 'public/mindmap/img';
 const DOSSIER_AUDIO_LECONS = 'public/audio/lecons';
 const DOSSIER_AUDIO_MOURCHID = 'public/audio/mourchid';
 
@@ -45,10 +47,14 @@ const coquilleOk = Array.isArray(manifeste.statiques) && manifeste.statiques.len
   manifeste.statiques.every((u) => COQUILLE.includes(u));
 if (!coquilleOk) problemes.push('manifeste : entrées de coquille non conformes à la règle du worker');
 const SCHEMA_CHUNK = /^\/assets\/schemasSvt-[a-zA-Z0-9_.-]+\.js$/;
+const LEGACY_CHUNK = /^\/assets\/illustrationsLegacy(?:\.gen)?-[a-zA-Z0-9_.-]+\.js$/;
 const AUDIO_CHUNK = /^\/assets\/audioMourchid-[a-zA-Z0-9_.-]+\.js$/;
 const AUDIO_LECONS_CHUNK = /^\/assets\/audioLecons-[a-zA-Z0-9_.-]+\.js$/;
 if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => SCHEMA_CHUNK.test(u))) {
   problemes.push('manifeste : schemasSvt-*.js ne doit jamais entrer dans la coquille (assets)');
+}
+if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => LEGACY_CHUNK.test(u))) {
+  problemes.push('manifeste : illustrationsLegacy-*.js ne doit jamais entrer dans la coquille (assets)');
 }
 if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => AUDIO_CHUNK.test(u))) {
   problemes.push('manifeste : audioMourchid-*.js ne doit jamais entrer dans la coquille (assets)');
@@ -61,6 +67,7 @@ if (!contenu) problemes.push('manifeste : liste « contenu » absente');
 else {
   const contenuOk = contenu.every((u) => /^\/lecons\/[a-zA-Z0-9_.-]+\.html$/.test(u) ||
     SCHEMA_CHUNK.test(u) ||
+    LEGACY_CHUNK.test(u) ||
     AUDIO_CHUNK.test(u) ||
     AUDIO_LECONS_CHUNK.test(u) ||
     ['/boussole/index.html', '/boussole/cahier-bac-2022.pdf', '/boussole/memo.pdf'].includes(u));
@@ -79,12 +86,14 @@ else {
 // Phase 2 & 5 : aucune illustration ni aucun fichier audio ne doit entrer dans le précache.
 const precisementPrecache = [...manifeste.assets, ...manifeste.statiques, ...(contenu ?? [])];
 for (const u of precisementPrecache) {
-  if (u.startsWith('/lecons/img/')) problemes.push(`précache : ${u} est une illustration, elle doit être chargée à la volée`);
+  if (u.startsWith('/lecons/img/') || u.startsWith('/lecons/schemas/') || u.startsWith('/mindmap/img/')) {
+    problemes.push(`précache : ${u} est une illustration, elle doit être chargée à la volée ou en pack optionnel`);
+  }
   if (u.startsWith('/audio/') || /\.(mp3|wav|ogg|opus|m4a)$/i.test(u)) {
     problemes.push(`précache : ${u} est un fichier audio, il doit rester servi à la demande hors précache`);
   }
 }
-for (const champ of ['octetsCoquille', 'octetsContenu', 'octets']) {
+for (const champ of ['octetsCoquille', 'octetsContenu', 'octets', 'octetsImages', 'octetsAudio']) {
   if (!Number.isFinite(manifeste[champ]) || manifeste[champ] < 0) problemes.push(`manifeste : ${champ} invalide`);
 }
 if (Number.isFinite(manifeste.octetsCoquille) && Number.isFinite(manifeste.octetsContenu) &&
@@ -112,9 +121,17 @@ const typeOk = (url, res) => {
 };
 
 const cibles = ['/', '/index.html', '/precache-manifest.json', ...manifeste.statiques, ...(contenu ?? []), ...manifeste.assets];
-const images = existsSync(DOSSIER_IMAGES)
-  ? readdirSync(DOSSIER_IMAGES).filter((f) => f.endsWith('.webp') || f.endsWith('.svg')).sort().map((f) => `/lecons/img/${f}`)
-  : [];
+const images = [
+  ...(existsSync(DOSSIER_IMAGES)
+    ? readdirSync(DOSSIER_IMAGES).filter((f) => f.endsWith('.webp') || f.endsWith('.svg')).sort().map((f) => `/lecons/img/${f}`)
+    : []),
+  ...(existsSync(DOSSIER_SCHEMAS_HTML)
+    ? readdirSync(DOSSIER_SCHEMAS_HTML).filter((f) => f.endsWith('.webp')).sort().map((f) => `/lecons/schemas/${f}`)
+    : []),
+  ...(existsSync(DOSSIER_MINDMAP_IMAGES)
+    ? readdirSync(DOSSIER_MINDMAP_IMAGES).filter((f) => f.endsWith('.webp') || f.endsWith('.svg')).sort().map((f) => `/mindmap/img/${f}`)
+    : []),
+];
 const audiosLecons = existsSync(DOSSIER_AUDIO_LECONS)
   ? readdirSync(DOSSIER_AUDIO_LECONS).filter((f) => f.endsWith('.mp3')).sort().map((f) => `/audio/lecons/${f}`)
   : [];
@@ -190,6 +207,18 @@ if (existsSync(DOSSIER_IMAGES)) {
     }
   }
 }
+if (existsSync(DOSSIER_SCHEMAS_HTML)) {
+  for (const f of readdirSync(DOSSIER_SCHEMAS_HTML)) {
+    const chemin = join(DOSSIER_SCHEMAS_HTML, f);
+    if (!statSync(chemin).isFile()) {
+      problemes.push(`schémas HTML : ${f} est un dossier, pas un fichier`);
+    } else if (!f.endsWith('.webp')) {
+      problemes.push(`schémas HTML : ${f} doit être un .webp`);
+    } else if (statSync(chemin).size > BUDGET_ILLUSTRATION) {
+      problemes.push(`schémas HTML : ${f} pèse ${Math.round(statSync(chemin).size / 1024)} ko > 150 ko`);
+    }
+  }
+}
 if (manifeste.octetsCoquille > BUDGET_COQUILLE) {
   problemes.push(`budget : coquille ${(manifeste.octetsCoquille / MIO).toFixed(2)} Mio > ${BUDGET_COQUILLE / MIO} Mio`);
 }
@@ -256,8 +285,13 @@ console.log(`version du build      : ${version}`);
 console.log(`assets JS/CSS         : ${manifeste.assets.length} — ${demarrage.length} au démarrage, tous dans le manifeste`);
 console.log(`coquille (toujours)   : ${manifeste.statiques.length} entrées — ${(manifeste.octetsCoquille / MIO).toFixed(2)} Mio`);
 console.log(`contenu (sur demande) : ${(contenu ?? []).length} entrées — ${(manifeste.octetsContenu / MIO).toFixed(2)} Mio`);
-const poidsMaxImage = images.length
-  ? Math.max(...images.map((u) => statSync(join(DOSSIER_IMAGES, u.slice('/lecons/img/'.length))).size))
+const poidsMaxImage = existsSync(DOSSIER_IMAGES)
+  ? Math.max(
+      0,
+      ...readdirSync(DOSSIER_IMAGES)
+        .filter((f) => f.endsWith('.webp') || f.endsWith('.svg'))
+        .map((f) => statSync(join(DOSSIER_IMAGES, f)).size),
+    )
   : 0;
 console.log(`illustrations         : ${images.length} fichiers (WebP + SVG) — max ${(poidsMaxImage / 1024).toFixed(1)} Ko / plafond 150 Ko — servies à la volée, hors précache`);
 console.log(`audios intégrés       : ${audiosLecons.length} leçons + ${audiosMourchid.length} capsules المُرشد — servis à la demande, hors précache`);

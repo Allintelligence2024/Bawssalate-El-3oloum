@@ -44,7 +44,7 @@ const avecAnnotations = (fichier: string): IllustrationLecon => {
 
 describe('VisuelAnnote — image muette + pastilles numérotées', () => {
   it('pose une pastille par annotation, aux coordonnées du registre', async () => {
-    const illustration = avecAnnotations('u3-specificite.svg');
+    const illustration = avecAnnotations('u3-specificite.webp');
     const zone = await rendre(<VisuelAnnote illustration={illustration} />);
 
     const pastilles = [...zone.querySelectorAll('span[style]')].filter((s) =>
@@ -74,9 +74,9 @@ describe('VisuelAnnote — image muette + pastilles numérotées', () => {
     expect(img.parentElement!.querySelector('span[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('sert aussi les schémas vectoriels (même contrat, autre fichier)', async () => {
-    const zone = await rendre(<VisuelAnnote illustration={avecAnnotations('u3-michaelis.svg')} />);
-    expect(zone.querySelector('img')!.getAttribute('src')).toMatch(/u3-michaelis\.svg$/);
+  it('sert tous les schémas migrés vers WebP muette (même contrat, autre fichier)', async () => {
+    const zone = await rendre(<VisuelAnnote illustration={avecAnnotations('u11-migmatite.webp')} />);
+    expect(zone.querySelector('img')!.getAttribute('src')).toMatch(/u11-migmatite\.webp$/);
   });
 });
 
@@ -122,7 +122,7 @@ describe('LegendeAnnotations — la parole arabe est dans l’application', () =
 });
 
 describe('SchemaAnnoteBloc — mode auto-test et liaison pastille ↔ légende', () => {
-  const illustration = avecAnnotations('u3-ph.svg');
+  const illustration = avecAnnotations('u3-ph.webp');
 
   it('affiche le bouton d’auto-test et masque les pastilles sur demande', async () => {
     const zone = await rendre(<SchemaAnnoteBloc illustration={illustration} />);

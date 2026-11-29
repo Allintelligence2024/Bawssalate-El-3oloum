@@ -31,6 +31,8 @@ function environnement() {
       return {
         match: async (url: any) => data.get(key(url))?.clone(),
         put: async (url: any, r: Response) => { data.set(key(url), r.clone()); },
+        delete: async (url: any) => data.delete(key(url)),
+        keys: async () => [...data.keys()].map((p) => ({ url: `https://app.test${p}` })),
       };
     },
     keys: async () => [...cachesData.keys()],
@@ -181,6 +183,20 @@ describe('illustrations WebP de leçon (Phase 2)', () => {
     expect(await e.demande('/lecons/autre.bin')).toBeUndefined();
   });
 
+  it('ne précache pas les WebP de /mindmap/img/ mais les mémorise à la première ouverture', async () => {
+    const e = environnement();
+    e.put('/mindmap/img/u1-transcription-adn-arnm.webp', 'webp-mindmap', 'image/webp');
+    await e.lifecycle('install');
+    expect(e.demandes).not.toContain('/mindmap/img/u1-transcription-adn-arnm.webp');
+    const premier = await e.demande('/mindmap/img/u1-transcription-adn-arnm.webp');
+    expect(await premier!.text()).toBe('webp-mindmap');
+    expect(e.cachesData.get('kunz-hors-ligne-test')?.has('/mindmap/img/u1-transcription-adn-arnm.webp')).toBe(true);
+    e.setOnline(false);
+    const horsLigne = await e.demande('/mindmap/img/u1-transcription-adn-arnm.webp');
+    expect(await horsLigne!.text()).toBe('webp-mindmap');
+    expect(await e.demande('/mindmap/img/inconnu.png')).toBeUndefined();
+  });
+
   it('place schemasSvt-*.js dans le lot contenu (hors coquille) et le sert hors ligne après téléchargement', async () => {
     const e = environnement();
     e.manifest.contenu.push('/assets/schemasSvt-abc123.js');
@@ -249,5 +265,60 @@ describe('illustrations WebP de leçon (Phase 2)', () => {
     const offlineMourchid = await e.demande('/audio/mourchid/mourchid-u1.mp3', 'cors', true);
     expect(await offlineMourchid!.text()).toBe('ID3-mp3-mourchid');
     expect(await e.demande('/audio/autre/inconnu.mp3')).toBeUndefined();
+  });
+});
+
+describe('lots médias explicites (pack images + pack audio)', () => {
+  it('télécharge les images et les audios uniquement sur demande explicite, sans toucher au précache initial, puis permet de les vider', async () => {
+    const e = environnement();
+    (e.manifest as any).images = [
+      '/lecons/img/u1-traduction.webp',
+      '/lecons/schemas/schema_synthese_traduction_u1.webp',
+      '/mindmap/img/u1-transcription-adn-arnm.webp',
+    ];
+    (e.manifest as any).audios = [
+      '/audio/lecons/d1-u1-l1-expression-genique.mp3',
+      '/audio/mourchid/mourchid-u1.mp3',
+    ];
+    (e.manifest as any).octetsImages = 1234;
+    (e.manifest as any).octetsAudio = 5678;
+    e.put('/precache-manifest.json', JSON.stringify(e.manifest), 'application/json');
+    e.put('/lecons/img/u1-traduction.webp', 'webp1', 'image/webp');
+    e.put('/lecons/schemas/schema_synthese_traduction_u1.webp', 'webp2', 'image/webp');
+    e.put('/mindmap/img/u1-transcription-adn-arnm.webp', 'webp3', 'image/webp');
+    e.put('/audio/lecons/d1-u1-l1-expression-genique.mp3', 'mp3-lecon', 'audio/mpeg');
+    e.put('/audio/mourchid/mourchid-u1.mp3', 'mp3-mourchid', 'audio/mpeg');
+
+    await e.lifecycle('install');
+    await e.message('TELECHARGER_CONTENU');
+    // Ni install ni TELECHARGER_CONTENU ne téléchargent les médias lourds.
+    expect(e.demandes).not.toContain('/lecons/img/u1-traduction.webp');
+    expect(e.demandes).not.toContain('/lecons/schemas/schema_synthese_traduction_u1.webp');
+    expect(e.demandes).not.toContain('/audio/lecons/d1-u1-l1-expression-genique.mp3');
+
+    const etatAvant = await e.message('ETAT_MEDIAS');
+    expect(etatAvant).toMatchObject({
+      ok: true,
+      imagesTotal: 3,
+      imagesPresents: 0,
+      audiosTotal: 2,
+      audiosPresents: 0,
+    });
+
+    const apresImages = await e.message('TELECHARGER_IMAGES');
+    expect(apresImages).toMatchObject({ ok: true, imagesTotal: 3, imagesPresents: 3, audiosPresents: 0 });
+
+    const apresAudio = await e.message('TELECHARGER_AUDIO');
+    expect(apresAudio).toMatchObject({ ok: true, imagesTotal: 3, imagesPresents: 3, audiosTotal: 2, audiosPresents: 2 });
+
+    e.setOnline(false);
+    expect(await (await e.demande('/lecons/schemas/schema_synthese_traduction_u1.webp'))!.text()).toBe('webp2');
+    expect(await (await e.demande('/audio/mourchid/mourchid-u1.mp3', 'cors', true))!.text()).toBe('mp3-mourchid');
+    e.setOnline(true);
+
+    const apresVider = await e.message('SUPPRIMER_MEDIAS');
+    expect(apresVider).toMatchObject({ ok: true, imagesTotal: 3, imagesPresents: 0, audiosTotal: 2, audiosPresents: 0 });
+    // La coquille et les leçons HTML restent intactes.
+    expect((await e.message('ETAT_HORS_LIGNE')).manquants).toBe(0);
   });
 });

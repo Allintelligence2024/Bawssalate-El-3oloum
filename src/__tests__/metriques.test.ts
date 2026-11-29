@@ -94,9 +94,9 @@ it('les métriques des sujets et corrigés incluent les sessions exceptionnelles
   expect(readme).toContain(`| Sujets avec éléments de réponse | **${corriges.length}** |`);
 });
 
-describe('registre des illustrations — 21 WebP du manuel + 48 schémas créés', () => {
-  it('contient 69 visuels, tous à valider par un enseignant', () => {
-    expect(ILLUSTRATIONS_LECONS).toHaveLength(69);
+describe('registre des illustrations — 34 WebP documentaires + 52 schémas créés', () => {
+  it('contient 86 visuels, tous à valider par un enseignant', () => {
+    expect(ILLUSTRATIONS_LECONS).toHaveLength(86);
     const fichiers = new Set<string>();
     const unites = new Set<string>();
     for (const i of ILLUSTRATIONS_LECONS) {
@@ -111,12 +111,11 @@ describe('registre des illustrations — 21 WebP du manuel + 48 schémas créés
       fichiers.add(i.fichier);
       unites.add(i.uniteId);
     }
-    expect(fichiers.size).toBe(69);
-    // 21 WebP sur 5 unités du manuel + 48 schémas sur u1 → u11 (55/55 leçons officielles).
+    expect(fichiers.size).toBe(86);
     expect(unites.size).toBe(11);
-    expect(ILLUSTRATIONS_LECONS.filter((i) => i.typeVisuel === 'webp_legacy')).toHaveLength(21);
-    expect(ILLUSTRATIONS_LECONS.filter((i) => i.typeVisuel === 'svg_vectoriel')).toHaveLength(31);
-    expect(ILLUSTRATIONS_LECONS.filter((i) => i.typeVisuel === 'webp_annote')).toHaveLength(17);
+    expect(ILLUSTRATIONS_LECONS.filter((i) => i.typeVisuel === 'webp_legacy')).toHaveLength(34);
+    expect(ILLUSTRATIONS_LECONS.filter((i) => i.typeVisuel === 'svg_vectoriel')).toHaveLength(0);
+    expect(ILLUSTRATIONS_LECONS.filter((i) => i.typeVisuel === 'webp_annote')).toHaveLength(52);
     expect(illustrationsParLecon('phase10_chapitres_19_20_2').length).toBeGreaterThan(0);
     expect(illustrationsParLecon('u1-lesson-inexistante')).toEqual([]);
   });

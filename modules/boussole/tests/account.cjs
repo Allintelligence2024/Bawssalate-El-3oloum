@@ -55,7 +55,7 @@ async function deconnecter(page) {
     p.setDefaultTimeout(8000);
     await p.goto(origin + "/");
     // Phase 2 : sans compte, on entre directement en mode invité — plus de péage.
-    await p.getByRole("navigation").waitFor();
+    await p.getByRole("navigation", { name: "أبواب البوصلة" }).waitFor();
     assert.equal(await p.getByRole("heading", { name: "أنشئ حسابك" }).count(), 0);
     // La création se demande explicitement, depuis la fiche XP.
     await p.getByRole("button", { name: "نقاط الخبرة وأيام النشاط" }).click();
@@ -107,7 +107,7 @@ async function deconnecter(page) {
     await q.goto(origin + "/");
     // Un compte enregistré n'est plus un verrou au démarrage (phase 2) : on se déconnecte
     // explicitement pour retrouver l'écran de connexion, puis on teste le vieux hachage.
-    await q.getByRole("navigation").waitFor();
+    await q.getByRole("navigation", { name: "أبواب البوصلة" }).waitFor();
     await deconnecter(q);
     await q.locator("#mdp").fill("incorrect");
     await q.getByRole("button", { name: "دخول ←" }).click();

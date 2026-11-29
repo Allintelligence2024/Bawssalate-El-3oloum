@@ -20,28 +20,34 @@ const COQUILLE = [
 ];
 const contenuValide = u => typeof u === 'string' &&
   (/^\/lecons\/[a-zA-Z0-9_.-]+\.html$/.test(u) ||
-   /^\/assets\/(schemasSvt|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(u) ||
+   /^\/assets\/(schemasSvt|illustrationsLegacy(?:\.gen)?|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(u) ||
    BOUSSOLE.includes(u));
 const coquilleValide = u => typeof u === 'string' && COQUILLE.includes(u);
-// Phase 2/4 : les visuels de /lecons/img/ (WebP muets du manuel et SVG vectoriels) ne
+// Phase 2/4 : les visuels de /lecons/img/ et /mindmap/img/ (WebP et SVG) ne
 // figurent dans aucun précache. Ils sont servis puis mémorisés par le gestionnaire fetch
-// à la première ouverture de la leçon. Une base R2 externe sort du périmètre du worker
-// (origine différente) : le cache HTTP du navigateur prend le relais.
+// à la première ouverture de la leçon ou de la carte mentale. Une base R2 externe sort du
+// périmètre du worker (origine différente) : le cache HTTP du navigateur prend le relais.
 const illustrationValide = u => typeof u === 'string' &&
-  /^\/lecons\/img\/[a-zA-Z0-9_.-]+\.(webp|svg)$/.test(u);
+  (/^(?:\/(?:lecons|mindmap)\/img\/[a-zA-Z0-9_.-]+\.(?:webp|svg)|\/lecons\/schemas\/[a-zA-Z0-9_.-]+\.webp)$/.test(u));
 // Phase 5 : les 65 MP3 (/audio/lecons/ et /audio/mourchid/) ne figurent dans aucun précache.
 // Ils sont servis à la demande (<audio preload="none">) et mis en cache après la première lecture.
 const audioValide = u => typeof u === 'string' &&
   /^\/audio\/(lecons|mourchid)\/[a-z0-9._-]+\.(mp3|opus|ogg|m4a)$/.test(u);
 
-/** `statiques` = coquille (toujours téléchargée). `contenu` = lourd (sur demande explicite). */
+/** `statiques` = coquille (toujours téléchargée). `contenu` = lourd (sur demande explicite).
+ *  `images` et `audios` sont des lots médias optionnels, jamais inclus au précache d'office. */
 function valideManifeste(m) {
+  const imagesOk = m?.images === undefined || (Array.isArray(m.images) && m.images.every(illustrationValide));
+  const audiosOk = m?.audios === undefined || (Array.isArray(m.audios) && m.audios.every(audioValide));
+  const octetsImagesOk = m?.octetsImages === undefined || (Number.isFinite(m.octetsImages) && m.octetsImages >= 0);
+  const octetsAudioOk = m?.octetsAudio === undefined || (Number.isFinite(m.octetsAudio) && m.octetsAudio >= 0);
   return m && m.version === VERSION && Array.isArray(m.assets) && m.assets.length > 0 &&
     m.assets.every(u => typeof u === 'string' && /^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/.test(u)) &&
     Array.isArray(m.statiques) && m.statiques.length > 0 && m.statiques.every(coquilleValide) &&
     Array.isArray(m.contenu) && m.contenu.every(contenuValide) &&
     Number.isFinite(m.octetsCoquille) && m.octetsCoquille >= 0 &&
-    Number.isFinite(m.octetsContenu) && m.octetsContenu >= 0;
+    Number.isFinite(m.octetsContenu) && m.octetsContenu >= 0 &&
+    imagesOk && audiosOk && octetsImagesOk && octetsAudioOk;
 }
 
 function typeValide(url, res) {
@@ -197,9 +203,11 @@ async function verifier(cache, m, avecContenu) {
 }
 
 // Deux verrous distincts : une demande « contenu complet » ne doit jamais se contenter
-// d'attendre une promesse « coquille seule » déjà en cours.
+// d'attendre une promesse « coquille seule » déjà en cours. Idem pour les lots médias explicites.
 let telechargementCoquille = null;
 let telechargementContenu = null;
+let telechargementImages = null;
+let telechargementAudio = null;
 
 async function remplirUrls(cache, urls) {
   const etatQuota = { depasse: false };
@@ -213,6 +221,24 @@ async function remplirUrls(cache, urls) {
   // Une connexion 3G et un téléphone modeste ne doivent pas subir 50 requêtes en parallèle.
   await Promise.all([ouvrier(), ouvrier(), ouvrier()]);
   return etatQuota.depasse;
+}
+
+async function verifierMedias(cache, m) {
+  const images = Array.isArray(m.images) ? m.images : [];
+  const audios = Array.isArray(m.audios) ? m.audios : [];
+  let imagesPresents = 0;
+  for (const u of images) if (await cache.match(u)) imagesPresents++;
+  let audiosPresents = 0;
+  for (const u of audios) if (await cache.match(u)) audiosPresents++;
+  return {
+    version: VERSION,
+    imagesTotal: images.length,
+    imagesPresents,
+    octetsImages: Number.isFinite(m.octetsImages) ? m.octetsImages : 0,
+    audiosTotal: audios.length,
+    audiosPresents,
+    octetsAudio: Number.isFinite(m.octetsAudio) ? m.octetsAudio : 0,
+  };
 }
 
 // Mode économie de data 4G : évite toute mise en cache opportuniste de médias lourds en arrière-plan.
@@ -231,20 +257,57 @@ self.addEventListener('message', event => {
     return;
   }
   const port = event.ports && event.ports[0];
-  if (!port || !['ETAT_HORS_LIGNE', 'TELECHARGER_HORS_LIGNE', 'TELECHARGER_CONTENU'].includes(event.data?.type)) return;
+  const type = event.data?.type;
+  if (!port || ![
+    'ETAT_HORS_LIGNE',
+    'TELECHARGER_HORS_LIGNE',
+    'TELECHARGER_CONTENU',
+    'ETAT_MEDIAS',
+    'TELECHARGER_IMAGES',
+    'TELECHARGER_AUDIO',
+    'SUPPRIMER_MEDIAS',
+  ].includes(type)) return;
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(CACHE);
       const m = await manifesteCache(cache);
       if (!m) throw new Error('manifeste absent ou invalide');
-      const avecContenu = event.data.type === 'TELECHARGER_CONTENU';
+      if (type === 'ETAT_MEDIAS' || type === 'TELECHARGER_IMAGES' || type === 'TELECHARGER_AUDIO' || type === 'SUPPRIMER_MEDIAS') {
+        let quotaDepasse = false;
+        if (type === 'TELECHARGER_IMAGES') {
+          const urls = Array.isArray(m.images) ? m.images : [];
+          if (!telechargementImages) {
+            telechargementImages = remplirUrls(cache, urls).finally(() => { telechargementImages = null; });
+          }
+          quotaDepasse = await telechargementImages;
+        } else if (type === 'TELECHARGER_AUDIO') {
+          const urls = Array.isArray(m.audios) ? m.audios : [];
+          if (!telechargementAudio) {
+            telechargementAudio = remplirUrls(cache, urls).finally(() => { telechargementAudio = null; });
+          }
+          quotaDepasse = await telechargementAudio;
+        } else if (type === 'SUPPRIMER_MEDIAS' && typeof cache.delete === 'function') {
+          const cibles = [...(Array.isArray(m.images) ? m.images : []), ...(Array.isArray(m.audios) ? m.audios : [])];
+          for (const u of cibles) await cache.delete(u);
+          if (typeof cache.keys === 'function') {
+            for (const req of await cache.keys()) {
+              const p = new URL(req.url).pathname;
+              if (illustrationValide(p) || audioValide(p)) await cache.delete(req);
+            }
+          }
+        }
+        const etatMedias = await verifierMedias(cache, m);
+        port.postMessage({ ok: true, ...etatMedias, ...(quotaDepasse ? { quotaDepasse: true } : {}) });
+        return;
+      }
+      const avecContenu = type === 'TELECHARGER_CONTENU';
       let quotaDepasse = false;
-      if (event.data.type === 'TELECHARGER_HORS_LIGNE') {
+      if (type === 'TELECHARGER_HORS_LIGNE') {
         if (!telechargementCoquille) {
           telechargementCoquille = remplirUrls(cache, [...m.statiques, ...m.assets]).finally(() => { telechargementCoquille = null; });
         }
         quotaDepasse = await telechargementCoquille;
-      } else if (event.data.type === 'TELECHARGER_CONTENU') {
+      } else if (type === 'TELECHARGER_CONTENU') {
         if (telechargementCoquille) {
           quotaDepasse = (await telechargementCoquille) || quotaDepasse;
         }
