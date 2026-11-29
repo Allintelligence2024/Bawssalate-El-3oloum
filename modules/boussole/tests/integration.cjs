@@ -387,7 +387,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     await r.getByRole("heading", { name: "توقّف هذا التبويب لحماية بياناتك" }).waitFor();
     a.equal(await r.evaluate(() => localStorage.getItem("murajih_restauration_v1")), "{journal illisible");
     await r.getByRole("button", { name: "الاستعادة لا تعمل؟ خيارات متقدّمة" }).click();
-    a((await r.locator("main").innerText()).includes("قد يترك البيانات الحالية غير مكتملة"));
+    a((await r.getByRole("dialog").innerText()).includes("قد يترك البيانات الحالية غير مكتملة"));
     await r.getByRole("button", { name: "نعم، أتخلّى عن الاستعادة" }).click();
     await r.getByRole("button", { name: "نقاط الخبرة وأيام النشاط" }).waitFor();
     a.equal(await r.evaluate(() => localStorage.getItem("murajih_restauration_v1")), null);
