@@ -113,7 +113,7 @@ function Laboratoire({
       src={`${LABO}${hash}`}
       title="البوصلة · مختبر الفضول"
       data-boussole="labo"
-      sandbox="allow-scripts allow-same-origin allow-modals allow-popups"
+      sandbox="allow-scripts allow-same-origin allow-modals allow-popups allow-downloads"
       className="block min-h-0 w-full flex-1 border-0 bg-[#f7f7ef]"
     />
   );
