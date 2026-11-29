@@ -8,9 +8,9 @@ import { autoriserRemplacementEtat } from '../utils/storage';
 import { etatVierge } from '../types';
 
 vi.mock('../components/Principal', () => ({
-  default: ({ onOuvrirExamenBlanc }: { onOuvrirExamenBlanc: () => void }) => createElement('button', { onClick: onOuvrirExamenBlanc }, 'Ouvrir examen'),
+  default: ({ onOuvrirUltimes }: { onOuvrirUltimes?: () => void }) => createElement('button', { onClick: onOuvrirUltimes }, 'Ouvrir examen'),
 }));
-vi.mock('../components/ExamBlanc', () => ({ default: () => createElement('div', null, 'Examen') }));
+vi.mock('../components/ExercicesUltimes', () => ({ default: () => createElement('div', null, 'Examen') }));
 
 let root: Root;
 let zone: HTMLDivElement;
