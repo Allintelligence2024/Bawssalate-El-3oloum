@@ -181,6 +181,20 @@ describe('illustrations WebP de leçon (Phase 2)', () => {
     expect(await e.demande('/lecons/autre.bin')).toBeUndefined();
   });
 
+  it('ne précache pas les WebP de /mindmap/img/ mais les mémorise à la première ouverture', async () => {
+    const e = environnement();
+    e.put('/mindmap/img/u1-transcription-adn-arnm.webp', 'webp-mindmap', 'image/webp');
+    await e.lifecycle('install');
+    expect(e.demandes).not.toContain('/mindmap/img/u1-transcription-adn-arnm.webp');
+    const premier = await e.demande('/mindmap/img/u1-transcription-adn-arnm.webp');
+    expect(await premier!.text()).toBe('webp-mindmap');
+    expect(e.cachesData.get('kunz-hors-ligne-test')?.has('/mindmap/img/u1-transcription-adn-arnm.webp')).toBe(true);
+    e.setOnline(false);
+    const horsLigne = await e.demande('/mindmap/img/u1-transcription-adn-arnm.webp');
+    expect(await horsLigne!.text()).toBe('webp-mindmap');
+    expect(await e.demande('/mindmap/img/inconnu.png')).toBeUndefined();
+  });
+
   it('place schemasSvt-*.js dans le lot contenu (hors coquille) et le sert hors ligne après téléchargement', async () => {
     const e = environnement();
     e.manifest.contenu.push('/assets/schemasSvt-abc123.js');

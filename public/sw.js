@@ -23,12 +23,12 @@ const contenuValide = u => typeof u === 'string' &&
    /^\/assets\/(schemasSvt|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(u) ||
    BOUSSOLE.includes(u));
 const coquilleValide = u => typeof u === 'string' && COQUILLE.includes(u);
-// Phase 2/4 : les visuels de /lecons/img/ (WebP muets du manuel et SVG vectoriels) ne
+// Phase 2/4 : les visuels de /lecons/img/ et /mindmap/img/ (WebP et SVG) ne
 // figurent dans aucun précache. Ils sont servis puis mémorisés par le gestionnaire fetch
-// à la première ouverture de la leçon. Une base R2 externe sort du périmètre du worker
-// (origine différente) : le cache HTTP du navigateur prend le relais.
+// à la première ouverture de la leçon ou de la carte mentale. Une base R2 externe sort du
+// périmètre du worker (origine différente) : le cache HTTP du navigateur prend le relais.
 const illustrationValide = u => typeof u === 'string' &&
-  /^\/lecons\/img\/[a-zA-Z0-9_.-]+\.(webp|svg)$/.test(u);
+  /^\/(lecons|mindmap)\/img\/[a-zA-Z0-9_.-]+\.(webp|svg)$/.test(u);
 // Phase 5 : les 65 MP3 (/audio/lecons/ et /audio/mourchid/) ne figurent dans aucun précache.
 // Ils sont servis à la demande (<audio preload="none">) et mis en cache après la première lecture.
 const audioValide = u => typeof u === 'string' &&

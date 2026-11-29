@@ -92,6 +92,11 @@ function precacheManifest(): Plugin {
         // Ils entrent dans `contenu` (hors-ligne sur demande) et restent mis en cache
         // à la volée par le Service Worker dès la première ouverture.
         /^assets\/schemasSvt-/,
+        // البطاقات البصرية للخريطة الذهنية تُحمّل عند فتح «الخريطة الذهنية» فقط ولا تثقل كاهل التشغيل الأول.
+        /^assets\/Mindmap-/,
+        // التحقّق من المزامنة يتطلّب الشبكة مثل عميل supabase، وبطاقة التلميذ للطباعة العرضية فقط.
+        /^assets\/VerificationSync-/,
+        /^assets\/FicheEleve-/,
         // Phase 3 — le registre « voix du المرشد » (10 capsules + transcriptions arabes)
         // et le registre des résumés audio de leçons (`audioLecons-*`) suivent la même
         // discipline : jamais dans la coquille de démarrage, servis dans `contenu`.
@@ -134,6 +139,11 @@ function precacheManifest(): Plugin {
       if (existsSync('public/lecons/img')) {
         for (const f of readdirSync('public/lecons/img').filter(x => /\.(webp|svg)$/.test(x)).sort()) {
           hash.update(`lecons/img/${f}`).update(readFileSync(join('public/lecons/img', f)));
+        }
+      }
+      if (existsSync('public/mindmap/img')) {
+        for (const f of readdirSync('public/mindmap/img').filter(x => /\.(webp|svg)$/.test(x)).sort()) {
+          hash.update(`mindmap/img/${f}`).update(readFileSync(join('public/mindmap/img', f)));
         }
       }
       identifiant = hash.digest('hex').slice(0, 20);

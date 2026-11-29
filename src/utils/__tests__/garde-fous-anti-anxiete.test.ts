@@ -39,6 +39,9 @@ const FICHIERS = [
   'src/components/LecteurAudioMourchid.tsx',
   'src/components/AudioMourchidBloc.tsx',
   'src/components/LecteurAudioResume.tsx',
+  'src/data/mindmapInfographies.ts',
+  'src/components/CarteMindmapLecon.tsx',
+  'src/components/Mindmap.tsx',
 ];
 
 /** Code seul : commentaires de ligne et blocs retirés (grossier, suffisant pour un grep-guard). */
@@ -90,6 +93,9 @@ describe('pas de texte latin dans les copies arabes', () => {
     'src/data/audioLecons.ts',
     'src/components/LecteurAudioMourchid.tsx',
     'src/components/LecteurAudioResume.tsx',
+    'src/data/mindmapInfographies.ts',
+    'src/components/CarteMindmapLecon.tsx',
+    'src/components/Mindmap.tsx',
   ])('%s', (fichier) => {
     const fautives = code(fichier)
       .split('\n')
