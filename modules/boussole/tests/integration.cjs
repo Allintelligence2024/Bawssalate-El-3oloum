@@ -164,7 +164,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     results.push(
       "Notation authentique repliée par défaut ; ions et GABA disponibles à côté de la figure.",
     );
-    await frame.locator('.atlas-topnav a[href="#home"]').click();
+    await frame.locator("a.backlink").click();
     await id("case-protein").click();
     await id("cond-1").click();
     await id("source-path").click();
@@ -244,7 +244,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     results.push(
       "Navigation et retour, carnet indépendant du favori témoin de Lite ; accès des entraînements inchangé.",
     );
-    await frame.locator('.atlas-topnav a[href="#home"]').click();
+    await frame.locator("a.backlink").click();
     await frame.locator(".class-resources summary").click();
     const files = frame.locator(".class-resources");
     for (const name of ["cahier-bac-2022.pdf", "memo.pdf"]) {
