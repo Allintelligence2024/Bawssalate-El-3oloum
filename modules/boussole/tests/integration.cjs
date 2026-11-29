@@ -67,7 +67,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
         outgoing.push([r.method(), r.url()]);
     });
     await p.goto(origin + "/");
-    const nav = p.getByRole("navigation").last();
+    const nav = p.getByRole("navigation", { name: "أبواب البوصلة" });
     const tab = (x) => nav.getByRole("button", { name: x, exact: true });
     // Depuis la phase 3, « أنا » a deux volets (تحليل أدائي · إعداداتي) : les cartes
     // repliées sont hors de l'arbre d'accessibilité, donc chaque parcours ouvre son volet.
@@ -363,7 +363,7 @@ const sum = (b) => crypto.createHash("sha256").update(b).digest("hex");
     await second.close();
     // Depuis la phase 2, tout effacer ne renvoie plus sur un péage de création de compte :
     // l'élève retombe en mode invité, avec la navigation et zéro barrage.
-    await p.getByRole("navigation").waitFor();
+    await nav.waitFor();
     a.equal(await p.getByRole("heading", { name: "أنشئ حسابك" }).count(), 0);
     a.equal(await p.getByRole("button", { name: "نقاط الخبرة وأيام النشاط" }).count(), 1);
     results.push("Réinitialisation hors ligne : carnet et journal supprimés, autre document averti, champ vidé, retour au mode invité sans péage.");
