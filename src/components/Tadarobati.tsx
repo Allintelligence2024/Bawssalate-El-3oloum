@@ -1,9 +1,9 @@
-// تدريباتي — البوّابة الموحّدة للتمارين اليومية السريعة والتمارين القصوى.
-// تدمج «كويست» و«التمارين القصوى» ومختبر الفضول في شاشة واحدة منظّمة بفلتر واضح.
+// تدريباتي — مركز التدريب الموحّد والمنظّم في 3 تبويبات واضحة بلا تكرار:
+// 1) تدريب يومي (جلسة سريعة واحدة + راجع أخطاءك الذكية + شبكة 2×2 للتثبيت + هدف الأسبوع المدمج)
+// 2) التمارين القصوى (التمارين القصوى بالوثائق + التركيب الحرّ + دليل الأفعال العلمية)
+// 3) المختبر والمنهجية (مختبر الفضول 22 تجربة + ورشات المنهجية + ورشات الخرائط الذهنية)
 
-import { useState } from 'react';
-import { TOTAL_DEFS, TOTAL_QCM } from '../data/drills/axes';
-import { EXERCICES_ULTIMES } from '../data/exercicesUltimes';
+import { useState, type ReactNode } from 'react';
 import { titreLecon } from '../data/programme';
 import type { Etat } from '../types';
 import { nb } from '../utils/dates';
@@ -12,9 +12,20 @@ import { etapesKouest, etapesReussies, leconDeLaQuete } from '../utils/kouest';
 import { competenceDue, prochaineAction } from '../utils/moteur';
 import { composerRevueCroisee, disponibiliteCroisee, nomDomaine } from '../utils/revueCroisee';
 import type { Qualite } from '../utils/srs';
-import { VERSION_APP } from '../utils/sync';
+import { compteursTadarobati, resumeRevisionErreurs } from '../utils/tadarobatiResume';
+import { calculerStatsLabo, chargerProgresLabo } from '../data/methodologie/laboReponseLogique';
 import CarteDefi from './CarteDefi';
-import { IcoChevron, IcoChrono, IcoCible } from './Icones';
+import {
+  IcoBoussole,
+  IcoCarnet,
+  IcoCarte,
+  IcoChrono,
+  IcoCible,
+  IcoDiplome,
+  IcoMethodologieBoussole,
+  IcoOutils,
+  IcoTamrin,
+} from './Icones';
 import MascotteKunz from './MascotteKunz';
 
 interface Props {
@@ -32,64 +43,76 @@ interface Props {
   onDefi60?: () => void;
   onSprint3Min?: () => void;
   onAllerExercices?: () => void;
-  // التمارين القصوى والمنهجية
+  // التمارين القصوى، المختبر، المنهجية، والأدوات المباشرة
   onOuvrirUltimes: () => void;
   onOuvrirMethodo: () => void;
+  onOuvrirAteliersMethodo?: () => void;
+  onOuvrirFlashcards?: () => void;
+  onOuvrirSyntheses?: () => void;
+  onOuvrirAteliersCartes?: () => void;
   onOuvrirSchemas: () => void;
   onOuvrirFakh: () => void;
 }
 
-type Filtre = 'tout' | 'quotidien' | 'ultimes';
+type OngletTadarobati = 'quotidien' | 'ultimes' | 'labo';
+type ModeRapide = 'kouest' | 'sprint' | 'defi60';
 
 const ETAPES_METHODE = [
-  'اقرأ التعليمات وحدّد الفعل (حلِّل، فسِّر، استنتج…) قبل ما تكتب.',
-  'أجب من ذاكرتك أوّلًا — حتّى لو ناقص. الخطأ هنا ما يخسّركش.',
-  'قارن بعناصر الإجابة، وسجّل الفخّ اللي طحت فيه.',
+  'اقرأ التعليمات وحدّد الفعل (حلِّل، فسِّر، استنتج…) قبل أن تبدأ الإجابة.',
+  'أجب من ذاكرتك أوّلًا — حتّى لو كانت ناقصة، فالمحاولة هي ما يثبّت الفهم.',
+  'قارن بعناصر الإجابة النموذجية، وسجّل الفخّ الذي وقعت فيه لتفاديه لاحقًا.',
 ];
 
 const VERBES_CLES = [
-  { verbe: 'حلّل / قارن', role: 'استخراج معطيات الوثيقة بالأرقام' },
+  { verbe: 'حلّل / قارن', role: 'استخراج معطيات الوثيقة بالأرقام والاتجاهات' },
   { verbe: 'فسّر', role: 'ربط النتيجة بالسبب والآلية العلمية' },
-  { verbe: 'استنتج', role: 'القاعدة المختصرة من الدليل مباشرة' },
-  { verbe: 'وضّح / اشرح', role: 'تسلسل سببي كامل من الوثائق' },
+  { verbe: 'استنتج', role: 'القاعدة المختصرة المستخلصة من الدليل مباشرة' },
+  { verbe: 'وضّح / اشرح', role: 'تسلسل سببي كامل يربط معطيات الوثائق' },
 ];
 
-function LigneAction({
+function CarteOutil({
+  icone,
+  duree,
   titre,
-  sous,
-  meta,
+  description,
+  progres,
   action,
-  accent,
   onClick,
 }: {
+  icone: ReactNode;
+  duree: string;
   titre: string;
-  sous: string;
-  meta?: string;
+  description: string;
+  progres?: string;
   action: string;
-  accent?: boolean;
   onClick: () => void;
 }) {
   return (
-    <div className={`carte carte__ligne ${accent ? 'border-forest/40 bg-sage-soft/35' : ''}`}>
-      <div className="carte__texte mx-2 flex-1 min-w-0">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <p className="carte__titre">{titre}</p>
-          {meta && <span className="tnum text-xs font-bold text-honey-ink">{meta}</span>}
+    <button
+      type="button"
+      onClick={onClick}
+      className="carte group flex flex-col justify-between p-4 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/35"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-sage-soft text-forest transition-colors group-hover:border-forest/30 group-hover:bg-forest group-hover:text-paper"
+            aria-hidden="true"
+          >
+            <span className="block h-4.5 w-4.5">{icone}</span>
+          </span>
+          <span className="rounded-lg bg-bg px-2 py-0.5 text-[11px] font-bold text-mute whitespace-nowrap">
+            {duree}
+          </span>
         </div>
-        <p className="petit doux mt-1">{sous}</p>
+        <h3 className="font-naskh mt-3 text-base font-extrabold leading-snug text-ink">{titre}</h3>
+        <p className="mt-1 text-xs leading-relaxed text-ink-soft">{description}</p>
       </div>
-      <button
-        type="button"
-        className={
-          accent
-            ? 'btn btn-primary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs'
-            : 'btn-mini min-h-[42px] shrink-0 whitespace-nowrap'
-        }
-        onClick={onClick}
-      >
-        {action}
-      </button>
-    </div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+        <span className="tnum text-[11px] font-bold text-mute">{progres ?? ''}</span>
+        <span className="text-xs font-extrabold text-forest">{action} ←</span>
+      </div>
+    </button>
   );
 }
 
@@ -104,13 +127,23 @@ export default function Tadarobati({
   onAllerExercices,
   onOuvrirUltimes,
   onOuvrirMethodo,
+  onOuvrirAteliersMethodo,
+  onOuvrirFlashcards,
+  onOuvrirSyntheses,
+  onOuvrirAteliersCartes,
   onOuvrirSchemas,
   onOuvrirFakh,
 }: Props) {
-  const [filtre, setFiltre] = useState<Filtre>('tout');
+  const [onglet, setOnglet] = useState<OngletTadarobati>('quotidien');
+  const [modeRapide, setModeRapide] = useState<ModeRapide>(() =>
+    onDemarrerKouest ? 'kouest' : onSprint3Min ? 'sprint' : 'defi60',
+  );
 
   const action = prochaineAction(etat);
   const competence = onResultatKafaa ? competenceDue(etat) : null;
+  const revisionErreurs = resumeRevisionErreurs(etat);
+  const stats = compteursTadarobati(etat);
+
   const croisee = disponibiliteCroisee(etat);
   const leconsCroisees =
     croisee === 'prete'
@@ -123,44 +156,50 @@ export default function Tadarobati({
   const etapesQuete = leconQuete ? etapesKouest(leconQuete) : [];
   const faitesQuete = leconQuete ? etapesReussies(etat, leconQuete) : 0;
 
-  const faitsDrills = etat.drills ?? {};
-  const ultimesFaits = EXERCICES_ULTIMES.filter((e) => Boolean(faitsDrills[e.id])).length;
+  const modesDisponibles: { id: ModeRapide; label: string }[] = [
+    ...(leconQuete && onDemarrerKouest ? [{ id: 'kouest' as const, label: 'كويست اليوم · 3 د' }] : []),
+    ...(onSprint3Min ? [{ id: 'sprint' as const, label: 'سبرينت · 3 د' }] : []),
+    ...(onDefi60 ? [{ id: 'defi60' as const, label: 'تنشيط · 1 د' }] : []),
+  ];
 
-  const voirQuotidien = filtre === 'tout' || filtre === 'quotidien';
-  const voirUltimes = filtre === 'tout' || filtre === 'ultimes';
+  const modeActif: ModeRapide = modesDisponibles.some((m) => m.id === modeRapide)
+    ? modeRapide
+    : (modesDisponibles[0]?.id ?? 'kouest');
+
+  const ouvrirAteliersMethodo = onOuvrirAteliersMethodo ?? onOuvrirMethodo;
 
   return (
-    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6 lg:pb-12">
-      {/* الترويسة الموحّدة */}
+    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-5 lg:pb-12">
+      {/* الترويسة النظيفة */}
       <header className="mb-4">
-        <p className="oeil">التمارين اليومية · التمارين القصوى والمنهجية</p>
-        <h1 className="titre-1 mt-1">تدريباتي</h1>
+        <p className="oeil">تدريب منظّم · خطوة بخطوة</p>
+        <h1 className="titre-1 mt-0.5">تدريباتي</h1>
         <p className="petit doux mt-1">
-          تمارين قصيرة لتنشيط الذاكرة، وتمارين قصوى أصلية بالوثائق والمنحنيات، مع مختبر الفضول.
+          اختر مسارك حسب وقتك: تنشيط يومي سريع، تمارين قصوى بالوثائق، أو المختبر التفاعلي والمنهجية.
         </p>
       </header>
 
-      {/* شريط الفلترة النظيف */}
+      {/* شريط التبويبات الثلاثة النظيف (بلا تبويب «الكل» المزدحم) */}
       <div
         className="mb-4 grid grid-cols-3 gap-1 rounded-2xl border border-line bg-paper p-1"
         role="tablist"
-        aria-label="تصفية تدريباتي"
+        aria-label="أقسام تدريباتي"
       >
         {(
           [
-            ['tout', 'الكل'],
-            ['quotidien', 'تمارين يومية'],
+            ['quotidien', 'تدريب يومي'],
             ['ultimes', 'التمارين القصوى'],
+            ['labo', 'المختبر والمنهجية'],
           ] as const
         ).map(([id, label]) => (
           <button
             key={id}
             type="button"
             role="tab"
-            aria-selected={filtre === id}
-            onClick={() => setFiltre(id)}
-            className={`min-h-[42px] rounded-xl px-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
-              filtre === id ? 'bg-forest text-paper' : 'text-ink-soft hover:text-forest'
+            aria-selected={onglet === id}
+            onClick={() => setOnglet(id)}
+            className={`min-h-[42px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
+              onglet === id ? 'bg-forest text-paper' : 'text-ink-soft hover:text-forest'
             }`}
           >
             {label}
@@ -168,149 +207,154 @@ export default function Tadarobati({
         ))}
       </div>
 
+      {/* توجيه المستكشف */}
       <div className="mb-4">
         <MascotteKunz
           compact
           humeur="reflexion"
-          message="ما هو الفعل؟ أين الدليل في الوثيقة؟ قبل كل إجابة في التمرين، اسأل نفسك السؤالين."
+          message={
+            onglet === 'quotidien'
+              ? 'ابدأ بجلسة قصيرة لتنشيط الذاكرة، ثم ثبّت نقاط الضعف من بنك الأسئلة أو صيّاد الفخاخ.'
+              : onglet === 'ultimes'
+                ? 'ما هو الفعل المطلوب؟ وأين الدليل في الوثيقة؟ اسأل نفسك هذين السؤالين قبل كل إجابة.'
+                : 'غيّر شرطًا واحدًا في مختبر الفضول، راقب أثره على التسجيلات، ثم ابنِ إجابتك النموذجية في مختبر الإجابة.'
+          }
         />
       </div>
 
-      {/* ── القسم 1: التمارين اليومية السريعة ── */}
-      {voirQuotidien && (
-        <section aria-label="التمارين اليومية السريعة" className="mb-6 space-y-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-naskh text-lg font-extrabold text-ink">تمارين يومية سريعة</h2>
-            <span className="text-xs font-bold text-mute">بلا ضغط · خطوة بخطوة</span>
-          </div>
-
-          {/* كويست اليوم — 3 دقائق */}
-          {leconQuete && onDemarrerKouest && (
-            <section className="carte">
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="oeil">كويست اليوم · 3 دقائق</span>
-                <span className="tnum text-xs font-extrabold text-honey-ink">
-                  {nb(faitesQuete)} من {nb(etapesQuete.length)}
-                </span>
-              </div>
-              <p className="carte__titre mt-1">{titreLecon(leconQuete)}</p>
-              <p className="petit doux mt-1">
-                {nb(etapesQuete.length)} أسئلة اختيار من ذاكرتك — بلا كتابة وبلا وقت محسوب.
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary mt-3 min-h-[44px] w-full text-sm"
-                onClick={() => onDemarrerKouest(leconQuete)}
-              >
-                {faitesQuete === 0
-                  ? 'افتح الكويست'
-                  : faitesQuete >= etapesQuete.length
-                    ? 'أعد الكويست'
-                    : 'كمّل الكويست'}
-              </button>
-            </section>
-          )}
-
-          {/* سبرينت ٣ دقائق */}
-          {onSprint3Min && (
-            <section className="carte border-forest/30 bg-sage-soft/35" aria-label="سبرينت 3 دقائق">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-forest/25 bg-paper text-forest"
-                    aria-hidden="true"
+      {/* ══════════════════════════════════════════════════════════════════
+          التبويب 1: تدريب يومي (شاشة قصيرة، زر أساسي واحد، شبكة 2×2 نظيفة)
+         ══════════════════════════════════════════════════════════════════ */}
+      {onglet === 'quotidien' && (
+        <section aria-label="تدريب يومي" className="space-y-4">
+          {/* 1. بطاقة البطل الموحّدة — جلستك السريعة الآن (زر أساسي واحد فقط) */}
+          {modesDisponibles.length > 0 && (
+            <section className="carte border-forest/35 bg-sage-soft/30 p-4 sm:p-5" aria-label="جلستك السريعة الآن">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="oeil">جلستك السريعة الآن</p>
+                {modesDisponibles.length > 1 && (
+                  <div
+                    className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-paper p-0.5"
+                    role="group"
+                    aria-label="اختيار نمط الجلسة السريعة"
                   >
-                    <span className="block h-5 w-5">
-                      <IcoChrono />
+                    {modesDisponibles.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-pressed={modeActif === m.id}
+                        onClick={() => setModeRapide(m.id)}
+                        className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition-colors ${
+                          modeActif === m.id
+                            ? 'bg-forest text-paper'
+                            : 'text-ink-soft hover:text-forest'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {modeActif === 'kouest' && leconQuete && onDemarrerKouest && (
+                <div className="mt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-lg bg-paper px-2 py-0.5 text-[11px] font-bold text-forest">
+                      كويست اليوم · 3 د · ذاكرة الدرس
                     </span>
-                  </span>
-                  <div className="min-w-0">
-                    <p className="oeil">سبرينت ٣ دقائق · 6 أسئلة</p>
-                    <p className="carte__titre mt-0.5">تركيز سريع وتنشيط الذاكرة</p>
-                    <p className="petit doux mt-1">
-                      تذكّر + فخاخ التصحيح + منهجية — بمؤقّت خفيف أو بوضع «بلا ضغط».
-                    </p>
+                    <span className="tnum text-xs font-extrabold text-honey-ink">
+                      {nb(faitesQuete)} من {nb(etapesQuete.length)}
+                    </span>
+                  </div>
+                  <h2 className="font-naskh mt-2 text-lg font-extrabold leading-snug text-ink">
+                    {titreLecon(leconQuete)}
+                  </h2>
+                  <p className="petit doux mt-1">
+                    {nb(etapesQuete.length)} أسئلة اختيار من ذاكرتك لتثبيت درسك الحالي — بلا كتابة وبلا ضغط وقت.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
+                    onClick={() => onDemarrerKouest(leconQuete)}
+                  >
+                    {faitesQuete === 0
+                      ? 'افتح الكويست'
+                      : faitesQuete >= etapesQuete.length
+                        ? 'أعد الكويست'
+                        : 'كمّل الكويست'}
+                  </button>
+                </div>
+              )}
+
+              {modeActif === 'sprint' && onSprint3Min && (
+                <div className="mt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-paper px-2 py-0.5 text-[11px] font-bold text-forest">
+                      <span className="block h-3.5 w-3.5" aria-hidden="true">
+                        <IcoChrono />
+                      </span>
+                      سبرينت 3 د · 6 أسئلة · تركيز سريع
+                    </span>
                     {(etat.sprints3Min?.length ?? 0) > 0 && (
-                      <p className="mt-1 text-[11px] font-bold text-forest tnum">
-                        أنجزت {nb(etat.sprints3Min!.length)} جولة سبرينت حتى الآن
-                      </p>
+                      <span className="tnum text-xs font-bold text-forest">
+                        {nb(etat.sprints3Min!.length)} جولات منجزة
+                      </span>
                     )}
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onSprint3Min}
-                  className="btn btn-primary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs"
-                >
-                  ابدأ السبرينت
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* تحدّي 60 ثانية + بنك التدريبات */}
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {onDefi60 && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3">
-                <div className="min-w-0">
-                  <p className="oeil">تحدّي 60 ثانية</p>
-                  <p className="petit doux mt-0.5">دقيقة تنشيط من أسئلة وحدتك بلا خسارة.</p>
-                </div>
-                <button type="button" className="btn-mini min-h-[42px] shrink-0" onClick={onDefi60}>
-                  العب
-                </button>
-              </div>
-            )}
-            {onAllerExercices && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3">
-                <div className="min-w-0">
-                  <p className="oeil">بنك التدريبات</p>
-                  <p className="petit doux mt-0.5 tnum">
-                    {nb(TOTAL_QCM + TOTAL_DEFS)} سؤالًا وتعريفًا مصنّفة حسب المحور.
+                  <h2 className="font-naskh mt-2 text-lg font-extrabold leading-snug text-ink">
+                    تنشيط شامل للذاكرة وفخاخ التصحيح
+                  </h2>
+                  <p className="petit doux mt-1">
+                    مزيج سريع بين التذكّر وفخاخ التصحيح والمنهجية — بمؤقّت خفيف أو بوضع «بلا ضغط».
                   </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
+                    onClick={onSprint3Min}
+                  >
+                    ابدأ السبرينت
+                  </button>
                 </div>
-                <button type="button" className="btn-mini min-h-[42px] shrink-0" onClick={onAllerExercices}>
-                  تصفّح
-                </button>
-              </div>
-            )}
-          </div>
+              )}
 
-          {/* تحدّي الأسبوع */}
-          {onChoisirDefi && action.type !== 'rappel' && <CarteDefi etat={etat} onChoisir={onChoisirDefi} />}
-
-          {/* المراجعة المتقاطعة الأسبوعية */}
-          {onDemarrerRevueCroisee && croisee === 'prete' && action.type !== 'rappel' && (
-            <section className="card border border-line p-5">
-              <p className="eyebrow">مراجعة متقاطعة · مرّة في الأسبوع</p>
-              <p className="font-naskh mt-1 text-lg font-bold leading-snug text-forest-deep">
-                {nb(leconsCroisees.length)} دروس من مجالات مختلفة، في جلسة واحدة
-              </p>
-              <ul className="mt-3 space-y-1 text-sm">
-                {leconsCroisees.map((id) => (
-                  <li key={id} className="flex items-baseline justify-between gap-3">
-                    <span className="font-bold">{titreLecon(id)}</span>
-                    <span className="shrink-0 text-[11px] text-mute">{nomDomaine(id)}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={onDemarrerRevueCroisee} className="btn btn-primary mt-4 min-h-[44px] w-full text-sm">
-                ابدأ المراجعة المتقاطعة
-              </button>
+              {modeActif === 'defi60' && onDefi60 && (
+                <div className="mt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-paper px-2 py-0.5 text-[11px] font-bold text-forest">
+                      <span className="block h-3.5 w-3.5" aria-hidden="true">
+                        <IcoChrono />
+                      </span>
+                      تنشيط سريع · 60 ثانية · سرعة الاسترجاع
+                    </span>
+                  </div>
+                  <h2 className="font-naskh mt-2 text-lg font-extrabold leading-snug text-ink">
+                    دقيقة تركيز من أسئلة وحدتك الحالية
+                  </h2>
+                  <p className="petit doux mt-1">
+                    أسئلة خاطفة لاختبار جاهزيتك الفورية بلا خسارة وبلا علامة مقلقة.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
+                    onClick={onDefi60}
+                  >
+                    ابدأ التنشيط
+                  </button>
+                </div>
+              )}
             </section>
           )}
-          {croisee === 'faite' && (
-            <p className="text-center text-[11px] text-mute">
-              المراجعة المتقاطعة لهذا الأسبوع أُنجزت — تعود الأحد القادم.
-            </p>
-          )}
 
-          {/* بطاقة كفاءة منهجية */}
-          {competence && onResultatKafaa && (
-            <section className="card border-2 border-sage bg-sage-soft/40 p-5">
-              <div className="flex items-center gap-3">
+          {/* 2. بطاقة ذكية «راجع أخطاءك» — تظهر فقط حين توجد أخطاء أو كفاءات تحتاج تثبيتًا */}
+          {competence && onResultatKafaa ? (
+            <section
+              aria-label="راجع أخطاءك وكفاءاتك"
+              className="carte border-honey-line bg-honey-soft/60 p-4"
+            >
+              <div className="flex items-start gap-3">
                 <span
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-sage bg-paper text-forest"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-honey-line bg-paper text-honey-ink"
                   aria-hidden="true"
                 >
                   <span className="block h-5 w-5">
@@ -318,11 +362,13 @@ export default function Tadarobati({
                   </span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="eyebrow">بطاقة كفاءة · مراجعة منهجية</p>
-                  <p className="font-naskh mt-1 text-base font-bold leading-snug text-forest-deep">
+                  <p className="text-[11px] font-extrabold text-honey-ink">
+                    راجع أخطاءك · كفاءة منهجية للتثبيت
+                  </p>
+                  <p className="font-naskh mt-0.5 text-base font-extrabold leading-snug text-ink">
                     «{competence.carte.verbe}» — {competence.carte.exercice}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-mute">
+                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
                     فخّ يجب تجنّبه: {competence.carte.erreur}
                   </p>
                 </div>
@@ -331,79 +377,211 @@ export default function Tadarobati({
                 <button
                   type="button"
                   onClick={() => onResultatKafaa(competence.key, 5, competence.carte, true)}
-                  className="btn btn-primary min-h-[44px] text-xs"
+                  className="btn btn-secondary min-h-[42px] text-xs"
                 >
-                  أتقنتها — أراجعها لاحقًا
+                  أتقنتها — لاحقًا
                 </button>
                 <button
                   type="button"
                   onClick={() => onResultatKafaa(competence.key, 3, competence.carte, true)}
-                  className="btn btn-ghost min-h-[44px] text-xs"
+                  className="btn btn-ghost min-h-[42px] text-xs"
                 >
-                  كافحت قليلًا — غدًا
+                  أحتاج إعادة غدًا
                 </button>
               </div>
             </section>
+          ) : revisionErreurs.visible ? (
+            <section
+              aria-label="راجع أخطاءك"
+              className="carte border-honey-line bg-honey-soft/60 p-4"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-honey-ink">
+                    راجع أخطاءك · تدريب موجّه
+                  </p>
+                  <h2 className="font-naskh mt-0.5 text-base font-extrabold text-ink">
+                    {revisionErreurs.titre}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                    {revisionErreurs.detail}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={
+                    revisionErreurs.cible === 'fakh' ? onOuvrirFakh : ouvrirAteliersMethodo
+                  }
+                  className="btn btn-gold min-h-[42px] shrink-0 whitespace-nowrap px-4 text-xs"
+                >
+                  {revisionErreurs.action}
+                </button>
+              </div>
+            </section>
+          ) : null}
+
+          {/* 3. شبكة 2×2 مدمجة لأدوات التثبيت اليومي (كل بطاقة = نقرة مباشرة للهدف بلا قوائم وسيطة) */}
+          <div>
+            <div className="mb-2.5 flex items-baseline justify-between gap-2">
+              <h2 className="font-naskh text-base font-extrabold text-ink">أدوات التثبيت اليومي</h2>
+              <span className="text-xs font-bold text-mute">وصول مباشر بنقرة واحدة</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {onAllerExercices && (
+                <CarteOutil
+                  icone={<IcoTamrin />}
+                  duree="5 د · تثبيت"
+                  titre="بنك الأسئلة"
+                  description={`${nb(stats.drillsTotal)} سؤالًا وتعريفًا مفتوحة لكل الوحدات حسب المحور.`}
+                  progres={`${nb(stats.drillsFaits)} / ${nb(stats.drillsTotal)}`}
+                  action="تصفّح الأسئلة"
+                  onClick={onAllerExercices}
+                />
+              )}
+              <CarteOutil
+                icone={<IcoCible />}
+                duree="3 د · تجنّب الفخاخ"
+                titre="صيّاد الفخاخ"
+                description="جملة واحدة في كلّ مرّة: فخّ أم صواب؟ لحماية النقاط السهلة."
+                progres={stats.fakhFaits > 0 ? `${nb(stats.fakhFaits)} مصيدة` : 'جاهز للبدء'}
+                action="اصطد الفخاخ"
+                onClick={onOuvrirFakh}
+              />
+              {onOuvrirFlashcards && (
+                <CarteOutil
+                  icone={<IcoCarnet />}
+                  duree="4 د · ذاكرة متباعدة"
+                  titre="البطاقات الذكية"
+                  description="استرجاع، دليل، وفخّ — 3 بطاقات لكل درس أنهيته بجدول متباعد."
+                  progres={stats.flashcardsVues > 0 ? `${nb(stats.flashcardsVues)} بطاقة` : 'تثبيت ذكي'}
+                  action="افتح البطاقات"
+                  onClick={onOuvrirFlashcards}
+                />
+              )}
+              <CarteOutil
+                icone={<IcoCarte />}
+                duree="4 د · رسوم وظيفية"
+                titre="الرسوم والمخطّطات"
+                description="ستّة رسوم أساسية للتسمية — المشبك، الصانعة، الترجمة، وأغلفة الأرض."
+                progres={`${nb(stats.schemasFaits)} / ${nb(stats.schemasTotal)}`}
+                action="تدرّب الآن"
+                onClick={onOuvrirSchemas}
+              />
+            </div>
+          </div>
+
+          {/* 4. المراجعة المتقاطعة الأسبوعية (تظهر فقط عند الجاهزية) */}
+          {onDemarrerRevueCroisee && croisee === 'prete' && action.type !== 'rappel' && (
+            <section className="carte border-forest/30 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="oeil">مراجعة متقاطعة · مرّة في الأسبوع</p>
+                <span className="rounded-lg bg-bg px-2 py-0.5 text-[11px] font-bold text-mute">
+                  6 د · ربط المجالات
+                </span>
+              </div>
+              <p className="font-naskh mt-1.5 text-base font-extrabold leading-snug text-ink">
+                {nb(leconsCroisees.length)} دروس من مجالات مختلفة في جلسة واحدة
+              </p>
+              <ul className="mt-2.5 space-y-1 text-xs">
+                {leconsCroisees.map((id) => (
+                  <li key={id} className="flex items-baseline justify-between gap-3">
+                    <span className="font-bold text-ink">{titreLecon(id)}</span>
+                    <span className="shrink-0 text-[11px] text-mute">{nomDomaine(id)}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={onDemarrerRevueCroisee}
+                className="btn btn-secondary mt-3 min-h-[42px] w-full text-xs"
+              >
+                ابدأ المراجعة المتقاطعة
+              </button>
+            </section>
+          )}
+          {croisee === 'faite' && (
+            <p className="text-center text-xs text-mute">
+              المراجعة المتقاطعة لهذا الأسبوع أُنجزت — تعود الأحد القادم.
+            </p>
+          )}
+
+          {/* 5. هدف الأسبوع المدمج (مطوي قبل الاختيار) */}
+          {onChoisirDefi && action.type !== 'rappel' && (
+            <CarteDefi etat={etat} onChoisir={onChoisirDefi} />
           )}
         </section>
       )}
 
-      {/* ── القسم 2: التمارين القصوى ومختبر الفضول والمنهجية ── */}
-      {voirUltimes && (
-        <section aria-label="التمارين القصوى والمنهجية" className="mb-6 space-y-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-naskh text-lg font-extrabold text-ink">التمارين القصوى والمنهجية</h2>
-            <span className="tnum text-xs font-bold text-mute">
-              {nb(ultimesFaits)} / {nb(EXERCICES_ULTIMES.length)} تمارين قصوى مُنجزة
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <LigneAction
-              accent
-              titre="التمارين القصوى · مستوى قوّي بالوثائق"
-              meta={`${nb(EXERCICES_ULTIMES.length)} تمارين أصلية`}
-              sous="تمارين تجريبية أصلية بوثائق ومنحنيات مرسومة (SVG): تحليل، استدلال علمي، وتركيب نموذجي كامل."
-              action="ابدأ التحدّي"
-              onClick={onOuvrirUltimes}
-            />
-            <LigneAction
-              titre="مختبر الفضول والمنهجية"
-              sous="جرّب، بدّل الشروط، لاحظ التغيّر في التسجيلات، ثمّ تدرّب على ورشات المنهجية."
-              action="افتح المختبر"
-              onClick={onOuvrirMethodo}
-            />
-            <LigneAction
-              titre="صيّاد الفخاخ"
-              meta={etat.fakh && Object.keys(etat.fakh).length > 0 ? `${nb(Object.keys(etat.fakh).length)} مصيدة` : undefined}
-              sous="جملة واحدة في كلّ مرّة: فخّ ولا صحيح؟ لتفادي خسارة النقاط السهلة."
-              action="اصطد"
-              onClick={onOuvrirFakh}
-            />
-            <LigneAction
-              titre="الرسوم والمخطّطات"
-              sous="ستّة رسوم للتسمية — الرسم الوظيفي الواضح يثبّت الفهم بسرعة."
-              action="تدرّب"
-              onClick={onOuvrirSchemas}
-            />
-          </div>
-
-          {/* دليل المنهجية السريع — مطوي افتراضيًّا لتقليل التمرير ويُفتح بنقرة */}
-          <details className="carte group p-4">
-            <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-extrabold text-ink">
-              <span>دليل سريع: كيفاش تخدم موضوع · الأفعال اللي تتكرّر</span>
-              <span className="block h-4 w-4 shrink-0 text-mute transition-transform group-open:rotate-180" aria-hidden="true">
-                <IcoChevron />
+      {/* ══════════════════════════════════════════════════════════════════
+          التبويب 2: التمارين القصوى (الوثائق + التركيب الحرّ + دليل الأفعال)
+         ══════════════════════════════════════════════════════════════════ */}
+      {onglet === 'ultimes' && (
+        <section aria-label="التمارين القصوى" className="space-y-4">
+          {/* البطاقة الرئيسية للتمارين القصوى (زر أساسي واحد) */}
+          <section className="carte border-forest/35 bg-sage-soft/30 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-paper px-2.5 py-1 text-[11px] font-extrabold text-forest">
+                <span className="block h-3.5 w-3.5" aria-hidden="true">
+                  <IcoDiplome />
+                </span>
+                8 د · تحليل وثائق واستدلال
               </span>
-            </summary>
+              <span className="tnum text-xs font-extrabold text-honey-ink">
+                {nb(stats.ultimesFaits)} / {nb(stats.ultimesTotal)} تمارين منجزة
+              </span>
+            </div>
+            <h2 className="font-naskh mt-2.5 text-xl font-extrabold text-ink">
+              التمارين القصوى بالوثائق والمنحنيات
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+              ستّة تمارين تجريبية أصلية بوثائق ومنحنيات تفاعلية دقيقة: تحلّل المعطيات، تستدلّ
+              علميًا، وتبني التركيب النموذجي الكامل خطوة بخطوة.
+            </p>
+            <button
+              type="button"
+              onClick={onOuvrirUltimes}
+              className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
+            >
+              ابدأ التحدّي الآن
+            </button>
+          </section>
 
-            <div className="mt-3 grid gap-4 border-t border-line pt-3 sm:grid-cols-2">
+          {/* بطاقة التركيب الحرّ — أُخرجت أخيرًا من القائمة المخفية */}
+          {onOuvrirSyntheses && (
+            <div className="carte flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg bg-bg px-2 py-0.5 text-[11px] font-bold text-mute">
+                    10 د · تحرير علمي
+                  </span>
+                  <span className="tnum text-xs font-extrabold text-honey-ink">11 وضعية</span>
+                </div>
+                <h3 className="font-naskh mt-2 text-base font-extrabold text-ink">التركيب الحرّ</h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                  سند وتعليمة لكل وحدة من الوحدات الإحدى عشرة: تكتب فقرتك العلمية ثمّ تقارنها
+                  بعناصر الإجابة النموذجية وفخاخها.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOuvrirSyntheses}
+                className="btn btn-secondary min-h-[42px] shrink-0 whitespace-nowrap px-4 text-xs"
+              >
+                تدرّب على التحرير
+              </button>
+            </div>
+          )}
+
+          {/* دليل الأفعال العلمية السريع — في مكانه الطبيعي بجانب التمارين بالوثائق */}
+          <section className="carte p-4 sm:p-5" aria-label="دليل الأفعال العلمية السريع">
+            <p className="oeil">دليل سريع قبل التحرير</p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <div>
                 <div className="mb-2 flex items-baseline justify-between gap-2">
-                  <h3 className="carte__titre">كيفاش تخدم موضوع</h3>
+                  <h3 className="carte__titre">كيفاش تخدم تمرين بالوثائق</h3>
                   <span className="text-xs font-bold text-mute">3 خطوات</span>
                 </div>
-                <ol className="flex flex-col gap-1.5">
+                <ol className="flex flex-col gap-2">
                   {ETAPES_METHODE.map((e, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <span
@@ -420,26 +598,85 @@ export default function Tadarobati({
 
               <div className="border-t border-line pt-3 sm:border-t-0 sm:border-s sm:ps-4 sm:pt-0">
                 <div className="mb-2 flex items-baseline justify-between gap-2">
-                  <h3 className="carte__titre">الأفعال اللي تتكرّر</h3>
-                  <span className="text-xs font-bold text-mute">في التمارين التجريبية</span>
+                  <h3 className="carte__titre">الأفعال العلمية المتكرّرة</h3>
+                  <span className="text-xs font-bold text-mute">المطلوب بدقّة</span>
                 </div>
-                <ul className="flex flex-col gap-1.5">
+                <ul className="flex flex-col gap-2">
                   {VERBES_CLES.map((v) => (
-                    <li key={v.verbe} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="font-bold text-ink">{v.verbe}</span>
-                      <span className="petit doux">{v.role}</span>
+                    <li key={v.verbe} className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="shrink-0 font-extrabold text-forest">{v.verbe}</span>
+                      <span className="text-ink-soft">{v.role}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
-          </details>
+          </section>
         </section>
       )}
 
-      <p className="petit doux mt-5 text-center">
-        بوصلة العلوم · نسخة {VERSION_APP} — لا علامة مقلقة، ولا وقت يحجب عنك التعلّم.
-      </p>
+      {/* ══════════════════════════════════════════════════════════════════
+          التبويب 3: المختبر والمنهجية (مختبر الفضول + ورشات المنهجية + الخرائط)
+         ══════════════════════════════════════════════════════════════════ */}
+      {onglet === 'labo' && (
+        <section aria-label="المختبر والمنهجية" className="space-y-4">
+          {/* البطاقة الرئيسية لمختبر الفضول (22 تجربة تفاعلية) */}
+          <section className="carte border-forest/35 bg-sage-soft/30 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-paper px-2.5 py-1 text-[11px] font-extrabold text-forest">
+                <span className="block h-3.5 w-3.5" aria-hidden="true">
+                  <IcoBoussole />
+                </span>
+                5 د · تجربة تفاعلية
+              </span>
+              <span className="tnum text-xs font-extrabold text-honey-ink">
+                {nb(stats.laboTotal)} تجربة · 11 وحدة
+              </span>
+            </div>
+            <h2 className="font-naskh mt-2.5 text-xl font-extrabold text-ink">مختبر الفضول التفاعلي</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+              تجربتان تفاعليتان لكل وحدة من البرنامج: بدّل الشروط، حرّك المنزلق، وراقب تغيّر
+              التسجيلات والمنحنيات فورًا لتفهم الآلية العلمية بنفسك.
+            </p>
+            <button
+              type="button"
+              onClick={onOuvrirMethodo}
+              className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
+            >
+              افتح مختبر الفضول
+            </button>
+          </section>
+
+          {/* بطاقتان واضحتان: مختبر الإجابة (3 ورشات) + ورشات الخرائط الذهنية */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(() => {
+              const statsLabo = calculerStatsLabo(chargerProgresLabo());
+              return (
+                <CarteOutil
+                  icone={<IcoMethodologieBoussole />}
+                  duree="منهجية البوصلة · 11 وحدة"
+                  titre="مختبر الإجابة"
+                  description="فكّ التعليمة، استخرج الدليل من وثائق حقيقية وابنِ الجواب بالفراغات، ثم اختبر عينك كمصحّح."
+                  progres={`${nb(statsLabo.totalFaits)} / ${nb(statsLabo.totalGlobal)} تحدّيًا`}
+                  action="افتح منهجية البوصلة"
+                  onClick={ouvrirAteliersMethodo}
+                />
+              );
+            })()}
+            {onOuvrirAteliersCartes && (
+              <CarteOutil
+                icone={<IcoOutils />}
+                duree="3 د · 30 خريطة"
+                titre="ورشات الخرائط الذهنية"
+                description="30 خريطة بصرية تفاعلية تغطّي الوحدات الـ 11: آليات أساسية وحالات تطبيقية متدرّجة."
+                progres={`${nb(stats.ateliersFaits)} / ${nb(stats.ateliersTotal)} خرائط`}
+                action="افتح الخرائط"
+                onClick={onOuvrirAteliersCartes}
+              />
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

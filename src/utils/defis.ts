@@ -19,9 +19,9 @@ export interface Defi {
 export const CIBLE_DRILLS = 20;
 
 export const DEFIS: { type: TypeDefi; titre: string; detail: string }[] = [
-  { type: 'drills', titre: `${CIBLE_DRILLS} تدريبًا هذا الأسبوع`, detail: 'جولات السلّم التكيّفي — تُحسب الإجابات الصحيحة الجديدة فقط.' },
-  { type: 'croisee', titre: 'مراجعة متقاطعة واحدة', detail: 'درس من كلّ مجال في جلسة واحدة — تظهر في «اليوم» حين تكون جاهزة.' },
-  { type: 'examen', titre: 'امتحان تجريبي واحد', detail: 'موضوع كامل بوقته الحقيقي، من «التدريبات».' },
+  { type: 'drills', titre: `${CIBLE_DRILLS} تدريبًا هذا الأسبوع`, detail: 'أسئلة من بنك الأسئلة — تُحسب الإجابات الصحيحة الجديدة فقط.' },
+  { type: 'croisee', titre: 'مراجعة متقاطعة واحدة', detail: 'درس من كلّ مجال في جلسة واحدة — تظهر هنا حين تكون جاهزة.' },
+  { type: 'examen', titre: 'تمرين أقصى واحد بالوثائق', detail: 'تمرين تجريبي أصلي بالمنحنيات من تبويب «التمارين القصوى».' },
 ];
 
 export interface AvancementDefi {

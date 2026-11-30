@@ -226,7 +226,7 @@ function CarteQuestionDuolingo({
                   validee && bonne
                     ? 'bg-forest text-paper'
                     : selectionne && !bonne
-                      ? 'bg-error text-white'
+                      ? 'bg-error text-paper'
                       : 'border border-line bg-bg text-mute'
                 }`}
                 aria-hidden="true"

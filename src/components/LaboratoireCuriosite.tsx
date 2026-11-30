@@ -237,7 +237,7 @@ export default function LaboratoireCuriosite({
             onClick={onAteliers}
             className="min-h-[38px] flex-1 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-forest transition-colors hover:border-forest sm:min-h-[40px] sm:flex-none"
           >
-            ورشات المنهجية
+            مختبر الإجابة
           </button>
         </div>
       </header>

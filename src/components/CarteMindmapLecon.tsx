@@ -274,13 +274,13 @@ export default function CarteMindmapLecon({
             <div id={`legende-mindmap-${info.lessonId}`} className="mt-3 space-y-2 border-t border-line pt-3 text-right">
               <p className="text-sm font-extrabold text-forest-deep">{info.titreAr}</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-line bg-white/80 p-2.5">
+                <div className="rounded-xl border border-line bg-paper p-2.5">
                   <p className="text-xs font-extrabold text-forest">{info.comparaison.etiquetteA}</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink">
                     {info.comparaison.pointsA.join(' · ')}
                   </p>
                 </div>
-                <div className="rounded-xl border border-line bg-white/80 p-2.5">
+                <div className="rounded-xl border border-line bg-paper p-2.5">
                   <p className="text-xs font-extrabold text-honey-ink">{info.comparaison.etiquetteB}</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink">
                     {info.comparaison.pointsB.join(' · ')}

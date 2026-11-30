@@ -5,6 +5,7 @@ import type { Etat } from "../types";
 import { useBoussoleBridge } from "../hooks/useBoussoleBridge";
 import TiroirBoussole, { type OngletTiroir } from "./TiroirBoussole";
 import LaboratoireCuriosite from "./LaboratoireCuriosite";
+import { synchroniserThemeIframe } from "../utils/themeIframe";
 
 /** Le même document embarqué dans l'app, consultable et imprimable sans réseau externe. */
 const LABO = "/boussole/index.html";
@@ -73,15 +74,7 @@ function Laboratoire({
   function appliquerAdaptation() {
     const doc = cadre.current?.contentDocument;
     if (!doc) return;
-    doc.documentElement.style.fontSize = getComputedStyle(
-      document.documentElement,
-    ).fontSize;
-    if (!doc.getElementById("kunz-embed-fix")) {
-      const style = doc.createElement("style");
-      style.id = "kunz-embed-fix";
-      style.textContent = STYLE_EMBED;
-      doc.head.appendChild(style);
-    }
+    synchroniserThemeIframe(doc, STYLE_EMBED);
     if (doc.body) {
       nettoyerLibellesLabo(doc);
       obsRef.current?.disconnect();
@@ -97,7 +90,7 @@ function Laboratoire({
     const watch = new MutationObserver(appliquerAdaptation);
     watch.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-taille"],
+      attributeFilter: ["data-taille", "data-theme"],
     });
     return () => {
       watch.disconnect();
@@ -113,7 +106,7 @@ function Laboratoire({
       title="البوصلة · مختبر الفضول"
       data-boussole="labo"
       sandbox="allow-scripts allow-same-origin allow-modals allow-popups allow-downloads"
-      className="block min-h-0 w-full flex-1 border-0 bg-[#f7f7ef]"
+      className="block min-h-0 w-full flex-1 border-0 bg-bg"
     />
   );
 }

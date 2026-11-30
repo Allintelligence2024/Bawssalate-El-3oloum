@@ -55,7 +55,7 @@ export default function SchemaLaboSvg({
   return (
     <div
       dir="ltr"
-      className="fond-schema-clair relative overflow-hidden rounded-2xl border border-line bg-[#fbfcf8] p-3"
+      className="fond-schema-clair relative overflow-hidden rounded-2xl border border-line p-3"
     >
       <svg
         viewBox="0 0 560 250"

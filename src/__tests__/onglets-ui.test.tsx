@@ -46,7 +46,7 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     await vider(30);
 
     const libelles = boutons().map((b) => b.textContent?.trim());
-    expect(libelles).toEqual(['الرئيسية', 'مساري', 'تدريباتي', 'أنا']);
+    expect(libelles).toEqual(['الرئيسية', 'مساري', 'تدريباتي', 'منهجية البوصلة', 'أنا']);
     expect(boutons()[0].getAttribute('aria-current')).toBe('page');
     // خطة الـ 30 يومًا تُحمَّل تلقائيًّا في الرئيسية
     expect(zone.textContent).toContain('خطتك الذكية لـ 30 يومًا في العلوم');
@@ -57,10 +57,30 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     await vider(60);
     expect(zone.textContent).toContain('تدريباتي');
     expect(zone.textContent).toContain('كويست اليوم');
-    expect(zone.textContent).toContain('كيفاش تخدم موضوع');
-    expect(zone.textContent).toContain('الأفعال اللي تتكرّر');
+    expect(zone.textContent).toContain('بنك الأسئلة');
+    expect(zone.textContent).toContain('البطاقات الذكية');
+    expect(zone.textContent).not.toContain('امتحان تجريبي');
     expect(zone.textContent).not.toContain('محاكي المعدل');
     expect(boutons()[2].getAttribute('aria-current')).toBe('page');
     expect(boutons()[0].getAttribute('aria-current')).toBeNull();
+
+    // التحقّق من التبويب الثاني (التمارين القصوى + دليل الأفعال العلمية)
+    const ongletsInternes = [...zone.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
+    expect(ongletsInternes.map((b) => b.textContent?.trim())).toEqual([
+      'تدريب يومي',
+      'التمارين القصوى',
+      'المختبر والمنهجية',
+    ]);
+    await act(async () => { ongletsInternes[1].click(); });
+    await vider(30);
+    expect(zone.textContent).toContain('التركيب الحرّ');
+    expect(zone.textContent).toContain('الأفعال العلمية المتكرّرة');
+
+    // التحقّق من التبويب الثالث (مختبر الفضول + الورشات)
+    await act(async () => { ongletsInternes[2].click(); });
+    await vider(30);
+    expect(zone.textContent).toContain('مختبر الفضول التفاعلي');
+    expect(zone.textContent).toContain('مختبر الإجابة');
+    expect(zone.textContent).toContain('ورشات الخرائط الذهنية');
   });
 });

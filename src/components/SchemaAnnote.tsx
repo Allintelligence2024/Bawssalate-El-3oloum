@@ -33,7 +33,7 @@ function pastilles(annotations: AnnotationSchema[]): AnnotationSchema[] {
 function stylePastille(variante: Variante, surlignee: boolean): string {
   const base =
     'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full ' +
-    'border-2 border-white bg-forest font-bold text-white shadow-md ring-1 ring-forest/40 ' +
+    'border-2 border-on-primary bg-forest-deep font-bold text-on-primary shadow-md ring-1 ring-forest-deep/40 ' +
     'transition-transform duration-150';
   const taille =
     variante === 'zoom'
@@ -150,7 +150,7 @@ export function LegendeAnnotations({
           >
             <span
               aria-hidden="true"
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-paper ${
                 surlignee ? 'bg-forest ring-2 ring-forest/30' : 'bg-forest'
               }`}
             >

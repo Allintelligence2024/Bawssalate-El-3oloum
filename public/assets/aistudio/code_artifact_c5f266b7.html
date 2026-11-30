@@ -1,0 +1,3654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F4F7F3" />
+  <title>بوصلة العلوم — مساري (Reels التفاعلي)</title>
+
+  <!-- Google Font: Cairo for sharp, modern Arabic Gen-Z UI typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'Segoe UI', 'Tahoma', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              950: '#091E16',
+              900: '#0F2E22',
+              800: '#164433',
+              700: '#1F5E46',
+              600: '#2A7C5D',
+            },
+            emeraldleaf: {
+              light: '#76F044',
+              mid: '#34C749',
+              dark: '#22993D',
+              lip: '#166E2B',
+            },
+            bacgold: {
+              light: '#FFF0A6',
+              mid: '#F5B82E',
+              dark: '#C9870A',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & CORE VIEWPORT ARCHITECTURE
+       ===================================================================== */
+    :root {
+      --bg-outer: #E5ECE4;
+      --bg-shell: #F5F8F4;
+      --bg-surface: rgba(255, 255, 255, 0.94);
+      --bg-soft: #EAF2E9;
+      --border-soft: #DCE6DA;
+      --text-main: #123326;
+      --text-muted: #567063;
+      --vine-dead: #D4DDD3;
+      --caption-bg: rgba(255, 255, 255, 0.92);
+      --caption-border: #DCE6DB;
+      --header-h: 112px;
+      --bottom-h: 62px;
+    }
+
+    html.dark {
+      --bg-outer: #060E0B;
+      --bg-shell: #0D1B16;
+      --bg-surface: rgba(19, 36, 29, 0.94);
+      --bg-soft: #172E25;
+      --border-soft: #234236;
+      --text-main: #EEF8F2;
+      --text-muted: #92B0A1;
+      --vine-dead: #223B31;
+      --caption-bg: rgba(19, 36, 29, 0.92);
+      --caption-border: #2A4B3D;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      background-color: var(--bg-outer);
+      background-image: radial-gradient(rgba(22, 68, 51, 0.09) 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    html.dark body {
+      background-image: radial-gradient(rgba(118, 240, 68, 0.07) 1.2px, transparent 1.2px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Centered Mobile-First Shell */
+    .app-shell {
+      max-width: 500px;
+      width: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg-shell);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 65px rgba(10, 36, 26, 0.16);
+      overflow: hidden;
+    }
+
+    @media (max-width: 520px) {
+      .app-shell { box-shadow: none; }
+    }
+
+    /* =====================================================================
+       2. REELS / STORIES VERTICAL SNAP-SCROLL CONTAINER
+       ===================================================================== */
+    #reelsScroller {
+      flex: 1 1 auto;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    .unit-reel-screen {
+      width: 100%;
+      height: 100%;
+      min-height: 515px;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle ambient domain radial backdrop per screen */
+    .unit-reel-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.55;
+      z-index: 0;
+      background: radial-gradient(circle at 18% 34%, var(--unit-glow, rgba(52, 199, 73, 0.11)), transparent 55%),
+                  radial-gradient(circle at 84% 72%, rgba(245, 184, 46, 0.09), transparent 52%);
+    }
+
+    /* =====================================================================
+       3. TACTILE 3D LESSON NODES & GOLDEN SHIMMER ANIMATIONS
+       ===================================================================== */
+    .node-btn {
+      position: relative;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      outline: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .node-btn:hover {
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    .node-btn:active .node-top-layer {
+      transform: translateY(5px);
+    }
+
+    .node-top-layer {
+      transition: transform 0.08s ease-out;
+    }
+
+    @keyframes nodePopBloom {
+      0% { transform: scale(0.8) rotate(-7deg); }
+      45% { transform: scale(1.2) rotate(5deg); }
+      72% { transform: scale(0.95) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .animate-pop-bloom {
+      animation: nodePopBloom 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Golden BAC Legendary animated metallic shine sweep */
+    @keyframes metallicSweep {
+      0% { transform: translateX(-85px) skewX(-24deg); opacity: 0; }
+      20% { opacity: 0.85; }
+      55% { transform: translateX(95px) skewX(-24deg); opacity: 0.85; }
+      65%, 100% { transform: translateX(95px) skewX(-24deg); opacity: 0; }
+    }
+
+    .gold-shine-bar {
+      animation: metallicSweep 2.6s ease-in-out infinite;
+    }
+
+    /* Golden pulsing aura behind legendary nodes */
+    @keyframes goldenHalo {
+      0%, 100% { transform: scale(0.96); opacity: 0.55; }
+      50% { transform: scale(1.12); opacity: 0.92; }
+    }
+
+    .golden-aura {
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 215, 79, 0.52) 0%, rgba(245, 184, 46, 0) 70%);
+      pointer-events: none;
+      animation: goldenHalo 2.2s ease-in-out infinite;
+    }
+
+    /* Next active node pulse ring */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      75% { transform: scale(1.28); opacity: 0; }
+      100% { transform: scale(1.28); opacity: 0; }
+    }
+
+    .current-ring {
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      border: 3.5px solid var(--domain-accent, #34C749);
+      pointer-events: none;
+      animation: pulseRing 2s infinite ease-out;
+    }
+
+    /* Floating Duolingo "ابدأ" pill */
+    @keyframes startBounce {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -6px); }
+    }
+
+    .start-pill {
+      position: absolute;
+      top: -33px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FFFFFF;
+      color: #166E2B;
+      border: 2px solid #CDE8D1;
+      border-bottom-width: 3.5px;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 2px 11px;
+      border-radius: 12px;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px rgba(15, 46, 34, 0.16);
+      animation: startBounce 1.7s ease-in-out infinite;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    html.dark .start-pill {
+      background: #173427;
+      color: #76F044;
+      border-color: #2A6345;
+    }
+
+    .start-pill::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: inherit;
+      border-right: 2px solid #CDE8D1;
+      border-bottom: 2px solid #CDE8D1;
+    }
+
+    html.dark .start-pill::after {
+      border-right-color: #2A6345;
+      border-bottom-color: #2A6345;
+    }
+
+    /* =====================================================================
+       4. UNIT AWAKENING, AI 3D PNG FLOATING ART & EXPLORER MASCOT
+       ===================================================================== */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1.2deg); }
+    }
+
+    @keyframes mascotIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes mascotCheer {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.09) rotate(-5deg); }
+      55% { transform: scale(1.11) rotate(5deg); }
+      80% { transform: scale(0.97) rotate(-2deg); }
+    }
+
+    @keyframes sleepFloat {
+      0% { transform: translate(0, 4px) scale(0.85); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translate(-10px, -20px) scale(1.15); opacity: 0; }
+    }
+
+    .ai-art-wrap {
+      position: absolute;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: floatSoft 4.6s ease-in-out infinite;
+    }
+
+    .ai-art-img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      user-select: none;
+      pointer-events: none;
+      transition: filter 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease, transform 0.6s ease;
+      filter: drop-shadow(0 12px 18px rgba(15, 45, 35, 0.18));
+    }
+
+    /* Progressive Awakening States (0/5 asleep -> 5/5 vibrant + golden glow) */
+    .awake-0 .ai-art-img {
+      filter: grayscale(100%) brightness(0.92) contrast(0.95) drop-shadow(0 8px 12px rgba(15, 45, 35, 0.1));
+      opacity: 0.7;
+    }
+    .awake-1 .ai-art-img {
+      filter: grayscale(76%) saturate(0.45) brightness(0.96) drop-shadow(0 10px 14px rgba(15, 45, 35, 0.14));
+      opacity: 0.8;
+    }
+    .awake-2 .ai-art-img {
+      filter: grayscale(50%) saturate(0.74) drop-shadow(0 11px 16px rgba(15, 45, 35, 0.16));
+      opacity: 0.88;
+    }
+    .awake-3 .ai-art-img {
+      filter: grayscale(24%) saturate(0.94) drop-shadow(0 12px 17px rgba(15, 45, 35, 0.17));
+      opacity: 0.95;
+    }
+    .awake-4 .ai-art-img {
+      filter: grayscale(8%) saturate(1.06) drop-shadow(0 12px 18px rgba(15, 45, 35, 0.18));
+      opacity: 0.99;
+    }
+    .awake-5 .ai-art-img {
+      filter: grayscale(0%) saturate(1.18) drop-shadow(0 12px 20px rgba(46, 180, 75, 0.34));
+      opacity: 1;
+    }
+    .awake-golden .ai-art-img {
+      filter: grayscale(0%) saturate(1.22) drop-shadow(0 0 22px rgba(245, 184, 46, 0.55));
+      opacity: 1;
+    }
+
+    /* Sleepy floating Zzz badge when 0/5 */
+    .zzz-badge {
+      position: absolute;
+      top: -6px;
+      right: 8px;
+      font-size: 16px;
+      font-weight: 900;
+      pointer-events: none;
+      animation: sleepFloat 2.4s ease-in-out infinite;
+    }
+
+    /* Glassmorphism Shimmer Orb while AI 3D PNG is generating */
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(52, 199, 73, 0.25), inset 0 0 24px rgba(255,255,255,0.65); }
+      50% { transform: scale(1.03); box-shadow: 0 0 28px 6px rgba(52, 199, 73, 0.22), inset 0 0 32px rgba(118,240,68,0.35); }
+    }
+
+    @keyframes shimmerSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .ai-shimmer-orb {
+      width: 118px;
+      height: 118px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.86), rgba(215, 245, 224, 0.52) 55%, rgba(52, 199, 73, 0.16) 100%);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      position: relative;
+      animation: orbPulse 2s ease-in-out infinite;
+    }
+
+    html.dark .ai-shimmer-orb {
+      background: radial-gradient(circle at 30% 28%, rgba(45, 96, 74, 0.7), rgba(18, 43, 33, 0.65) 60%, rgba(118, 240, 68, 0.15) 100%);
+      border-color: rgba(118, 240, 68, 0.3);
+    }
+
+    .ai-shimmer-ring {
+      position: absolute;
+      inset: 5px;
+      border-radius: 999px;
+      border: 2px dashed rgba(42, 148, 76, 0.35);
+      animation: shimmerSpin 9s linear infinite;
+      pointer-events: none;
+    }
+
+    /* Mascot container & interactive speech bubble */
+    .mascot-wrap {
+      position: absolute;
+      z-index: 12;
+      cursor: pointer;
+      user-select: none;
+      animation: mascotIdle 4.2s ease-in-out infinite;
+      transition: transform 0.2s ease;
+    }
+
+    .mascot-wrap:hover {
+      transform: scale(1.04);
+    }
+
+    .mascot-wrap.is-cheering {
+      animation: mascotCheer 0.62s ease-in-out !important;
+    }
+
+    .mascot-speech {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      right: 4px;
+      min-width: 128px;
+      max-width: 175px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px 14px 4px 14px;
+      padding: 5px 9px;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.38;
+      box-shadow: 0 8px 20px rgba(15, 46, 34, 0.14);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px) scale(0.92);
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 30;
+    }
+
+    .mascot-speech.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Compass glow pulse inside Mascot SVG */
+    @keyframes compassGlow {
+      0%, 100% { opacity: 0.65; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    .compass-aura {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: compassGlow 2.4s ease-in-out infinite;
+    }
+
+    /* Natural periodic eye-blink on Pixar Explorer Mascot */
+    @keyframes mascotBlink {
+      0%, 92%, 100% { transform: scaleY(0); }
+      95.5% { transform: scaleY(1); }
+    }
+    .mascot-eyelids {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: mascotBlink 4.6s ease-in-out infinite;
+    }
+
+    /* Gentle breeze sway on helmet 2-leaf sprout */
+    @keyframes sproutSway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(7deg); }
+    }
+    .mascot-sprout {
+      transform-box: fill-box;
+      transform-origin: bottom left;
+      animation: sproutSway 3.4s ease-in-out infinite;
+    }
+
+    /* Subtle desktop-only floating test dock beside phone showcase frame */
+    .desktop-dock {
+      position: fixed;
+      top: 50%;
+      right: max(16px, calc(50% - 430px));
+      transform: translateY(-50%);
+      z-index: 45;
+    }
+
+    /* =====================================================================
+       5. 100% VINE BLOOM DECORATIONS & PARTICLES
+       ===================================================================== */
+    .vine-progress-path {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.5s ease;
+    }
+
+    .bloom-item {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+    }
+
+    .is-bloomed .bloom-item {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* Particle Burst + Floating XP */
+    @keyframes particleExplode {
+      0% { transform: translate(-50%, -50%) translate(0, 0) scale(0.35) rotate(0deg); opacity: 1; }
+      70% { opacity: 1; }
+      100% { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(1.1) rotate(var(--rot)); opacity: 0; }
+    }
+
+    .burst-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 120;
+      animation: particleExplode 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes xpRise {
+      0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+      22% { transform: translate(-50%, -18px) scale(1.12); opacity: 1; }
+      100% { transform: translate(-50%, -58px) scale(0.95); opacity: 0; }
+    }
+
+    .xp-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 125;
+      font-weight: 900;
+      font-size: 13.5px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      animation: xpRise 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Swipe Down Cue */
+    @keyframes swipeCueBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(4px); }
+    }
+    .swipe-cue {
+      animation: swipeCueBounce 1.8s ease-in-out infinite;
+    }
+
+    /* Tactile 3D CTA buttons */
+    .btn-3d-emerald {
+      background: linear-gradient(180deg, #5DE63E 0%, #249D40 100%);
+      border-bottom: 4px solid #156E29;
+      color: #FFFFFF;
+      transition: transform 0.08s ease, border-bottom-width 0.08s ease;
+    }
+    .btn-3d-emerald:active { transform: translateY(3px); border-bottom-width: 1px; }
+
+    .btn-3d-gold {
+      background: linear-gradient(180deg, #FFE175 0%, #F5B223 100%);
+      border-bottom: 4px solid #B87907;
+      color: #4D2F00;
+      transition: transform 0.08s ease, border-bottom-width 0.08s ease;
+    }
+    .btn-3d-gold:active { transform: translateY(3px); border-bottom-width: 1px; }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: wrongShake 0.38s ease; }
+
+    @keyframes xpBump {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+    .xp-bump { animation: xpBump 0.35s ease; }
+
+    /* Reels Left Vertical Indicator Rail */
+    .reels-rail {
+      position: absolute;
+      left: 7px;
+      top: 52%;
+      transform: translateY(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 4px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(15, 46, 34, 0.12);
+    }
+
+    .rail-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #B8C7BD;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    html.dark .rail-dot { background: #365749; }
+    .rail-dot.active { height: 22px; background: #1F5E46; }
+    html.dark .rail-dot.active { background: #76F044; }
+    .rail-dot.unit-alive { background: #34C749; box-shadow: 0 0 8px rgba(52, 199, 73, 0.6); }
+    .rail-dot.unit-golden { background: #F5B82E; box-shadow: 0 0 10px rgba(245, 184, 46, 0.85); }
+
+    /* Transparent checkerboard background for 3D PNG Asset Studio preview */
+    .checker-bg {
+      background-color: #F4F7F4;
+      background-image:
+        linear-gradient(45deg, #DCE5DD 25%, transparent 25%),
+        linear-gradient(-45deg, #DCE5DD 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #DCE5DD 75%),
+        linear-gradient(-45deg, transparent 75%, #DCE5DD 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    html.dark .checker-bg {
+      background-color: #11241C;
+      background-image:
+        linear-gradient(45deg, #1B362B 25%, transparent 25%),
+        linear-gradient(-45deg, #1B362B 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1B362B 75%),
+        linear-gradient(-45deg, transparent 75%, #1B362B 75%);
+    }
+  </style>
+</head>
+<body class="font-cairo antialiased">
+
+  <!-- =====================================================================
+       MAIN MOBILE-FIRST APP SHELL
+       ===================================================================== -->
+  <div class="app-shell">
+
+    <!-- 1. COMPACT STICKY GLASS TOP HEADER -->
+    <header class="flex-shrink-0 z-40 bg-[var(--bg-surface)] backdrop-blur-md border-b border-[var(--border-soft)] px-3 pt-2 pb-2">
+      <!-- Row 1: Brand + Live Streak, XP & BAC Mastery Counter + Sound/Theme -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- Mini Head-Only Custom Green Fluffy Explorer Mascot Avatar -->
+          <div id="brandMascotAvatar" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#EAF7E4] to-[#CBECC0] dark:from-[#1B4232] dark:to-[#10291F] border-2 border-[#5BD13D]/60 shadow-sm flex items-center justify-center flex-shrink-0 overflow-hidden p-0.5">
+            <!-- Populated by JS with crisp mini Mascot SVG -->
+          </div>
+          <div class="leading-tight truncate">
+            <h1 class="text-[14.5px] font-black tracking-tight text-[var(--text-main)] truncate">بوصلة العلوم</h1>
+            <p class="text-[9.5px] font-bold text-[var(--text-muted)] truncate">مساري · البكالوريا SVT</p>
+          </div>
+        </div>
+
+        <!-- Stats & Utilities -->
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <!-- Streak -->
+          <div class="flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-700/50 text-amber-700 dark:text-amber-300 text-[10.5px] font-black" title="سلسلة أيامك">
+            <span>🔥</span>
+            <span>5</span>
+          </div>
+
+          <!-- Animated XP -->
+          <div id="xpBadge" class="flex items-center gap-0.5 px-2 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-700/50 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-black" title="نقاط الخبرة">
+            <span class="text-amber-500">⚡</span>
+            <span id="xpValue" dir="ltr">1250</span>
+          </div>
+
+          <!-- BAC Mastery Golden Counter -->
+          <div id="goldBadge" class="flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-yellow-50 dark:bg-yellow-950/50 border border-yellow-300/80 dark:border-yellow-700/60 text-yellow-800 dark:text-yellow-300 text-[10.5px] font-black" title="محطات إتقان الباك الذهبي">
+            <span>🏆</span>
+            <span id="goldValue" dir="ltr">0</span>
+          </div>
+
+          <!-- Mute / Sound Toggle -->
+          <button id="soundToggleBtn" type="button" aria-label="تشغيل أو كتم الصوت" class="w-7 h-7 rounded-xl bg-[var(--bg-soft)] border border-[var(--border-soft)] flex items-center justify-center text-[12px] hover:scale-105 active:scale-95 transition-transform">
+            🔊
+          </button>
+
+          <!-- Dark / Light Mode Toggle -->
+          <button id="themeToggleBtn" type="button" aria-label="تبديل الوضع الليلي" class="w-7 h-7 rounded-xl bg-[var(--bg-soft)] border border-[var(--border-soft)] flex items-center justify-center text-[12px] hover:scale-105 active:scale-95 transition-transform">
+            🌙
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: 3 Smooth Domain Switcher Tabs -->
+      <div id="domainTabs" role="tablist" aria-label="المجالات الدراسية" class="grid grid-cols-3 gap-1.5 mt-2">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Row 3: Compact Interaction Mode Pill + 3D PNG Offline Exporter Button -->
+      <div class="flex items-center justify-between gap-1.5 mt-1.5">
+        <div class="inline-flex items-center p-0.5 rounded-xl bg-[var(--bg-soft)] border border-[var(--border-soft)] text-[10.5px] font-extrabold">
+          <button id="modeDirectBtn" type="button" class="px-2.5 py-0.5 rounded-[9px] transition-all">⚡ نقر مباشر</button>
+          <button id="modeCardBtn" type="button" class="px-2.5 py-0.5 rounded-[9px] transition-all">📋 بطاقة الدرس</button>
+        </div>
+        <button id="openAssetStudioBtn" type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300/80 dark:border-emerald-700/60 text-[10.5px] font-black hover:scale-[1.02] active:scale-95 transition-transform flex-shrink-0">
+          <span>📦</span>
+          <span>تحميل صور 3D PNG</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. LEFT VERTICAL REELS INDICATOR RAIL -->
+    <aside id="reelsRail" class="reels-rail" aria-label="مؤشر الوحدات">
+      <!-- Dots rendered dynamically for active domain -->
+    </aside>
+
+    <!-- 3. FULL-SCREEN VERTICAL SNAP-SCROLL REELS CONTAINER -->
+    <main id="reelsScroller" class="no-scrollbar" aria-label="خريطة مساري بالوحدات">
+      <!-- Full-screen snap units rendered dynamically here -->
+    </main>
+
+    <!-- 4. CLEAN BOTTOM NAVIGATION BAR -->
+    <nav class="flex-shrink-0 z-40 h-[62px] bg-[var(--bg-surface)] backdrop-blur-lg border-t border-[var(--border-soft)] px-2 flex items-center" aria-label="التنقل السفلي">
+      <div class="grid grid-cols-4 gap-1 w-full items-center">
+        <button type="button" data-nav="home" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-soft)]/70 transition-colors">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span class="text-[10.5px] font-extrabold mt-0.5">الرئيسية</span>
+        </button>
+
+        <button type="button" data-nav="masari" class="nav-tab active relative flex flex-col items-center justify-center py-1 rounded-2xl bg-[#E7F5E7] dark:bg-emerald-950/80 text-forest-800 dark:text-emerald-300 border border-[#C3E4C6] dark:border-emerald-700/60 shadow-sm">
+          <span class="absolute top-0 left-1/2 -translate-x-1/2 w-9 h-[3px] rounded-b-full bg-gradient-to-r from-[#F5B82E] via-[#4ADE5E] to-[#F5B82E]"></span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
+          </svg>
+          <span class="text-[11px] font-black mt-0.5">مساري</span>
+        </button>
+
+        <button type="button" data-nav="practice" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-soft)]/70 transition-colors">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+          </svg>
+          <span class="text-[10.5px] font-extrabold mt-0.5">تدريباتي</span>
+        </button>
+
+        <button type="button" data-nav="profile" class="nav-tab flex flex-col items-center justify-center py-1 rounded-2xl text-[var(--text-muted)] hover:bg-[var(--bg-soft)]/70 transition-colors">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span class="text-[10.5px] font-extrabold mt-0.5">أنا</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- SUBTLE DESKTOP-ONLY SIDE TEST CONTROLS (Hidden on Mobile) -->
+  <aside class="desktop-dock hidden xl:flex flex-col gap-2 w-44 p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-soft)] shadow-xl backdrop-blur-md">
+    <div class="text-[11px] font-black text-[var(--text-main)] flex items-center gap-1.5">
+      <span>🧪</span>
+      <span>أدوات معاينة سريعة</span>
+    </div>
+    <p class="text-[10px] font-bold text-[var(--text-muted)] leading-relaxed">
+      اختبر حالات الإحياء والتتويج الذهبي للوحدة الظاهرة حالياً:
+    </p>
+    <button id="desktopQuickAliveBtn" type="button" class="w-full py-1.5 px-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300/70 dark:border-emerald-700/60 text-[11px] font-black hover:scale-[1.02] active:scale-95 transition-transform">
+      🌸 إحياء الوحدة ١٠٠٪
+    </button>
+    <button id="desktopQuickGoldenBtn" type="button" class="w-full py-1.5 px-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-black hover:scale-[1.02] active:scale-95 transition-transform">
+      🏆 وضع الباك الذهبي
+    </button>
+    <button id="desktopResetUnitBtn" type="button" class="w-full py-1.5 px-2.5 rounded-xl bg-[var(--bg-soft)] text-[var(--text-muted)] border border-[var(--border-soft)] text-[10.5px] font-extrabold hover:text-[var(--text-main)] transition-colors">
+      ↺ تصفير الوحدة الحالية
+    </button>
+    <div class="h-px bg-[var(--border-soft)] my-0.5"></div>
+    <button id="desktopOpenStudioBtn" type="button" class="w-full py-1.5 px-2.5 rounded-xl bg-forest-800 text-white text-[10.5px] font-black hover:scale-[1.02] active:scale-95 transition-transform">
+      📦 تحميل كل صور 3D (PNG)
+    </button>
+  </aside>
+
+  <!-- =====================================================================
+       5. LESSON CARD & INTERACTIVE BAC SVT MINI-FLASHCARD MODAL
+       ===================================================================== -->
+  <div id="lessonCardModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-3" role="dialog" aria-modal="true">
+    <div id="lessonCardBox" class="w-full max-w-[430px] bg-[var(--bg-surface)] border-2 border-[var(--border-soft)] rounded-3xl overflow-hidden shadow-2xl transform transition-all">
+      <!-- Populated dynamically by JS -->
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       5B. 3D TRANSPARENT PNG ASSET STUDIO & OFFLINE ZIP EXPORTER MODAL
+       ===================================================================== -->
+  <div id="assetStudioModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-2.5" role="dialog" aria-modal="true" aria-label="مختبر تحميل الصور 3D الشفافة">
+    <div class="w-full max-w-[540px] max-h-[90dvh] flex flex-col bg-[var(--bg-surface)] border-2 border-[var(--border-soft)] rounded-3xl overflow-hidden shadow-2xl">
+      <!-- Modal Header -->
+      <div class="p-4 text-white bg-gradient-to-l from-[#123D2D] to-[#216D4F] relative flex-shrink-0">
+        <button type="button" id="closeAssetStudioBtn" aria-label="إغلاق"
+                class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-black">✕</button>
+        <div class="text-[10.5px] font-extrabold text-emerald-200">جاهزة للاستخدام أوفلاين (Offline Assets)</div>
+        <h3 class="text-[17px] font-black leading-snug mt-0.5">📦 مختبر تحميل صور 3D الشفافة (PNG)</h3>
+        <p class="text-[11px] font-bold text-white/85 mt-1 leading-relaxed">
+          ولّد وحمّل مجسّمات الوحدات الـ 10 مقصوصة بدون خلفية ومضغوطة. ضعها في مجلد <code dir="ltr" class="px-1.5 py-0.5 rounded bg-black/25 text-amber-200 font-mono text-[10px]">assets/</code> بجانب ملف HTML لتعمل فوراً بدون إنترنت!
+        </p>
+        <!-- Action Bar -->
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <button type="button" id="generateAllAssetsBtn"
+                  class="flex-1 min-w-[140px] py-2 px-3 rounded-xl btn-3d-emerald text-[12px] font-black flex items-center justify-center gap-1.5">
+            <span>✨ توليد كل الصور الـ 10</span>
+          </button>
+          <button type="button" id="downloadAllZipBtn"
+                  class="flex-1 min-w-[140px] py-2 px-3 rounded-xl btn-3d-gold text-[12px] font-black flex items-center justify-center gap-1.5 disabled:opacity-50">
+            <span>📥 تحميل الكل (ZIP)</span>
+          </button>
+        </div>
+        <div id="studioBatchStatus" class="hidden mt-2 text-[10.5px] font-extrabold text-amber-200"></div>
+      </div>
+
+      <!-- 10-Unit Transparent PNG Grid -->
+      <div id="assetStudioGrid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-2.5">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <!-- Offline Usage Footer -->
+      <div class="px-3.5 py-2.5 bg-[var(--bg-soft)] border-t border-[var(--border-soft)] text-[10.5px] font-bold text-[var(--text-muted)] flex items-center justify-between gap-2 flex-shrink-0">
+        <span>✅ الصور المُولّدة تُحفظ تلقائياً في المتصفح (أوفلاين)</span>
+        <span id="studioReadyCount" class="font-black text-forest-800 dark:text-emerald-300" dir="ltr">0 / 10</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       6. CLEAN TOAST NOTIFICATION (ZERO alert() / confirm())
+       ===================================================================== -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#113325] dark:bg-emerald-900 text-white text-[12px] font-extrabold shadow-xl border border-emerald-400/35 opacity-0 pointer-events-none transition-all duration-300 translate-y-3 whitespace-nowrap">
+    تم التحديث
+  </div>
+
+  <!-- =====================================================================
+       7. APPLICATION LOGIC: AI 3D PNG ENGINE + CHROMA KEY + SVG SYSTEM
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         A. CURRICULUM DATA — 3 DOMAINS, 10 FULL BAC SVT UNITS (50 LESSONS)
+         ------------------------------------------------------------------- */
+      const INITIAL_DOMAINS = [
+        {
+          id: 'domain-1',
+          tabLabel: '🧬 البروتينات',
+          fullName: 'التخصص الوظيفي للبروتينات',
+          nodeKind: 'dna',
+          accent: '#2BB673',
+          vineColor: '#27B872',
+          glowRgba: 'rgba(39, 184, 114, 0.14)',
+          units: [
+            {
+              id: 'u1',
+              number: 'الوحدة 1',
+              title: 'تركيب البروتين',
+              bacWeight: 'وزن الباك 5/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #133E2E 0%, #216E50 100%)',
+              bannerLip: '#0B271C',
+              localFile: 'assets/u1-dna-rna.png',
+              artPrompt: 'glossy 3D DNA double helix unzipping at the bottom into a crisp solid golden mRNA strand with defined clean edges, emerald green turquoise and gold nucleotide rungs, no hazy white glow',
+              nodes: [
+                { id: 'u1-n1', title: 'مقر تركيب البروتين', duration: '5 د', state: 'alive',
+                  quiz: { q: 'أين يتم تركيب البروتين في الخلايا حقيقية النواة؟', opts: ['داخل النواة فقط', 'في الهيولى على مستوى الريبوزومات', 'في الميتوكوندري فقط'], ans: 1, hint: 'الـ ADN يبقى في النواة بينما يركّب البروتين في الشبكة الهيولية المحببة.' } },
+                { id: 'u1-n2', title: 'بنية الـ ARNm', duration: '4 د', state: 'alive',
+                  quiz: { q: 'ما القاعدة الأزوتية المميزة لجزيئة الـ ARNm مقارنة بالـ ADN؟', opts: ['التايمين (T)', 'اليوراسيل (U)', 'السيتوزين (C)'], ans: 1, hint: 'في الـ RNA يستبدل التايمين باليوراسيل (U) مع سكر الريبوز.' } },
+                { id: 'u1-n3', title: 'آلية الاستنساخ الوراثي', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما هو الأنزيم المسؤول عن عملية الاستنساخ؟', opts: ['ARN بوليميراز', 'ADN بوليميراز', 'الريبوزوم'], ans: 0, hint: 'يفك تحلزن الـ ADN ويربط النيكليوتيدات الريبية الحرة.' } },
+                { id: 'u1-n4', title: 'الشفرة الوراثية والترجمة', duration: '7 د', state: 'dead',
+                  quiz: { q: 'ما هي الرامزة التي تبدأ بها دائماً عملية الترجمة؟', opts: ['UAA', 'AUG (الميثيونين)', 'UGA'], ans: 1, hint: 'رامزة الانطلاق هي AUG وتشفر للحمض الأميني Met.' } },
+                { id: 'u1-n5', title: 'تحدي الباك: تركيب البروتين', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'ما عدد النيكليوتيدات في ARNm اللازمة لتشفير 100 حمض أميني (دون رامزة التوقف)؟', opts: ['100 نيكليوتيدة', '300 نيكليوتيدة', '303 نيكليوتيدة'], ans: 1, hint: 'كل 3 نيكليوتيدات (رامزة) تشفّر لحمض أميني واحد: 100 × 3 = 300.' } }
+              ]
+            },
+            {
+              id: 'u2',
+              number: 'الوحدة 2',
+              title: 'العلاقة بين البنية والوظيفة',
+              bacWeight: 'وزن الباك 4/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #0D4E52 0%, #1B8082 100%)',
+              bannerLip: '#073133',
+              localFile: 'assets/u2-protein-structure.png',
+              artPrompt: 'glossy 3D folded protein ribbon structure with crisp sculpted emerald alpha-helices and golden beta-sheet arrows, defined solid edges, no misty glow',
+              nodes: [
+                { id: 'u2-n1', title: 'النمذجة الفراغية (Rastop)', duration: '5 د', state: 'dead',
+                  quiz: { q: 'أي بنية فراغية تتميز بوجود عدة سلاسل ببتيدية متجمعة؟', opts: ['البنية الأولية', 'البنية الثالثية', 'البنية الرابعية'], ans: 2, hint: 'مثل الهيموغلوبين المكون من 4 تحت وحدات ببتيدية.' } },
+                { id: 'u2-n2', title: 'الأحماض الأمينية والـ pHi', duration: '6 د', state: 'dead',
+                  quiz: { q: 'كيف تكون شحنة الحمض الأميني عندما يكون pH الوسط أكبر من pHi؟', opts: ['شحنة سالبة (-)', 'شحنة موجبة (+)', 'متعادل كهربائياً'], ans: 0, hint: 'في وسط قاعدي (pH > pHi) يسلك الحمض الأميني سلوك حمض ويفقد بروتوناً فيصبح سالباً.' } },
+                { id: 'u2-n3', title: 'الروابط المثبتة للبنية', duration: '5 د', state: 'dead',
+                  quiz: { q: 'أي رابطة كيميائية تُعد الأقوى (تكافؤية) في تثبيت البنية الثالثية؟', opts: ['الرابطة الهيدروجينية', 'الجسر ثنائي الكبريت (S-S)', 'التجاذب الكاره للماء'], ans: 1, hint: 'ينشأ بين جذري حمضين أمينيين من نوع السيستئين (Cys).' } },
+                { id: 'u2-n4', title: 'تخريب البروتين ووظيفته', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ماذا يحدث عند كسر الجسور ثنائية الكبريت في أنزيم الريبونوكلياز؟', opts: ['يزداد نشاطه', 'يفقد بنيته الفراغية ووظيفته', 'يتحول إلى حمض نووي'], ans: 1, hint: 'تجربة أنفينسن أثبتت أن الوظيفة مرتبطة مباشرة بالبنية الفراغية.' } },
+                { id: 'u2-n5', title: 'تحدي الباك: البنية والوظيفة', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'ما الذي يحدد بالضبط البنية الفراغية النهائية لأي بروتين؟', opts: ['عدد ونوع وترتيب الأحماض الأمينية', 'درجة حرارة الغرفة فقط', 'حجم الخلية'], ans: 0, hint: 'التسلسل الأولي للأحماض الأمينية يحدد تموضع الروابط وبالتالي الشكل الفراغي.' } }
+              ]
+            },
+            {
+              id: 'u3',
+              number: 'الوحدة 3',
+              title: 'النشاط الإنزيمي للبروتينات',
+              bacWeight: 'وزن الباك 4/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #1E4D24 0%, #39873E 100%)',
+              bannerLip: '#123316',
+              localFile: 'assets/u3-enzyme.png',
+              artPrompt: 'glossy 3D emerald green enzyme lock-and-key complex with a solid metallic golden puzzle substrate fitting into its active site, crisp clean silhouette',
+              nodes: [
+                { id: 'u3-n1', title: 'النوعية المزدوجة للإنزيم', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ماذا تعني النوعية المزدوجة للإنزيم؟', opts: ['يعمل في وسطين فقط', 'نوعي تجاه مادة التفاعل ونوع التفاعل', 'يستهلك مرتين'], ans: 1, hint: 'الإنزيم يرتبط بركيزة محددة ويحفز تفاعلاً كيميائياً واحداً محدداً.' } },
+                { id: 'u3-n2', title: 'الموقع الفعال والتكامل المحفز', duration: '6 د', state: 'dead',
+                  quiz: { q: 'يتكون الموقع الفعال للإنزيم من موقعين متكاملين هما:', opts: ['موقع التثبيت وموقع التحفيز', 'موقع النسخ وموقع الترجمة', 'موقع الهضم وموقع النقل'], ans: 0, hint: 'أحماض أمينية تثبّت الركيزة وأخرى تحفز التفاعل الكيميائي.' } },
+                { id: 'u3-n3', title: 'تأثير درجة الحموضة pH', duration: '5 د', state: 'dead',
+                  quiz: { q: 'كيف يؤثر تغير pH الوسط بعيداً عن القيمة المثلى على الإنزيم؟', opts: ['يكسر الروابط الببتيدية', 'يغيّر الحالة الكهربائية للجذور في الموقع الفعال', 'يحول الإنزيم إلى سكر'], ans: 1, hint: 'تغير الشحنة يعيق تشكل الروابط الانتقالية مع الركيزة.' } },
+                { id: 'u3-n4', title: 'تأثير درجة الحرارة', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ما الفرق بين أثر الحرارة المنخفضة والحرارة المرتفعة جداً على الإنزيم؟', opts: ['المنخفضة تثبّط عكسياً، والمرتفعة تخرّب غير عكسياً', 'كلاهما يخرّب الإنزيم نهائياً', 'الحرارة لا تؤثر'], ans: 0, hint: 'عند التبريد يتوقف النشاط مؤقتاً ويعود عند التسخين المعتدل.' } },
+                { id: 'u3-n5', title: 'تحدي الباك: الإنزيمات', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'عند تركيز عالٍ جداً من الركيزة [S]، لماذا تثبت سرعة التفاعل عند Vmax؟', opts: ['نفاد مادة التفاعل', 'تشبّع جميع المواقع الفعالة للإنزيم', 'تخرب الإنزيم'], ans: 1, hint: 'كل جزيئات الإنزيم أصبحت مرتبطة في شكل معقد (ES).' } }
+              ]
+            },
+            {
+              id: 'u4',
+              number: 'الوحدة 4',
+              title: 'الدفاع عن الذات (المناعة)',
+              bacWeight: 'وزن الباك 5/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #10495C 0%, #1F7D96 100%)',
+              bannerLip: '#092D3A',
+              localFile: 'assets/u4-antibody.png',
+              artPrompt: 'glossy 3D translucent turquoise and emerald Y-shaped immune antibody molecule holding two crisp metallic golden antigen spheres, clean sharp edges',
+              nodes: [
+                { id: 'u4-n1', title: 'الذات واللاذات (CMH)', duration: '6 د', state: 'dead',
+                  quiz: { q: 'أين تتواجد جزيئات الـ CMH I في جسم الإنسان؟', opts: ['على سطح جميع الخلايا ذات النواة', 'على كريات الدم الحمراء فقط', 'في البلازما فقط'], ans: 0, hint: 'الـ CMH I هو بطاقة الهوية البيولوجية لكل خلية منوّاة.' } },
+                { id: 'u4-n2', title: 'الاستجابة المناعية الخلطية', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما هي الخلية المسؤولة عن إفراز الأجسام المضادة؟', opts: ['الخلية البالعة', 'الخلية البلازمية (المنبثقة عن LB)', 'الخلية LTc'], ans: 1, hint: 'بعد الانتقاء والتكاثر تتمايز اللمفاويات LB إلى بلاسموسيت مفرزة للأجسام المضادة.' } },
+                { id: 'u4-n3', title: 'الاستجابة المناعية الخلوية', duration: '6 د', state: 'dead',
+                  quiz: { q: 'كيف تقضي الخلية اللمفاوية السامة LTc على الخلية المصابة؟', opts: ['بإفراز الأجسام المضادة', 'بإفراز البيرفورين والغرانزيم', 'بالبلعمة المباشرة'], ans: 1, hint: 'يشكل البيرفورين قنوات في غشاء الخلية المصابة مسبباً انحلالها.' } },
+                { id: 'u4-n4', title: 'دور اللمفاويات LT4 و IL-2', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ما هو الدور المحوري للأنترلوكين 2 (IL-2) المفرز من LTh؟', opts: ['تحفيز تكاثر وتمايز LB و LT8 المنتقاة', 'تخريب البكتيريا مباشرة', 'إنتاج الهيموغلوبين'], ans: 0, hint: 'الـ LTh هي المايسترو الذي ينشط كلاً من المناعة الخلطية والخلوية.' } },
+                { id: 'u4-n5', title: 'تحدي الباك: فيروس VIH', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'أي خلايا مناعية يستهدفها فيروس فقدان المناعة المكتسبة VIH أساساً؟', opts: ['اللمفاويات LT4 الحاملة للمستقبل CD4', 'كريات الدم الحمراء', 'الصفائح الدموية'], ans: 0, hint: 'بفضل بروتين gp120 يرتبط الفيروس بالمستقبل CD4 ليدمّر LT4.' } }
+              ]
+            },
+            {
+              id: 'u5',
+              number: 'الوحدة 5',
+              title: 'الاتصال العصبي',
+              bacWeight: 'وزن الباك 5/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #273A6B 0%, #3E5FA8 100%)',
+              bannerLip: '#182445',
+              localFile: 'assets/u5-neuron.png',
+              artPrompt: 'glossy 3D stylized turquoise and cobalt neuron cell body with crisp golden synaptic vesicles and solid lightning bolt impulse, sharp clean silhouette, no white mist',
+              nodes: [
+                { id: 'u5-n1', title: 'كمون الراحة ومضخة Na+/K+', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ما هي القيمة النموذجية لكمون الراحة لليف عصبي؟', opts: ['+30 mV', '-70 mV', '0 mV'], ans: 1, hint: 'الداخل سالب مقارنة بالخارج بفضل التوزيع غير المتساوي للشوارد ومضخة Na+/K+.' } },
+                { id: 'u5-n2', title: 'كمون العمل والقنوات الفولطية', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما سبب طور زوال الاستقطاب السريع أثناء كمون العمل؟', opts: ['دخول سريع لشوارد Na+ عبر قنوات فولطية', 'خروج شوارد K+', 'توقف مضخة الصوديوم'], ans: 0, hint: 'انفتاح القنوات الفولطية للصوديوم يرفع الكمون نحو +30 mV.' } },
+                { id: 'u5-n3', title: 'المشبك المنبه (PPSE)', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما هو المبلغ العصبي الكيميائي المنبه في المشبك العصبي العضلي؟', opts: ['الـ GABA', 'الأستيل كولين (ACh)', 'الأدرينالين'], ans: 1, hint: 'يرتبط بقنوات Na+ الكيميائية في الغشاء بعد المشبكي محدثاً PPSE.' } },
+                { id: 'u5-n4', title: 'المشبك المثبط (PPSI) والإدماج', duration: '6 د', state: 'dead',
+                  quiz: { q: 'دخول أي شوارد يسبب فرط استقطاب (PPSI) بتدخل مبلغ الـ GABA؟', opts: ['شوارد الكلور Cl-', 'شوارد الصوديوم Na+', 'شوارد الكالسيوم Ca2+'], ans: 0, hint: 'الـ GABA يفتح قنوات Cl- الكيميائية فيزيد سالبية الغشاء.' } },
+                { id: 'u5-n5', title: 'تحدي الباك: تأثير المخدرات', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'ماذا يحدث في المشبك إذا تم تثبيط أنزيم أستيل كولين إستيراز؟', opts: ['شلل ارتخائي فوري', 'استمرار التنبيه وتقلص عضلي متواصل (تشنج)', 'عدم تحرير المبلغ'], ans: 1, hint: 'عدم تفكيك الأستيل كولين يُبقي قنوات الصوديوم مفتوحة باستمرار.' } }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'domain-2',
+          tabLabel: '🌿 تحويل الطاقة',
+          fullName: 'التحولات الطاقوية في الخلية',
+          nodeKind: 'leaf',
+          accent: '#34C749',
+          vineColor: '#34C749',
+          glowRgba: 'rgba(74, 222, 94, 0.15)',
+          units: [
+            {
+              id: 'u6',
+              number: 'الوحدة 1',
+              title: 'التركيب الضوئي',
+              bacWeight: 'وزن الباك 5/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #1B5E2D 0%, #379E44 100%)',
+              bannerLip: '#103D1C',
+              localFile: 'assets/u6-chloroplast.png',
+              artPrompt: 'cutaway 3D lush botanical chloroplast organelle with stacked emerald thylakoid coin grana and crisp golden ATP spheres inside, clean defined outer membrane',
+              nodes: [
+                { id: 'u6-n1', title: 'بنية الصانعة الخضراء', duration: '5 د', state: 'alive',
+                  quiz: { q: 'أين تقع المرحلة الكيموضوئية داخل الصانعة الخضراء؟', opts: ['في الحشوة (الستروما)', 'على مستوى أغشية التيلاكويد', 'في الغلاف الخارجي'], ans: 1, hint: 'أغشية التيلاكويد تحتوي على الأنظمة الضوئية PSI و PSII والكرية المذنبة.' } },
+                { id: 'u6-n2', title: 'الأكسدة الضوئية للماء', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما هو مصدر الأكسجين O2 المنطلق أثناء التركيب الضوئي؟', opts: ['جزيئة CO2', 'التحلل الضوئي للماء H2O', 'الغلوكوز'], ans: 1, hint: 'تجربة روبن وكامن باستعمال نظير O18 أثبتت أن مصدر الأكسجين هو الماء.' } },
+                { id: 'u6-n3', title: 'الفسفرة الضوئية و ATP', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما هي نواتج المرحلة الكيموضوئية الضرورية لحلقة كالفن؟', opts: ['CO2 و الماء', 'ATP و NADPH,H+', 'حمض البيروفيك'], ans: 1, hint: 'تستعمل الطاقة (ATP) والمرجعات (NADPH,H+) في الحشوة لإرجاع CO2.' } },
+                { id: 'u6-n4', title: 'حلقة كالفن وتثبيت CO2', duration: '7 د', state: 'dead',
+                  quiz: { q: 'ما هو المستقبل الأول لغاز CO2 في بداية حلقة كالفن؟', opts: ['الـ APG', 'الـ Rudip (ريبولوز ثنائي الفوسفات)', 'الغلوكوز'], ans: 1, hint: 'يثبت أنزيم RuBisCO جزيئة CO2 على Rudip ليعطي جزيئتين من APG.' } },
+                { id: 'u6-n5', title: 'تحدي الباك: الازدواج الطاقوي', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'لماذا يتوقف تثبيت CO2 في الظلام بعد ثوانٍ قليلة؟', opts: ['لنفاد نواتج المرحلة الكيموضوئية (ATP و NADPH,H+)', 'لأن الأنزيمات تتخرب في الظلام', 'لانعدام الماء'], ans: 0, hint: 'المرحلتان متكاملتان: توقف الضوء يوقف تجديد ATP و NADPH,H+.' } }
+              ]
+            },
+            {
+              id: 'u7',
+              number: 'الوحدة 2',
+              title: 'التنفس والتخمر الخلوي',
+              bacWeight: 'وزن الباك 4/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #164C5C 0%, #278099 100%)',
+              bannerLip: '#0D2F3A',
+              localFile: 'assets/u7-mitochondria.png',
+              artPrompt: 'cutaway 3D teal and warm amber mitochondrion organelle with sculpted folded cristae and solid golden ATP energy orbs inside, crisp clean outer edges',
+              nodes: [
+                { id: 'u7-n1', title: 'بنية الميتوكوندري', duration: '4 د', state: 'dead',
+                  quiz: { q: 'أين تتم السلسلة التنفسية والفسفرة التأكسدية؟', opts: ['في الغشاء الداخلي للميتوكوندري (الأعراف)', 'في الهيولى', 'في النواة'], ans: 0, hint: 'الأعراف غنية بنواقل الإلكترونات والكرية المذنبة ATP سانتاز.' } },
+                { id: 'u7-n2', title: 'التحلل السكري في الهيولى', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ما الناتج النهائي لتحلل جزيئة غلوكوز واحدة في الهيولى؟', opts: ['جزيئتان من حمض البيروفيك + 2 ATP', '38 ATP مباشرة', 'غاز O2 فقط'], ans: 0, hint: 'التحلل السكري مرحلة مشتركة بين التنفس والتخمر.' } },
+                { id: 'u7-n3', title: 'حلقة كريبس داخل المادة الأساسية', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما الغاز الذي يُطرح أثناء هدم حمض البيروفيك في حلقة كريبس؟', opts: ['الأكسجين O2', 'ثاني أكسيد الكربون CO2', 'النيتروجين N2'], ans: 1, hint: 'تحدث تفاعلات نزع الكربوكسيل الأكسدي مع إنتاج نواقل مرجعة NADH,H+ و FADH2.' } },
+                { id: 'u7-n4', title: 'الفسفرة التأكسدية ودور O2', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما هو الدور الأساسي للأكسجين O2 في التنفس الخلوي؟', opts: ['المستقبل النهائي للإلكترونات والبروتونات لتشكيل الماء', 'كسر الغلوكوز في الهيولى', 'تثبيت CO2'], ans: 0, hint: 'بدون O2 تتوقف السلسلة التنفسية وتراكم النواقل المرجعة.' } },
+                { id: 'u7-n5', title: 'تحدي الباك: التنفس ضد التخمر', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'لماذا المردود الطاقوي للتخمر الكحولي ضعيف (2 ATP) مقارنة بالتنفس؟', opts: ['لأن الهدم جزئي وتبقى معظم الطاقة مخزنة في الإيثانول', 'لعدم وجود غلوكوز', 'لتخرب الميتوكوندري'], ans: 0, hint: 'في التنفس يتم هدم كلي للغلوكوز إلى مواد معدنية (CO2 و H2O).' } }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'domain-3',
+          tabLabel: '🌍 التكتونية',
+          fullName: 'التكتونية العامة والجيولوجيا',
+          nodeKind: 'earth',
+          accent: '#0E9AA7',
+          vineColor: '#139EA8',
+          glowRgba: 'rgba(19, 158, 168, 0.14)',
+          units: [
+            {
+              id: 'u8',
+              number: 'الوحدة 1',
+              title: 'النشاط التكتوني والبركنة',
+              bacWeight: 'وزن الباك 3/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #633319 0%, #A85224 100%)',
+              bannerLip: '#3D1E0D',
+              localFile: 'assets/u8-volcano.png',
+              artPrompt: 'miniature 3D cutaway erupting volcano on fractured tectonic rock plates with sculpted orange-gold magma chamber and playful lava splash, sharp crisp silhouette',
+              nodes: [
+                { id: 'u8-n1', title: 'توزع الزلازل والبراكين عالمياً', duration: '5 د', state: 'dead',
+                  quiz: { q: 'أين تتركز أغلب الزلازل والبراكين على سطح الأرض؟', opts: ['في وسط القارات الهادئة', 'على طول حدود الصفائح التكتونية', 'عند القطبين فقط'], ans: 1, hint: 'حدود الصفائح هي مناطق التباعد (الظهرات) ومناطق التقارب (الغوص والتصادم).' } },
+                { id: 'u8-n2', title: 'البركنة الطفحية عند الظهرات', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ما نوع الصخرة البركانية التي تتشكل على مستوى الظهرات المحيطية؟', opts: ['البازلت', 'الغرانيت', 'الأنديزيت'], ans: 0, hint: 'صهارة بازلتية مائعة فقيرة بالسيليس تعطي بركنة طفحية.' } },
+                { id: 'u8-n3', title: 'البركنة الانفجارية ومناطق الغوص', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما سبب الطابع الانفجاري لبراكين مناطق الغوص؟', opts: ['صهارة لزجة غنية بالسيليس والغازات (أنديزيتية)', 'قلة الغازات', 'انخفاض الضغط'], ans: 0, hint: 'إماهة البرنس تعطي صهارة أنديزيتية غنية بالبخار والسيليس.' } },
+                { id: 'u8-n4', title: 'مخطط بينيوف والبؤر الزلزالية', duration: '5 د', state: 'dead',
+                  quiz: { q: 'على ماذا يدل توزع البؤر الزلزالية بشكل مائل ومتزايد العمق (مستوى بينيوف)؟', opts: ['انغراز صفيحة محيطية باردة تحت صفيحة أخرى', 'تباعد القارات', 'نشاط الرياح'], ans: 0, hint: 'يمتد الغوص المائل حتى عمق يصل إلى 700 كلم.' } },
+                { id: 'u8-n5', title: 'تحدي الباك: البركنة والتكتونية', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'ما هو العامل الأساسي الذي يؤدي إلى انصهار البرنس في مناطق الغوص؟', opts: ['تحرير الماء من الصفيحة الغائصة مما يخفض درجة الانصهار', 'ارتفاع الضوء', 'تجمد القشرة'], ans: 0, hint: 'الماء يخفض نقطة انصهار البيريدوتيت ليسمح بتشكل الصهارة.' } }
+              ]
+            },
+            {
+              id: 'u9',
+              number: 'الوحدة 2',
+              title: 'البنية الداخلية للأرض',
+              bacWeight: 'وزن الباك 3/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #164963 0%, #24789E 100%)',
+              bannerLip: '#0C2B3B',
+              localFile: 'assets/u9-earth-core.png',
+              artPrompt: 'miniature 3D cutaway planet Earth globe showing lush emerald continents, bright turquoise ocean, orange mantle, and bright yellow-gold inner core, crisp clean silhouette',
+              nodes: [
+                { id: 'u9-n1', title: 'الموجات الزلزالية P و S', duration: '5 د', state: 'dead',
+                  quiz: { q: 'أي خاصية تميّز الموجات الزلزالية S عن الموجات P؟', opts: ['تنتشر في الأوساط الصلبة فقط ولا تخترق السوائل', 'أسرع من الموجات P', 'تنتشر في الهواء'], ans: 0, hint: 'اختفاء الموجات S عند عمق 2900 كلم أثبت أن النواة الخارجية سائلة.' } },
+                { id: 'u9-n2', title: 'الانقطاعات الكبرى (موهو وغوتنبرغ)', duration: '5 د', state: 'dead',
+                  quiz: { q: 'بين أي طبقتين يقع انقطاع موهوروفيتشيتش (Moho)؟', opts: ['بين البرنس والنواة', 'بين القشرة والبرنس العلوي', 'بين النواة الخارجية والداخلية'], ans: 1, hint: 'يقع موهو على عمق ~30 كلم قارياً و ~10 كلم محيطياً.' } },
+                { id: 'u9-n3', title: 'الليتوسفير والأستينوسفير (LVZ)', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ما سبب انخفاض سرعة الموجات الزلزالية في منطقة LVZ؟', opts: ['الطبيعة المطاطية (اللدنة) للأستينوسفير', 'وجود فراغ هوائي', 'تجمد الصخور'], ans: 0, hint: 'تفصل منطقة LVZ بين الليتوسفير الصلب والأستينوسفير المرن.' } },
+                { id: 'u9-n4', title: 'النموذج السيسمولوجي والتركيب الصخري', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ما هي الصخرة الأساسية المكونة للبرنس (الرداء) الأرضي؟', opts: ['البيريدوتيت', 'الغرانيت', 'الكلس'], ans: 0, hint: 'البيريدوتيت صخرة غنية بالأوليفين والبيروكسين.' } },
+                { id: 'u9-n5', title: 'تحدي الباك: استكشاف باطن الأرض', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'ما هو الانقطاع الذي يفصل النواة الخارجية السائلة عن النواة الداخلية الصلبة؟', opts: ['انقطاع موهو', 'انقطاع ليمان (Lehmann)', 'انقطاع غوتنبرغ'], ans: 1, hint: 'يقع انقطاع ليمان على عمق حوالي 5100 كلم.' } }
+              ]
+            },
+            {
+              id: 'u10',
+              number: 'الوحدة 3',
+              title: 'الحركات التكتونية والصفائح',
+              bacWeight: 'وزن الباك 3/5 ⭐',
+              bannerBg: 'linear-gradient(135deg, #1E4B45 0%, #2E8075 100%)',
+              bannerLip: '#112E2A',
+              localFile: 'assets/u10-tectonics.png',
+              artPrompt: 'miniature 3D colliding tectonic earth plates forming layered emerald mountains with crisp slate peaks above an orange molten subduction slab, sharp clean silhouette',
+              nodes: [
+                { id: 'u10-n1', title: 'حركات التباعد واتساع المحيطات', duration: '5 د', state: 'dead',
+                  quiz: { q: 'كيف يتغير عمر صخور القشرة المحيطية كلما ابتعدنا عن محور الظهرة؟', opts: ['يصبح أحدث', 'يزداد عمراً وتناظراً على الجانبين', 'يبقى ثابتاً'], ans: 1, hint: 'تتجدد القشرة باستمرار عند محور الظهرة فتدفع الصخور الأقدم للجانبين.' } },
+                { id: 'u10-n2', title: 'التناظر المغناطيسي في قاع المحيط', duration: '6 د', state: 'dead',
+                  quiz: { q: 'ماذا يُثبت وجود أشرطة مغناطيسية متناظرة على جانبي الظهرة؟', opts: ['ثبات القارات', 'توسع قاع المحيطات وحركة التباعد', 'انعدام المجال المغناطيسي'], ans: 1, hint: 'تسجل البازلتات اتجاه الحقل المغناطيسي للأرض لحظة تبردها.' } },
+                { id: 'u10-n3', title: 'حركات التقارب والغوص', duration: '6 د', state: 'dead',
+                  quiz: { q: 'لماذا تغوص الصفيحة المحيطية تحت الصفيحة القارية؟', opts: ['لأن كثافة الصفيحة المحيطية أكبر (أثقل وأبرد)', 'لأن القارية أثقل', 'بسبب أمواج البحر'], ans: 0, hint: 'مع ابتعادها عن الظهرة تبرد الصفيحة المحيطية وتزداد كثافتها فتغوص.' } },
+                { id: 'u10-n4', title: 'التصادم وتشكل السلاسل الجبلية', duration: '5 د', state: 'dead',
+                  quiz: { q: 'ماذا ينتج عن تصادم صفيحتين قاريتين بعد اختفاء المحيط بينهما؟', opts: ['تشكل سلاسل جبلية عالية (مثل الهيمالايا)', 'تشكل ظهرة محيطية', 'غوص كلي للقارتين'], ans: 0, hint: 'لأن القشرتين القاريتين خفيفتان، تنثنيان وتتراكبان مكونتين الجبال.' } },
+                { id: 'u10-n5', title: 'تحدي الباك: محرك الصفائح', duration: 'تحدي', state: 'dead',
+                  quiz: { q: 'ما هو المحرك الأساسي لحركة الصفائح التكتونية على الأرض؟', opts: ['تيارات الحمل الحراري في البرنس والطاقة الداخلية', 'جاذبية القمر فقط', 'الرياح الموسمية'], ans: 0, hint: 'تبديد الحرارة الداخلية للأرض يولد تيارات حمل تحرك الصفائح.' } }
+              ]
+            }
+          ]
+        }
+      ];
+
+      /* -------------------------------------------------------------------
+         B. APPLICATION STATE & ENCOURAGING ALGERIAN BAC QUOTES
+         ------------------------------------------------------------------- */
+      const ALGERIAN_BAC_QUOTES = [
+        'الباك في الجيب يا بطل! كمّل خطوة بخطوة 🧬🔥',
+        'راك في الطريق الصحيح للعلامة الكاملة في العلوم! 💯',
+        'كل محطة تحييها اليوم تقربك أكثر من الامتياز 🌟',
+        'برافو عليك! ركّز شوية برك وتجيب 20/20 في SVT 🏆',
+        'التكرار يصنع الأبطال.. أحيي المحطة الجاية! ⚡',
+        'بوصلتك تشير مباشرة إلى النجاح في البكالوريا 🧭✨'
+      ];
+
+      const state = {
+        domains: JSON.parse(JSON.stringify(INITIAL_DOMAINS)),
+        activeDomainId: 'domain-1',
+        activeUnitIndex: 0,
+        mode: 'direct', // 'direct' | 'card'
+        xp: 1250,
+        muted: false,
+        aiArtCache: {}, // { [unitId]: { status: 'loading'|'ready'|'error', url, source } }
+        mascotMessages: {} // { [unitId]: string }
+      };
+
+      /* -------------------------------------------------------------------
+         E. PIXAR-INSPIRED STUDIO SVG: SOFT PLUSH MOSS-GREEN EXPLORER MASCOT
+            (Faithful round fluffy silhouette, gentle upturned brows, amber eyes)
+         ------------------------------------------------------------------- */
+      function getMiniMascotHeadSvg() {
+        return `
+          <svg viewBox="0 0 100 104" fill="none" class="w-full h-full">
+            <defs>
+              <radialGradient id="miniPlushFur" cx="38%" cy="34%" r="64%">
+                <stop offset="0%" stop-color="#B0ED45"/>
+                <stop offset="45%" stop-color="#62AD22"/>
+                <stop offset="82%" stop-color="#377316"/>
+                <stop offset="100%" stop-color="#214D0D"/>
+              </radialGradient>
+              <radialGradient id="miniPlushCheek" cx="34%" cy="55%" r="50%">
+                <stop offset="0%" stop-color="#C8F763" stop-opacity="0.58"/>
+                <stop offset="100%" stop-color="#62AD22" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="miniHatDome" x1="20" y1="12" x2="82" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F2D7B0"/>
+                <stop offset="52%" stop-color="#C99C6B"/>
+                <stop offset="100%" stop-color="#8C6037"/>
+              </linearGradient>
+              <radialGradient id="miniIris" cx="42%" cy="38%" r="60%">
+                <stop offset="0%" stop-color="#FFB933"/>
+                <stop offset="56%" stop-color="#C96D0E"/>
+                <stop offset="100%" stop-color="#5E2904"/>
+              </radialGradient>
+            </defs>
+
+            <!-- Swaying 2-leaf green sprout on helmet crown -->
+            <g class="mascot-sprout">
+              <path d="M62 19 Q66 7 77 7" stroke="#479922" stroke-width="3" stroke-linecap="round"/>
+              <path d="M74 7 C73 2, 83 1, 86 6 C82 11, 75 11, 74 7 Z" fill="#8FE03B" stroke="#2D6916" stroke-width="0.9"/>
+              <path d="M71 12 C79 9, 89 16, 86 25 C77 25, 70 18, 71 12 Z" fill="#6BBF24" stroke="#2D6916" stroke-width="0.9"/>
+            </g>
+
+            <!-- Soft, plump round pom-pom fuzzy head (no sharp spikes!) -->
+            <g fill="url(#miniPlushFur)">
+              <circle cx="50" cy="64" r="33"/>
+              <!-- Soft organic fuzzy perimeter puffs -->
+              <circle cx="21" cy="59" r="6.5"/>
+              <circle cx="20" cy="68" r="6.2"/>
+              <circle cx="25" cy="77" r="6"/>
+              <circle cx="34" cy="86" r="6.5"/>
+              <circle cx="50" cy="91" r="7"/>
+              <circle cx="66" cy="86" r="6.5"/>
+              <circle cx="75" cy="77" r="6"/>
+              <circle cx="80" cy="68" r="6.2"/>
+              <circle cx="79" cy="59" r="6.5"/>
+            </g>
+            <circle cx="44" cy="63" r="27" fill="url(#miniPlushCheek)"/>
+            <!-- Fine silky fur hair-wisp strokes -->
+            <path d="M22 61 Q18 63 21 67 M78 61 Q82 63 79 67 M43 92 Q47 95 51 92 M54 91 Q58 94 61 90" stroke="#97E342" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+            <!-- Soft curved shadow beneath safari brim -->
+            <path d="M20 46 Q50 37 80 46 L78 52 Q50 43 22 52 Z" fill="#1B420B" opacity="0.32"/>
+
+            <!-- Sculpted Tan Pith Safari Helmet -->
+            <path d="M22 36 C25 18, 40 12, 53 13 C67 14, 76 23, 78 36 Z" fill="url(#miniHatDome)" stroke="#704926" stroke-width="1.5"/>
+            <path d="M35 19 C42 15, 50 15, 57 17" stroke="#FFF6E6" stroke-width="2" stroke-linecap="round" opacity="0.58"/>
+            <path d="M22 33 Q50 28 78 34 L79 38.5 Q50 32.5 21 37.5 Z" fill="#5B351E"/>
+            <path d="M11 41 C23 29, 77 30, 89 43 C91 46, 86 50, 79 47 C64 38, 36 37, 21 47 C14 50, 8 45, 11 41 Z" fill="url(#miniHatDome)" stroke="#704926" stroke-width="1.5"/>
+
+            <!-- Gentle warm upturned inner moss eyebrows -->
+            <path d="M30 51 Q37 46.5 44 45.5" stroke="#2D6114" stroke-width="4.4" stroke-linecap="round"/>
+            <path d="M70 51 Q63 46.5 56 45.5" stroke="#2D6114" stroke-width="4.4" stroke-linecap="round"/>
+
+            <!-- Big glossy round Pixar amber-honey eyes -->
+            <g>
+              <circle cx="38.5" cy="60.5" r="8.6" fill="#FFFFFF" stroke="#3B731A" stroke-width="1.1"/>
+              <circle cx="39.8" cy="61.2" r="5.5" fill="url(#miniIris)"/>
+              <circle cx="40.1" cy="61.2" r="3.1" fill="#1C0E04"/>
+              <circle cx="37.4" cy="58.4" r="2.2" fill="#FFFFFF"/>
+              <circle cx="42.2" cy="63.3" r="0.9" fill="#FFFFFF" opacity="0.85"/>
+
+              <circle cx="61.5" cy="60.5" r="8.6" fill="#FFFFFF" stroke="#3B731A" stroke-width="1.1"/>
+              <circle cx="60.2" cy="61.2" r="5.5" fill="url(#miniIris)"/>
+              <circle cx="59.9" cy="61.2" r="3.1" fill="#1C0E04"/>
+              <circle cx="57.8" cy="58.4" r="2.2" fill="#FFFFFF"/>
+              <circle cx="62.4" cy="63.3" r="0.9" fill="#FFFFFF" opacity="0.85"/>
+            </g>
+
+            <!-- Soft warm closed Pixar smile -->
+            <path d="M37 74.5 Q50 82 63 74.5" stroke="#1E4A0C" stroke-width="2.9" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+
+      function getFullExplorerMascotSvg(uid) {
+        return `
+          <svg viewBox="0 0 230 272" fill="none" class="w-full h-auto drop-shadow-[0_14px_18px_rgba(14,44,30,0.2)]">
+            <defs>
+              <!-- Soft plush sunlit moss-green fur gradients -->
+              <radialGradient id="furHead-${uid}" cx="38%" cy="34%" r="62%">
+                <stop offset="0%" stop-color="#B0ED47"/>
+                <stop offset="44%" stop-color="#65B024"/>
+                <stop offset="80%" stop-color="#3A7717"/>
+                <stop offset="100%" stop-color="#224E0D"/>
+              </radialGradient>
+              <radialGradient id="furSunRim-${uid}" cx="32%" cy="44%" r="52%">
+                <stop offset="0%" stop-color="#D2FA78" stop-opacity="0.58"/>
+                <stop offset="100%" stop-color="#65B024" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="furLimb-${uid}" cx="36%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#A6E63E"/>
+                <stop offset="56%" stop-color="#539C1F"/>
+                <stop offset="100%" stop-color="#24520F"/>
+              </radialGradient>
+              <!-- Warm Pixar amber-honey iris gradient -->
+              <radialGradient id="irisGrad-${uid}" cx="40%" cy="36%" r="62%">
+                <stop offset="0%" stop-color="#FFC240"/>
+                <stop offset="52%" stop-color="#D67410"/>
+                <stop offset="88%" stop-color="#8A3F06"/>
+                <stop offset="100%" stop-color="#522103"/>
+              </radialGradient>
+              <!-- Tan pith safari helmet -->
+              <linearGradient id="pithHat-${uid}" x1="74" y1="20" x2="180" y2="88" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F2D7B0"/>
+                <stop offset="50%" stop-color="#CCA070"/>
+                <stop offset="100%" stop-color="#8C5E35"/>
+              </linearGradient>
+              <linearGradient id="pithBrimUnder-${uid}" x1="72" y1="62" x2="186" y2="78" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#784D28"/>
+                <stop offset="100%" stop-color="#523015"/>
+              </linearGradient>
+              <!-- Brown stitched safari leather vest -->
+              <linearGradient id="vestGrad-${uid}" x1="84" y1="128" x2="168" y2="198" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#A8673C"/>
+                <stop offset="52%" stop-color="#7B4523"/>
+                <stop offset="100%" stop-color="#4D2710"/>
+              </linearGradient>
+              <!-- Tan safari shirt & shorts -->
+              <linearGradient id="tanCloth-${uid}" x1="76" y1="130" x2="178" y2="220" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#E6C59E"/>
+                <stop offset="55%" stop-color="#C99E72"/>
+                <stop offset="100%" stop-color="#A3774B"/>
+              </linearGradient>
+              <!-- Hiking leather boots -->
+              <linearGradient id="bootGrad-${uid}" x1="76" y1="220" x2="168" y2="255" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#9E5E35"/>
+                <stop offset="58%" stop-color="#733F1E"/>
+                <stop offset="100%" stop-color="#4A250E"/>
+              </linearGradient>
+              <!-- Glowing antique golden pocket compass & aura -->
+              <radialGradient id="compAura-${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFF294" stop-opacity="0.96"/>
+                <stop offset="48%" stop-color="#FFD23F" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#FFD23F" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="goldComp-${uid}" x1="14" y1="108" x2="62" y2="156" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFF7BF"/>
+                <stop offset="46%" stop-color="#F7BC2E"/>
+                <stop offset="100%" stop-color="#B57104"/>
+              </linearGradient>
+              <!-- Cracked ancient parchment scrolls -->
+              <linearGradient id="scrollGrad-${uid}" x1="170" y1="88" x2="216" y2="144" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F2DCB8"/>
+                <stop offset="55%" stop-color="#D6B282"/>
+                <stop offset="100%" stop-color="#AA8050"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Soft ground shadow -->
+            <ellipse cx="126" cy="259" rx="58" ry="9.5" fill="rgba(16, 44, 30, 0.17)"/>
+
+            <!-- BACKPACK + SPIRAL BEDROLL + 2 WEATHERED PARCHMENT MAP SCROLLS -->
+            <g>
+              <g transform="rotate(24 192 114)">
+                <rect x="180" y="84" width="17" height="58" rx="4.5" fill="url(#scrollGrad-${uid})" stroke="#78522E" stroke-width="1.6"/>
+                <ellipse cx="188.5" cy="85.5" rx="8.5" ry="3.2" fill="#DEC094" stroke="#78522E" stroke-width="1.4"/>
+                <path d="M183 100 L189 106 L185 114 L191 120 M192 96 L189 104" stroke="#6E4824" stroke-width="1.15" opacity="0.65" stroke-linecap="round"/>
+              </g>
+              <g transform="rotate(39 203 125)">
+                <rect x="193" y="96" width="15" height="48" rx="4" fill="url(#scrollGrad-${uid})" stroke="#78522E" stroke-width="1.5"/>
+                <ellipse cx="200.5" cy="97.5" rx="7.5" ry="2.8" fill="#DEC094" stroke="#78522E" stroke-width="1.3"/>
+                <path d="M196 111 L202 118 L199 125" stroke="#6E4824" stroke-width="1.1" opacity="0.6" stroke-linecap="round"/>
+              </g>
+              <!-- Rolled Tan Canvas Bedroll -->
+              <rect x="157" y="97" width="28" height="36" rx="12" fill="#9E8968" stroke="#523E26" stroke-width="1.7"/>
+              <path d="M164 98 V132 M173 98 V132" stroke="#634B30" stroke-width="1.5" opacity="0.5"/>
+              <ellipse cx="180" cy="115" rx="7.2" ry="14" fill="#B8A27E" stroke="#523E26" stroke-width="1.5"/>
+              <path d="M179 105 C184 106, 185 123, 179 124 C174 124, 174 110, 179 111" stroke="#523E26" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M161 124 L196 135 L186 182 L158 175 Z" fill="#6E3D20" stroke="#45220D" stroke-width="1.9" stroke-linejoin="round"/>
+            </g>
+
+            <!-- SOFT PLUSH MOSS-GREEN LEGS & CHUNKY LACED HIKING BOOTS -->
+            <g>
+              <rect x="97" y="210" width="22" height="20" rx="8" fill="url(#furLimb-${uid})"/>
+              <rect x="135" y="210" width="22" height="20" rx="8" fill="url(#furLimb-${uid})"/>
+
+              <!-- Left Laced Hiking Boot -->
+              <path d="M96 223 H120 V247 C120 251 115 253 108 253 H82 C75 253 73 245 78 239 L94 230 Z" fill="url(#bootGrad-${uid})" stroke="#42210C" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M81 243 C84 239, 90 238, 94 240" stroke="#C9885B" stroke-width="2" stroke-linecap="round" opacity="0.68"/>
+              <path d="M76 249 H120 V255 C120 257 117 258 113 258 H80 C76 258 75 254 76 249 Z" fill="#3B1E0C"/>
+              <path d="M94 229 L104 232 M90 234 L101 237 M87 239 L98 242" stroke="#E5BE91" stroke-width="2" stroke-linecap="round"/>
+
+              <!-- Right Laced Hiking Boot -->
+              <path d="M135 223 H159 L169 241 C173 247 169 253 161 253 H138 C133 253 132 250 133 245 Z" fill="url(#bootGrad-${uid})" stroke="#42210C" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M153 240 C158 239, 163 241, 165 244" stroke="#C9885B" stroke-width="2" stroke-linecap="round" opacity="0.68"/>
+              <path d="M132 249 H170 V255 C170 257 167 258 163 258 H137 C133 258 132 254 132 249 Z" fill="#3B1E0C"/>
+              <path d="M144 230 L154 229 M145 235 L156 234 M146 241 L158 240" stroke="#E5BE91" stroke-width="2" stroke-linecap="round"/>
+            </g>
+
+            <!-- TAN CUFFED CARGO SHORTS -->
+            <g>
+              <path d="M91 186 H162 L165 217 C165 220 160 221 154 221 H133 L127 206 L121 221 H97 C92 221 88 220 88 216 Z" fill="url(#tanCloth-${uid})" stroke="#7D5631" stroke-width="1.9" stroke-linejoin="round"/>
+              <rect x="88" y="211" width="33" height="9" rx="3.5" fill="#CCA173" stroke="#7D5631" stroke-width="1.5"/>
+              <rect x="132" y="211" width="33" height="9" rx="3.5" fill="#CCA173" stroke="#7D5631" stroke-width="1.5"/>
+              <path d="M153 194 H163 V208 H154 Z" fill="#BA8E60" stroke="#7D5631" stroke-width="1.3"/>
+            </g>
+
+            <!-- SOFT PLUSH RIGHT ARM (Resting warmly on hip) -->
+            <g>
+              <path d="M170 150 C190 154, 200 171, 195 186 C190 200, 172 203, 162 195 C157 190, 159 180, 166 177 C173 174, 172 166, 165 162 Z" fill="url(#furLimb-${uid})"/>
+              <circle cx="192" cy="176" r="7" fill="url(#furLimb-${uid})"/>
+              <circle cx="183" cy="193" r="6.5" fill="url(#furLimb-${uid})"/>
+              <path d="M189 166 Q195 170 192 177 M184 191 Q188 195 182 197" stroke="#9EE842" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+            </g>
+
+            <!-- SOFT PLUSH LEFT ARM (Cupping the Glowing Golden Pocket Compass) -->
+            <g>
+              <path d="M82 151 C63 159, 44 159, 30 148 C19 140, 18 125, 26 117 C33 111, 45 115, 50 125 C58 136, 70 136, 82 134 Z" fill="url(#furLimb-${uid})"/>
+              <!-- Soft plush paw fingers gently holding left & right edges of compass -->
+              <circle cx="21" cy="132" r="7.5" fill="url(#furLimb-${uid})"/>
+              <circle cx="33" cy="147" r="7" fill="url(#furLimb-${uid})"/>
+              <circle cx="54" cy="133" r="6.5" fill="url(#furLimb-${uid})"/>
+              <!-- Warm golden glow reflected onto furry paw -->
+              <ellipse cx="38" cy="136" rx="19" ry="15" fill="#FFE875" opacity="0.28"/>
+            </g>
+
+            <!-- ROLLED SAFARI SHIRT + DETAILED STITCHED 4-POCKET LEATHER VEST & BELT -->
+            <g>
+              <path d="M75 136 L96 130 L99 154 L79 159 Z" fill="url(#tanCloth-${uid})" stroke="#78522E" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M73 137 L81 159 L88 157 L80 135 Z" fill="#ECCBA5" stroke="#78522E" stroke-width="1.4"/>
+              <path d="M156 130 L178 138 L172 159 L153 154 Z" fill="url(#tanCloth-${uid})" stroke="#78522E" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M171 136 L164 158 L172 160 L179 138 Z" fill="#ECCBA5" stroke="#78522E" stroke-width="1.4"/>
+
+              <rect x="112" y="134" width="29" height="56" fill="#A3663D" stroke="#592F14" stroke-width="1.5"/>
+              <circle cx="126.5" cy="146" r="2" fill="#4A240E"/>
+              <circle cx="126.5" cy="158" r="2" fill="#4A240E"/>
+              <circle cx="126.5" cy="171" r="2" fill="#4A240E"/>
+
+              <path d="M89 130 L114 139 L113 192 H92 C88 192 86 188 87 183 Z" fill="url(#vestGrad-${uid})" stroke="#45210C" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M164 130 L139 139 L140 192 H161 C165 192 167 188 166 183 Z" fill="url(#vestGrad-${uid})" stroke="#45210C" stroke-width="1.9" stroke-linejoin="round"/>
+
+              <!-- Fine dashed leather stitching -->
+              <path d="M92 136 L91 188 M110 142 L109 188 M143 142 L144 188 M161 136 L162 188" stroke="#E8C69E" stroke-width="1.2" stroke-dasharray="3 2.5" opacity="0.72"/>
+
+              <!-- Open Explorer Shirt Collars -->
+              <path d="M100 126 L120 139 L110 148 L92 134 Z" fill="#D1A67A" stroke="#694020" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M153 126 L133 139 L143 148 L161 134 Z" fill="#D1A67A" stroke="#694020" stroke-width="1.6" stroke-linejoin="round"/>
+
+              <!-- 4 Buttoned Cargo Pockets -->
+              <rect x="93" y="149" width="15" height="14.5" rx="2.8" fill="#8C512B" stroke="#45210C" stroke-width="1.3"/>
+              <path d="M93 149.5 L100.5 155.5 L108 149.5" fill="#A8673C" stroke="#45210C" stroke-width="1.1"/>
+              <circle cx="100.5" cy="153.5" r="1.2" fill="#E8BE66"/>
+
+              <rect x="145" y="149" width="15" height="14.5" rx="2.8" fill="#8C512B" stroke="#45210C" stroke-width="1.3"/>
+              <path d="M145 149.5 L152.5 155.5 L160 149.5" fill="#A8673C" stroke="#45210C" stroke-width="1.1"/>
+              <circle cx="152.5" cy="153.5" r="1.2" fill="#E8BE66"/>
+
+              <rect x="89" y="170" width="19" height="17" rx="3.2" fill="#874C27" stroke="#45210C" stroke-width="1.4"/>
+              <path d="M89 171 L98.5 178.5 L108 171" fill="#A66439" stroke="#45210C" stroke-width="1.1"/>
+              <circle cx="98.5" cy="176" r="1.3" fill="#E8BE66"/>
+
+              <rect x="145" y="170" width="19" height="17" rx="3.2" fill="#874C27" stroke="#45210C" stroke-width="1.4"/>
+              <path d="M145 171 L154.5 178.5 L164 171" fill="#A66439" stroke="#45210C" stroke-width="1.1"/>
+              <circle cx="154.5" cy="176" r="1.3" fill="#E8BE66"/>
+
+              <!-- Shoulder Straps & Brass Buckles -->
+              <path d="M90 128 H99.5 V147 H90 Z" fill="#7D4927" stroke="#45210C" stroke-width="1.4"/>
+              <rect x="89" y="137" width="11.5" height="7.5" rx="1.6" fill="#F0C362" stroke="#6B4606" stroke-width="1.2"/>
+              <path d="M153.5 128 H163 V147 H153.5 Z" fill="#7D4927" stroke="#45210C" stroke-width="1.4"/>
+              <rect x="152.5" y="137" width="11.5" height="7.5" rx="1.6" fill="#F0C362" stroke="#6B4606" stroke-width="1.2"/>
+
+              <!-- Chest Strap + Waist Belt & Brass Buckle -->
+              <rect x="110" y="155" width="33" height="5.8" rx="2" fill="#572D12"/>
+              <rect x="122" y="153.5" width="9" height="8.8" rx="1.8" fill="#F2C665" stroke="#5E3B06" stroke-width="1.2"/>
+              <rect x="108" y="180" width="37" height="8.5" rx="2" fill="#572D12"/>
+              <rect x="120" y="177.5" width="13.5" height="13.5" rx="2.8" fill="#F5CB6B" stroke="#5E3B06" stroke-width="1.5"/>
+              <rect x="123.5" y="181" width="6.5" height="6.5" rx="1" fill="#572D12"/>
+            </g>
+
+            <!-- SOFT, PLUMP, ROUND PLUSH MOSS-GREEN HEAD (Smooth organic pom-pom fur, zero jagged spikes!) -->
+            <g>
+              <!-- Layered soft fuzzy round puffs forming plush natural fur perimeter -->
+              <g fill="url(#furHead-${uid})">
+                <ellipse cx="126" cy="100" rx="52" ry="49"/>
+                <!-- Soft cheek & jawline fur puffs -->
+                <circle cx="78" cy="91" r="11"/>
+                <circle cx="76" cy="105" r="11.5"/>
+                <circle cx="83" cy="120" r="11"/>
+                <circle cx="96" cy="134" r="11.5"/>
+                <circle cx="112" cy="142" r="11"/>
+                <circle cx="126" cy="144" r="11.5"/>
+                <circle cx="140" cy="142" r="11"/>
+                <circle cx="156" cy="134" r="11.5"/>
+                <circle cx="169" cy="120" r="11"/>
+                <circle cx="176" cy="105" r="11.5"/>
+                <circle cx="174" cy="91" r="11"/>
+              </g>
+
+              <!-- Sunlit plush left-cheek glow for 3D Pixar volume -->
+              <ellipse cx="114" cy="98" rx="44" ry="40" fill="url(#furSunRim-${uid})"/>
+
+              <!-- Delicate feathery fur hair-wisp strokes along cheeks & chin -->
+              <path d="M77 95 Q72 99 76 105 M80 116 Q76 121 82 125 M175 95 Q180 99 176 105 M172 116 Q176 121 170 125 M114 146 Q120 151 126 147 M128 147 Q134 151 140 146 M95 137 Q100 142 105 139 M157 137 Q152 142 147 139"
+                    stroke="#A2EB48" stroke-width="2.1" stroke-linecap="round" opacity="0.72"/>
+              <!-- Subtle plush fur contour tufts inside cheeks -->
+              <path d="M89 111 Q94 116 99 113 M163 111 Q158 116 153 113 M121 134 Q126 138 131 134"
+                    stroke="#3C7A17" stroke-width="1.9" stroke-linecap="round" opacity="0.48"/>
+
+              <!-- Soft curved shadow cast onto forehead by the safari helmet brim -->
+              <path d="M76 70 Q126 58 176 72 L174 80 Q126 67 78 79 Z" fill="#183D09" opacity="0.32"/>
+
+              <!-- Gentle Thick Soft-Moss Eyebrows (Upturned inner arch matching the warm friendly photo!) -->
+              <path d="M92 83 Q103 75 116 74" stroke="#285912" stroke-width="7.2" stroke-linecap="round"/>
+              <path d="M94 82 Q103 76.5 114 75.5" stroke="#45851C" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M160 83 Q149 75 136 74" stroke="#285912" stroke-width="7.2" stroke-linecap="round"/>
+              <path d="M158 82 Q149 76.5 138 75.5" stroke="#45851C" stroke-width="2.2" stroke-linecap="round"/>
+
+              <!-- BIG GLOSSY PIXAR EYES (Warm amber-honey irises + dual catchlights + smooth blink) -->
+              <g>
+                <!-- Soft green plush orbital shading behind eyes -->
+                <ellipse cx="107" cy="99" rx="15" ry="15.5" fill="#2A5E12" opacity="0.22"/>
+                <ellipse cx="145" cy="99" rx="15" ry="15.5" fill="#2A5E12" opacity="0.22"/>
+
+                <!-- Left Eye -->
+                <circle cx="107" cy="98" r="13.2" fill="#FFFFFF" stroke="#366E17" stroke-width="1.4"/>
+                <path d="M95 94 Q107 85 119 94" stroke="#CBDAC4" stroke-width="3" opacity="0.52"/>
+                <circle cx="108.8" cy="99" r="8.5" fill="url(#irisGrad-${uid})"/>
+                <circle cx="109.1" cy="99" r="4.8" fill="#1B0E04"/>
+                <circle cx="105.4" cy="94.6" r="3.3" fill="#FFFFFF"/>
+                <circle cx="112.4" cy="102.8" r="1.4" fill="#FFFFFF" opacity="0.86"/>
+
+                <!-- Right Eye -->
+                <circle cx="145" cy="98" r="13.2" fill="#FFFFFF" stroke="#366E17" stroke-width="1.4"/>
+                <path d="M133 94 Q145 85 157 94" stroke="#CBDAC4" stroke-width="3" opacity="0.52"/>
+                <circle cx="143.2" cy="99" r="8.5" fill="url(#irisGrad-${uid})"/>
+                <circle cx="142.9" cy="99" r="4.8" fill="#1B0E04"/>
+                <circle cx="139.6" cy="94.6" r="3.3" fill="#FFFFFF"/>
+                <circle cx="146.6" cy="102.8" r="1.4" fill="#FFFFFF" opacity="0.86"/>
+
+                <!-- Periodic Smooth Eyelid Blink -->
+                <g class="mascot-eyelids">
+                  <circle cx="107" cy="98" r="13.8" fill="#529B1E"/>
+                  <circle cx="145" cy="98" r="13.8" fill="#529B1E"/>
+                  <path d="M95 101 Q107 107 119 101 M133 101 Q145 107 157 101" stroke="#1E470B" stroke-width="2.3" stroke-linecap="round"/>
+                </g>
+              </g>
+
+              <!-- Warm Wide Gentle Closed Smile + Soft Plush Cheek Dimples -->
+              <path d="M103 119.5 Q126 130.5 149 119.5" stroke="#1C470B" stroke-width="3.8" stroke-linecap="round"/>
+              <path d="M101.5 117.5 Q103.5 120.5 106 120.2 M150.5 117.5 Q148.5 120.5 146 120.2" stroke="#2D6314" stroke-width="2.1" stroke-linecap="round"/>
+              <path d="M117 127.5 Q126 131 135 127.5" stroke="#96E842" stroke-width="1.9" stroke-linecap="round" opacity="0.52"/>
+            </g>
+
+            <!-- SCULPTED 3D TAN PITH SAFARI HELMET + SWAYING 2-LEAF SPROUT -->
+            <g>
+              <g class="mascot-sprout">
+                <path d="M150 32 Q156 13 174 14" stroke="#479C22" stroke-width="4" stroke-linecap="round"/>
+                <path d="M170 14 C169 6, 184 4, 187 12 C182 18, 173 19, 170 14 Z" fill="#92E63C" stroke="#2B6915" stroke-width="1.3"/>
+                <path d="M173 11 L183 10" stroke="#D1FF8C" stroke-width="1.2" stroke-linecap="round"/>
+                <path d="M164 23 C176 19, 191 28, 186 40 C175 42, 164 33, 164 23 Z" fill="#6CC427" stroke="#2B6915" stroke-width="1.3"/>
+                <path d="M167 25 L182 35" stroke="#B4F56B" stroke-width="1.3" stroke-linecap="round"/>
+              </g>
+
+              <path d="M68 68 C94 55, 160 56, 184 74 C172 80, 152 67, 126 66 C100 66, 80 76, 68 68 Z" fill="url(#pithBrimUnder-${uid})"/>
+              <path d="M85 57 C90 27, 112 19, 132 21 C155 23, 170 39, 173 60 Z" fill="url(#pithHat-${uid})" stroke="#734A26" stroke-width="1.8"/>
+              <path d="M101 31 C111 24, 124 23, 134 25" stroke="#FFF6E5" stroke-width="3.4" stroke-linecap="round" opacity="0.6"/>
+              <path d="M128 21 C124 34, 123 44, 125 54" stroke="#96683C" stroke-width="1.8" opacity="0.52"/>
+              <circle cx="154" cy="40" r="2.4" fill="#633C1D" stroke="#E8BA5D" stroke-width="1"/>
+              <circle cx="162" cy="44.5" r="2.2" fill="#633C1D" stroke="#E8BA5D" stroke-width="1"/>
+              <path d="M85 52 Q129 44 173 55 L174 62 Q129 51 83 59 Z" fill="#59321C"/>
+              <path d="M64 63 C83 47, 171 48, 192 69 C196 74, 188 83, 176 78 C153 61, 103 58, 79 73 C66 77, 58 69, 64 63 Z" fill="url(#pithHat-${uid})" stroke="#734A26" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M74 61 C94 52, 132 51, 156 56" stroke="#FFF3DB" stroke-width="1.9" stroke-linecap="round" opacity="0.45"/>
+            </g>
+
+            <!-- GLOWING ANTIQUE GOLDEN POCKET COMPASS IN HIS CUPPED HAND -->
+            <g>
+              <circle cx="38" cy="132" r="36" fill="url(#compAura-${uid})" class="compass-aura"/>
+              <circle cx="29" cy="106" r="5.6" stroke="#D98A06" stroke-width="3" fill="none"/>
+              <rect x="27" y="110" width="5" height="4.5" rx="1.2" fill="#B87004" transform="rotate(-22 29 112)"/>
+              <circle cx="38" cy="132" r="22" fill="url(#goldComp-${uid})" stroke="#8F5502" stroke-width="2.1"/>
+              <circle cx="38" cy="132" r="17" fill="#FFF9D6" stroke="#C9830B" stroke-width="1.7"/>
+              <circle cx="38" cy="132" r="14" stroke="#D4951A" stroke-width="1.2" stroke-dasharray="1.8 2.4"/>
+              <path d="M38 123 L41 129 L47 132 L41 135 L38 141 L35 135 L29 132 L35 129 Z" fill="#F0B537" transform="rotate(45 38 132)"/>
+              <path d="M38 117.5 L41.5 128.5 L52.5 132 L41.5 135.5 L38 146.5 L34.5 135.5 L23.5 132 L34.5 128.5 Z" fill="#CC7D04" stroke="#7D4902" stroke-width="1" stroke-linejoin="round"/>
+              <path d="M38 122 L40.2 129.8 L48 132 L40.2 134.2 L38 142 L35.8 134.2 L28 132 L35.8 129.8 Z" fill="#FFEE88"/>
+              <circle cx="38" cy="132" r="2.4" fill="#FFFDF2" stroke="#8F5502" stroke-width="1"/>
+              <path d="M26 123 C30 116, 40 115, 47 119" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="0.82"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      /* -------------------------------------------------------------------
+         F. DOMAIN-SPECIFIC STANDALONE 3D PUSH-BUTTON SVGs (3 STATES EACH)
+            - Domain 1: TRUE STANDALONE 3D DNA DOUBLE HELIX (ZERO CIRCLE!)
+            - Domain 2: STANDALONE 3D BOTANICAL TREE LEAF (FEUILLE D'ARBRE)
+            - Domain 3: SCULPTED 3D PLANET EARTH GLOBE PUSH-BUTTON
+         ------------------------------------------------------------------- */
+      function getCrownSvg(xOffset = 0, yOffset = 0, scale = 1) {
+        return `
+          <g transform="translate(${xOffset}, ${yOffset}) scale(${scale})">
+            <path d="M26 17 L30 5 L38 11.5 L43 2 L48 11.5 L56 5 L60 17 Z"
+                  fill="url(#crownGold)" stroke="#945900" stroke-width="1.9" stroke-linejoin="round"/>
+            <rect x="26" y="16" width="34" height="4.8" rx="2.2" fill="#F5B223" stroke="#945900" stroke-width="1.6"/>
+            <path d="M30 8 L37 13 L43 5" stroke="#FFF9D6" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+            <circle cx="43" cy="11" r="2.4" fill="#2EE86B" stroke="#FFFFFF" stroke-width="0.9"/>
+            <circle cx="33.5" cy="12.5" r="1.5" fill="#FFF7CC"/>
+            <circle cx="52.5" cy="12.5" r="1.5" fill="#FFF7CC"/>
+          </g>
+        `;
+      }
+
+      function getCheckBadgeSvg(isGolden, tx = 58, ty = 64) {
+        return `
+          <g transform="translate(${tx}, ${ty})">
+            <circle cx="11.5" cy="12.5" r="11.5" fill="${isGolden ? '#B57104' : '#146929'}"/>
+            <circle cx="11.5" cy="10.2" r="10.8" fill="${isGolden ? '#FFD54F' : '#38D44E'}" stroke="#FFFFFF" stroke-width="2.4"/>
+            <path d="M6.8 10.4 L10.1 13.6 L16.2 7.2" stroke="${isGolden ? '#5E3600' : '#FFFFFF'}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        `;
+      }
+
+      function getDeadLockBadgeSvg(tx = 58, ty = 64) {
+        return `
+          <g transform="translate(${tx}, ${ty})">
+            <circle cx="10.5" cy="11.5" r="9.5" fill="#768079"/>
+            <circle cx="10.5" cy="9.8" r="9" fill="#DDE2DE" stroke="#FFFFFF" stroke-width="2"/>
+            <rect x="6.8" y="9.2" width="7.4" height="5.5" rx="1.5" fill="#7D8780"/>
+            <path d="M8.3 9.2 V7.4 A2.2 2.2 0 0 1 12.7 7.4 V9.2" stroke="#7D8780" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        `;
+      }
+
+      function getLessonNodeSvg(node, domainKind) {
+        const st = node.state; // 'dead' | 'alive' | 'golden'
+        const uid = node.id;
+        const isDead = st === 'dead';
+        const isAlive = st === 'alive';
+        const isGolden = st === 'golden';
+
+        const sharedDefs = `
+          <linearGradient id="crownGold" x1="26" y1="2" x2="60" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFF7BF"/>
+            <stop offset="52%" stop-color="#F7BA2C"/>
+            <stop offset="100%" stop-color="#B87304"/>
+          </linearGradient>
+        `;
+
+        /* -------------------------------------------------------
+           DOMAIN 1: TRUE STANDALONE 3D DNA DOUBLE HELIX BUTTON
+           (NO ENCLOSING CIRCLE! The twisted DNA itself IS the button!)
+           ------------------------------------------------------- */
+        if (domainKind === 'dna') {
+          const depthCol = isGolden ? '#9C6203' : isAlive ? '#126138' : '#768079';
+          const depthCol2 = isGolden ? '#855102' : isAlive ? '#0A5E66' : '#6A736D';
+          const rungCol1 = isGolden ? '#2EE86B' : isAlive ? '#82FF9E' : '#B5BDB7';
+          const rungCol2 = isGolden ? '#5CF2B0' : isAlive ? '#7CF7F0' : '#A6AFA8';
+          const rungDepth = isGolden ? '#127A36' : isAlive ? '#177554' : '#768079';
+
+          // Chunky, sculptural figure-8 double helix ribbon paths (78x92 silhouette)
+          const strandRightToLeft = "M67 16 C67 37, 23 41, 23 55 C23 69, 67 73, 67 92";
+          const strandLeftToRight = "M23 16 C23 37, 67 41, 67 55 C67 69, 23 73, 23 92";
+
+          return `
+            <svg width="78" height="92" viewBox="0 0 90 106" fill="none" class="overflow-visible">
+              <defs>
+                ${sharedDefs}
+                <!-- Alive Strand A: Vibrant Emerald-Lime -->
+                <linearGradient id="dnaEmerald-${uid}" x1="20" y1="14" x2="70" y2="94" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#8BF754"/>
+                  <stop offset="52%" stop-color="#35C95A"/>
+                  <stop offset="100%" stop-color="#1E9E4C"/>
+                </linearGradient>
+                <!-- Alive Strand B: Bright Turquoise-Teal -->
+                <linearGradient id="dnaTeal-${uid}" x1="70" y1="14" x2="20" y2="94" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#5CF2ED"/>
+                  <stop offset="52%" stop-color="#1EC2CC"/>
+                  <stop offset="100%" stop-color="#0D8591"/>
+                </linearGradient>
+                <!-- Dead B&W Stone Strands -->
+                <linearGradient id="dnaStoneA-${uid}" x1="20" y1="14" x2="70" y2="94" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#DCE1DD"/>
+                  <stop offset="55%" stop-color="#BCC4BE"/>
+                  <stop offset="100%" stop-color="#9AA39D"/>
+                </linearGradient>
+                <linearGradient id="dnaStoneB-${uid}" x1="70" y1="14" x2="20" y2="94" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#CFD5D1"/>
+                  <stop offset="55%" stop-color="#ADB6B0"/>
+                  <stop offset="100%" stop-color="#8D9790"/>
+                </linearGradient>
+                <!-- Legendary Liquid Gold Strands -->
+                <linearGradient id="dnaGoldA-${uid}" x1="20" y1="14" x2="70" y2="94" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF7BE"/>
+                  <stop offset="48%" stop-color="#F7BC24"/>
+                  <stop offset="100%" stop-color="#B87606"/>
+                </linearGradient>
+                <linearGradient id="dnaGoldB-${uid}" x1="70" y1="14" x2="20" y2="94" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE885"/>
+                  <stop offset="52%" stop-color="#E8A212"/>
+                  <stop offset="100%" stop-color="#A66504"/>
+                </linearGradient>
+                <!-- Clip path strictly matching the DNA silhouette for Golden Shine Sweep -->
+                <clipPath id="dnaSilClip-${uid}">
+                  <path d="${strandRightToLeft}" stroke-width="15" stroke-linecap="round"/>
+                  <path d="${strandLeftToRight}" stroke-width="15" stroke-linecap="round"/>
+                  <rect x="20" y="18" width="50" height="70" rx="18"/>
+                </clipPath>
+              </defs>
+
+              <!-- Soft elliptical ground shadow beneath the standalone DNA button -->
+              <ellipse cx="45" cy="100" rx="28" ry="5.8" fill="rgba(14,44,32,0.18)"/>
+
+              <!-- CHUNKY 3D EXTRUDED BOTTOM DEPTH LAYER (Stays stationary while top presses down!) -->
+              <g transform="translate(0, 7)">
+                <!-- Extruded Rungs -->
+                <line x1="25" y1="22" x2="65" y2="22" stroke="${rungDepth}" stroke-width="7.5" stroke-linecap="round"/>
+                <line x1="30" y1="35" x2="60" y2="35" stroke="${rungDepth}" stroke-width="7.5" stroke-linecap="round"/>
+                <line x1="30" y1="73" x2="60" y2="73" stroke="${rungDepth}" stroke-width="7.5" stroke-linecap="round"/>
+                <line x1="25" y1="86" x2="65" y2="86" stroke="${rungDepth}" stroke-width="7.5" stroke-linecap="round"/>
+                <!-- Extruded Back & Front Strands -->
+                <path d="${strandRightToLeft}" stroke="${depthCol2}" stroke-width="15.5" stroke-linecap="round"/>
+                <path d="${strandLeftToRight}" stroke="${depthCol}" stroke-width="16" stroke-linecap="round"/>
+              </g>
+
+              <!-- TOP TACTILE PRESSABLE 3D DNA DOUBLE HELIX LAYER -->
+              <g class="node-top-layer">
+                <!-- Thick Horizontal Nucleotide Base-Pair Rungs (split center for juicy 2-color base-pair feel) -->
+                <g>
+                  <!-- Rung 1 -->
+                  <line x1="25" y1="22" x2="45" y2="22" stroke="${rungCol1}" stroke-width="6.8" stroke-linecap="round"/>
+                  <line x1="45" y1="22" x2="65" y2="22" stroke="${rungCol2}" stroke-width="6.8" stroke-linecap="round"/>
+                  <!-- Rung 2 -->
+                  <line x1="31" y1="35" x2="45" y2="35" stroke="${rungCol2}" stroke-width="6.8" stroke-linecap="round"/>
+                  <line x1="45" y1="35" x2="59" y2="35" stroke="${rungCol1}" stroke-width="6.8" stroke-linecap="round"/>
+                  <!-- Rung 3 -->
+                  <line x1="31" y1="73" x2="45" y2="73" stroke="${rungCol1}" stroke-width="6.8" stroke-linecap="round"/>
+                  <line x1="45" y1="73" x2="59" y2="73" stroke="${rungCol2}" stroke-width="6.8" stroke-linecap="round"/>
+                  <!-- Rung 4 -->
+                  <line x1="25" y1="86" x2="45" y2="86" stroke="${rungCol2}" stroke-width="6.8" stroke-linecap="round"/>
+                  <line x1="45" y1="86" x2="65" y2="86" stroke="${rungCol1}" stroke-width="6.8" stroke-linecap="round"/>
+                  ${!isDead ? `
+                    <!-- Specular highlight dots along glowing rungs -->
+                    <line x1="29" y1="20.2" x2="41" y2="20.2" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.72"/>
+                    <line x1="35" y1="33.2" x2="54" y2="33.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                    <line x1="35" y1="71.2" x2="54" y2="71.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                    <line x1="29" y1="84.2" x2="41" y2="84.2" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.72"/>
+                  ` : ''}
+                </g>
+
+                <!-- Back Intertwined Ribbon Strand (White rim + Glossy Gradient + Specular) -->
+                <path d="${strandRightToLeft}" stroke="${isGolden ? '#FFF5BE' : isAlive ? '#D6FFFA' : '#ECEFED'}" stroke-width="17.5" stroke-linecap="round"/>
+                <path d="${strandRightToLeft}" stroke="${isGolden ? `url(#dnaGoldB-${uid})` : isAlive ? `url(#dnaTeal-${uid})` : `url(#dnaStoneB-${uid})`}" stroke-width="13.5" stroke-linecap="round"/>
+                <path d="M64 17 C64 29, 44 36, 33 43 M25 60 C27 70, 52 75, 64 89" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="${isDead ? '0.26' : '0.62'}"/>
+
+                <!-- Subtle Crossing Shadow where Front Strand passes over Back Strand -->
+                <path d="M35 44 C43 49, 49 52, 57 57" stroke="rgba(10,36,24,0.28)" stroke-width="13" stroke-linecap="round"/>
+
+                <!-- Front Intertwined Ribbon Strand -->
+                <path d="${strandLeftToRight}" stroke="${isGolden ? '#FFF7CC' : isAlive ? '#DCFFDF' : '#F0F3F1'}" stroke-width="17.8" stroke-linecap="round"/>
+                <path d="${strandLeftToRight}" stroke="${isGolden ? `url(#dnaGoldA-${uid})` : isAlive ? `url(#dnaEmerald-${uid})` : `url(#dnaStoneA-${uid})`}" stroke-width="13.8" stroke-linecap="round"/>
+                <!-- Juicy White Glass Specular Highlights along every front curve -->
+                <path d="M21 17 C21 31, 46 37, 61 48 M65 59 C63 70, 35 74, 22 89" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="${isDead ? '0.28' : '0.7'}"/>
+
+                ${isDead ? `
+                  <!-- Dry micro-crack lines etched directly onto the stone DNA ribbons -->
+                  <path d="M20 26 L26 29 L23 33 M64 26 L70 29 M61 52 L68 55 L64 59 M21 79 L28 82 L25 86 M42 20 L46 24"
+                        stroke="#6C756F" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+                ` : ''}
+
+                ${isGolden ? `
+                  <!-- Animated diagonal metallic gleam sweep clipped to the DNA silhouette -->
+                  <g clip-path="url(#dnaSilClip-${uid})">
+                    <rect class="gold-shine-bar" x="22" y="10" width="18" height="90" fill="#FFFFFF" opacity="0.62"/>
+                  </g>
+                  <!-- Golden 3D BAC Crown perched directly on top of upper helix tips -->
+                  ${getCrownSvg(2, -7, 1)}
+                ` : ''}
+
+                <!-- Clean Status Badge tucked neatly at bottom-right -->
+                ${isDead ? getDeadLockBadgeSvg(61, 74) : getCheckBadgeSvg(isGolden, 60, 72)}
+              </g>
+            </svg>
+          `;
+        }
+
+        /* -------------------------------------------------------
+           DOMAIN 2: STANDALONE 3D BOTANICAL TREE LEAF BUTTON
+           (NO ENCLOSING CIRCLE!)
+           ------------------------------------------------------- */
+        if (domainKind === 'leaf') {
+          const lipCol = isGolden ? '#A86B04' : isAlive ? '#16752D' : '#858F88';
+          const borderCol = isGolden ? '#FFF5BE' : isAlive ? '#D9FDD0' : '#E7ECE8';
+          const midribCol = isGolden ? '#2EE86B' : isAlive ? '#E8FFDF' : '#828C85';
+          const leafBlade = "M45 11 C63 18, 76 35, 72 56 C69 70, 58 78, 45 79 C32 78, 21 70, 18 56 C14 35, 27 18, 45 11 Z";
+          const rightHalfShade = "M45 11 C63 18, 76 35, 72 56 C69 70, 58 78, 45 79 Z";
+
+          return `
+            <svg width="78" height="88" viewBox="0 0 90 100" fill="none" class="overflow-visible">
+              <defs>
+                ${sharedDefs}
+                <linearGradient id="leafMain-${uid}" x1="18" y1="12" x2="72" y2="79" gradientUnits="userSpaceOnUse">
+                  ${isGolden ? `
+                    <stop offset="0%" stop-color="#FFF2A8"/>
+                    <stop offset="50%" stop-color="#F7BA2C"/>
+                    <stop offset="100%" stop-color="#C98206"/>
+                  ` : isAlive ? `
+                    <stop offset="0%" stop-color="#87F748"/>
+                    <stop offset="52%" stop-color="#38C94B"/>
+                    <stop offset="100%" stop-color="#1E943B"/>
+                  ` : `
+                    <stop offset="0%" stop-color="#E5E9E5"/>
+                    <stop offset="55%" stop-color="#CDD3CE"/>
+                    <stop offset="100%" stop-color="#B0B9B2"/>
+                  `}
+                </linearGradient>
+                <clipPath id="leafClip-${uid}"><path d="${leafBlade}"/></clipPath>
+              </defs>
+
+              <!-- Ground shadow -->
+              <ellipse cx="45" cy="93" rx="25" ry="5.5" fill="rgba(14,44,32,0.18)"/>
+
+              <!-- Chunky 3D Extruded Bottom Lip -->
+              <g transform="translate(0, 7)">
+                <path d="M45 77 Q45 86 38 89" stroke="${lipCol}" stroke-width="5.6" stroke-linecap="round"/>
+                <path d="${leafBlade}" fill="${lipCol}"/>
+              </g>
+
+              <!-- Top Tactile Pressable Layer -->
+              <g class="node-top-layer">
+                <path d="M45 76 Q45 85 38 88" stroke="${isGolden ? '#D4900C' : isAlive ? '#238F3B' : '#949E96'}" stroke-width="5.2" stroke-linecap="round"/>
+                <path d="${leafBlade}" fill="url(#leafMain-${uid})" stroke="${borderCol}" stroke-width="3" stroke-linejoin="round"/>
+                <path d="${rightHalfShade}" fill="${isGolden ? '#A66400' : isAlive ? '#126E2B' : '#737D76'}" opacity="0.14"/>
+                <path d="M26 43 C25 29, 34 19, 43 15" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" opacity="${isDead ? '0.26' : '0.56'}"/>
+
+                <!-- Central Midrib & 3 Pairs of Lateral Veins -->
+                <path d="M45 17 V77" stroke="${midribCol}" stroke-width="${isGolden ? '3.2' : '2.5'}" stroke-linecap="round" opacity="${isGolden ? '0.95' : '0.7'}"/>
+                <path d="M45 64 L28 54 M45 64 L62 54 M45 49 L26 39 M45 49 L64 39 M45 34 L31 26 M45 34 L59 26"
+                      stroke="${midribCol}" stroke-width="2" stroke-linecap="round" opacity="${isGolden ? '0.82' : '0.54'}"/>
+
+                ${isDead ? `
+                  <path d="M19 48 L27 46 L23 52 M71 44 L64 46 L67 51 M30 67 L35 63" stroke="#757E77" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                ` : ''}
+
+                ${isAlive ? `
+                  <!-- Glistening Curved Water Dewdrop -->
+                  <ellipse cx="31" cy="51" rx="4.8" ry="6.4" transform="rotate(-18 31 51)" fill="rgba(220,255,250,0.78)" stroke="#FFFFFF" stroke-width="1.3"/>
+                  <circle cx="29.5" cy="48.5" r="1.5" fill="#FFFFFF"/>
+                ` : ''}
+
+                ${isGolden ? `
+                  <g clip-path="url(#leafClip-${uid})">
+                    <rect class="gold-shine-bar" x="22" y="8" width="18" height="78" fill="#FFFFFF" opacity="0.6"/>
+                  </g>
+                  ${getCrownSvg(2, -5, 1)}
+                ` : ''}
+
+                ${isDead ? getDeadLockBadgeSvg(58, 66) : getCheckBadgeSvg(isGolden, 58, 64)}
+              </g>
+            </svg>
+          `;
+        }
+
+        /* -------------------------------------------------------
+           DOMAIN 3: SCULPTED 3D PLANET EARTH GLOBE PUSH-BUTTON
+           (THE EARTH ITSELF IS THE BUTTON — 80px × 86px!)
+           ------------------------------------------------------- */
+        const lipEarth = isGolden ? '#9C6203' : isAlive ? '#07517A' : '#66706A';
+        const rimEarth = isGolden ? '#FFF5BE' : isAlive ? '#B8F6FF' : '#E2E7E4';
+
+        return `
+          <svg width="80" height="86" viewBox="0 0 92 98" fill="none" class="overflow-visible">
+            <defs>
+              ${sharedDefs}
+              <!-- Spherical Ocean / Planet Body Gradient -->
+              <radialGradient id="oceanGrad-${uid}" cx="34%" cy="28%" r="72%">
+                ${isGolden ? `
+                  <stop offset="0%" stop-color="#22B8A6"/>
+                  <stop offset="48%" stop-color="#0D6E7A"/>
+                  <stop offset="100%" stop-color="#083C4F"/>
+                ` : isAlive ? `
+                  <stop offset="0%" stop-color="#5CF0FF"/>
+                  <stop offset="46%" stop-color="#1AB9E0"/>
+                  <stop offset="84%" stop-color="#0C7BB3"/>
+                  <stop offset="100%" stop-color="#085785"/>
+                ` : `
+                  <stop offset="0%" stop-color="#DCE2DF"/>
+                  <stop offset="52%" stop-color="#B9C1BD"/>
+                  <stop offset="100%" stop-color="#8D9691"/>
+                `}
+              </radialGradient>
+              <!-- Liquid-Gold Continent Gradient for Legendary Mode -->
+              <linearGradient id="goldCont-${uid}" x1="16" y1="20" x2="76" y2="78" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFF5B3"/>
+                <stop offset="50%" stop-color="#F7BC24"/>
+                <stop offset="100%" stop-color="#C98004"/>
+              </linearGradient>
+              <!-- Lush Emerald Continent Gradient for Alive Mode -->
+              <linearGradient id="greenCont-${uid}" x1="16" y1="20" x2="76" y2="78" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8EF754"/>
+                <stop offset="55%" stop-color="#3AC94B"/>
+                <stop offset="100%" stop-color="#1E9139"/>
+              </linearGradient>
+              <clipPath id="earthClip-${uid}"><circle cx="46" cy="49" r="34.5"/></clipPath>
+            </defs>
+
+            <!-- Soft ground shadow -->
+            <ellipse cx="46" cy="91" rx="29" ry="6" fill="rgba(14,44,32,0.2)"/>
+
+            <!-- CHUNKY 3D EXTRUDED UNDERSIDE BASE RIM (Stationary while top presses!) -->
+            <circle cx="46" cy="56" r="35.5" fill="${lipEarth}"/>
+
+            <!-- TOP TACTILE PRESSABLE 3D PLANET EARTH GLOBE -->
+            <g class="node-top-layer">
+              <!-- Main Spherical Planet Body -->
+              <circle cx="46" cy="49" r="35.5" fill="url(#oceanGrad-${uid})" stroke="${rimEarth}" stroke-width="3.2"/>
+
+              <!-- Clipped Sculpted Continents, Tectonic Seams, Craters & Cloud Wisps -->
+              <g clip-path="url(#earthClip-${uid})">
+                <!-- Raised Shadow under Continents for true 3D tactile relief -->
+                <g transform="translate(0, 2.2)" opacity="0.28">
+                  <path d="M40 20 C52 17, 68 23, 73 34 C76 41, 69 47, 62 47 C58 53, 60 66, 51 74 C44 74, 41 64, 43 56 C38 51, 35 44, 38 36 C35 31, 35 23, 40 20 Z" fill="#062B3A"/>
+                  <path d="M10 34 C19 31, 29 36, 30 46 C31 53, 25 60, 27 70 C20 72, 12 63, 10 52 Z" fill="#062B3A"/>
+                </g>
+
+                <!-- Sculpted Eurasia + Mediterranean + Africa Continent Mass -->
+                <path d="M40 19 C52 16, 68 22, 73 33 C76 40, 69 46, 62 46 C58 52, 60 65, 51 73 C44 73, 41 63, 43 55 C38 50, 35 43, 38 35 C35 30, 35 22, 40 19 Z"
+                      fill="${isGolden ? `url(#goldCont-${uid})` : isAlive ? `url(#greenCont-${uid})` : '#9FA8A3'}"
+                      stroke="${isGolden ? '#FFF8CC' : isAlive ? '#197D32' : '#757E79'}" stroke-width="1.6" stroke-linejoin="round"/>
+
+                <!-- Mediterranean Sea Indent Detail -->
+                <path d="M44 35 C49 33, 55 34, 58 37 C54 40, 47 40, 44 35 Z"
+                      fill="${isGolden ? '#0E7582' : isAlive ? '#19B5DC' : '#B8C0BC'}"/>
+
+                <!-- Americas Edge Continent Mass (Left Rim) -->
+                <path d="M9 33 C19 30, 29 35, 30 45 C31 52, 25 59, 27 69 C20 71, 11 62, 9 51 Z"
+                      fill="${isGolden ? `url(#goldCont-${uid})` : isAlive ? `url(#greenCont-${uid})` : '#96A09A'}"
+                      stroke="${isGolden ? '#FFF8CC' : isAlive ? '#197D32' : '#757E79'}" stroke-width="1.6" stroke-linejoin="round"/>
+
+                <!-- Small Island / Polar Cap Accent -->
+                <path d="M29 16 C35 14, 42 15, 44 19 C38 22, 31 21, 29 16 Z"
+                      fill="${isGolden ? '#FFF5B3' : isAlive ? '#E8FCFF' : '#C7CFCA'}" opacity="0.88"/>
+
+                ${isDead ? `
+                  <!-- Petrified stone tectonic fissures & crater shading on dormant Earth -->
+                  <path d="M26 42 L36 46 L46 39 L59 45 L72 39 M44 21 L49 33 L45 54 L52 72"
+                        stroke="#68726C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="20" cy="49" r="3.2" fill="#828C86" opacity="0.7"/>
+                  <circle cx="53" cy="56" r="2.6" fill="#828C86" opacity="0.7"/>
+                  <circle cx="62" cy="30" r="2.2" fill="#828C86" opacity="0.65"/>
+                ` : ''}
+
+                ${isAlive ? `
+                  <!-- Soft White Floating Cloud Puffs -->
+                  <g opacity="0.82">
+                    <rect x="21" y="34" width="18" height="5.5" rx="2.75" fill="#FFFFFF"/>
+                    <circle cx="27" cy="33.5" r="3.2" fill="#FFFFFF"/>
+                    <rect x="49" y="53" width="17" height="5" rx="2.5" fill="#FFFFFF"/>
+                    <circle cx="58" cy="52.5" r="3" fill="#FFFFFF"/>
+                  </g>
+                ` : ''}
+
+                ${isGolden ? `
+                  <!-- Glowing Molten Orange-Gold Tectonic Plate Borders -->
+                  <path d="M14 47 Q35 42 46 51 T78 45 M45 16 Q50 38 43 56 T51 82"
+                        stroke="#FF9D1C" stroke-width="3.6" stroke-linecap="round" opacity="0.78"/>
+                  <path d="M14 47 Q35 42 46 51 T78 45 M45 16 Q50 38 43 56 T51 82"
+                        stroke="#FFF9CC" stroke-width="1.6" stroke-linecap="round"/>
+                  <!-- Diagonal Metallic Shine Sweep Clipped to Globe -->
+                  <rect class="gold-shine-bar" x="22" y="10" width="18" height="82" fill="#FFFFFF" opacity="0.62"/>
+                ` : ''}
+
+                <!-- Inner bottom spherical shadow for rich 3D volume -->
+                <path d="M14 58 C24 80, 68 80, 78 58 C72 78, 20 78, 14 58 Z" fill="#042230" opacity="0.24"/>
+              </g>
+
+              <!-- Bright Atmospheric Gloss Specular Arc (Top-Left Rim) -->
+              <path d="M21 32 C28 19, 54 16, 66 27" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" opacity="${isDead ? '0.28' : '0.56'}"/>
+              <circle cx="19" cy="40" r="2.2" fill="#FFFFFF" opacity="${isDead ? '0.22' : '0.55'}"/>
+
+              ${isGolden ? getCrownSvg(3, -3, 1) : ''}
+              ${isDead ? getDeadLockBadgeSvg(63, 66) : getCheckBadgeSvg(isGolden, 62, 64)}
+            </g>
+          </svg>
+        `;
+      }
+
+      /* -------------------------------------------------------------------
+         F2. INSTANT OFFLINE SVG FALLBACK ARTWORKS FOR ALL 10 UNITS
+         ------------------------------------------------------------------- */
+      function getFallbackScienceSvg(unitId) {
+        const map = {
+          u1: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><path d="M36 14 C36 44, 84 50, 84 72 C84 86, 68 96, 56 104" stroke="#22B873" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M84 14 C84 44, 36 50, 36 72 C36 86, 52 96, 64 104" stroke="#18B8C9" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M44 82 Q62 96 86 80" stroke="#F5B82E" stroke-width="7.5" stroke-linecap="round" fill="none"/></svg>`,
+          u2: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><path d="M24 72 C24 34, 58 26, 62 56 C66 86, 98 84, 96 44" stroke="#1AB5B8" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M36 38 L86 38 M34 82 L84 82" stroke="#F5B82E" stroke-width="7" stroke-linecap="round"/></svg>`,
+          u3: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><path d="M56 24 A36 36 0 1 0 56 96 L56 72 L40 60 L56 48 Z" fill="#32B852"/><path d="M62 46 L94 46 A14 14 0 0 1 94 74 L62 74 L48 60 Z" fill="#F5B82E"/></svg>`,
+          u4: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><path d="M60 102 V60 M60 60 L30 28 M60 60 L90 28" stroke="#1DC2C9" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="24" r="10" fill="#F5B82E"/><circle cx="92" cy="24" r="10" fill="#F5B82E"/></svg>`,
+          u5: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><circle cx="42" cy="60" r="22" fill="#3B6DD6"/><path d="M62 60 H102" stroke="#3B6DD6" stroke-width="10" stroke-linecap="round"/><path d="M72 34 L58 62 H74 L64 90" stroke="#FFD23F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`,
+          u6: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><ellipse cx="60" cy="64" rx="46" ry="32" fill="#2FA846" stroke="#186E2A" stroke-width="4"/><ellipse cx="44" cy="62" rx="14" ry="6" fill="#7BF04C"/><ellipse cx="74" cy="66" rx="14" ry="6" fill="#7BF04C"/><circle cx="60" cy="44" r="9" fill="#FFE066"/></svg>`,
+          u7: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><rect x="16" y="34" width="88" height="52" rx="26" fill="#1F8A9E" stroke="#125563" stroke-width="4"/><path d="M30 60 Q40 42 50 60 T70 60 T90 60" stroke="#FFD23F" stroke-width="6" stroke-linecap="round" fill="none"/></svg>`,
+          u8: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><path d="M20 96 L46 38 H74 L100 96 Z" fill="#4B5568" stroke="#2E3542" stroke-width="4" stroke-linejoin="round"/><path d="M52 38 Q60 12 68 38 Q60 66 56 96 H64 Z" fill="#FF7B1C"/><circle cx="60" cy="24" r="10" fill="#FFD23F"/></svg>`,
+          u9: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><circle cx="60" cy="60" r="42" fill="#1AA9D6"/><path d="M60 18 A42 42 0 0 1 102 60 L60 60 Z" fill="#FF7A1A"/><path d="M60 32 A28 28 0 0 1 88 60 L60 60 Z" fill="#FFD23F"/></svg>`,
+          u10: `<svg viewBox="0 0 120 120" class="w-24 h-24 ai-art-img"><path d="M14 92 L46 36 L74 92 Z" fill="#2A8C66"/><path d="M48 92 L78 28 L108 92 Z" fill="#1D6E52"/><path d="M68 48 L78 28 L88 48 L78 44 Z" fill="#E8F6F2"/></svg>`
+        };
+        return map[unitId] || map.u1;
+      }
+
+      /* -------------------------------------------------------------------
+         C. WEB AUDIO SYNTHESIZED SOUND EFFECTS (ZERO EXTERNAL URLs)
+         ------------------------------------------------------------------- */
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (state.muted) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playChime(type) {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const playTone = (freq, start, dur, wave = 'sine', vol = 0.1) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+          };
+
+          if (type === 'alive') {
+            playTone(523.25, now, 0.16, 'triangle', 0.11);        // C5
+            playTone(659.25, now + 0.07, 0.18, 'triangle', 0.11); // E5
+            playTone(783.99, now + 0.14, 0.28, 'sine', 0.12);     // G5
+          } else if (type === 'golden') {
+            playTone(587.33, now, 0.14, 'triangle', 0.1);         // D5
+            playTone(739.99, now + 0.06, 0.16, 'triangle', 0.11); // F#5
+            playTone(880.00, now + 0.12, 0.18, 'sine', 0.12);     // A5
+            playTone(1174.66, now + 0.19, 0.36, 'sine', 0.13);    // D6
+          } else if (type === 'bloom') {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+              playTone(f, now + idx * 0.065, 0.32, 'sine', 0.1);
+            });
+          } else if (type === 'reset') {
+            playTone(380, now, 0.12, 'sine', 0.07);
+            playTone(280, now + 0.07, 0.16, 'sine', 0.06);
+          } else if (type === 'pop') {
+            playTone(620, now, 0.08, 'sine', 0.07);
+          } else if (type === 'wrong') {
+            playTone(230, now, 0.15, 'sawtooth', 0.05);
+            playTone(190, now + 0.1, 0.18, 'sawtooth', 0.05);
+          }
+        } catch (_) { /* Safe silent fallback */ }
+      }
+
+      /* -------------------------------------------------------------------
+         D. OFFLINE-FIRST 3D PNG ENGINE + INDEXEDDB + HALO-FREE CHROMA KEY
+            + ZERO-DEPENDENCY ZIP PACK EXPORTER
+         ------------------------------------------------------------------- */
+      const apiKey = ""; // Provided automatically at runtime by Canvas
+
+      /* IndexedDB persistent offline cache inside the browser */
+      const IDB_NAME = 'Masari3DAssetsDB';
+      const IDB_STORE = 'pngs';
+      function openAssetsDb() {
+        return new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function idbGetArt(unitId) {
+        const db = await openAssetsDb();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(unitId);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+      }
+
+      async function idbSaveArt(unitId, dataUrl) {
+        const db = await openAssetsDb();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(dataUrl, unitId);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_) { resolve(); }
+        });
+      }
+
+      /* Check if the user placed the downloaded offline PNG file in ./assets/ */
+      function checkLocalOfflineImage(localPath) {
+        if (!localPath) return Promise.resolve(false);
+        return new Promise((resolve) => {
+          const probe = new Image();
+          probe.onload = () => resolve(probe.naturalWidth > 0);
+          probe.onerror = () => resolve(false);
+          probe.src = localPath;
+        });
+      }
+
+      async function fetchWithBackoff(url, options, maxRetries = 2) {
+        let delay = 1000;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          try {
+            const resp = await fetch(url, options);
+            if (resp.ok) return await resp.json();
+            if (resp.status === 429 || resp.status >= 500) {
+              if (attempt < maxRetries) {
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+                continue;
+              }
+            }
+            return null;
+          } catch (_) {
+            if (attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, delay));
+              delay *= 2;
+            } else {
+              return null;
+            }
+          }
+        }
+        return null;
+      }
+
+      /**
+       * Enhanced Halo-Free Edge-Flood-Fill + Multi-Ring White Matte Decontamination:
+       * 1) Flood-fills exterior white & pale warm glow from all 4 outer borders.
+       * 2) Computes a 3-pixel distance band around the object silhouette.
+       * 3) Smoothly feathers & un-premultiplies white background contamination
+       *    (eliminating the pale beige/white fringe around glowing golden objects!).
+       * 4) Auto-trims to a tight compressed transparent PNG (~30-80 KB).
+       */
+      function processTransparentWhiteBg(rawDataUrl) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const maxDim = 360;
+              const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(img, 0, 0, w, h);
+
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const data = imgData.data;
+
+              const cornerOffsets = [
+                0,
+                (w - 1) * 4,
+                ((h - 1) * w) * 4,
+                ((h - 1) * w + (w - 1)) * 4
+              ];
+              let bgR = 255, bgG = 255, bgB = 255;
+              let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+              for (const off of cornerOffsets) {
+                const r = data[off], g = data[off + 1], b = data[off + 2];
+                if (r > 220 && g > 220 && b > 220) { sumR += r; sumG += g; sumB += b; cnt++; }
+              }
+              if (cnt > 0) {
+                bgR = Math.round(sumR / cnt);
+                bgG = Math.round(sumG / cnt);
+                bgB = Math.round(sumB / cnt);
+              }
+
+              const total = w * h;
+              const visited = new Uint8Array(total);
+              const queue = new Int32Array(total);
+              let qHead = 0, qTail = 0;
+
+              function isOuterBg(idx) {
+                const p = idx * 4;
+                const r = data[p], g = data[p + 1], b = data[p + 2];
+                const dr = r - bgR, dg = g - bgG, db = b - bgB;
+                const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+                const maxC = Math.max(r, g, b);
+                const minC = Math.min(r, g, b);
+                const chroma = maxC - minC;
+                const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                // Catch pure white, neutral studio shadows, and very pale outer glow haze
+                return (dist < 56 && chroma < 34 && luma > 212) || (luma > 241 && chroma < 48);
+              }
+
+              for (let x = 0; x < w; x++) {
+                const topIdx = x;
+                const botIdx = (h - 1) * w + x;
+                if (!visited[topIdx] && isOuterBg(topIdx)) { visited[topIdx] = 1; queue[qTail++] = topIdx; }
+                if (!visited[botIdx] && isOuterBg(botIdx)) { visited[botIdx] = 1; queue[qTail++] = botIdx; }
+              }
+              for (let y = 1; y < h - 1; y++) {
+                const leftIdx = y * w;
+                const rightIdx = y * w + (w - 1);
+                if (!visited[leftIdx] && isOuterBg(leftIdx)) { visited[leftIdx] = 1; queue[qTail++] = leftIdx; }
+                if (!visited[rightIdx] && isOuterBg(rightIdx)) { visited[rightIdx] = 1; queue[qTail++] = rightIdx; }
+              }
+
+              while (qHead < qTail) {
+                const curr = queue[qHead++];
+                const x = curr % w;
+                const y = (curr - x) / w;
+                if (x > 0 && !visited[curr - 1] && isOuterBg(curr - 1)) { visited[curr - 1] = 1; queue[qTail++] = curr - 1; }
+                if (x < w - 1 && !visited[curr + 1] && isOuterBg(curr + 1)) { visited[curr + 1] = 1; queue[qTail++] = curr + 1; }
+                if (y > 0 && !visited[curr - w] && isOuterBg(curr - w)) { visited[curr - w] = 1; queue[qTail++] = curr - w; }
+                if (y < h - 1 && !visited[curr + w] && isOuterBg(curr + w)) { visited[curr + w] = 1; queue[qTail++] = curr + w; }
+              }
+
+              // Compute a 3-ring fringe map for smooth edge feathering & white-matte decontamination
+              const ring = new Uint8Array(total); // 0 = bg, 1..3 = outer edge rings, 4 = deep interior
+              for (let i = 0; i < total; i++) ring[i] = visited[i] ? 0 : 4;
+
+              for (let pass = 1; pass <= 3; pass++) {
+                for (let y = 0; y < h; y++) {
+                  for (let x = 0; x < w; x++) {
+                    const idx = y * w + x;
+                    if (ring[idx] !== 4) continue;
+                    const touchesPrev =
+                      (x > 0 && ring[idx - 1] === pass - 1) ||
+                      (x < w - 1 && ring[idx + 1] === pass - 1) ||
+                      (y > 0 && ring[idx - w] === pass - 1) ||
+                      (y < h - 1 && ring[idx + w] === pass - 1);
+                    if (touchesPrev) ring[idx] = pass;
+                  }
+                }
+              }
+
+              let minX = w, minY = h, maxX = 0, maxY = 0;
+              for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                  const idx = y * w + x;
+                  const p = idx * 4;
+                  const rVal = ring[idx];
+
+                  if (rVal === 0) {
+                    data[p + 3] = 0;
+                  } else {
+                    if (rVal >= 1 && rVal <= 3) {
+                      const r = data[p], g = data[p + 1], b = data[p + 2];
+                      const dr = r - bgR, dg = g - bgG, db = b - bgB;
+                      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+                      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+                      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                      const maxEdgeDist = rVal === 1 ? 115 : rVal === 2 ? 88 : 66;
+
+                      if (luma > 185 && dist < maxEdgeDist) {
+                        const alphaNorm = Math.max(0, Math.min(1, Math.max((dist - 22) / (maxEdgeDist - 22), (chroma - 14) / 72)));
+                        if (alphaNorm < 0.08) {
+                          data[p + 3] = 0;
+                        } else if (alphaNorm < 0.98) {
+                          // Un-premultiply white matte so edge stays vivid instead of pale/creamy
+                          const invA = Math.max(alphaNorm, 0.22);
+                          data[p]     = Math.max(0, Math.min(255, Math.round((r - bgR * (1 - alphaNorm)) / invA)));
+                          data[p + 1] = Math.max(0, Math.min(255, Math.round((g - bgG * (1 - alphaNorm)) / invA)));
+                          data[p + 2] = Math.max(0, Math.min(255, Math.round((b - bgB * (1 - alphaNorm)) / invA)));
+                          data[p + 3] = Math.round(255 * alphaNorm);
+                        }
+                      }
+                    }
+
+                    if (data[p + 3] > 22) {
+                      if (x < minX) minX = x;
+                      if (x > maxX) maxX = x;
+                      if (y < minY) minY = y;
+                      if (y > maxY) maxY = y;
+                    }
+                  }
+                }
+              }
+
+              ctx.putImageData(imgData, 0, 0);
+
+              if (maxX > minX && maxY > minY) {
+                const pad = 4;
+                const tx = Math.max(0, minX - pad);
+                const ty = Math.max(0, minY - pad);
+                const tw = Math.min(w - tx, maxX - minX + 1 + pad * 2);
+                const th = Math.min(h - ty, maxY - minY + 1 + pad * 2);
+
+                const outCanvas = document.createElement('canvas');
+                outCanvas.width = tw;
+                outCanvas.height = th;
+                const outCtx = outCanvas.getContext('2d');
+                outCtx.drawImage(canvas, tx, ty, tw, th, 0, 0, tw, th);
+                resolve(outCanvas.toDataURL('image/png'));
+              } else {
+                resolve(canvas.toDataURL('image/png'));
+              }
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.onerror = () => reject(new Error('Image decode failed'));
+          img.src = rawDataUrl;
+        });
+      }
+
+      /* Estimate KB size of a base64 data URL */
+      function estimateDataUrlKb(dataUrl) {
+        if (!dataUrl || !dataUrl.includes(',')) return null;
+        const b64 = dataUrl.split(',')[1];
+        return Math.max(1, Math.round((b64.length * 0.75) / 1024));
+      }
+
+      /* Zero-Dependency Pure-JS ZIP Builder (PKZIP STORE + CRC32) */
+      const CRC32_TABLE = (() => {
+        const tbl = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          tbl[i] = c >>> 0;
+        }
+        return tbl;
+      })();
+
+      function crc32Bytes(bytes) {
+        let c = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function dataUrlToUint8Array(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const bin = atob(base64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      }
+
+      function createZipBlob(files) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const file of files) {
+          const nameBytes = encoder.encode(file.name);
+          const data = file.bytes;
+          const crc = crc32Bytes(data);
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034B50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lh.set(nameBytes, 30);
+          localParts.push(lh, data);
+
+          const ch = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014B50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          ch.set(nameBytes, 46);
+          centralParts.push(ch);
+
+          offset += lh.length + data.length;
+        }
+
+        let cdSize = 0;
+        for (const p of centralParts) cdSize += p.length;
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054B50, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      function triggerFileDownload(blobOrDataUrl, filename) {
+        const a = document.createElement('a');
+        if (typeof blobOrDataUrl === 'string') {
+          a.href = blobOrDataUrl;
+        } else {
+          a.href = URL.createObjectURL(blobOrDataUrl);
+        }
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (typeof blobOrDataUrl !== 'string') {
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        }
+      }
+
+      async function generateUnit3DAsset(unit, forceRetry = false) {
+        const cached = state.aiArtCache[unit.id];
+        if (!forceRetry && cached && (cached.status === 'ready' || cached.status === 'loading')) {
+          return cached;
+        }
+
+        // 1. Offline-First Check: If ./assets/uX-*.png exists locally next to HTML, load instantly!
+        if (!forceRetry && unit.localFile) {
+          const hasLocalFile = await checkLocalOfflineImage(unit.localFile);
+          if (hasLocalFile) {
+            state.aiArtCache[unit.id] = { status: 'ready', url: unit.localFile, source: 'local' };
+            updateUnitArtSlotDom(unit.id);
+            renderAssetStudioGridIfOpen();
+            return state.aiArtCache[unit.id];
+          }
+        }
+
+        // 2. Persistent Offline IndexedDB Check: Instant reload with ZERO spinner!
+        if (!forceRetry) {
+          const savedDataUrl = await idbGetArt(unit.id);
+          if (savedDataUrl) {
+            state.aiArtCache[unit.id] = { status: 'ready', url: savedDataUrl, source: 'idb' };
+            updateUnitArtSlotDom(unit.id);
+            renderAssetStudioGridIfOpen();
+            return state.aiArtCache[unit.id];
+          }
+        }
+
+        // 3. Generate high-fidelity 3D PNG and remove white background cleanly
+        state.aiArtCache[unit.id] = { status: 'loading', url: null };
+        updateUnitArtSlotDom(unit.id);
+        renderAssetStudioGridIfOpen();
+
+        const prompt = `Cute 3D Pixar and Duolingo game asset style ${unit.artPrompt}, soft studio lighting, smooth clay and glass textures, centered isolated object on a pure solid #FFFFFF white background, crisp sharp outer edges with zero foggy glow halo, no border, do not render any text.`;
+
+        let rawBase64 = null;
+        let mimeType = 'image/png';
+
+        const flashPayload = {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+        };
+
+        const flashRes = await fetchWithBackoff(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`,
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(flashPayload) },
+          1
+        );
+        const flashPart = flashRes?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+        if (flashPart) {
+          rawBase64 = flashPart.inlineData.data;
+          mimeType = flashPart.inlineData.mimeType || 'image/png';
+        }
+
+        if (!rawBase64) {
+          const liteRes = await fetchWithBackoff(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`,
+            { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(flashPayload) },
+            1
+          );
+          const litePart = liteRes?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+          if (litePart) {
+            rawBase64 = litePart.inlineData.data;
+            mimeType = litePart.inlineData.mimeType || 'image/png';
+          }
+        }
+
+        if (!rawBase64) {
+          const imagenPayload = {
+            instances: [{ prompt }],
+            parameters: { sampleCount: 1 }
+          };
+          const imgRes = await fetchWithBackoff(
+            `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`,
+            { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(imagenPayload) },
+            1
+          );
+          const pred = imgRes?.predictions?.[0]?.bytesBase64Encoded;
+          if (pred) {
+            rawBase64 = pred;
+            mimeType = 'image/png';
+          }
+        }
+
+        if (rawBase64) {
+          try {
+            const rawUrl = `data:${mimeType};base64,${rawBase64}`;
+            const transparentUrl = await processTransparentWhiteBg(rawUrl);
+            state.aiArtCache[unit.id] = { status: 'ready', url: transparentUrl, source: 'idb' };
+            await idbSaveArt(unit.id, transparentUrl);
+          } catch (_) {
+            const fallbackUrl = `data:${mimeType};base64,${rawBase64}`;
+            state.aiArtCache[unit.id] = { status: 'ready', url: fallbackUrl, source: 'idb' };
+            await idbSaveArt(unit.id, fallbackUrl);
+          }
+        } else {
+          state.aiArtCache[unit.id] = { status: 'error', url: null };
+        }
+
+        updateUnitArtSlotDom(unit.id);
+        renderAssetStudioGridIfOpen();
+        return state.aiArtCache[unit.id];
+      }
+
+      /* -------------------------------------------------------------------
+         G. S-CURVE GEOMETRY + 8 DOMAIN-THEMED 100% BLOOM DECORATIONS
+         ------------------------------------------------------------------- */
+      // 5 nodes positioned cleanly in percentages of stage height & width
+      // Leaves spacious LEFT pocket (rows 0-2) for AI 3D PNG and spacious RIGHT pocket (rows 2-4) for Explorer Mascot!
+      const NODE_LAYOUT = [
+        { xPct: 58, yPct: 10 },
+        { xPct: 74, yPct: 29 },
+        { xPct: 50, yPct: 49 },
+        { xPct: 26, yPct: 69 },
+        { xPct: 45, yPct: 88 }
+      ];
+
+      function buildBloomSvgItem(domainKind, x, y, idx, delayMs) {
+        if (domainKind === 'dna') {
+          // Glowing emerald/cyan/gold molecular 4-point stars & base orbs
+          const colors = ['#5CF28D', '#4DE8F5', '#FFE066', '#76F044'];
+          const col = colors[idx % colors.length];
+          return `
+            <g class="bloom-item" style="transition-delay:${delayMs}ms" transform="translate(${x}, ${y})">
+              <path d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="${col}" stroke="#FFFFFF" stroke-width="1"/>
+              <circle cx="7" cy="-6" r="2.2" fill="#FFF2A6"/>
+            </g>
+          `;
+        }
+
+        if (domainKind === 'leaf') {
+          // Sculpted colorful botanical 5-petal flowers with emerald leaves
+          const petalColors = ['#FF85A1', '#FFD54F', '#FFFFFF', '#B388FF', '#FF9E6D'];
+          const pCol = petalColors[idx % petalColors.length];
+          return `
+            <g class="bloom-item" style="transition-delay:${delayMs}ms" transform="translate(${x}, ${y})">
+              <ellipse cx="-6" cy="5" rx="4.5" ry="2.3" transform="rotate(-25 -6 5)" fill="#34C749"/>
+              <ellipse cx="6" cy="5" rx="4.5" ry="2.3" transform="rotate(25 6 5)" fill="#34C749"/>
+              <circle cx="0" cy="-5" r="3.6" fill="${pCol}"/>
+              <circle cx="4.8" cy="-1.5" r="3.6" fill="${pCol}"/>
+              <circle cx="3" cy="4" r="3.6" fill="${pCol}"/>
+              <circle cx="-3" cy="4" r="3.6" fill="${pCol}"/>
+              <circle cx="-4.8" cy="-1.5" r="3.6" fill="${pCol}"/>
+              <circle cx="0" cy="0" r="2.7" fill="#F5B82E"/>
+            </g>
+          `;
+        }
+
+        // Domain 3: Sparkling faceted turquoise, amethyst & molten-amber geological crystals
+        const gemColors = ['#2EE6F2', '#FFB732', '#A86BFF', '#52F29D'];
+        const gCol = gemColors[idx % gemColors.length];
+        return `
+          <g class="bloom-item" style="transition-delay:${delayMs}ms" transform="translate(${x}, ${y})">
+            <polygon points="0,-10 6,-2 3,8 -3,8 -6,-2" fill="${gCol}" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>
+            <polyline points="0,-10 0,8" stroke="#FFFFFF" stroke-width="1" opacity="0.65"/>
+            <polygon points="6,-4 10,1 7,7 4,5" fill="${gCol}" opacity="0.75"/>
+          </g>
+        `;
+      }
+
+      function buildUnitPathSvg(unit, domain) {
+        // Logical SVG viewBox: 400 x 500
+        const W = 400, H = 500;
+        const pts = NODE_LAYOUT.map(p => ({ x: (p.xPct / 100) * W, y: (p.yPct / 100) * H }));
+
+        let d = `M ${pts[0].x} ${pts[0].y}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const midY = (a.y + b.y) / 2;
+          d += ` C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`;
+        }
+
+        const aliveCount = unit.nodes.filter(n => n.state !== 'dead').length;
+        const goldenCount = unit.nodes.filter(n => n.state === 'golden').length;
+        const isAllAlive = aliveCount === unit.nodes.length;
+        const isAllGolden = goldenCount === unit.nodes.length;
+
+        // Calculate vine stroke fill ratio
+        const ratio = aliveCount === 0 ? 0 : Math.min(1, aliveCount / unit.nodes.length);
+        const dashOffset = 100 - Math.round(ratio * 100);
+        const activeStroke = isAllGolden ? '#F5B82E' : domain.vineColor;
+
+        // 8 evenly distributed bloom positions hugging both sides of the S-curve
+        const bloomCoords = [
+          { x: pts[0].x + 36, y: pts[0].y + 28 },
+          { x: pts[1].x - 38, y: pts[1].y - 12 },
+          { x: pts[1].x + 34, y: pts[1].y + 38 },
+          { x: pts[2].x + 38, y: pts[2].y - 16 },
+          { x: pts[2].x - 38, y: pts[2].y + 22 },
+          { x: pts[3].x - 36, y: pts[3].y - 18 },
+          { x: pts[3].x + 36, y: pts[3].y + 30 },
+          { x: pts[4].x + 38, y: pts[4].y - 16 }
+        ];
+
+        const bloomsHtml = bloomCoords
+          .map((pt, idx) => buildBloomSvgItem(domain.nodeKind, pt.x, pt.y, idx, idx * 65))
+          .join('');
+
+        return `
+          <svg class="absolute inset-0 w-full h-full pointer-events-none z-0 ${isAllAlive ? 'is-bloomed' : ''}"
+               viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Base dormant vine dashed track -->
+            <path d="${d}" fill="none" stroke="var(--vine-dead)" stroke-width="11" stroke-linecap="round" stroke-dasharray="3 16"/>
+            <path d="${d}" fill="none" stroke="var(--vine-dead)" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+            <!-- Living / Golden glowing path progress -->
+            <path class="vine-progress-path" pathLength="100" d="${d}" fill="none"
+                  stroke="${activeStroke}" stroke-width="8" stroke-linecap="round"
+                  stroke-dasharray="100" stroke-dashoffset="${dashOffset}"/>
+            <!-- 8 Domain-Themed 100% Bloom Decorations -->
+            <g class="bloom-layer">${bloomsHtml}</g>
+          </svg>
+        `;
+      }
+
+      /* -------------------------------------------------------------------
+         H. PARTICLE EXPLOSIONS, FLOATING XP & TOAST FEEDBACK
+         ------------------------------------------------------------------- */
+      function spawnBurst(cx, cy, xpGain, isGolden) {
+        const colors = isGolden
+          ? ['#FFF099', '#F5B82E', '#FFD54F', '#5CF28D']
+          : ['#76F044', '#34C749', '#4DE8F5', '#FFE066'];
+
+        for (let i = 0; i < 11; i++) {
+          const el = document.createElement('div');
+          el.className = 'burst-particle';
+          const angle = (Math.PI * 2 * i) / 11 + (Math.random() * 0.3 - 0.15);
+          const dist = 46 + Math.random() * 44;
+          el.style.left = `${cx}px`;
+          el.style.top = `${cy}px`;
+          el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+          el.style.setProperty('--ty', `${Math.sin(angle) * dist - 14}px`);
+          el.style.setProperty('--rot', `${Math.round(Math.random() * 220 - 110)}deg`);
+          const col = colors[i % colors.length];
+          const isStar = isGolden || i % 2 === 0;
+
+          el.innerHTML = isStar
+            ? `<svg width="16" height="16" viewBox="0 0 20 20"><path d="M10 1 L12.6 7.4 L19 10 L12.6 12.6 L10 19 L7.4 12.6 L1 10 L7.4 7.4 Z" fill="${col}"/></svg>`
+            : `<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2 C19 5, 22 13, 18 19 C15 22, 9 22, 6 19 C2 13, 5 5, 12 2 Z" fill="${col}"/></svg>`;
+
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 880);
+        }
+
+        if (xpGain > 0) {
+          const xpEl = document.createElement('div');
+          xpEl.className = 'xp-popup';
+          xpEl.style.left = `${cx}px`;
+          xpEl.style.top = `${cy - 18}px`;
+          if (isGolden) {
+            xpEl.style.background = '#FFF7D6';
+            xpEl.style.color = '#9E6100';
+            xpEl.style.border = '2px solid #F5B82E';
+            xpEl.textContent = `+${xpGain} XP BAC 🏆`;
+          } else {
+            xpEl.style.background = '#FFFFFF';
+            xpEl.style.color = '#168736';
+            xpEl.style.border = '2px solid #8CEB9C';
+            xpEl.textContent = `+${xpGain} XP ⚡`;
+          }
+          document.body.appendChild(xpEl);
+          setTimeout(() => xpEl.remove(), 1080);
+        }
+      }
+
+      let toastTimeout = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-3');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2150);
+      }
+
+      function bumpXp(delta) {
+        const xpEl = document.getElementById('xpValue');
+        const badge = document.getElementById('xpBadge');
+        const start = state.xp;
+        const target = Math.max(0, state.xp + delta);
+        state.xp = target;
+
+        badge.classList.remove('xp-bump');
+        void badge.offsetWidth;
+        badge.classList.add('xp-bump');
+
+        const t0 = performance.now();
+        const dur = 360;
+        function tick(now) {
+          const p = Math.min(1, (now - t0) / dur);
+          xpEl.textContent = Math.round(start + (target - start) * p);
+          if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function updateGoldCounter(shouldBump = false) {
+        const totalGold = state.domains
+          .flatMap(d => d.units)
+          .flatMap(u => u.nodes)
+          .filter(n => n.state === 'golden').length;
+        const goldEl = document.getElementById('goldValue');
+        const goldBadge = document.getElementById('goldBadge');
+        if (goldEl) goldEl.textContent = totalGold;
+        if (shouldBump && goldBadge) {
+          goldBadge.classList.remove('xp-bump');
+          void goldBadge.offsetWidth;
+          goldBadge.classList.add('xp-bump');
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         I. DOMAIN TABS, REELS INDICATOR RAIL & UNIT RENDERING
+         ------------------------------------------------------------------- */
+      function getActiveDomain() {
+        return state.domains.find(d => d.id === state.activeDomainId) || state.domains[0];
+      }
+
+      function renderDomainTabs() {
+        const container = document.getElementById('domainTabs');
+        container.innerHTML = state.domains.map(d => {
+          const isActive = d.id === state.activeDomainId;
+          return `
+            <button type="button" role="tab" aria-selected="${isActive}" data-domain-id="${d.id}"
+                    class="py-1.5 px-2 rounded-xl text-[11.5px] font-black transition-all truncate border ${
+                      isActive
+                        ? 'bg-forest-800 text-white border-forest-900 shadow-sm scale-[1.01]'
+                        : 'bg-[var(--bg-soft)] text-[var(--text-muted)] border-[var(--border-soft)] hover:text-[var(--text-main)]'
+                    }">
+              ${d.tabLabel}
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('button[data-domain-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.activeDomainId === btn.dataset.domainId) return;
+            playChime('pop');
+            state.activeDomainId = btn.dataset.domainId;
+            state.activeUnitIndex = 0;
+            renderAll(true);
+          });
+        });
+      }
+
+      function syncModeUi() {
+        const directBtn = document.getElementById('modeDirectBtn');
+        const cardBtn = document.getElementById('modeCardBtn');
+        const activeCls = ['bg-white', 'dark:bg-forest-800', 'text-forest-800', 'dark:text-emerald-200', 'shadow-sm'];
+        const idleCls = ['text-[var(--text-muted)]'];
+
+        if (state.mode === 'direct') {
+          directBtn.classList.add(...activeCls);
+          directBtn.classList.remove(...idleCls);
+          cardBtn.classList.remove(...activeCls);
+          cardBtn.classList.add(...idleCls);
+        } else {
+          cardBtn.classList.add(...activeCls);
+          cardBtn.classList.remove(...idleCls);
+          directBtn.classList.remove(...activeCls);
+          directBtn.classList.add(...idleCls);
+        }
+      }
+
+      function renderReelsRail() {
+        const domain = getActiveDomain();
+        const rail = document.getElementById('reelsRail');
+        rail.innerHTML = domain.units.map((u, idx) => {
+          const aliveCnt = u.nodes.filter(n => n.state !== 'dead').length;
+          const goldCnt = u.nodes.filter(n => n.state === 'golden').length;
+          let cls = 'rail-dot';
+          if (idx === state.activeUnitIndex) cls += ' active';
+          if (goldCnt === u.nodes.length) cls += ' unit-golden';
+          else if (aliveCnt === u.nodes.length) cls += ' unit-alive';
+
+          return `<button type="button" class="${cls}" data-rail-idx="${idx}" title="${u.number}: ${u.title}" aria-label="${u.title}"></button>`;
+        }).join('');
+
+        rail.querySelectorAll('.rail-dot').forEach(dot => {
+          dot.addEventListener('click', () => {
+            const idx = Number(dot.dataset.railIdx);
+            scrollToUnitIndex(idx);
+          });
+        });
+      }
+
+      function scrollToUnitIndex(idx) {
+        const scroller = document.getElementById('reelsScroller');
+        const screens = scroller.querySelectorAll('.unit-reel-screen');
+        if (screens[idx]) {
+          screens[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      function getAiArtSlotInnerHtml(unit) {
+        const entry = state.aiArtCache[unit.id];
+        const aliveCount = unit.nodes.filter(n => n.state !== 'dead').length;
+
+        if (!entry || entry.status === 'loading') {
+          return `
+            <div class="relative flex flex-col items-center justify-center">
+              ${aliveCount === 0 ? `<span class="zzz-badge">💤</span>` : ''}
+              <div class="opacity-75 animate-pulse">${getFallbackScienceSvg(unit.id)}</div>
+              <span class="mt-1 px-2 py-0.5 rounded-full bg-[var(--bg-surface)]/90 border border-[var(--border-soft)] text-[9px] font-black text-forest-800 dark:text-emerald-200 shadow-sm">
+                ✨ تجهيز 3D...
+              </span>
+            </div>
+          `;
+        }
+
+        if (entry.status === 'error') {
+          return `
+            <div class="relative flex flex-col items-center justify-center group">
+              ${aliveCount === 0 ? `<span class="zzz-badge">💤</span>` : ''}
+              ${getFallbackScienceSvg(unit.id)}
+              <button type="button" data-retry-art="${unit.id}"
+                      class="mt-1 px-2.5 py-0.5 rounded-full bg-forest-800 text-white text-[9.5px] font-black shadow-sm hover:scale-105 active:scale-95 transition-transform pointer-events-auto opacity-85 hover:opacity-100">
+                ↻ توليد 3D
+              </button>
+            </div>
+          `;
+        }
+
+        // Ready: True Transparent 3D PNG floating organically + hover Download & Retry buttons!
+        return `
+          <div class="relative w-full flex items-center justify-center group">
+            ${aliveCount === 0 ? `<span class="zzz-badge">💤</span>` : ''}
+            <img src="${entry.url}" alt="${unit.title}" class="ai-art-img" />
+            <div class="absolute -bottom-2 left-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity pointer-events-auto">
+              ${entry.url.startsWith('data:') ? `
+                <button type="button" data-download-art="${unit.id}" title="تحميل الصورة PNG شفافة"
+                        class="w-6 h-6 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center shadow-sm hover:scale-110 transition-transform">
+                  ⬇
+                </button>
+              ` : ''}
+              <button type="button" data-retry-art="${unit.id}" title="توليد مجسّم 3D جديد"
+                      class="w-6 h-6 rounded-full bg-[var(--bg-surface)]/90 border border-[var(--border-soft)] text-[10px] flex items-center justify-center shadow-sm hover:scale-110 transition-transform">
+                ↻
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function updateUnitArtSlotDom(unitId) {
+        const slotEl = document.querySelector(`[data-art-slot="${unitId}"]`);
+        if (!slotEl) return;
+        const unit = state.domains.flatMap(d => d.units).find(u => u.id === unitId);
+        if (!unit) return;
+        slotEl.innerHTML = getAiArtSlotInnerHtml(unit);
+        bindRetryArtButtons(slotEl);
+      }
+
+      function bindRetryArtButtons(root = document) {
+        root.querySelectorAll('[data-retry-art]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const uid = btn.dataset.retryArt;
+            const unit = state.domains.flatMap(d => d.units).find(u => u.id === uid);
+            if (unit) {
+              playChime('pop');
+              generateUnit3DAsset(unit, true);
+            }
+          });
+        });
+        root.querySelectorAll('[data-download-art]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadSingleUnitPng(btn.dataset.downloadArt);
+          });
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         I2. 3D TRANSPARENT PNG ASSET STUDIO MODAL & BATCH ZIP DOWNLOADER
+         ------------------------------------------------------------------- */
+      function getAllUnitsList() {
+        return state.domains.flatMap(d => d.units.map(u => ({ ...u, domainTab: d.tabLabel })));
+      }
+
+      function downloadSingleUnitPng(unitId) {
+        const unit = state.domains.flatMap(d => d.units).find(u => u.id === unitId);
+        const entry = state.aiArtCache[unitId];
+        if (!unit || !entry || entry.status !== 'ready' || !entry.url) {
+          showToast('ولّد الصورة أولاً قبل التحميل ✨');
+          return;
+        }
+        const filename = (unit.localFile || `${unit.id}.png`).split('/').pop();
+        triggerFileDownload(entry.url, filename);
+        playChime('pop');
+        showToast(`⬇ تم تحميل ${filename}`);
+      }
+
+      async function downloadAllReadyAsZip() {
+        const allUnits = getAllUnitsList();
+        const readyFiles = [];
+        for (const u of allUnits) {
+          const entry = state.aiArtCache[u.id];
+          if (entry && entry.status === 'ready' && entry.url && entry.url.startsWith('data:')) {
+            readyFiles.push({
+              name: u.localFile || `assets/${u.id}.png`,
+              bytes: dataUrlToUint8Array(entry.url)
+            });
+          }
+        }
+        if (readyFiles.length === 0) {
+          showToast('اضغط "توليد كل الصور الـ 10" أولاً لتجهيز الحزمة ✨');
+          return;
+        }
+        const zipBlob = createZipBlob(readyFiles);
+        triggerFileDownload(zipBlob, 'masari-3d-assets.zip');
+        playChime('bloom');
+        showToast(`📦 تم تحميل masari-3d-assets.zip (${readyFiles.length} صور شفافة)`);
+      }
+
+      let isBatchGenerating = false;
+      async function generateAll10Assets() {
+        if (isBatchGenerating) return;
+        isBatchGenerating = true;
+        const genBtn = document.getElementById('generateAllAssetsBtn');
+        const statusEl = document.getElementById('studioBatchStatus');
+        if (genBtn) genBtn.disabled = true;
+        if (statusEl) statusEl.classList.remove('hidden');
+
+        const allUnits = state.domains.flatMap(d => d.units);
+        let done = 0;
+        for (const u of allUnits) {
+          done++;
+          if (statusEl) statusEl.textContent = `⏳ جاري تجهيز وقص خلفية الصورة ${done} من ${allUnits.length}: ${u.title}...`;
+          await generateUnit3DAsset(u, false);
+        }
+
+        isBatchGenerating = false;
+        if (genBtn) genBtn.disabled = false;
+        if (statusEl) statusEl.textContent = `✅ اكتمل تجهيز جميع الصور الشفافة! يمكنك الآن تحميلها بضغطة واحدة (ZIP).`;
+        playChime('bloom');
+        renderAssetStudioGridIfOpen();
+      }
+
+      function renderAssetStudioGridIfOpen() {
+        const modal = document.getElementById('assetStudioModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        renderAssetStudioGrid();
+      }
+
+      function renderAssetStudioGrid() {
+        const grid = document.getElementById('assetStudioGrid');
+        const countEl = document.getElementById('studioReadyCount');
+        const zipBtn = document.getElementById('downloadAllZipBtn');
+        const allUnits = getAllUnitsList();
+
+        let readyCnt = 0;
+        grid.innerHTML = allUnits.map(u => {
+          const entry = state.aiArtCache[u.id];
+          const isReady = entry && entry.status === 'ready' && entry.url;
+          const isLoading = entry && entry.status === 'loading';
+          if (isReady) readyCnt++;
+          const kb = isReady && entry.url.startsWith('data:') ? estimateDataUrlKb(entry.url) : null;
+          const fileName = (u.localFile || `${u.id}.png`).split('/').pop();
+
+          return `
+            <div class="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-shell)] overflow-hidden flex flex-col">
+              <div class="checker-bg h-28 flex items-center justify-center p-2 relative">
+                ${isReady ? `
+                  <img src="${entry.url}" alt="${u.title}" class="max-h-24 w-auto object-contain drop-shadow-md" />
+                  <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-black" dir="ltr">
+                    ${kb ? `${kb} KB` : 'Offline ✓'}
+                  </span>
+                ` : isLoading ? `
+                  <div class="flex flex-col items-center gap-1">
+                    <span class="text-xl animate-bounce">✨</span>
+                    <span class="text-[9.5px] font-black text-forest-800 dark:text-emerald-200">جاري القص 3D...</span>
+                  </div>
+                ` : `
+                  <div class="opacity-45">${getFallbackScienceSvg(u.id)}</div>
+                `}
+              </div>
+              <div class="p-2 flex flex-col gap-1.5">
+                <div class="leading-tight">
+                  <div class="text-[11px] font-black text-[var(--text-main)] truncate">${u.title}</div>
+                  <div class="text-[9px] font-mono text-[var(--text-muted)] truncate" dir="ltr">${fileName}</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  ${isReady && entry.url.startsWith('data:') ? `
+                    <button type="button" data-studio-dl="${u.id}"
+                            class="flex-1 py-1 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition-colors">
+                      ⬇ PNG
+                    </button>
+                  ` : `
+                    <button type="button" data-studio-gen="${u.id}"
+                            class="flex-1 py-1 px-2 rounded-lg bg-forest-800 hover:bg-forest-700 text-white text-[10px] font-black transition-colors">
+                      ✨ توليد
+                    </button>
+                  `}
+                  <button type="button" data-studio-regen="${u.id}" title="إعادة توليد نسخة أخرى"
+                          class="py-1 px-2 rounded-lg bg-[var(--bg-soft)] border border-[var(--border-soft)] text-[var(--text-muted)] hover:text-[var(--text-main)] text-[10px] font-black">
+                    ↻
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (countEl) countEl.textContent = `${readyCnt} / ${allUnits.length}`;
+        if (zipBtn) zipBtn.disabled = readyCnt === 0;
+
+        grid.querySelectorAll('[data-studio-dl]').forEach(btn => {
+          btn.addEventListener('click', () => downloadSingleUnitPng(btn.dataset.studioDl));
+        });
+        grid.querySelectorAll('[data-studio-gen]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const u = state.domains.flatMap(d => d.units).find(x => x.id === btn.dataset.studioGen);
+            if (u) { playChime('pop'); generateUnit3DAsset(u, false); }
+          });
+        });
+        grid.querySelectorAll('[data-studio-regen]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const u = state.domains.flatMap(d => d.units).find(x => x.id === btn.dataset.studioRegen);
+            if (u) { playChime('pop'); generateUnit3DAsset(u, true); }
+          });
+        });
+      }
+
+      async function openAssetStudioModal() {
+        playChime('pop');
+        const modal = document.getElementById('assetStudioModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        // Pre-populate any already cached IndexedDB images across all 3 domains
+        const allUnits = state.domains.flatMap(d => d.units);
+        for (const u of allUnits) {
+          if (!state.aiArtCache[u.id]) {
+            const saved = await idbGetArt(u.id);
+            if (saved) state.aiArtCache[u.id] = { status: 'ready', url: saved, source: 'idb' };
+          }
+        }
+        renderAssetStudioGrid();
+      }
+
+      function closeAssetStudioModal() {
+        const modal = document.getElementById('assetStudioModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      let unitObserver = null;
+
+      function setupLazyArtObserver() {
+        if (unitObserver) unitObserver.disconnect();
+        const scroller = document.getElementById('reelsScroller');
+        const screens = scroller.querySelectorAll('.unit-reel-screen');
+
+        unitObserver = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.52) {
+              const idx = Number(entry.target.dataset.unitIdx);
+              const unitId = entry.target.dataset.unitId;
+              state.activeUnitIndex = idx;
+              renderReelsRail();
+
+              const domain = getActiveDomain();
+              const unit = domain.units.find(u => u.id === unitId);
+              if (unit) generateUnit3DAsset(unit, false);
+            }
+          });
+        }, { root: scroller, threshold: [0.55] });
+
+        screens.forEach(s => unitObserver.observe(s));
+      }
+
+      function renderUnitScreens(resetScroll = false, popNodeId = null) {
+        const domain = getActiveDomain();
+        const scroller = document.getElementById('reelsScroller');
+        const prevScrollTop = scroller.scrollTop;
+
+        scroller.innerHTML = domain.units.map((unit, uIdx) => {
+          const total = unit.nodes.length;
+          const aliveCnt = unit.nodes.filter(n => n.state !== 'dead').length;
+          const goldCnt = unit.nodes.filter(n => n.state === 'golden').length;
+          const pct = Math.round((aliveCnt / total) * 100);
+          const isAllAlive = aliveCnt === total;
+          const isAllGolden = goldCnt === total;
+
+          const awakeClass = isAllGolden ? 'awake-golden' : `awake-${aliveCnt}`;
+          const firstDeadIdx = unit.nodes.findIndex(n => n.state === 'dead');
+
+          const isLastUnit = uIdx === domain.units.length - 1;
+          const nextUnit = !isLastUnit ? domain.units[uIdx + 1] : null;
+          const mascotText = state.mascotMessages[unit.id] || '';
+
+          // Build the 5 S-curve interactive nodes
+          const nodesHtml = unit.nodes.map((node, nIdx) => {
+            const pos = NODE_LAYOUT[nIdx];
+            const isCurrent = nIdx === firstDeadIdx;
+            const isPopped = popNodeId === node.id;
+
+            return `
+              <div class="absolute z-20 flex flex-col items-center"
+                   style="left: ${pos.xPct}%; top: ${pos.yPct}%; transform: translate(-50%, -50%);">
+
+                ${isCurrent ? `<div class="start-pill">ابدأ</div>` : ''}
+
+                <button type="button"
+                        class="node-btn ${isPopped ? 'animate-pop-bloom' : ''}"
+                        data-unit-id="${unit.id}"
+                        data-node-id="${node.id}"
+                        aria-label="${node.title}">
+                  ${node.state === 'golden' ? `<span class="golden-aura"></span>` : ''}
+                  ${isCurrent ? `<span class="current-ring" style="--domain-accent:${domain.accent}"></span>` : ''}
+                  ${getLessonNodeSvg(node, domain.nodeKind)}
+                </button>
+
+                <!-- Sleek Arabic caption pill below node -->
+                <div class="mt-0.5 px-2 py-0.5 rounded-full bg-[var(--caption-bg)] border border-[var(--caption-border)] shadow-sm max-w-[126px] text-center backdrop-blur-sm">
+                  <span class="block text-[10.5px] font-extrabold leading-tight truncate ${
+                    node.state === 'golden'
+                      ? 'text-amber-700 dark:text-amber-300'
+                      : node.state === 'alive'
+                      ? 'text-emerald-700 dark:text-emerald-300'
+                      : 'text-[var(--text-muted)]'
+                  }">${node.title}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <section class="unit-reel-screen ${awakeClass}"
+                     data-unit-id="${unit.id}"
+                     data-unit-idx="${uIdx}"
+                     style="--unit-glow:${domain.glowRgba}">
+
+              <!-- BOLD DUOLINGO-STYLE UNIT BANNER -->
+              <div class="relative z-10 flex-shrink-0 rounded-2xl px-3.5 py-2.5 text-white shadow-md overflow-hidden"
+                   style="background:${unit.bannerBg}; border-bottom: 4px solid ${unit.bannerLip};">
+                <div class="absolute -left-8 -top-10 w-28 h-28 rounded-full border border-white/15 pointer-events-none"></div>
+                <div class="flex items-center justify-between gap-2 relative z-10">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 mb-0.5">
+                      <span class="text-[10px] font-extrabold bg-white/18 px-2 py-0.5 rounded-full">${unit.number}</span>
+                      <span class="text-[10px] font-extrabold bg-amber-400/25 border border-amber-300/40 text-amber-100 px-2 py-0.5 rounded-full">${unit.bacWeight}</span>
+                      ${isAllGolden ? `<span class="text-[10px] font-black bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">👑 إتقان الباك</span>` : ''}
+                    </div>
+                    <h2 class="text-[16px] font-black leading-tight truncate">${unit.title}</h2>
+                  </div>
+
+                  <div class="text-left flex-shrink-0">
+                    <div class="text-[12.5px] font-black leading-none" dir="ltr">${aliveCnt}/${total}</div>
+                    <div class="text-[9.5px] font-extrabold text-white/80 mt-0.5">
+                      ${isAllGolden ? 'ذهبي 🏆' : isAllAlive ? 'مزهرة 🌸' : `${pct}%`}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Live Unit Progress Bar + Per-Unit Quick-Test Micro-Controls -->
+                <div class="mt-2 flex items-center gap-2 relative z-10">
+                  <div class="flex-1 h-2 bg-black/25 rounded-full overflow-hidden p-[1.5px]">
+                    <div class="h-full rounded-full transition-all duration-500 ${
+                      isAllGolden
+                        ? 'bg-gradient-to-l from-[#FFF199] via-[#F5B82E] to-[#FFE066]'
+                        : 'bg-gradient-to-l from-[#76F044] to-[#B7F98A]'
+                    }" style="width:${pct}%"></div>
+                  </div>
+                  <button type="button" data-unit-alive="${unit.id}"
+                          class="px-2 py-0.5 rounded-lg bg-white/18 hover:bg-white/28 text-white text-[9.5px] font-black transition-all active:scale-95 flex-shrink-0">
+                    إحياء 100% 🌸
+                  </button>
+                  <button type="button" data-unit-golden="${unit.id}"
+                          class="px-2 py-0.5 rounded-lg bg-amber-300/28 hover:bg-amber-300/40 border border-amber-200/45 text-amber-100 text-[9.5px] font-black transition-all active:scale-95 flex-shrink-0">
+                    باك ذهبي 🏆
+                  </button>
+                </div>
+              </div>
+
+              <!-- OPEN S-CURVE ADVENTURE STAGE (Fills remaining viewport height cleanly!) -->
+              <div class="relative flex-1 w-full my-1 z-10 min-h-[370px]">
+                <!-- Responsive SVG S-Curve Vine + 8 Domain Bloom Items -->
+                ${buildUnitPathSvg(unit, domain)}
+
+                <!-- AI-GENERATED 3D TRANSPARENT PNG ILLUSTRATION (Top-Left Open Bend) -->
+                <div class="ai-art-wrap" data-art-slot="${unit.id}"
+                     style="left: 14px; top: 9%; width: clamp(114px, 31vw, 152px);">
+                  ${getAiArtSlotInnerHtml(unit)}
+                </div>
+
+                <!-- PIXAR-INSPIRED STUDIO SVG GREEN FLUFFY EXPLORER MASCOT (Bottom-Right Open Bend) -->
+                <div class="mascot-wrap" data-mascot-unit="${unit.id}"
+                     style="right: 4px; bottom: 6%; width: clamp(114px, 31vw, 148px);"
+                     role="button" tabindex="0" aria-label="مستكشف بوصلة العلوم">
+                  <div class="mascot-speech ${mascotText ? 'visible' : ''}" data-mascot-speech="${unit.id}">
+                    ${mascotText}
+                  </div>
+                  ${getFullExplorerMascotSvg(unit.id)}
+                </div>
+
+                <!-- 5 SCULPTED 3D DOMAIN-SPECIFIC LESSON NODES -->
+                ${nodesHtml}
+              </div>
+
+              <!-- BOTTOM BOUNCING SWIPE CUE PILL -->
+              <div class="relative z-10 flex-shrink-0 flex justify-center pt-0.5 pb-0.5">
+                ${!isLastUnit ? `
+                  <button type="button" data-scroll-next="${uIdx + 1}"
+                          class="swipe-cue inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-soft)] shadow-sm text-[11px] font-extrabold text-[var(--text-muted)] hover:text-forest-800 dark:hover:text-emerald-300 transition-colors">
+                    <span>اسحب للوحدة التالية: ${nextUnit.title}</span>
+                    <span class="font-black text-emerald-600 dark:text-emerald-400">↓</span>
+                  </button>
+                ` : `
+                  <button type="button" data-next-domain="true"
+                          class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-forest-800 text-white shadow-sm text-[11px] font-extrabold hover:scale-105 active:scale-95 transition-transform">
+                    <span>انتقل للمجال التالي ✨</span>
+                  </button>
+                `}
+              </div>
+            </section>
+          `;
+        }).join('');
+
+        if (resetScroll) {
+          scroller.scrollTop = 0;
+        } else {
+          scroller.scrollTop = prevScrollTop;
+        }
+
+        bindStageEvents();
+        setupLazyArtObserver();
+
+        // Immediately generate 3D AI PNG for the currently visible unit on load
+        const currentUnit = domain.units[state.activeUnitIndex] || domain.units[0];
+        if (currentUnit) generateUnit3DAsset(currentUnit, false);
+      }
+
+      /* -------------------------------------------------------------------
+         J. INTERACTIONS: DIRECT CYCLE, LESSON CARD + BAC FLASHCARD, MASCOT
+         ------------------------------------------------------------------- */
+      function setNodeState(unitId, nodeId, newState, sourceEl) {
+        const domain = getActiveDomain();
+        const unit = domain.units.find(u => u.id === unitId);
+        const node = unit?.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+
+        const oldState = node.state;
+        const wasAllAlive = unit.nodes.every(n => n.state !== 'dead');
+        const wasAllGolden = unit.nodes.every(n => n.state === 'golden');
+
+        node.state = newState;
+
+        const rect = sourceEl ? sourceEl.getBoundingClientRect() : null;
+        const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+
+        if (newState === 'alive' && oldState === 'dead') {
+          playChime('alive');
+          spawnBurst(cx, cy, 50, false);
+          bumpXp(50);
+          state.mascotMessages[unit.id] = 'رائع! أحييت محطة جديدة (+50 XP) ✨';
+        } else if (newState === 'golden') {
+          playChime('golden');
+          spawnBurst(cx, cy, 100, true);
+          bumpXp(100);
+          state.mascotMessages[unit.id] = 'إتقان أسطوري للبكالوريا! تاج ذهبي 👑';
+        } else if (newState === 'dead') {
+          playChime('reset');
+          const refund = oldState === 'golden' ? -150 : oldState === 'alive' ? -50 : 0;
+          if (refund !== 0) bumpXp(refund);
+          state.mascotMessages[unit.id] = 'أعدت المحطة للرمادي — اضغط لإحيائها! 🧭';
+        }
+
+        const isNowAllAlive = unit.nodes.every(n => n.state !== 'dead');
+        const isNowAllGolden = unit.nodes.every(n => n.state === 'golden');
+
+        if (!wasAllAlive && isNowAllAlive) {
+          setTimeout(() => playChime('bloom'), 240);
+          showToast(`🌸 مذهل! أزهرت "${unit.title}" بالكامل ١٠٠٪!`);
+          state.mascotMessages[unit.id] = 'الوحدة أزهرت ١٠٠٪! فخور بك يا بطل 🎉';
+        } else if (!wasAllGolden && isNowAllGolden) {
+          setTimeout(() => playChime('bloom'), 240);
+          showToast(`👑 إتقان الباك الذهبي الكامل في "${unit.title}"!`);
+        }
+
+        updateGoldCounter(newState === 'golden' || oldState === 'golden');
+        renderReelsRail();
+        renderUnitScreens(false, newState !== 'dead' ? node.id : null);
+
+        // Wiggle the explorer mascot joyfully
+        if (newState !== 'dead') {
+          const m = document.querySelector(`[data-mascot-unit="${unit.id}"]`);
+          if (m) {
+            m.classList.add('is-cheering');
+            setTimeout(() => m.classList.remove('is-cheering'), 650);
+          }
+        }
+      }
+
+      function openLessonCardModal(unitId, nodeId) {
+        const domain = getActiveDomain();
+        const unit = domain.units.find(u => u.id === unitId);
+        const node = unit?.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+
+        const modal = document.getElementById('lessonCardModal');
+        const box = document.getElementById('lessonCardBox');
+
+        const statusBadge =
+          node.state === 'golden'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">👑 باك ذهبي مكتمل</span>`
+            : node.state === 'alive'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">✓ محطة حيّة</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🌱 جاهزة للإحياء</span>`;
+
+        box.innerHTML = `
+          <div class="p-4 text-white relative" style="background:${unit.bannerBg}">
+            <button type="button" id="closeLessonModalBtn" aria-label="إغلاق"
+                    class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-black">✕</button>
+            <div class="text-[11px] font-extrabold text-white/85">${unit.number} · ${unit.title}</div>
+            <h3 class="text-[18px] font-black mt-0.5 leading-snug">${node.title}</h3>
+          </div>
+
+          <div class="p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              ${statusBadge}
+              <span class="text-[12px] font-extrabold text-[var(--text-muted)]">⏱ ${node.duration}</span>
+            </div>
+
+            <!-- Action Area / Interactive BAC Mini-Flashcard -->
+            <div id="modalDynamicBody">
+              ${node.state === 'dead' ? `
+                <p class="text-[13px] font-bold text-[var(--text-muted)] mb-3 leading-relaxed">
+                  أكمل هذا الدرس لإحياء المحطة وتلوين المجسّم ثلاثي الأبعاد للوحدة!
+                </p>
+                <button type="button" id="modalReviveBtn" class="w-full py-2.5 rounded-2xl btn-3d-emerald font-black text-[14px]">
+                  أكمل الدرس (+50 XP) ✨
+                </button>
+              ` : node.state === 'alive' ? `
+                <p class="text-[13px] font-bold text-[var(--text-muted)] mb-3 leading-relaxed">
+                  هل أنت مستعد لترقية هذه المحطة إلى <strong>الوضع الذهبي للبكالوريا 🏆</strong> عبر سؤال سريع؟
+                </p>
+                <button type="button" id="startBacFlashcardBtn" class="w-full py-2.5 rounded-2xl btn-3d-gold font-black text-[14px]">
+                  تحدي الباك السريع 🏆 (+100 XP)
+                </button>
+              ` : `
+                <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 text-center">
+                  <div class="text-2xl mb-1">👑</div>
+                  <p class="text-[13px] font-black text-amber-800 dark:text-amber-200">تم إتقان محطة البكالوريا بنجاح!</p>
+                  <p class="text-[11.5px] font-bold text-amber-700/80 dark:text-amber-300/80 mt-0.5">رصيدك جاهز لامتحان علوم الطبيعة والحياة</p>
+                </div>
+                <button type="button" id="modalResetNodeBtn" class="w-full mt-3 py-2 rounded-xl bg-[var(--bg-soft)] border border-[var(--border-soft)] text-[12px] font-extrabold text-[var(--text-muted)]">
+                  إعادة تعيين المحطة للتجربة ↺
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        document.getElementById('closeLessonModalBtn').addEventListener('click', closeLessonCardModal);
+
+        const reviveBtn = document.getElementById('modalReviveBtn');
+        if (reviveBtn) {
+          reviveBtn.addEventListener('click', () => {
+            closeLessonCardModal();
+            const targetNodeBtn = document.querySelector(`.node-btn[data-node-id="${node.id}"]`);
+            setNodeState(unit.id, node.id, 'alive', targetNodeBtn);
+          });
+        }
+
+        const resetBtn = document.getElementById('modalResetNodeBtn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            closeLessonCardModal();
+            const targetNodeBtn = document.querySelector(`.node-btn[data-node-id="${node.id}"]`);
+            setNodeState(unit.id, node.id, 'dead', targetNodeBtn);
+          });
+        }
+
+        const startFlashBtn = document.getElementById('startBacFlashcardBtn');
+        if (startFlashBtn && node.quiz) {
+          startFlashBtn.addEventListener('click', () => {
+            playChime('pop');
+            const body = document.getElementById('modalDynamicBody');
+            body.innerHTML = `
+              <div class="p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-700/50 mb-3">
+                <div class="text-[10.5px] font-black text-amber-700 dark:text-amber-300 mb-1">⚡ سؤال بكالوريا سريع</div>
+                <p class="text-[13.5px] font-black text-[var(--text-main)] leading-snug">${node.quiz.q}</p>
+              </div>
+              <div class="space-y-2" id="bacQuizOptions">
+                ${node.quiz.opts.map((opt, idx) => `
+                  <button type="button" data-opt-idx="${idx}"
+                          class="w-full text-right px-3.5 py-2.5 rounded-2xl bg-[var(--bg-soft)] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border-2 border-[var(--border-soft)] text-[12.5px] font-extrabold text-[var(--text-main)] transition-all">
+                    ${opt}
+                  </button>
+                `).join('')}
+              </div>
+              <p id="bacQuizFeedback" class="hidden mt-2.5 text-[11.5px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/50"></p>
+            `;
+
+            body.querySelectorAll('[data-opt-idx]').forEach(optBtn => {
+              optBtn.addEventListener('click', () => {
+                const chosen = Number(optBtn.dataset.optIdx);
+                const fb = document.getElementById('bacQuizFeedback');
+                if (chosen === node.quiz.ans) {
+                  optBtn.classList.add('!bg-emerald-500', '!text-white', '!border-emerald-600');
+                  setTimeout(() => {
+                    closeLessonCardModal();
+                    const targetNodeBtn = document.querySelector(`.node-btn[data-node-id="${node.id}"]`);
+                    setNodeState(unit.id, node.id, 'golden', targetNodeBtn);
+                  }, 320);
+                } else {
+                  playChime('wrong');
+                  optBtn.classList.remove('animate-shake');
+                  void optBtn.offsetWidth;
+                  optBtn.classList.add('animate-shake', '!border-rose-400');
+                  fb.textContent = `تلميح الباك 💡: ${node.quiz.hint}`;
+                  fb.classList.remove('hidden');
+                }
+              });
+            });
+          });
+        }
+      }
+
+      function closeLessonCardModal() {
+        const modal = document.getElementById('lessonCardModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function reviveUnit100(unitId) {
+        const domain = getActiveDomain();
+        const unit = unitId
+          ? domain.units.find(u => u.id === unitId)
+          : (domain.units[state.activeUnitIndex] || domain.units[0]);
+        if (!unit) return;
+        let gained = 0;
+        unit.nodes.forEach(n => {
+          if (n.state === 'dead') { n.state = 'alive'; gained += 50; }
+        });
+        playChime('bloom');
+        if (gained > 0) bumpXp(gained);
+        spawnBurst(window.innerWidth / 2, window.innerHeight / 2, gained, false);
+        state.mascotMessages[unit.id] = 'ما شاء الله! الوحدة أزهرت ١٠٠٪ 🌸';
+        updateGoldCounter(false);
+        renderReelsRail();
+        renderUnitScreens(false, null);
+        showToast(`✨ تم إحياء "${unit.title}" بنسبة ١٠٠٪!`);
+      }
+
+      function upgradeUnitGolden(unitId) {
+        const domain = getActiveDomain();
+        const unit = unitId
+          ? domain.units.find(u => u.id === unitId)
+          : (domain.units[state.activeUnitIndex] || domain.units[0]);
+        if (!unit) return;
+        let gained = 0;
+        unit.nodes.forEach(n => {
+          if (n.state !== 'golden') {
+            gained += n.state === 'dead' ? 150 : 100;
+            n.state = 'golden';
+          }
+        });
+        playChime('golden');
+        setTimeout(() => playChime('bloom'), 240);
+        if (gained > 0) bumpXp(gained);
+        spawnBurst(window.innerWidth / 2, window.innerHeight / 2, gained, true);
+        state.mascotMessages[unit.id] = 'إتقان الباك الذهبي ١٠٠٪! أنت أسطورة 🏆';
+        updateGoldCounter(true);
+        renderReelsRail();
+        renderUnitScreens(false, null);
+        showToast(`🏆 إتقان الباك الذهبي الكامل في "${unit.title}"!`);
+      }
+
+      function resetCurrentUnit() {
+        const domain = getActiveDomain();
+        const unit = domain.units[state.activeUnitIndex] || domain.units[0];
+        if (!unit) return;
+        let refund = 0;
+        unit.nodes.forEach(n => {
+          if (n.state === 'golden') refund -= 150;
+          else if (n.state === 'alive') refund -= 50;
+          n.state = 'dead';
+        });
+        playChime('reset');
+        if (refund !== 0) bumpXp(refund);
+        state.mascotMessages[unit.id] = 'صفّرنا الوحدة — ابدأ التحدي من جديد! 🧭';
+        updateGoldCounter(true);
+        renderReelsRail();
+        renderUnitScreens(false, null);
+        showToast(`↺ تم تصفير "${unit.title}" للتجربة`);
+      }
+
+      function bindStageEvents() {
+        // 1. Node Clicks
+        document.querySelectorAll('.node-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const unitId = btn.dataset.unitId;
+            const nodeId = btn.dataset.nodeId;
+            const domain = getActiveDomain();
+            const unit = domain.units.find(u => u.id === unitId);
+            const node = unit?.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+
+            if (state.mode === 'direct') {
+              // Cycle: dead -> alive -> golden -> dead
+              const nextState = node.state === 'dead' ? 'alive' : node.state === 'alive' ? 'golden' : 'dead';
+              setNodeState(unitId, nodeId, nextState, btn);
+            } else {
+              playChime('pop');
+              openLessonCardModal(unitId, nodeId);
+            }
+          });
+        });
+
+        // 2. Mascot Clicks -> Cheerful Algerian BAC speech bubble
+        document.querySelectorAll('[data-mascot-unit]').forEach(m => {
+          const triggerMascot = () => {
+            playChime('pop');
+            const uid = m.dataset.mascotUnit;
+            const quote = ALGERIAN_BAC_QUOTES[Math.floor(Math.random() * ALGERIAN_BAC_QUOTES.length)];
+            state.mascotMessages[uid] = quote;
+            const bubble = m.querySelector(`[data-mascot-speech="${uid}"]`);
+            if (bubble) {
+              bubble.textContent = quote;
+              bubble.classList.add('visible');
+            }
+            m.classList.remove('is-cheering');
+            void m.offsetWidth;
+            m.classList.add('is-cheering');
+          };
+
+          m.addEventListener('click', triggerMascot);
+          m.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerMascot(); }
+          });
+        });
+
+        // 3. Swipe Next Unit button
+        document.querySelectorAll('[data-scroll-next]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playChime('pop');
+            scrollToUnitIndex(Number(btn.dataset.scrollNext));
+          });
+        });
+
+        // 4. Advance to Next Domain button on final unit of a domain
+        document.querySelectorAll('[data-next-domain]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            playChime('pop');
+            const idx = state.domains.findIndex(d => d.id === state.activeDomainId);
+            const nextDomain = state.domains[(idx + 1) % state.domains.length];
+            state.activeDomainId = nextDomain.id;
+            state.activeUnitIndex = 0;
+            renderAll(true);
+            showToast(`انتقلت إلى ${nextDomain.fullName} ✨`);
+          });
+        });
+
+        // 5. Retry AI Art buttons
+        bindRetryArtButtons();
+
+        // 6. Per-Unit Banner Quick-Test Micro-Controls
+        document.querySelectorAll('[data-unit-alive]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            reviveUnit100(btn.dataset.unitAlive);
+          });
+        });
+        document.querySelectorAll('[data-unit-golden]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            upgradeUnitGolden(btn.dataset.unitGolden);
+          });
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         K. GLOBAL HEADER CONTROLS, DEMO BUTTONS & BOOTSTRAP
+         ------------------------------------------------------------------- */
+      function renderAll(resetScroll = false) {
+        renderDomainTabs();
+        syncModeUi();
+        updateGoldCounter(false);
+        renderReelsRail();
+        renderUnitScreens(resetScroll, null);
+      }
+
+      // Mode buttons
+      document.getElementById('modeDirectBtn').addEventListener('click', () => {
+        playChime('pop');
+        state.mode = 'direct';
+        syncModeUi();
+        showToast('⚡ نقر مباشر: رمادي ← ملوّن (+50) ← باك ذهبي (+100)');
+      });
+
+      document.getElementById('modeCardBtn').addEventListener('click', () => {
+        playChime('pop');
+        state.mode = 'card';
+        syncModeUi();
+        showToast('📋 بطاقة الدرس: اضغط أي محطة لمعاينتها وتجربة سؤال الباك!');
+      });
+
+      // Desktop side showcase quick controls
+      document.getElementById('desktopQuickAliveBtn')?.addEventListener('click', () => reviveUnit100(null));
+      document.getElementById('desktopQuickGoldenBtn')?.addEventListener('click', () => upgradeUnitGolden(null));
+      document.getElementById('desktopResetUnitBtn')?.addEventListener('click', () => resetCurrentUnit());
+
+      // 3D Transparent PNG Asset Studio controls
+      document.getElementById('openAssetStudioBtn')?.addEventListener('click', openAssetStudioModal);
+      document.getElementById('desktopOpenStudioBtn')?.addEventListener('click', openAssetStudioModal);
+      document.getElementById('closeAssetStudioBtn')?.addEventListener('click', closeAssetStudioModal);
+      document.getElementById('generateAllAssetsBtn')?.addEventListener('click', generateAll10Assets);
+      document.getElementById('downloadAllZipBtn')?.addEventListener('click', downloadAllReadyAsZip);
+      document.getElementById('assetStudioModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'assetStudioModal') closeAssetStudioModal();
+      });
+
+      // Sound toggle
+      const soundBtn = document.getElementById('soundToggleBtn');
+      soundBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        soundBtn.textContent = state.muted ? '🔇' : '🔊';
+        if (!state.muted) playChime('pop');
+      });
+
+      // Theme toggle
+      const themeBtn = document.getElementById('themeToggleBtn');
+      themeBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        themeBtn.textContent = isDark ? '☀️' : '🌙';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#0D1B16' : '#F4F7F3');
+        playChime('pop');
+      });
+
+      // Close modal on backdrop click
+      document.getElementById('lessonCardModal').addEventListener('click', (e) => {
+        if (e.target.id === 'lessonCardModal') closeLessonCardModal();
+      });
+
+      // Bottom nav feedback
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          playChime('pop');
+          const nav = tab.dataset.nav;
+          if (nav === 'masari') {
+            scrollToUnitIndex(0);
+          } else {
+            const labels = { home: 'الرئيسية', practice: 'تدريباتي', profile: 'حسابي' };
+            showToast(`معاينة شاشة "مساري" التفاعلية — تبويب ${labels[nav]} ✨`);
+          }
+        });
+      });
+
+      // Render Mini Mascot Brand Avatar & Boot Application
+      window.addEventListener('load', () => {
+        document.getElementById('brandMascotAvatar').innerHTML = getMiniMascotHeadSvg();
+        state.mascotMessages['u1'] = 'الباك في الجيب يا بطل! اضغط على الـ ADN 🧬';
+        renderAll(true);
+      });
+    })();
+  </script>
+</body>
+</html>

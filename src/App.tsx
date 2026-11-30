@@ -73,6 +73,8 @@ const AtelierDomaine1 = lazy(() => import('./components/AtelierDomaine1'));
 const AtelierImmunite = lazy(() => import('./components/AtelierImmunite'));
 const AtelierOrogenese = lazy(() => import('./components/AtelierOrogenese'));
 const AtelierStructureTerre = lazy(() => import('./components/AtelierStructureTerre'));
+const MoteurAtelierCarte = lazy(() => import('./components/MoteurAtelierCarte'));
+import { atelierCarteParId } from './data/ateliersCartes';
 const Mindmap = lazy(() => import('./components/Mindmap'));
 const Diagnostic = lazy(() => import('./components/Diagnostic'));
 const Recherche = lazy(() => import('./components/Recherche'));
@@ -85,19 +87,21 @@ import type { Compte } from './types';
 import {
   IcoCarnet,
   IcoMaison,
+  IcoMethodologieBoussole,
   IcoRoute,
   IcoCible,
 } from './components/Icones';
 
-// أربعة أبواب موحّدة: الرئيسية · مساري · تدريباتي (كويست + الباك) · أنا.
+// خمسة أبواب موحّدة: الرئيسية · مساري · تدريباتي · منهجية البوصلة · أنا.
 // 'exercices' و'methodo' شاشات فرعية بلا تبويب خاصّ بها وتُضيء أباها.
-type Onglet = 'principal' | 'masari' | 'tadarobati' | 'ana' | 'exercices' | 'methodo';
+type Onglet = 'principal' | 'masari' | 'tadarobati' | 'manhajia' | 'ana' | 'exercices' | 'methodo';
 type Mode =
   | { type: 'methodoExos' }
   | { type: 'structureTerre' }
   | { type: 'orogenese' }
   | { type: 'immunite' }
   | { type: 'atelier'; domaineId: string }
+  | { type: 'atelierCarte'; atelierId: string }
   | { type: 'protocole'; lessonId: string }
   | { type: 'noeuds'; lessonId: string }
   | { type: 'fierte'; lessonId: string }
@@ -125,6 +129,7 @@ const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
   { id: 'principal', label: 'الرئيسية', icone: IcoMaison },
   { id: 'masari', label: 'مساري', icone: IcoRoute },
   { id: 'tadarobati', label: 'تدريباتي', icone: IcoCible },
+  { id: 'manhajia', label: 'منهجية البوصلة', icone: IcoMethodologieBoussole },
   { id: 'ana', label: 'أنا', icone: IcoCarnet },
 ];
 
@@ -317,8 +322,13 @@ export default function App() {
   const [onglet, setOnglet] = useState<Onglet>('principal');
   // Les تدريبات sont un sous-écran : la barre de retour renvoie à la porte d'origine.
   const [origineExercices, setOrigineExercices] = useState<'principal' | 'tadarobati' | 'ana'>('tadarobati');
-  const ouvrirExercices = (origine: 'principal' | 'tadarobati' | 'ana') => {
+  const [vueExercices, setVueExercices] = useState<'liste' | 'ateliers'>('liste');
+  const ouvrirExercices = (
+    origine: 'principal' | 'tadarobati' | 'ana',
+    vue: 'liste' | 'ateliers' = 'liste',
+  ) => {
     setOrigineExercices(origine);
+    setVueExercices(vue);
     setOnglet('exercices');
   };
   // Changer de porte remet la page en haut : sinon on hérite du défilement du parent.
@@ -894,7 +904,13 @@ export default function App() {
       return (
         <ExercicesUltimes
           etat={etat}
-          onItemReussi={onItemReussi}
+          onItemReussi={(id, erreurs) => {
+            onItemReussi(id, erreurs);
+            setEtat((prev) => ({
+              ...prev,
+              examensBlancs: [...(prev.examensBlancs ?? []), new Date().toISOString()].slice(-40),
+            }));
+          }}
           onFermer={() => setMode(null)}
         />
       );
@@ -1011,10 +1027,14 @@ export default function App() {
     }
     if (mode.type === 'structureTerre') {
       return (
-        <AtelierStructureTerre
-          onFermer={() => setMode(null)}
-          onTerminer={() => onTerminerAtelier('structure')}
-        />
+        <>
+          <AtelierStructureTerre
+            onFermer={() => setMode(null)}
+            onTerminer={() => onTerminerAtelier('structure')}
+            onVoirLecon={() => setOuverteLecon('phase19_chapitres_37_38')}
+          />
+          {lecteurAtelier}
+        </>
       );
     }
     if (mode.type === 'orogenese') {
@@ -1049,6 +1069,23 @@ export default function App() {
             onTerminer={() => onTerminerAtelier(mode.domaineId)}
             onFermer={() => setMode(null)}
             onVoirLecon={() => setOuverteLecon('lecon_transcription')}
+          />
+          {lecteurAtelier}
+        </>
+      );
+    }
+    if (mode.type === 'atelierCarte') {
+      const spec = atelierCarteParId(mode.atelierId);
+      if (!spec) return null;
+      return (
+        <>
+          <MoteurAtelierCarte
+            key={spec.id}
+            spec={spec}
+            fait={Boolean(etat.ateliers?.[spec.id])}
+            onTerminer={() => onTerminerAtelier(spec.id)}
+            onFermer={() => setMode(null)}
+            onVoirLecon={() => setOuverteLecon(spec.lessonId)}
           />
           {lecteurAtelier}
         </>
@@ -1406,6 +1443,15 @@ export default function App() {
             etat={etat}
             onOuvrirItem={ouvrirItem}
             onVoirUnite={(uniteId) => setMode({ type: 'jalon', uniteId })}
+            onMarquerNoeudOr={(cle) =>
+              setEtat((prev) => ({
+                ...prev,
+                noeudsOr: {
+                  ...(prev.noeudsOr ?? {}),
+                  [cle]: aujourdhui(),
+                },
+              }))
+            }
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
           />
@@ -1429,8 +1475,25 @@ export default function App() {
             }}
             onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
             onOuvrirMethodo={() => setOnglet('methodo')}
+            onOuvrirAteliersMethodo={() => setOnglet('manhajia')}
+            onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
+            onOuvrirSyntheses={() => setMode({ type: 'choixSynthese' })}
+            onOuvrirAteliersCartes={() => ouvrirExercices('tadarobati', 'ateliers')}
             onOuvrirSchemas={() => setMode({ type: 'schemas' })}
             onOuvrirFakh={() => setMode({ type: 'fakh' })}
+          />
+        </Suspense>
+      )}
+      {pret && onglet === 'manhajia' && (
+        <Suspense fallback={<ChargementEcran />}>
+          <Methodologie
+            modeInitial="niveaux"
+            enPagePrincipale
+            onFermer={() => setOnglet('principal')}
+            onResultatKafaa={onResultatKafaa}
+            onCarnetFaute={onCarnetFaute}
+            onBoussoleEvent={onBoussoleEvent}
+            onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
           />
         </Suspense>
       )}
@@ -1442,13 +1505,16 @@ export default function App() {
           />
           <Suspense fallback={<ChargementEcran />}>
             <Exercices
+              key={vueExercices}
               etat={etat}
+              vueInitiale={vueExercices}
               onItemReussi={onItemReussi}
               onOuvrirAtelier={() => setMode({ type: 'atelier', domaineId: 'd1' })}
+              onOuvrirAtelierCarte={(atelierId) => setMode({ type: 'atelierCarte', atelierId })}
               onOuvrirImmunite={() => setMode({ type: 'immunite' })}
               onOuvrirOrogenese={() => setMode({ type: 'orogenese' })}
               onOuvrirStructureTerre={() => setMode({ type: 'structureTerre' })}
-              onOuvrirMethodo={() => setMode({ type: 'methodoExos' })}
+              onOuvrirMethodo={() => setOnglet('manhajia')}
               onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
               onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
               onOuvrirSchemas={() => setMode({ type: 'schemas' })}

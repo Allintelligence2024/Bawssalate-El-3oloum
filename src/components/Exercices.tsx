@@ -4,13 +4,13 @@
 
 import { useState } from 'react';
 import type { Etat } from '../types';
-import { DOMAINES, UNITES, UNITE_PAR_ID, type ItemChemin } from '../data/programme';
+import { DOMAINES, UNITES, UNITE_PAR_ID } from '../data/programme';
+import { LISTE_ATELIERS_CARTES, type DomaineAtelierId } from '../data/ateliersCartes';
 import { AXES, TOTAL_QCM, TOTAL_DEFS } from '../data/drills/axes';
 import type { AxeDrill } from '../data/drills/axes';
 import type { ItemDrill } from '../data/drills/types';
 import type { QcmLecon } from '../data/qcmLecons';
 import { nb } from '../utils/dates';
-import { itemFait, itemVerrouille } from '../utils/moteur';
 import { chargerDomaineDeUnite } from '../utils/drills';
 import {
   appliquerReponse,
@@ -22,12 +22,15 @@ import {
   type Evenement,
 } from '../utils/adaptatif';
 import { ChoixUnique } from './Communs';
-import { IcoCarnet, IcoCible, IcoDiplome, IcoOutils, IcoRetour, IcoTamrin, IcoVerrou } from './Icones';
+import { IcoRetour } from './Icones';
 
 interface Props {
   etat: Etat;
+  /** الفتح المباشر: قائمة الأسئلة (افتراضيًا) أو ورشات الخرائط الذهنية. */
+  vueInitiale?: 'liste' | 'ateliers';
   onItemReussi: (id: string, erreurs?: number) => void;
   onOuvrirAtelier: () => void;
+  onOuvrirAtelierCarte?: (atelierId: string) => void;
   onOuvrirImmunite: () => void;
   onOuvrirOrogenese: () => void;
   onOuvrirStructureTerre: () => void;
@@ -44,7 +47,6 @@ interface Props {
 
 type Portee = { kind: 'axe'; axe: AxeDrill };
 type Vue =
-  | { type: 'choix' }
   | { type: 'ateliers' }
   | { type: 'liste' }
   | { type: 'seance'; portee: Portee; pool: ItemDrill[]; adaptatif: EtatAdaptatif; courant: ItemDrill }
@@ -54,23 +56,20 @@ const TAILLE_JOUR = TAILLE_SESSION_ADAPTATIVE;
 
 export default function Exercices({
   etat,
+  vueInitiale = 'liste',
   onItemReussi,
   onOuvrirAtelier,
+  onOuvrirAtelierCarte,
   onOuvrirImmunite,
   onOuvrirOrogenese,
   onOuvrirStructureTerre,
-  onOuvrirMethodo,
-  onOuvrirUltimes,
-  onOuvrirFlashcards,
-  onOuvrirSchemas,
-  onOuvrirSyntheses,
   onOuvrirLecon,
 }: Props) {
-  const [vue, setVue] = useState<Vue>({ type: 'choix' });
+  const [vue, setVue] = useState<Vue>(() => ({ type: vueInitiale }));
   const [enCharge, setEnCharge] = useState(false);
+  const [filtreDomaine, setFiltreDomaine] = useState<'tous' | DomaineAtelierId>('tous');
+  const [filtreMode, setFiltreMode] = useState<'tous' | 'cas' | 'restants'>('tous');
   const reussis = new Set(Object.keys(etat.drills ?? {}));
-  // القفل الخطّي مثل مساري تمامًا: محاور الوحدة تُفتح حين يُفتح أوّل بند منها في الطريق.
-  const debloquees = unitesDebloquees(etat);
 
   async function demarrer(portee: Portee): Promise<void> {
     setEnCharge(true);
@@ -161,423 +160,303 @@ export default function Exercices({
     );
   }
 
-  // ───────────── شاشة الاختيار: QCM أم ورشات ─────────────
-  if (vue.type === 'choix') {
-    return (
-      <div className="mx-auto max-w-3xl px-4 pb-28 pt-8">
-        <header className="mb-6 flex items-start gap-3">
-          <img
-            src="/mascotte.webp"
-            alt="مستكشف بوصلة العلوم"
-            className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="eyebrow">التدريبات</p>
-            <h1 className="font-naskh mt-1 text-3xl font-bold leading-tight">
-              ماذا تريد أن تدرّب اليوم؟
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-mute">
-              أسئلة QCM من البرنامج الرسمي، تمارين قصوى بوثائق ومنحنيات أصلية، ورشات تركيبية تبني فيها
-              المعلومة بيدك، وتمارين المنهجية التي تدرّبك على طريقة الإجابة.
-            </p>
-          </div>
-        </header>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => setVue({ type: 'liste' })}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-forest hover:shadow-[0_18px_36px_-22px_rgba(20,61,46,0.6)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-soft text-forest transition-colors group-hover:bg-forest group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoCible />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">أسئلة QCM</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              {nb(TOTAL_QCM + TOTAL_DEFS)} سؤالًا على {nb(AXES.length)} محورًا · جولات من{' '}
-              {nb(TAILLE_JOUR)} أسئلة، بلا مؤقّت.
-            </p>
-            <p className="mt-2 text-[11px] leading-relaxed text-mute">
-              سلّم تكيّفي: تبدأ من الأساس، نجاحان متتاليان يرفعانك درجة، وخطآن يعيدانك درجة مع دعوة لفتح الدرس.
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOuvrirUltimes}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-secondary hover:shadow-[0_18px_36px_-22px_rgba(38,77,56,0.55)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary-soft text-secondary transition-colors group-hover:bg-secondary group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoDiplome />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">التمارين القصوى</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              ستّة تمارين تجريبية أصلية بوثائق ومنحنيات مرسومة: تحليل، استدلال، وتركيب نموذجي كامل.
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOuvrirFlashcards}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-sage hover:shadow-[0_18px_36px_-22px_rgba(47,93,71,0.45)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-soft text-forest transition-colors group-hover:bg-forest group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoCarnet />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">البطاقات</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              استرجاع · دليل · فخّ — ثلاث بطاقات لكل درس أنهيته، في صناديق تعود غدًا أو بعد ثلاثة أيام أو بعد أسبوع.
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOuvrirSchemas}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-sage hover:shadow-[0_18px_36px_-22px_rgba(47,93,71,0.45)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-soft text-forest transition-colors group-hover:bg-forest group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoCible />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">مخطّطات للتسمية</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              المشبك، الصانعة الخضراء، الميتوكندري، الغوص، أغلفة الأرض، الترجمة — انقر الرقم ثمّ الاسم.
-              {Object.keys(etat.schemas ?? {}).length ? ` مكتمل: ${nb(Object.keys(etat.schemas ?? {}).length)} من 6.` : ''}
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOuvrirSyntheses}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-sage hover:shadow-[0_18px_36px_-22px_rgba(47,93,71,0.45)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-soft text-forest transition-colors group-hover:bg-forest group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoCarnet />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">التركيب الحرّ</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              الجزء الثالث من الموضوع: سند، تعليمة، تكتب أنت بلوحة المفاتيح ثمّ تقارن بعناصر الإجابة — وضعية لكلّ وحدة من الوحدات الإحدى عشرة.
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setVue({ type: 'ateliers' })}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-gold hover:shadow-[0_18px_36px_-22px_rgba(47,93,71,0.55)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gold-soft/60 text-gold transition-colors group-hover:bg-gold group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoOutils />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">ورشات الخرائط الذهنية</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              {nb(4)} ورشات: المجال الأول، المناعة، التكتونية، بنية الأرض — ترتيب، ربط، استرجاع
-              نشط.
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOuvrirMethodo}
-            className="card group p-5 text-right transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-forest hover:shadow-[0_18px_36px_-22px_rgba(20,61,46,0.6)]"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-soft text-forest transition-colors group-hover:bg-forest group-hover:text-paper">
-              <span className="block h-6 w-6">
-                <IcoTamrin />
-              </span>
-            </span>
-            <h2 className="font-naskh mt-3 text-lg font-bold">تمارين المنهجية</h2>
-            <p className="mt-1 text-sm leading-relaxed text-mute">
-              أربط المطلوب بالدليل في {nb(4)} مستويات: القدوة، التمرين الموجه، المستقل،
-              تشخيص الخطأ.
-            </p>
-            <span className="mt-3 inline-block text-sm font-bold text-forest transition-transform group-hover:translate-x-1">
-              ابدأ ←
-            </span>
-          </button>
-
-          {/* « تحدي المستوى 3 » retiré : la banque ne contient aucun item n:3 (120 n1 + 500 n2).
-              À réintroduire avec les 80 items relus de P1.5. */}
-        </div>
-      </div>
-    );
-  }
-
-  // ───────────── الورشات الأربع ─────────────
+  // ───────────── ورشات الخرائط الذهنية (30 خريطة بصرية تفاعلية تغطّي الوحدات الـ 11) ─────────────
   if (vue.type === 'ateliers') {
-    const domaine1Pret = DOMAINES[0].unites.every((uid) =>
-      itemFait(etat, { type: 'jalon', uniteId: uid })
-    );
-    const immunitePret = itemFait(etat, { type: 'jalon', uniteId: 'u4' });
-    const orogenesePret = itemFait(etat, { type: 'jalon', uniteId: 'u11' });
-    const structurePret = itemFait(etat, { type: 'jalon', uniteId: 'u10' });
+    const ouvrirAtelierParId = (id: string) => {
+      if (onOuvrirAtelierCarte) {
+        onOuvrirAtelierCarte(id);
+        return;
+      }
+      if (id === 'immunite') onOuvrirImmunite();
+      else if (id === 'orogenese') onOuvrirOrogenese();
+      else if (id === 'structure') onOuvrirStructureTerre();
+      else onOuvrirAtelier();
+    };
+
+    const total = LISTE_ATELIERS_CARTES.length;
+    const nbFaits = LISTE_ATELIERS_CARTES.filter((a) => Boolean(etat.ateliers?.[a.id])).length;
+    const nbCas = LISTE_ATELIERS_CARTES.filter((a) => a.categorie === 'cas').length;
+
+    const compteDomaine = (dom: DomaineAtelierId) =>
+      LISTE_ATELIERS_CARTES.filter((a) => a.domaineId === dom).length;
+
+    const filtres = LISTE_ATELIERS_CARTES.filter((a) => {
+      if (filtreDomaine !== 'tous' && a.domaineId !== filtreDomaine) return false;
+      if (filtreMode === 'cas' && a.categorie !== 'cas') return false;
+      if (filtreMode === 'restants' && Boolean(etat.ateliers?.[a.id])) return false;
+      return true;
+    });
+
+    // تجميع الورشات حسب الوحدة للحفاظ على تنظيم بصري واضح دون تشتّت
+    const groupesParUnite: { uniteId: string; numero: number; titreUnite: string; items: typeof filtres }[] = [];
+    for (const a of filtres) {
+      let g = groupesParUnite.find((x) => x.uniteId === a.uniteId);
+      if (!g) {
+        const u = UNITE_PAR_ID[a.uniteId];
+        g = {
+          uniteId: a.uniteId,
+          numero: a.uniteNumero,
+          titreUnite: u?.titre ?? `الوحدة ${nb(a.uniteNumero)}`,
+          items: [],
+        };
+        groupesParUnite.push(g);
+      }
+      g.items.push(a);
+    }
 
     return (
-      <div className="mx-auto max-w-3xl px-4 pb-28 pt-8">
-        <button
-          type="button"
-          onClick={() => setVue({ type: 'choix' })}
-          className="btn btn-ghost mb-4 gap-1.5 px-3 py-1.5 text-xs"
-        >
-          <span className="block h-4 w-4">
-            <IcoRetour />
-          </span>
-          رجوع للاختيار
-        </button>
-
-        <header className="mb-6">
-          <p className="eyebrow">التدريبات</p>
-          <h1 className="font-naskh mt-1 text-3xl font-bold leading-tight">ورشات الخرائط الذهنية</h1>
-          <p className="mt-2 text-sm leading-relaxed text-mute">
-            {nb(4)} ورشات: ترتيب البطاقات وربط المفاهيم ثم استرجاع نشط — بلا كتابة، وبلا خطأ
-            يُعاقَب عليه.
+      <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6">
+        <header className="mb-5">
+          <p className="oeil">
+            {nb(total)} خريطة فهم تفاعلية · 11 وحدة · 3 خطوات سريعة (~3 د)
+          </p>
+          <h1 className="titre-1 mt-1">ورشات الخرائط الذهنية</h1>
+          <p className="petit doux mt-1.5">
+            آليات علمية أساسية و{nb(nbCas)} حالة تطبيقية متنوعة: ابنِ الخريطة البصرية بنقرة واحدة،
+            اربط السبب بالنتيجة، ثمّ احتفظ بالبطاقة المكتملة والملخّص الصوتي.
           </p>
         </header>
 
-        <section className="card overflow-hidden border-forest/30">
-          <div className="bg-gradient-to-l from-forest to-forest-deep p-5 text-paper">
-            <p className="text-[11px] font-bold text-mute">محطة تركيبية جديدة</p>
-            <h2 className="font-naskh mt-1 text-xl font-bold">ورشة تركيب المجال الأول</h2>
-            <p className="mt-2 text-sm leading-relaxed text-paper/80">
-              اربط بين المعلومة الوراثية، بنية البروتين ووظيفته في خريطة واحدة، ثم استرجعها من
-              الذاكرة.
+        {/* شريط التقدّم الإجمالي */}
+        <section className="carte mb-4 p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="oeil">تقدّمك في خرائط الفهم</p>
+            <p className="tnum text-sm font-extrabold text-forest">
+              {nb(nbFaits)} / {nb(total)} خرائط منجزة
             </p>
-            {domaine1Pret ? (
-              <button
-                type="button"
-                onClick={onOuvrirAtelier}
-                className="btn mt-4 w-full bg-paper text-forest-deep hover:bg-sage"
-              >
-                {etat.ateliers?.d1 ? 'إعادة فتح الورشة ✓' : 'ابدأ الورشة'}
-              </button>
-            ) : (
-              <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-paper/75">
-                <span className="mt-0.5 block h-4 w-4 shrink-0">
-                  <IcoVerrou />
-                </span>
-                تُفتح بعد إنهاء جسور الوحدات الخمس في المجال الأول.
-              </p>
-            )}
+          </div>
+          <div className="jauge mt-2.5 h-2" aria-hidden="true">
+            <div
+              className="jauge__r"
+              style={{ width: `${total > 0 ? (nbFaits / total) * 100 : 0}%` }}
+            />
           </div>
         </section>
 
-        <section className="card mt-4 overflow-hidden border-secondary/30">
-          <div className="bg-sage-soft p-5">
-            <p className="text-[11px] font-bold text-forest">
-              ورشة تطبيقية · الوحدة {nb(4)}
-            </p>
-            <h2 className="font-naskh mt-1 text-xl font-bold">آلية الدفاع عن الذات</h2>
-            <p className="mt-2 text-sm leading-relaxed text-mute">
-              رتّب استجابة LB وLT4 وLT8 من التعرف إلى التكاثر ثم النتيجة المناعية.
-            </p>
-            {immunitePret ? (
-              <button
-                type="button"
-                onClick={onOuvrirImmunite}
-                className="btn btn-primary mt-4 w-full"
-              >
-                {etat.ateliers?.immunite ? 'إعادة فتح ورشة المناعة ✓' : 'ابدأ ورشة المناعة'}
-              </button>
-            ) : (
-              <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-mute">
-                <span className="mt-0.5 block h-4 w-4 shrink-0">
-                  <IcoVerrou />
-                </span>
-                {`تُفتح بعد إنهاء جسر الوحدة ${nb(4)} (الدفاع عن الذات).`}
-              </p>
-            )}
-          </div>
-        </section>
+        {/* شريط تصفية المجالات الموحّد */}
+        <div
+          className="mb-2.5 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-paper p-1 sm:grid-cols-4"
+          role="tablist"
+          aria-label="تصفية الورشات حسب المجال"
+        >
+          {(
+            [
+              ['tous', `الكل (${nb(total)})`],
+              ['d1', `المجال 1 (${nb(compteDomaine('d1'))})`],
+              ['d2', `المجال 2 (${nb(compteDomaine('d2'))})`],
+              ['d3', `المجال 3 (${nb(compteDomaine('d3'))})`],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={filtreDomaine === id}
+              onClick={() => setFiltreDomaine(id)}
+              className={`min-h-[38px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
+                filtreDomaine === id ? 'bg-forest text-paper' : 'text-ink-soft hover:text-forest'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        <section className="card mt-4 overflow-hidden border-gold/30">
-          <div className="bg-gold-soft/50 p-5">
-            <p className="text-[11px] font-bold text-forest-deep">ورشة تركيبية · التكتونية</p>
-            <h2 className="font-naskh mt-1 text-xl font-bold">من التباعد إلى السلسلة الجبلية</h2>
-            <p className="mt-2 text-sm leading-relaxed text-mute">
-              رتّب المراحل الخمس لتشكل الأوروجينيز: التمدد، اتساع الحوض، التقارب ثم التصادم.
-            </p>
-            {orogenesePret ? (
+        {/* تصفية فرعية سريعة: الكل / حالات تطبيقية / المتبقّية */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex flex-wrap gap-1.5" role="group" aria-label="نوع الورشات">
+            {(
+              [
+                ['tous', 'الكل'],
+                ['cas', `حالات تطبيقية (${nb(nbCas)})`],
+                ['restants', 'المتبقّية فقط'],
+              ] as const
+            ).map(([id, label]) => (
               <button
+                key={id}
                 type="button"
-                onClick={onOuvrirOrogenese}
-                className="btn btn-primary mt-4 w-full"
+                aria-pressed={filtreMode === id}
+                onClick={() => setFiltreMode(id)}
+                className={`rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                  filtreMode === id
+                    ? 'border-forest bg-sage-soft text-forest'
+                    : 'border-line bg-paper text-ink-soft hover:border-forest/40'
+                }`}
               >
-                {etat.ateliers?.orogenese
-                  ? 'إعادة فتح ورشة الأوروجينيز ✓'
-                  : 'ابدأ ورشة الأوروجينيز'}
+                {label}
               </button>
-            ) : (
-              <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-mute">
-                <span className="mt-0.5 block h-4 w-4 shrink-0">
-                  <IcoVerrou />
-                </span>
-                {`تُفتح بعد إنهاء جسر الوحدة ${nb(11)} (البنيات الجيولوجية).`}
-              </p>
-            )}
+            ))}
           </div>
-        </section>
+          <p className="tnum text-xs font-bold text-mute">
+            عرض {nb(filtres.length)} {filtres.length === 1 ? 'ورشة' : 'ورشات'}
+          </p>
+        </div>
 
-        <section className="card mt-4 overflow-hidden border-sage/50">
-          <div className="bg-paper p-5">
-            <p className="text-[11px] font-bold text-forest">ورشة موجهة · بنية الأرض</p>
-            <h2 className="font-naskh mt-1 text-xl font-bold">بناء مقطع الكرة الأرضية</h2>
-            <p className="mt-2 text-sm leading-relaxed text-mute">
-              رتّب الأغلفة حسب العمق، ثم اربط كل غلاف بحالته الفيزيائية والدليل الزلزالي المناسب.
+        {groupesParUnite.length === 0 ? (
+          <section className="carte p-6 text-center">
+            <p className="font-naskh text-base font-extrabold text-ink">
+              أنجزت كل الورشات في هذا الفلتر!
             </p>
-            {structurePret ? (
-              <button
-                type="button"
-                onClick={onOuvrirStructureTerre}
-                className="btn btn-primary mt-4 w-full"
-              >
-                {etat.ateliers?.structure
-                  ? 'إعادة فتح ورشة بنية الأرض ✓'
-                  : 'ابدأ ورشة بنية الأرض'}
-              </button>
-            ) : (
-              <p className="mt-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-mute">
-                <span className="mt-0.5 block h-4 w-4 shrink-0">
-                  <IcoVerrou />
-                </span>
-                {`تُفتح بعد إنهاء جسر الوحدة ${nb(10)} (بنية الكرة الأرضية).`}
-              </p>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setFiltreDomaine('tous');
+                setFiltreMode('tous');
+              }}
+              className="btn btn-secondary mt-3 text-xs"
+            >
+              عرض كل الورشات ({nb(total)})
+            </button>
+          </section>
+        ) : (
+          <div className="space-y-6">
+            {groupesParUnite.map((groupe) => {
+              const faitsUnite = groupe.items.filter((a) => Boolean(etat.ateliers?.[a.id])).length;
+              return (
+                <section key={groupe.uniteId} aria-label={`الوحدة ${nb(groupe.numero)}`}>
+                  <div className="mb-2.5 flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+                    <h2 className="font-naskh text-base font-extrabold text-ink">
+                      الوحدة {nb(groupe.numero)} · {groupe.titreUnite}
+                    </h2>
+                    <span className="tnum shrink-0 text-xs font-bold text-mute">
+                      {nb(faitsUnite)} / {nb(groupe.items.length)}
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {groupe.items.map((atelier) => {
+                      const faite = Boolean(etat.ateliers?.[atelier.id]);
+                      const numeroGlobal =
+                        LISTE_ATELIERS_CARTES.findIndex((x) => x.id === atelier.id) + 1;
+                      return (
+                        <article
+                          key={atelier.id}
+                          className={`carte flex flex-col justify-between p-4 ${
+                            faite ? 'border-forest/45 bg-sage-soft/25' : ''
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                              <span
+                                className={
+                                  atelier.categorie === 'cas'
+                                    ? 'font-extrabold text-honey-ink'
+                                    : 'text-mute'
+                                }
+                              >
+                                {nb(numeroGlobal)} ·{' '}
+                                {atelier.categorie === 'cas' ? 'حالة تطبيقية' : 'آلية علمية'}
+                              </span>
+                              <span className="tnum shrink-0 font-extrabold text-forest">
+                                {faite
+                                  ? 'مُنجَز ✓'
+                                  : `${atelier.duree} · ${nb(atelier.noeuds.length)} عقد`}
+                              </span>
+                            </div>
+                            <h3 className="font-naskh mt-2 text-base font-extrabold leading-snug text-ink">
+                              {atelier.titre}
+                            </h3>
+                            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
+                              {atelier.resumeCourt}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => ouvrirAtelierParId(atelier.id)}
+                            className={`btn mt-4 min-h-[40px] w-full text-xs ${
+                              faite ? 'btn-secondary' : 'btn-primary'
+                            }`}
+                          >
+                            {faite ? 'إعادة فتح الخريطة ✓' : 'ابنِ الخريطة الآن'}
+                          </button>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
           </div>
-        </section>
+        )}
       </div>
     );
   }
 
-  // ───────────── قائمة المحاور (QCM) ─────────────
+  // ───────────── قائمة المحاور (بنك الأسئلة المفتوح لكل الوحدات) ─────────────
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-28 pt-8">
-      <button
-        type="button"
-        onClick={() => setVue({ type: 'choix' })}
-        className="btn btn-ghost mb-4 gap-1.5 px-3 py-1.5 text-xs"
-      >
-        <span className="block h-4 w-4">
-          <IcoRetour />
-        </span>
-        رجوع للاختيار
-      </button>
-      <header className="mb-6">
-        <p className="eyebrow">التدريبات</p>
-        <h1 className="font-naskh mt-1 text-3xl font-bold leading-tight">تمارين البرنامج</h1>
-        <p className="mt-2 text-sm leading-relaxed text-mute">
+    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6">
+      <header className="mb-5">
+        <p className="oeil">بنك الأسئلة · مفتوح لكل الوحدات</p>
+        <h1 className="titre-1 mt-1">تمارين البرنامج</h1>
+        <p className="petit doux mt-1.5">
           {nb(TOTAL_QCM)} سؤال اختيار و{nb(TOTAL_DEFS)} تعريفًا موزّعة على {nb(AXES.length)} محورًا من
-          البرنامج الرسمي. جولة واحدة = {nb(TAILLE_JOUR)} أسئلة، بلا مؤقّت وبلا حساب نسبة. الخطأ يُعيد
-          ترتيب الخيارات فقط، وكل محاولة تُعلّم.
-        </p>
-        <p className="mt-2 text-[12px] leading-relaxed text-mute">
-          🔒 القفل خطّي مثل «مساري»: لا تُفتح محاور الوحدة إلا بعد إنهاء جسر الوحدة التي قبلها — هكذا
-          تبقى التدريبات مواكبة لدراستك، لا سابقة لها.
+          البرنامج الرسمي. جولة واحدة = {nb(TAILLE_JOUR)} أسئلة، بلا مؤقّت وبلا قفل.
         </p>
       </header>
 
-      <section className="card p-5">
-        <p className="eyebrow">حصيلتك</p>
-        <p className="mt-1 text-lg font-bold text-ink-soft">
-          أجبت {nb(reussis.size)} من {nb(TOTAL_QCM + TOTAL_DEFS)}
-        </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-sage/40" aria-hidden="true">
+      <section className="carte p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="oeil">حصيلتك في البنك</p>
+          <p className="tnum text-sm font-extrabold text-forest">
+            {nb(reussis.size)} / {nb(TOTAL_QCM + TOTAL_DEFS)}
+          </p>
+        </div>
+        <div className="jauge mt-2.5 h-2" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-forest transition-[width]"
+            className="jauge__r"
             style={{ width: `${Math.min(100, (reussis.size / (TOTAL_QCM + TOTAL_DEFS)) * 100)}%` }}
           />
         </div>
       </section>
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-5 space-y-4">
         {DOMAINES.map((d) => (
-          <section key={d.id} className="card overflow-hidden">
-            <div className="border-b border-line bg-paper px-5 py-3">
-              <p className="font-naskh text-base font-bold">{d.titre}</p>
+          <section key={d.id} className="carte overflow-hidden p-0">
+            <div className="border-b border-line bg-sage-soft/45 px-5 py-3">
+              <p className="font-naskh text-base font-extrabold text-ink">{d.titre}</p>
             </div>
             <div className="divide-y divide-line">
               {d.unites.map((uid) => {
                 const u = UNITE_PAR_ID[uid];
-                const verrouillee = !debloquees.has(u.numero);
                 const axes = AXES.filter((a) => a.u === u.numero);
                 const items = axes.reduce((s, a) => s + a.qcm + a.defs, 0);
                 const faits = axes.reduce((s, a) => s + compteFaitsAxe(etat, a), 0);
                 return (
                   <div key={uid} className="px-5 py-4">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className={`text-sm font-bold ${verrouillee ? 'text-mute' : 'text-ink'}`}>
+                      <p className="text-sm font-extrabold text-ink">
                         {nb(u.numero)}. {u.titre}
                       </p>
-                      {verrouillee ? (
-                        <span className="grid h-5 w-5 shrink-0 place-items-center text-mute">
-                          <span className="block h-4 w-4">
-                            <IcoVerrou />
-                          </span>
-                        </span>
-                      ) : (
-                        <span className="shrink-0 text-[11px] text-mute">
-                          {nb(faits)} / {nb(items)}
-                        </span>
-                      )}
+                      <span className="tnum shrink-0 text-[11px] font-bold text-mute">
+                        {nb(faits)} / {nb(items)}
+                      </span>
                     </div>
-                    {verrouillee ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-mute">
-                        {`يُفتح هذا القسم بعد إنهاء جسر الوحدة ${nb(u.numero - 1)} — تمامًا كما في مساري.`}
-                      </p>
-                    ) : (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {axes.map((a) => {
-                          const f = compteFaitsAxe(etat, a);
-                          const total = a.qcm + a.defs;
-                          const complet = f === total;
-                          return (
-                            <button
-                              key={a.id}
-                              type="button"
-                              disabled={enCharge}
-                              onClick={() => demarrer({ kind: 'axe', axe: a })}
-                              className={`chip text-[11px] font-bold transition-colors ${
-                                complet
-                                  ? 'border-forest bg-sage text-forest-deep'
-                                  : 'border-line bg-paper text-ink-soft hover:border-sage'
-                              }`}
-                            >
-                              {a.titre.replace(/^\d+\.\d+\s*—?\s*/, '')}{' '}
-                              <span className="font-normal opacity-70">
-                                ({complet ? '✓' : `${nb(f)}/${nb(total)}`})
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {axes.map((a) => {
+                        const f = compteFaitsAxe(etat, a);
+                        const total = a.qcm + a.defs;
+                        const complet = f === total;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            disabled={enCharge}
+                            onClick={() => demarrer({ kind: 'axe', axe: a })}
+                            className={`chip text-[11px] font-bold transition-colors ${
+                              complet
+                                ? 'border-forest bg-sage text-forest-deep'
+                                : 'border-line bg-paper text-ink-soft hover:border-forest/50'
+                            }`}
+                          >
+                            {a.titre.replace(/^\d+\.\d+\s*—?\s*/, '')}{' '}
+                            <span className="tnum font-normal opacity-75">
+                              ({complet ? '✓' : `${nb(f)}/${nb(total)}`})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
@@ -593,19 +472,6 @@ export default function Exercices({
 function compteFaitsAxe(etat: Etat, a: AxeDrill): number {
   const faits = etat.drills ?? {};
   return a.ids.filter((id) => faits[id]).length;
-}
-
-// أرقام الوحدات المُفتوحة — نفس قاعدة مساري: أوّل بند للوحدة غير مقفل في الطريق.
-function unitesDebloquees(etat: Etat): Set<number> {
-  const ok = new Set<number>();
-  for (const u of UNITES) {
-    const items: ItemChemin[] = [
-      ...(u.prerequis ?? []).map((id) => ({ type: 'lecon' as const, id })),
-      ...u.lessonIds.map((id) => ({ type: 'lecon' as const, id })),
-    ];
-    if (!itemVerrouille(etat, items[0])) ok.add(u.numero);
-  }
-  return ok;
 }
 
 // ───────────── الجولة ─────────────

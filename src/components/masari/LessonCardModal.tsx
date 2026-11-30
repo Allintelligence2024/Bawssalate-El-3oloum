@@ -1,0 +1,306 @@
+// src/components/masari/LessonCardModal.tsx
+// بطاقة المحطة (Bottom Sheet على الهاتف / Dialog مركزي على الحاسوب):
+//   - تعرض وضع المحطة الحقيقي (جاهزة / جاري الإنجاز / حيّة / باك ذهبي) وأولويتها للباك
+//   - تفتح الدرس الحقيقي أو «جسر الوحدة» مباشرة
+//   - عند إتمام الدرس (حيّة)، تتيح «تحدي الباك السريع» من بنك QCM_LECONS لترقيتها إلى التاج الذهبي
+
+import { useEffect, useState } from 'react';
+import { UNITE_PAR_ID, titreItem, type ItemChemin } from '../../data/programme';
+import {
+  MASARI_UNITES,
+  obtenirQuizOr,
+  type NodeVisualState,
+} from '../../data/masariReels';
+import { prioriteLecon } from '../../data/priorites';
+import { nb } from '../../utils/dates';
+import { sonApplaudissement, sonClic, sonFaux } from '../../utils/son';
+
+interface Props {
+  item: ItemChemin;
+  uniteId: string;
+  state: NodeVisualState;
+  enCours: boolean;
+  onFermer: () => void;
+  onOuvrirLecon: (item: ItemChemin) => void;
+  onOuvrirJalon: (uniteId: string) => void;
+  onGagnerOr: (cle: string, origin?: { x: number; y: number }) => void;
+  cle: string;
+}
+
+export default function LessonCardModal({
+  item,
+  uniteId,
+  state,
+  enCours,
+  onFermer,
+  onOuvrirLecon,
+  onOuvrirJalon,
+  onGagnerOr,
+  cle,
+}: Props) {
+  const unite = UNITE_PAR_ID[uniteId];
+  const uniteMeta = MASARI_UNITES[uniteId];
+  const estJalon = item.type === 'jalon';
+  const estPrio = item.type === 'lecon' && prioriteLecon(item.id) === 1;
+  const quiz = obtenirQuizOr(item);
+
+  const [modeQuiz, setModeQuiz] = useState(false);
+  const [wrongIdx, setWrongIdx] = useState<number | null>(null);
+  const [hintVisible, setHintVisible] = useState(false);
+  const [reussi, setReussi] = useState(false);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onFermer();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onFermer]);
+
+  function lancerActionPrincipale() {
+    sonClic();
+    onFermer();
+    if (estJalon) {
+      onOuvrirJalon(uniteId);
+    } else {
+      onOuvrirLecon(item);
+    }
+  }
+
+  function choisirOption(idx: number, e: React.MouseEvent<HTMLButtonElement>) {
+    if (reussi) return;
+    if (idx === quiz.correctIndex) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      setReussi(true);
+      setWrongIdx(null);
+      sonApplaudissement();
+      onGagnerOr(cle, {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      });
+      window.setTimeout(() => {
+        onFermer();
+      }, 650);
+    } else {
+      sonFaux();
+      setWrongIdx(idx);
+      setHintVisible(true);
+      window.setTimeout(() => setWrongIdx(null), 420);
+    }
+  }
+
+  const badgeStatut =
+    state === 'golden' ? (
+      <span className="inline-flex items-center gap-1 rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-black text-honey-ink">
+        <span aria-hidden="true">👑</span>
+        <span>باك ذهبي مكتمل</span>
+      </span>
+    ) : state === 'alive' ? (
+      <span className="inline-flex items-center gap-1 rounded-full border border-forest/25 bg-primary-soft px-2.5 py-0.5 text-[11px] font-black text-forest">
+        <span aria-hidden="true">✓</span>
+        <span>محطة حيّة ومكتملة</span>
+      </span>
+    ) : enCours ? (
+      <span className="inline-flex items-center gap-1 rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-black text-honey-ink">
+        <span>جاري الإنجاز</span>
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-0.5 text-[11px] font-extrabold text-mute">
+        <span>{estJalon ? 'جسر التتويج' : 'جاهزة للإحياء'}</span>
+      </span>
+    );
+
+  return (
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="masari-card-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onFermer();
+      }}
+    >
+      <div className="w-full max-w-[440px] overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl">
+        {/* Banner Header */}
+        <div
+          className="relative px-4 pb-4 pt-4 text-on-primary"
+          style={{ background: uniteMeta?.bannerBg ?? 'var(--gradient-primary)' }}
+        >
+          <button
+            type="button"
+            onClick={onFermer}
+            aria-label="إغلاق بطاقة الدرس"
+            className="absolute left-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-white/18 text-sm font-black text-on-primary transition-colors hover:bg-white/28"
+          >
+            ✕
+          </button>
+          <p className="pl-11 text-[11px] font-extrabold text-on-primary/85">
+            الوحدة {nb(unite?.numero ?? 1)} · {unite?.titre}
+          </p>
+          <h3 id="masari-card-title" className="mt-1 pl-10 text-lg font-black leading-snug text-on-primary">
+            {titreItem(item)}
+          </h3>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {badgeStatut}
+            {estPrio && (
+              <span className="rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-extrabold text-honey-ink">
+                مهم للباك · أولوية عالية
+              </span>
+            )}
+          </div>
+
+          {!modeQuiz ? (
+            <>
+              {state === 'dead' && (
+                <div className="space-y-3">
+                  <p className="text-[13px] font-bold leading-relaxed text-ink-soft">
+                    {estJalon
+                      ? 'اربط كل معارف هذه الوحدة وأجب عن سؤالها المركزي وتجنّب فخاخها الرسمية في جسر الوحدة.'
+                      : 'أكمل هذا الدرس التفاعلي لإحياء المحطة وتلوين مجسّم الوحدة ثلاثي الأبعاد.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={lancerActionPrincipale}
+                    className="masari-btn-3d-emerald w-full rounded-2xl py-3 text-[14px] font-black"
+                  >
+                    {estJalon
+                      ? 'ابدأ جسر الوحدة'
+                      : enCours
+                        ? 'تابع الدرس من حيث توقّفت'
+                        : 'ابدأ الدرس الآن'}
+                  </button>
+                </div>
+              )}
+
+              {state === 'alive' && (
+                <div className="space-y-3">
+                  <p className="text-[13px] font-bold leading-relaxed text-ink-soft">
+                    أحسنت! هذه المحطة <strong className="text-forest">حيّة ومكتملة</strong>. هل أنت مستعد لترقيتها إلى{' '}
+                    <strong className="text-honey-ink">التاج الذهبي للبكالوريا</strong> عبر سؤال تركيبي سريع؟
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sonClic();
+                        setModeQuiz(true);
+                      }}
+                      className="masari-btn-3d-gold w-full rounded-2xl py-3 text-[14px] font-black"
+                    >
+                      تحدي الباك السريع 🏆 (تتويج ذهبي)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={lancerActionPrincipale}
+                      className="min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-2.5 text-[13px] font-extrabold text-ink transition-colors hover:border-forest/45"
+                    >
+                      {estJalon ? 'مراجعة جسر الوحدة' : 'مراجعة الدرس الكامل'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {state === 'golden' && (
+                <div className="space-y-3">
+                  <div className="rounded-2xl border border-honey-line bg-honey-soft p-3.5 text-center">
+                    <div className="text-2xl" aria-hidden="true">
+                      👑
+                    </div>
+                    <p className="mt-1 text-[13.5px] font-black text-honey-ink">
+                      تم إتقان محطة البكالوريا بالذهب!
+                    </p>
+                    <p className="mt-0.5 text-[12px] font-bold text-ink-soft">
+                      رصيدك في هذا المحور ثابت وجاهز لامتحان علوم الطبيعة والحياة.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={lancerActionPrincipale}
+                      className="min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-2.5 text-[13px] font-extrabold text-ink transition-colors hover:border-forest/45"
+                    >
+                      {estJalon ? 'فتح جسر الوحدة للمراجعة' : 'مراجعة الدرس الكامل'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sonClic();
+                        setModeQuiz(true);
+                      }}
+                      className="min-h-10 w-full rounded-xl text-[12px] font-bold text-mute hover:text-ink"
+                    >
+                      إعادة اختبار سؤال الباك السريع
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-honey-line bg-honey-soft p-3.5">
+                <p className="text-[11px] font-black text-honey-ink">
+                  تحدي الباك السريع · سؤال تركيبي
+                </p>
+                <p className="mt-1 text-[13.5px] font-extrabold leading-relaxed text-ink">
+                  {quiz.question}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {quiz.options.map((opt, idx) => {
+                  const isCorrectShown = reussi && idx === quiz.correctIndex;
+                  const isWrongShake = wrongIdx === idx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={reussi}
+                      onClick={(e) => choisirOption(idx, e)}
+                      className={`w-full rounded-2xl border px-3.5 py-2.5 text-right text-[13px] font-bold leading-snug transition-all ${
+                        isCorrectShown
+                          ? 'border-leaf bg-leaf-soft text-forest font-black'
+                          : isWrongShake
+                            ? 'masari-shake border-error bg-error-soft text-error'
+                            : 'border-line bg-bg text-ink hover:border-forest/50 hover:bg-primary-soft/50'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {hintVisible && !reussi && (
+                <div className="rounded-xl border border-honey-line bg-honey-soft px-3 py-2 text-[12px] font-bold leading-relaxed text-honey-ink">
+                  تلميح علمي: {quiz.explication}
+                </div>
+              )}
+
+              {reussi && (
+                <div className="rounded-xl border border-forest/30 bg-primary-soft px-3 py-2 text-[12px] font-black text-forest">
+                  ✓ إجابة دقيقة! تم تتويج المحطة بالتاج الذهبي للبكالوريا.
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModeQuiz(false);
+                  setHintVisible(false);
+                }}
+                className="w-full py-1.5 text-[12px] font-bold text-mute hover:text-ink"
+              >
+                رجوع إلى تفاصيل المحطة
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

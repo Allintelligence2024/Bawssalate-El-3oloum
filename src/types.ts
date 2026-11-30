@@ -262,6 +262,8 @@ export interface Etat {
   sprints3Min?: string[];
 
   bacExercices?: Record<string, true>; // تمارين أُكملت كلّ خطواتها (مفتاح: `${sujetId}:${numéro}`)
+  /** محطات مساري التي بلغت «إتقان الباك الذهبي» (مفتاح: `L:<lessonId>` أو `J:<uniteId>` → تاريخ ISO). */
+  noeudsOr?: Record<string, string>;
 }
 
 export type Objectif = 10 | 14 | 18;
@@ -296,6 +298,7 @@ export function etatVierge(): Etat {
     ateliers: {},
     bacEtapes: {},
     bacExercices: {},
+    noeudsOr: {},
     fakh: {},
     fakhSeries: {},
     consentementSync: false, // par défaut: pas d'envoi tant que l'élève n'a pas explicitement dit oui (P0.2/P0.8)

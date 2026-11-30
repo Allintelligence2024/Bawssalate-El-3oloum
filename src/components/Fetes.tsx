@@ -202,7 +202,7 @@ export default function EcranCelebration({
   }, []);
 
   return (
-    <div className="ecran-fete fixed inset-0 z-50 overflow-y-auto bg-gradient-to-b from-[#0b2a1f] via-forest-deep to-forest">
+    <div className="ecran-fete fixed inset-0 z-50 overflow-y-auto bg-gradient-to-b from-forest-deep via-forest-deep to-forest">
       <FeuxArtifice />
 
       <div className="relative z-10 mx-auto max-w-2xl px-4 py-8">
@@ -210,7 +210,7 @@ export default function EcranCelebration({
         {onQuitter && (
           <button
             onClick={onQuitter}
-            className="mb-3 flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white/90 backdrop-blur transition-colors hover:bg-white/20"
+            className="mb-3 flex h-9 items-center gap-1.5 rounded-xl border border-on-primary/20 bg-on-primary/10 px-3 text-xs font-bold text-on-primary backdrop-blur transition-colors hover:bg-on-primary/20"
             aria-label="رجوع إلى الدرس"
           >
             <span aria-hidden>→</span>

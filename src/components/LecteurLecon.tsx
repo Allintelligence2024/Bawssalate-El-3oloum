@@ -13,7 +13,8 @@ import LecteurAudioResume from './LecteurAudioResume';
 import { prechaufferSchemasSvt } from '../utils/schemasSvtChargeur';
 import { prechaufferAudioMourchid } from '../utils/audioMourchidChargeur';
 import { prechaufferAudioLecons } from '../utils/audioLeconsChargeur';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { synchroniserThemeIframe } from '../utils/themeIframe';
 
 interface Props {
   lessonId: string;
@@ -29,11 +30,24 @@ export default function LecteurLecon({ lessonId, onFermer, favori, onBasculerFav
   const aContenu = aContenuLecon(lessonId);
   const [contenuIndisponible, setContenuIndisponible] = useState(false);
   const [motOuvert, setMotOuvert] = useState<string | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     prechaufferSchemasSvt();
     prechaufferAudioMourchid();
     prechaufferAudioLecons();
+  }, []);
+
+  useEffect(() => {
+    const resynchroniser = () => {
+      synchroniserThemeIframe(iframeRef.current?.contentDocument);
+    };
+    const obs = new MutationObserver(resynchroniser);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-taille', 'data-theme'],
+    });
+    return () => obs.disconnect();
   }, []);
 
   return (
@@ -102,20 +116,15 @@ export default function LecteurLecon({ lessonId, onFermer, favori, onBasculerFav
                 <span className="text-[10px] text-mute">مرجع القراءة</span>
               </div>
               <iframe
+                ref={iframeRef}
                 src={urlLecon(lessonId)}
                 title={titreLecon(lessonId)}
                 sandbox="allow-scripts allow-same-origin"
-                className="h-[72vh] w-full bg-cream"
+                className="h-[72vh] w-full bg-bg"
                 loading="eager"
                 onError={() => setContenuIndisponible(true)}
                 onLoad={(e) => {
-                  // حجم الخط (P3.3): ننسخ سمة <html data-taille> إلى وثيقة الدرس (نفس الأصل)
-                  const doc = e.currentTarget.contentDocument;
-                  if (!doc) return;
-                  const t = document.documentElement.dataset.taille ?? 'm';
-                  doc.documentElement.dataset.taille = t;
-                  // صفحات الدروس تستعمل rem: يكفي ضبط جذرها (لا CSS خاص بها)
-                  doc.documentElement.style.fontSize = t === 's' ? '15px' : t === 'l' ? '18.5px' : '16px';
+                  synchroniserThemeIframe(e.currentTarget.contentDocument);
                 }}
               />
             </div>

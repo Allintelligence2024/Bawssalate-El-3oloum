@@ -68,6 +68,32 @@ export function IcoBoussole() {
   </svg>;
 }
 
+// منهجية البوصلة — أيقونة خاصة تجمع بين البوصلة الدقيقة وسنّ القلم العلمي (بناء الإجابة)
+export function IcoMethodologieBoussole() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-full w-full" aria-hidden="true">
+      {/* إطار البوصلة العلمي */}
+      <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.75" />
+      {/* علامات الاتجاه الأربع الدقيقة */}
+      <path
+        d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      {/* إبرة البوصلة / سنّ قلم التحليل المنهجي */}
+      <path
+        d="m16.2 7.8-2.6 6.2-5.8 2.2 2.6-6.2 5.8-2.2Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="m16.2 7.8-4.2 4.2-1.6-2 5.8-2.2Z" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function IcoCible() {
   return (
     <svg viewBox="0 0 24 24" fill="none" className="h-full w-full" aria-hidden>

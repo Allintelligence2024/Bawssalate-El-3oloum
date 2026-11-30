@@ -187,7 +187,7 @@ export default function Mourchid({ onAller, onFermer }: Props) {
                     }
                     className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                       enLectureVoix
-                        ? 'bg-clay text-white hover:opacity-90'
+                        ? 'bg-clay text-paper hover:opacity-90'
                         : 'bg-forest text-paper hover:bg-forest-deep'
                     }`}
                   >

@@ -58,16 +58,16 @@ export default function ExercicesUltimes({ etat, onItemReussi, onFermer }: Props
           </span>
         </header>
 
-        <section className="card mb-5 overflow-hidden border-forest/25">
-          <div className="bg-gradient-to-l from-forest to-forest-deep p-5 text-paper sm:p-6">
-            <p className="text-[11px] font-extrabold tracking-wide text-gold-soft">
+        <section className="carte mb-5 overflow-hidden border-forest/25 p-0">
+          <div className="bg-[image:var(--gradient-primary)] p-5 text-on-primary sm:p-6">
+            <p className="text-[11px] font-extrabold tracking-wide text-honey-line">
               تحدّي المستوى العالي · بالوثائق والمنحنيات
             </p>
-            <h1 className="font-naskh mt-1.5 text-2xl font-black leading-tight sm:text-3xl">
+            <h1 className="font-naskh mt-1.5 text-2xl font-black leading-tight text-on-primary sm:text-3xl">
               التمارين القصوى
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-paper/85">
-              ستّة تمارين تجريبية أصلية بوثائق ومنحنيات مرسومة بدقّة: تحلّل الدليل، تستدلّ علميًا،
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-on-primary/85">
+              ستّة تمارين تجريبية أصلية بوثائق ومنحنيات تفاعلية دقيقة: تحلّل الدليل، تستدلّ علميًا،
               وتبني التركيب الكامل خطوة بخطوة بلا حشو.
             </p>
           </div>
