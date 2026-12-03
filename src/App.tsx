@@ -91,6 +91,11 @@ import {
   IcoRoute,
   IcoCible,
 } from './components/Icones';
+import BulleMoustakchif from './components/BulleMoustakchif';
+import BandeauConseilRubrique from './components/BandeauConseilRubrique';
+import { useInvitationMoustakchif } from './hooks/useInvitationMoustakchif';
+import { abonnerBridgeMoustakchif } from './utils/moustakchifBridge';
+import type { InvitationMoustakchif } from './utils/invitationMoustakchif';
 
 // خمسة أبواب موحّدة: الرئيسية · مساري · تدريباتي · منهجية البوصلة · أنا.
 // 'exercices' و'methodo' شاشات فرعية بلا تبويب خاصّ بها وتُضيء أباها.
@@ -111,7 +116,7 @@ type Mode =
   | { type: 'sprint3min'; zen?: boolean }
   | { type: 'revision'; lessonIds: string[]; croisee?: boolean }
   | { type: 'confidentialite' }
-  | { type: 'mourchid' }
+  | { type: 'mourchid'; questionInitiale?: string; ongletInitial?: 'chat' | 'methodo' | 'audio' }
   | { type: 'jalon'; uniteId: string }
   | { type: 'ultimes' }
   | { type: 'synthese'; uniteId: string; sujet: string; question: string; modele: string[]; pieges: string[]; diagnostic: { id: string; ar: string }; retour?: Mode }
@@ -581,6 +586,38 @@ export default function App() {
     if (!mode) setRetourMindmap(false);
   }, [mode]);
 
+  const [glossaireOuvert, setGlossaireOuvert] = useState(false);
+  const [rappel3qOuvert, setRappel3qOuvert] = useState(false);
+  const enSessionActiveCoach = Boolean(mode) || demandeCompte || afficheConsentement || afficheDiagnostic;
+  const coach = useInvitationMoustakchif(etat, enSessionActiveCoach, glossaireOuvert);
+
+  // الاشتراك في جسر «اسأل المستكشف» لفتح المحادثة بسؤال جاهز من أي درس أو معجم
+  useEffect(() => {
+    return abonnerBridgeMoustakchif((demande) => {
+      setGlossaireOuvert(false);
+      setOuverteLecon(null);
+      setMode({
+        type: 'mourchid',
+        questionInitiale: demande.question,
+        ongletInitial: demande.onglet ?? 'chat',
+      });
+    });
+  }, []);
+
+  function onAccepterInvitationCoach(inv: InvitationMoustakchif): void {
+    coach.accepterInvitation();
+    if (inv.action === 'rappel_3_questions') {
+      setRappel3qOuvert(true);
+      setOnglet('tadarobati');
+    } else if (inv.action === 'glossaire_rapide') {
+      setGlossaireOuvert(true);
+    } else if (inv.action === 'tuteur_erreurs') {
+      setMode({ type: 'mourchid', questionInitiale: 'راجع أخطائي', ongletInitial: 'chat' });
+    } else {
+      setOnglet('principal');
+    }
+  }
+
   function ouvrirDepuisMindmap(item: ItemChemin): void {
     setRetourMindmap(true);
     if (item.type === 'jalon') {
@@ -611,6 +648,7 @@ export default function App() {
   function onTerminer(lessonId: string, p: Etat['progression'][string]): void {
     // Une leçon finie = une séance, une seule fois (idempotent sur double clôture).
     setEtat((prev) => cloturerSeance(prev, lessonId, p));
+    coach.signalerTravailEffectue();
     // On ne « referme » plus la leçon terminée : on l'annonce. Un élève qui vient de
     // finir les six nœuds mérite de voir ce qu'il a gagné (carte, révision programmée),
     // pas de retomber sur la carte du jour sans explication.
@@ -647,6 +685,7 @@ export default function App() {
   // ───────────── الاسترجاع ─────────────
 
   function onResultatRevision(lessonId: string, qualite: Qualite): void {
+    coach.signalerTravailEffectue();
     setEtat((prev) => {
       const p = prev.progression[lessonId];
       if (!p) return prev;
@@ -665,6 +704,7 @@ export default function App() {
   // ───────────── الجسر ─────────────
 
   function onEnregistrerJalon(uniteId: string, synthese: string): void {
+    coach.signalerTravailEffectue();
     setEtat((prev) => ({
       ...prev,
       jalons: {
@@ -678,6 +718,7 @@ export default function App() {
   // ───────────── التدريبات ─────────────
 
   function onItemReussi(id: string, erreurs = 0): void {
+    coach.signalerTravailEffectue();
     setEtat((prev) => ({
       ...prev,
       drills: enregistrerDrillReussi(prev.drills, id, erreurs),
@@ -985,12 +1026,16 @@ export default function App() {
     if (mode.type === 'mourchid') {
       return (
         <Mourchid
+          etat={etat}
+          questionInitiale={mode.questionInitiale}
+          ongletInitial={mode.ongletInitial}
           onFermer={() => setMode(null)}
+          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId, retour: { type: 'mourchid' } })}
           onAller={(vers) => {
             setMode(null);
             if (vers === 'examen') setMode({ type: 'ultimes' });
             else if (vers === 'recherche') setMode({ type: 'recherche' });
-            else if (vers === 'methodo') setOnglet('methodo');
+            else if (vers === 'methodo') setOnglet('manhajia');
             else if (vers === 'exercices') ouvrirExercices('tadarobati');
             else setOnglet('principal');
           }}
@@ -1439,6 +1484,9 @@ export default function App() {
       )}
       {pret && onglet === 'masari' && (
         <Suspense fallback={<ChargementEcran />}>
+          <div className="mx-auto max-w-3xl px-4 pt-4">
+            <BandeauConseilRubrique rubrique="masari" />
+          </div>
           <Masari
             etat={etat}
             onOuvrirItem={ouvrirItem}
@@ -1461,6 +1509,12 @@ export default function App() {
         <Suspense fallback={<ChargementEcran />}>
           <Tadarobati
             etat={etat}
+            ouvertRappel3q={rappel3qOuvert}
+            onTravailEffectue={() => {
+              setRappel3qOuvert(false);
+              coach.signalerTravailEffectue();
+            }}
+            onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
             onResultatKafaa={onResultatKafaa}
             onChoisirDefi={(type) => setEtat((prev) => choisirDefi(prev, type))}
             onDemarrerKouest={(lessonId) => setMode({ type: 'kouest', lessonId })}
@@ -1486,6 +1540,9 @@ export default function App() {
       )}
       {pret && onglet === 'manhajia' && (
         <Suspense fallback={<ChargementEcran />}>
+          <div className="mx-auto max-w-3xl px-4 pt-4">
+            <BandeauConseilRubrique rubrique="manhajia" />
+          </div>
           <Methodologie
             modeInitial="niveaux"
             enPagePrincipale
@@ -1503,6 +1560,9 @@ export default function App() {
             texte={`رجوع إلى ${ONGLETS.find((o) => o.id === origineExercices)?.label ?? 'تدريباتي'}`}
             onRetour={() => setOnglet(origineExercices)}
           />
+          <div className="mx-auto max-w-3xl px-4 pt-3">
+            <BandeauConseilRubrique rubrique="exercices" />
+          </div>
           <Suspense fallback={<ChargementEcran />}>
             <Exercices
               key={vueExercices}
@@ -1540,6 +1600,9 @@ export default function App() {
       )}
       {pret && onglet === 'ana' && (
         <Suspense fallback={<ChargementEcran />}>
+        <div className="mx-auto max-w-3xl px-4 pt-4">
+          <BandeauConseilRubrique rubrique="ana" />
+        </div>
         <Ana
           etat={etat}
           carnet={etat.carnet ?? []}
@@ -1600,6 +1663,20 @@ export default function App() {
               </div>
             </div>
           </nav>}
+      {pret && (
+        <BulleMoustakchif
+          enSessionActive={enSessionActiveCoach}
+          estAccueil={onglet === 'principal'}
+          glossaireOuvert={glossaireOuvert}
+          onBasculerGlossaire={setGlossaireOuvert}
+          invitation={coach.invitation}
+          relais={coach.relais}
+          onAccepterInvitation={onAccepterInvitationCoach}
+          onIgnorerInvitation={coach.ignorerInvitation}
+          onRelaisTermine={coach.rafraichir}
+          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
+        />
+      )}
       {pret && <BandeauMiseAJourPwa masque={Boolean(mode)} />}
       </>
     </div>

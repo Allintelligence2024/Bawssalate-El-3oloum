@@ -15,6 +15,7 @@ import { prechaufferAudioMourchid } from '../utils/audioMourchidChargeur';
 import { prechaufferAudioLecons } from '../utils/audioLeconsChargeur';
 import { useEffect, useRef, useState } from 'react';
 import { synchroniserThemeIframe } from '../utils/themeIframe';
+import BoutonMoustakchif from './BoutonMoustakchif';
 
 interface Props {
   lessonId: string;
@@ -208,6 +209,15 @@ export default function LecteurLecon({ lessonId, onFermer, favori, onBasculerFav
                   <p className="mt-1.5 text-sm leading-relaxed">{lecon.commonErrorAr}</p>
                 </div>
               )}
+
+              <div className="mt-4 border-t border-line pt-3">
+                <BoutonMoustakchif
+                  question={`اشرح لي درس ${titreLecon(lessonId)}`}
+                  origine={lessonId}
+                  libelle="اسأل المستكشف عن هذا الدرس"
+                  className="w-full"
+                />
+              </div>
             </div>
           )}
         </div>

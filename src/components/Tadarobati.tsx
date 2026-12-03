@@ -26,7 +26,8 @@ import {
   IcoOutils,
   IcoTamrin,
 } from './Icones';
-import MascotteKunz from './MascotteKunz';
+import BandeauConseilRubrique from './BandeauConseilRubrique';
+import RappelTroisQuestions from './RappelTroisQuestions';
 
 interface Props {
   etat: Etat;
@@ -52,6 +53,9 @@ interface Props {
   onOuvrirAteliersCartes?: () => void;
   onOuvrirSchemas: () => void;
   onOuvrirFakh: () => void;
+  ouvertRappel3q?: boolean;
+  onTravailEffectue?: () => void;
+  onOuvrirLecon?: (lessonId: string) => void;
 }
 
 type OngletTadarobati = 'quotidien' | 'ultimes' | 'labo';
@@ -133,6 +137,9 @@ export default function Tadarobati({
   onOuvrirAteliersCartes,
   onOuvrirSchemas,
   onOuvrirFakh,
+  ouvertRappel3q,
+  onTravailEffectue,
+  onOuvrirLecon,
 }: Props) {
   const [onglet, setOnglet] = useState<OngletTadarobati>('quotidien');
   const [modeRapide, setModeRapide] = useState<ModeRapide>(() =>
@@ -207,19 +214,9 @@ export default function Tadarobati({
         ))}
       </div>
 
-      {/* توجيه المستكشف */}
+      {/* توجيه المستكشف المتناوب للقسم (صوت واحد نظيف بلا تكرار) */}
       <div className="mb-4">
-        <MascotteKunz
-          compact
-          humeur="reflexion"
-          message={
-            onglet === 'quotidien'
-              ? 'ابدأ بجلسة قصيرة لتنشيط الذاكرة، ثم ثبّت نقاط الضعف من بنك الأسئلة أو صيّاد الفخاخ.'
-              : onglet === 'ultimes'
-                ? 'ما هو الفعل المطلوب؟ وأين الدليل في الوثيقة؟ اسأل نفسك هذين السؤالين قبل كل إجابة.'
-                : 'غيّر شرطًا واحدًا في مختبر الفضول، راقب أثره على التسجيلات، ثم ابنِ إجابتك النموذجية في مختبر الإجابة.'
-          }
-        />
+        <BandeauConseilRubrique rubrique="tadarobati" />
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════
@@ -345,6 +342,14 @@ export default function Tadarobati({
               )}
             </section>
           )}
+
+          {/* 1.5 إحماء الأسئلة الثلاثة الاختياري من المستكشف (مع تصريح سبب الخطأ) */}
+          <RappelTroisQuestions
+            etat={etat}
+            ouvertInitial={ouvertRappel3q}
+            onTravailEffectue={onTravailEffectue}
+            onOuvrirLecon={onOuvrirLecon}
+          />
 
           {/* 2. بطاقة ذكية «راجع أخطاءك» — تظهر فقط حين توجد أخطاء أو كفاءات تحتاج تثبيتًا */}
           {competence && onResultatKafaa ? (

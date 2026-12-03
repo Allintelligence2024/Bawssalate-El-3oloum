@@ -407,6 +407,7 @@ export default function Masari({
           cle={selection.statut.cle}
           state={selection.statut.state}
           enCours={selection.statut.enCours}
+          progression={selection.item.type === 'lecon' ? etat.progression[selection.item.id] : undefined}
           onFermer={() => setSelection(null)}
           onOuvrirLecon={onOuvrirItem}
           onOuvrirJalon={onVoirUnite}

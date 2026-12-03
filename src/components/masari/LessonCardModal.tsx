@@ -12,14 +12,18 @@ import {
   type NodeVisualState,
 } from '../../data/masariReels';
 import { prioriteLecon } from '../../data/priorites';
+import type { ProgressionLecon } from '../../types';
 import { nb } from '../../utils/dates';
 import { sonApplaudissement, sonClic, sonFaux } from '../../utils/son';
+import BoutonMoustakchif from '../BoutonMoustakchif';
+import RappelBadge from '../RappelBadge';
 
 interface Props {
   item: ItemChemin;
   uniteId: string;
   state: NodeVisualState;
   enCours: boolean;
+  progression?: ProgressionLecon;
   onFermer: () => void;
   onOuvrirLecon: (item: ItemChemin) => void;
   onOuvrirJalon: (uniteId: string) => void;
@@ -32,6 +36,7 @@ export default function LessonCardModal({
   uniteId,
   state,
   enCours,
+  progression,
   onFermer,
   onOuvrirLecon,
   onOuvrirJalon,
@@ -146,7 +151,10 @@ export default function LessonCardModal({
         {/* Body */}
         <div className="space-y-4 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {badgeStatut}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {badgeStatut}
+              {!estJalon && <RappelBadge progression={progression} />}
+            </div>
             {estPrio && (
               <span className="rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-extrabold text-honey-ink">
                 مهم للباك · أولوية عالية
@@ -237,6 +245,17 @@ export default function LessonCardModal({
                       إعادة اختبار سؤال الباك السريع
                     </button>
                   </div>
+                </div>
+              )}
+
+              {!estJalon && (
+                <div className="border-t border-line pt-3">
+                  <BoutonMoustakchif
+                    question={`اشرح لي درس ${titreItem(item)}`}
+                    origine={item.id}
+                    libelle="اسأل المستكشف عن هذا الدرس"
+                    className="w-full"
+                  />
                 </div>
               )}
             </>
