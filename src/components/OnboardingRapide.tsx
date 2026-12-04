@@ -219,15 +219,27 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
             </div>
 
             <div className="mt-6 space-y-2.5">
-              <button
-                type="button"
-                data-testid="onboarding-start-sprint"
-                onClick={() => valider(true)}
-                className="btn btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 text-sm"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                <span>جرّب سبرينت الورقة السريع (+1.25 ن في دقيقتين) ←</span>
-              </button>
+              {(() => {
+                const u = UNITES.find((x) => x.id === uniteDepart);
+                const numU = u ? `الوحدة ${nb(u.numero)}` : 'وحدتك';
+                const labelCta =
+                  obstacle === 'oubli'
+                    ? `ابدأ فحص كسر وهم اليوتيوب (${numU} · 5 د) ←`
+                    : obstacle === 'redaction'
+                      ? `ابدأ باني النص العلمي (${numU} · 5 ن) ←`
+                      : `ابدأ سبرينت الورقة السريع (+1.25 ن في دقيقتين) ←`;
+                return (
+                  <button
+                    type="button"
+                    data-testid="onboarding-start-sprint"
+                    onClick={() => valider(true)}
+                    className="btn btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 text-sm"
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{labelCta}</span>
+                  </button>
+                );
+              })()}
               <div className="flex gap-2">
                 <button
                   type="button"

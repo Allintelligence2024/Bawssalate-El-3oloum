@@ -343,3 +343,171 @@ export function extraireConceptsDepuisModele(modele: string[]): ConceptScientifi
     };
   });
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// مختبر تحرير «تحليل الوثيقة» و«اقتراح الفرضية» (التمرينان 2 و3 — 100% محلي)
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface CasAnalyseDocument {
+  id: string;
+  uniteId: string;
+  uniteNumero: number;
+  typeExercice: 'analyse' | 'hypothese';
+  titre: string;
+  schemaId: 'enzyme-cinetique' | 'synapse-traces' | 'immunite-lyse' | 'photo-courbes';
+  consigne: string;
+  amorceAr: string;
+  concepts: ConceptScientifique[];
+  modeleAr: string;
+}
+
+export interface RapportAnalyseDocument {
+  noteSur3: number;
+  criteres: {
+    id: string;
+    labelAr: string;
+    ok: boolean;
+  }[];
+  motsPresents: number;
+  motsTotal: number;
+  manquants: string[];
+  conseilPrincipal: string;
+}
+
+export const CAS_ANALYSE_DOCUMENT: CasAnalyseDocument[] = [
+  {
+    id: 'doc-u3-cinetique',
+    uniteId: 'u3',
+    uniteNumero: 3,
+    typeExercice: 'analyse',
+    titre: 'تحليل مقارن لمنحنى سرعة التفاعل الإنزيمي مع المادّة X ودونها',
+    schemaId: 'enzyme-cinetique',
+    consigne:
+      'حلِّل نتائج الوثيقة المقابلة مبرزًا تأثير المادّة X على سرعة التفاعل الإنزيمي، ثمّ استنتج نوع التثبيط.',
+    amorceAr: 'تمثّل الوثيقة تغيّرات سرعة التفاعل الإنزيمي بدلالة تركيز الركيزة… حيث نلاحظ في غياب المادّة X (الشاهد)… بينما في وجود المادّة X… ومنه نستنتج أنّ…',
+    concepts: [
+      { id: 'vitesse', labelAr: 'سرعة التفاعل وتركيز الركيزة', termes: ['سرعة التفاعل', 'تركيز الركيزة', 'السرعة'] },
+      { id: 'vmax', labelAr: 'بلوغ نفس السرعة الأعظمية Vmax', termes: ['Vmax', 'سرعة اعظمية', 'سرعة أعظمية', 'تثبت', 'ثبات'] },
+      { id: 'competitif', labelAr: 'تثبيط تنافسي عكوس على الموقع الفعّال', termes: ['تنافسي', 'مثبط', 'مثبّط', 'الموقع الفعال', 'الموقع الفعّال'] },
+    ],
+    modeleAr:
+      'تمثّل الوثيقة تغيّرات سرعة التفاعل الإنزيمي بدلالة تركيز الركيزة في غياب المادّة X (الشاهد) وفي وجودها:\n- عند التراكيز الضعيفة والمتوسّطة للركيزة، تكون سرعة التفاعل في وجود المادّة X أقلّ منها في الوسط الشاهد.\n- عند التراكيز المرتفعة للركيزة، تتزايد السرعة في وجود المادّة X حتّى تبلغ نفس السرعة الأعظمية Vmax المسجّلة في الشاهد.\nالاستنتاج: المادّة X مثبّط تنافسي عكوس ينافس الركيزة على الموقع الفعّال للإنزيم.',
+  },
+  {
+    id: 'doc-u5-synapse',
+    uniteId: 'u5',
+    uniteNumero: 5,
+    typeExercice: 'hypothese',
+    titre: 'استغلال تسجيلات المشبك + اقتراح فرضية لتأثير السمّ العصبي',
+    schemaId: 'synapse-traces',
+    consigne:
+      'حلِّل التسجيلات الكهربائية في ج1 وج2 بدون سمّ وفي وجود السمّ، ثمّ اقترح فرضية تفسّر موقع تأثير السمّ.',
+    amorceAr: 'تبيّن الوثيقة تسجيلات راسم الذبذبات في ج1 وج2… في غياب السمّ (الشاهد)… أمّا في وجود السمّ… ومنه نقترح الفرضية التالية: ربّما…',
+    concepts: [
+      { id: 'g1', labelAr: 'سلامة كمون العمل قبل المشبكي في ج1 (+30 mV)', termes: ['ج1', 'قبل مشبكي', 'كمون عمل', '+30'] },
+      { id: 'g2', labelAr: 'بقاء ج2 في كمون الراحة (−70 mV) وغياب PPSE', termes: ['ج2', 'بعد مشبكي', '-70', 'كمون راحة', 'PPSE'] },
+      { id: 'cible', labelAr: 'فرضية حول المستقبلات بعد المشبكية أو تحرير المبلّغ', termes: ['مستقبلات', 'أستيل كولين', 'استيل كولين', 'مبلغ', 'مبلّغ', 'قنوات'] },
+    ],
+    modeleAr:
+      'تبيّن الوثيقة تسجيلات كمون الغشاء في العصبون قبل المشبكي (ج1) وبعد المشبكي (ج2) بدون سمّ (شاهد) وفي وجود السمّ:\n- بدون سمّ (شاهد): يُسجّل كمون عمل (+30 mV) في ج1 يليه PPSE وكمون عمل في ج2.\n- في وجود السمّ: يبقى كمون العمل عاديًّا في ج1، بينما يُسجّل في ج2 كمون راحة ثابت (−70 mV).\nالفرضية: ربّما يثبّط السمّ النقل المشبكي عبر تثبّته على المستقبلات القنوية للأستيل كولين في الغشاء بعد المشبكي (أو منع تحرير المبلّغ).',
+  },
+  {
+    id: 'doc-u4-lyse',
+    uniteId: 'u4',
+    uniteNumero: 4,
+    typeExercice: 'analyse',
+    titre: 'تحليل أعمدة نسبة تحلّل الخلايا بوجود اللمفاويات LTc',
+    schemaId: 'immunite-lyse',
+    consigne:
+      'حلِّل الأعمدة البيانية لنسبة تحلّل الخلايا في الحالات الأربع، واستنتج شرط تخريب الخلايا المصابة من طرف LTc.',
+    amorceAr: 'تمثّل الأعمدة البيانية نسبة تحلّل الخلايا في وجود LTc… نلاحظ أنّ نسبة التحلّل تبلغ… بينما تنعدم (0%) عند… ومنه نستنتج أنّ…',
+    concepts: [
+      { id: 'lyse_max', labelAr: 'تحلّل مرتفع للخلية المصابة من نفس السلالة', termes: ['نفس السلالة', 'مصابة', 'تحلل', 'تحلّل', 'مرتفعة'] },
+      { id: 'nulle', labelAr: 'انعدام التحلّل عند اختلاف السلالة أو غياب الفيروس', termes: ['سلالة مختلفة', 'سليمة', 'منعدمة', '0%', 'صفر'] },
+      { id: 'double', labelAr: 'استنتاج شرط التعرّف المزدوج (CMH I + ببتيد)', termes: ['تعرف مزدوج', 'تعرّف مزدوج', 'CMH', 'توافق نسيجي'] },
+    ],
+    modeleAr:
+      'تمثّل الأعمدة البيانية نسبة تحلّل الخلايا المستهدفة في وجود LTc مأخوذة من فأر مصاب:\n- تكون نسبة التحلّل مرتفعة جدًّا (أكثر من 85%) فقط عندما تكون الخلية مصابة بنفس الفيروس ومن نفس السلالة (نفس CMH I).\n- وتنعدم نسبة التحلّل (0%) عندما تكون الخلية سليمة (الشاهد) أو مصابة بفيروس مختلف أو من سلالة مختلفة.\nالاستنتاج: تخريب الخلايا المصابة بـ LTc نوعي ومشروط بالتعرّف المزدوج على نفس الببتيد المستضدي ونفس CMH I للذات.',
+  },
+  {
+    id: 'doc-u6-apg',
+    uniteId: 'u6',
+    uniteNumero: 6,
+    typeExercice: 'analyse',
+    titre: 'تحليل منحنى تغيّر APG وRuDP عند الانتقال من الضوء إلى الظلام',
+    schemaId: 'photo-courbes',
+    consigne:
+      'حلِّل تغيّرات تركيز كلّ من APG وRuDP في الضوء ثمّ في الظلام، واستنتج العلاقة بين المرحلتين الكيموضوئية والكيموحيوية.',
+    amorceAr: 'يمثّل المنحنى تغيّرات تركيز APG وRuDP بدلالة الزمن في الضوء والظلام… في الضوء (الشاهد)… وعند الانتقال إلى الظلام… ومنه نستنتج أنّ…',
+    concepts: [
+      { id: 'lumiere', labelAr: 'ثبات التركيزين في الضوء', termes: ['الضوء', 'ضوء', 'ثابت', 'ثبات', 'توازن'] },
+      { id: 'obscurite', labelAr: 'ارتفاع APG وانخفاض RuDP في الظلام', termes: ['الظلام', 'ظلام', 'يرتفع', 'يتراكم', 'APG', 'RuDP', 'RuBP'] },
+      { id: 'lien', labelAr: 'تلازم الكيموحيوية مع نواتج الكيموضوئية (ATP/NADPH)', termes: ['كيموضوئية', 'كيموحيوية', 'ATP', 'NADPH', 'توقف', 'تلازم'] },
+    ],
+    modeleAr:
+      'يمثّل المنحنى تطوّر تركيز كلّ من APG وRuDP بدلالة الزمن في وجود CO₂:\n- في وجود الضوء (الشاهد): يبقى تركيز كلّ من APG وRuDP ثابتًا ومستقرًّا لتوازن تفاعلات التثبيت والإرجاع والتجديد.\n- عند قطع الضوء (الظلام): يرتفع تركيز APG ويتراكم بينما يتناقص تركيز RuDP تدريجيًّا نحو الانعدام.\nالاستنتاج: استمرار المرحلة الكيموحيوية (إرجاع APG وتجديد RuDP) مشروط بتوفّر نواتج المرحلة الكيموضوئية (ATP وNADPH,H⁺).',
+  },
+];
+
+export function evaluerAnalyseDocument(
+  texteBrut: string,
+  cas: CasAnalyseDocument,
+): RapportAnalyseDocument {
+  const norm = normalizeAr(texteBrut);
+  const aIntroDoc = /(تمثل|يمثل|تبين|يبين|توضح|يوضح|تظهر|يظهر|الوثيقة|المنحنى|الاعمدة|التسجيل)/.test(norm);
+  const aChiffresOuUnites = /(\d|%|mv|vmax|صفر|مرتفع|ينعدم|ثابت|عظمى|اعظمي)/.test(norm);
+  const aTemoin = /(شاهد|الشاهد|غياب|بدون|دون|مقابل|بينما|مقارنة|اما في|أمّا في|عكس)/.test(norm);
+  const aConclusionOuHyp =
+    cas.typeExercice === 'hypothese'
+      ? /(ربما|قد |فرضية|نقترح|يفسر|تفسر|احتمال|لعل)/.test(norm)
+      : /(نستنتج|استنتاج|ومنه|اذن|إذن|يدل|يثبت|خلاصة)/.test(norm);
+
+  const manquants: string[] = [];
+  let motsPresents = 0;
+  for (const c of cas.concepts) {
+    if (conceptEstPresent(texteBrut, norm, c)) {
+      motsPresents += 1;
+    } else {
+      manquants.push(c.labelAr);
+    }
+  }
+
+  const criteres = [
+    { id: 'intro', labelAr: 'التعريف بالوثيقة والمتغيّرين', ok: aIntroDoc },
+    { id: 'valeurs', labelAr: 'ذكر القيم / الاتجاهات والوحدات', ok: aChiffresOuUnites },
+    { id: 'temoin', labelAr: 'المقارنة بالوسط الشاهد', ok: aTemoin },
+    {
+      id: 'fin',
+      labelAr: cas.typeExercice === 'hypothese' ? 'صياغة فرضية احتمالية قابلة للاختبار' : 'الختم باستنتاج علمي واضح',
+      ok: aConclusionOuHyp,
+    },
+  ];
+
+  const nbCriteres = criteres.filter((x) => x.ok).length;
+  const ptsCriteres = (nbCriteres / 4) * 1.5;
+  const ptsConcepts = cas.concepts.length > 0 ? (motsPresents / cas.concepts.length) * 1.5 : 0;
+  const noteSur3 = Math.min(3, arrondirQuart(ptsCriteres + ptsConcepts));
+
+  let conseilPrincipal = 'صياغة منهجية متماسكة جدًّا — جاهزة للورقة المزدوجة!';
+  if (!aIntroDoc) {
+    conseilPrincipal = 'ابدأ دائمًا بجملة التعريف بالوثيقة: «تمثّل الوثيقة تغيّرات … بدلالة …».';
+  } else if (!aTemoin) {
+    conseilPrincipal = 'قارن النتائج بالوسط الشاهد («في غياب… / مقابل…») لتثبت أثر العامل التجريبي.';
+  } else if (!aConclusionOuHyp) {
+    conseilPrincipal =
+      cas.typeExercice === 'hypothese'
+        ? 'اختم بفرضية احتمالية واضحة («الفرضية: ربّما…»).'
+        : 'لا تنسَ جملة الاستنتاج في النهاية («ومنه نستنتج أنّ…»).';
+  } else if (manquants.length > 0) {
+    conseilPrincipal = `أضف المفهوم العلمي الناقص: ${manquants[0]}.`;
+  }
+
+  return {
+    noteSur3,
+    criteres,
+    motsPresents,
+    motsTotal: cas.concepts.length,
+    manquants,
+    conseilPrincipal,
+  };
+}

@@ -108,7 +108,13 @@ function precacheManifest(): Plugin {
         /^assets\/BaniTexteScientifique-/,
         /^assets\/ExamenReadiness-/,
         /^assets\/ModeYoutubeCompanion-/,
+        /^assets\/ModeExamenDemain-/,
         /^assets\/OnboardingRapide-/,
+        /^assets\/FigureSujet-/,
+        /^assets\/analyseTexteScientifique-/,
+        /^assets\/readinessEngine-/,
+        /^assets\/textesScientifiques-/,
+        /^assets\/youtubeCompanion-/,
       ];
       const assets = Object.keys(bundle)
         .filter((f) => /^assets\/.+\.(js|css)$/.test(f))

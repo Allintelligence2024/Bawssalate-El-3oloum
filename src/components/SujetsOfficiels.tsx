@@ -6,7 +6,7 @@ import { DUREE_BAC_MIN } from '../utils/simulation';
 import { ANNEES_STRUCTUREES, LIBELLE_FIDELITE, SUJETS_OFFICIELS, fideliteDe, frequenceUnites, frequenceVerbes, type SujetOfficiel, type VerbeConsigne } from '../data/sujetsOfficiels';
 import { situationDeUnite, type SituationSynthese } from '../data/syntheses';
 import { corrigeDe, type PartieCorrigee } from '../data/sujetsCorriges';
-import { figuresDe } from '../data/figuresSujets';
+import { aDesFigures, figuresDe, SUJETS_AVEC_FIGURES } from '../data/figuresSujets';
 import FigureSujet from './FigureSujet';
 import EntraineurSujet from './EntraineurSujet';
 import { estEntrainable, type NiveauMaitrise } from '../utils/entrainement';
@@ -165,6 +165,13 @@ function Sujet({
       )}
       <p className="flex flex-wrap items-center gap-2 text-[11px] leading-relaxed text-mute">
         <span
+          className={`chip text-[11px] font-bold ${figures.length > 0 ? 'border-forest/40 bg-sage-soft/70 text-forest-deep' : ''}`}
+        >
+          {figures.length > 0
+            ? `وثائق مرسومة متاحة (${nb(figures.length)} أشكال) ✓`
+            : 'هيكل نصّي فقط — بدون منحنيات مرسومة'}
+        </span>
+        <span
           className="chip text-[11px]"
           title={`أمانة النقل: ${LIBELLE_FIDELITE[fideliteDe(sujet)]}`}
         >
@@ -185,19 +192,9 @@ function Sujet({
           </p>
         </div>
       )}
-      {figures.length > 0 && (
-        <section className="card p-4">
-          <p className="eyebrow">الوثائق</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-mute">
-            رسوم أصلية أُعيد إنشاؤها لهذا التطبيق من القيم الواردة في التصحيح النموذجي، لا صور من ورقة الامتحان.
-            اقرأ الوثيقة قبل التعليمة: هي نصف الإجابة.
-          </p>
-          <div className="mt-3 space-y-3">
-            {figures.map((f) => <FigureSujet key={f.cle} figure={f} />)}
-          </div>
-        </section>
-      )}
-      {sujet.exercices.map((e) => (
+      {sujet.exercices.map((e) => {
+        const figsExercice = figures.filter((f) => f.cle.includes(`-e${e.numero}-`));
+        return (
         <section key={e.numero} className="card p-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-naskh text-lg font-bold">التمرين {['الأول', 'الثاني', 'الثالث'][e.numero - 1]}</h2>
@@ -210,6 +207,12 @@ function Sujet({
           )}
           <p className="mt-1 text-sm font-bold text-forest">{e.theme}</p>
           <p className="mt-0.5 text-xs text-mute">{e.unites.map(titreUnite).join(' · ')}</p>
+          {figsExercice.length > 0 && (
+            <div className="mt-3 space-y-2.5 rounded-xl border border-forest/20 bg-sage-soft/20 p-2.5">
+              <p className="eyebrow">وثائق هذا التمرين (رسوم أصلية للقراءة والتحليل)</p>
+              {figsExercice.map((f) => <FigureSujet key={f.cle} figure={f} />)}
+            </div>
+          )}
           {onOuvrirPasAPas && (
             <button
               type="button"
@@ -225,7 +228,7 @@ function Sujet({
                 {p.titre && <p className="eyebrow">{p.titre}</p>}
                 {p.contexte && (
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    {figures.length > 0 ? 'السند (انظر الوثائق أعلاه): ' : 'السند (غير معروض هنا): '}{p.contexte}
+                    {figsExercice.length > 0 ? 'السند (الوثيقة مرسومة أعلاه): ' : 'السند النصّي: '}{p.contexte}
                   </p>
                 )}
                 <ol className="mt-2 space-y-2">
@@ -279,7 +282,8 @@ function Sujet({
             </button>
           </div>
         </section>
-      ))}
+        );
+      })}
       </>
       )}
     </div>
@@ -304,7 +308,14 @@ export default function SujetsOfficiels({
 }: Props) {
   const [annee, setAnnee] = useState<number>(ANNEES_STRUCTUREES[0]);
   const [sujetId, setSujetId] = useState<string | null>(null);
-  const deAnnee = SUJETS_OFFICIELS.filter((s) => s.annee === annee);
+  const [filtreFigures, setFiltreFigures] = useState<boolean>(false);
+  const anneesAffichees = filtreFigures
+    ? ANNEES_STRUCTUREES.filter((a) => SUJETS_OFFICIELS.some((s) => s.annee === a && aDesFigures(s.id)))
+    : ANNEES_STRUCTUREES;
+  const anneeActive = anneesAffichees.includes(annee) ? annee : anneesAffichees[0];
+  const deAnnee = SUJETS_OFFICIELS.filter(
+    (s) => s.annee === anneeActive && (!filtreFigures || aDesFigures(s.id)),
+  );
   const sujet = deAnnee.find((s) => s.id === sujetId) ?? deAnnee[0];
   const plusieursSessions = new Set(deAnnee.map((s) => s.session)).size > 1;
   const verbes = frequenceVerbes().slice(0, 8);
@@ -316,23 +327,38 @@ export default function SujetsOfficiels({
           <button onClick={onFermer} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-mute transition-colors hover:bg-sage-soft" aria-label="رجوع">
             <span className="block h-5 w-5"><IcoRetour /></span>
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="eyebrow">{/* La durée affichée vient de la constante : impossible qu'elle diverge encore. */}
             مواضيع بكالوريا سابقة · علوم تجريبية · {nb(Math.floor(DUREE_BAC_MIN / 60))} سا {nb(DUREE_BAC_MIN % 60)} د</p>
             <h1 className="font-naskh truncate text-xl font-black">مواضيع البكالوريا · حِلّها كاملة</h1>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFiltreFigures((v) => !v);
+              setSujetId(null);
+            }}
+            aria-pressed={filtreFigures}
+            className={`chip shrink-0 text-[11px] font-bold ${filtreFigures ? 'border-forest bg-forest text-paper' : 'border-forest/35 bg-sage-soft/50 text-forest-deep'}`}
+          >
+            بوثائق مرسومة ({nb(SUJETS_AVEC_FIGURES.length)})
+          </button>
         </div>
-        <div className="mx-auto mt-3 flex max-w-3xl flex-wrap items-center gap-2">
-          {ANNEES_STRUCTUREES.map((a) => (
-            <button key={a} type="button" onClick={() => { setAnnee(a); setSujetId(null); }} className={`chip tnum text-xs font-bold ${annee === a ? 'border-forest bg-sage-soft/60' : ''}`}>
-              {nb(a)}
-            </button>
-          ))}
+        <div className="mx-auto mt-3 flex max-w-3xl flex-wrap items-center gap-1.5">
+          {anneesAffichees.map((a) => {
+            const aFig = SUJETS_OFFICIELS.some((s) => s.annee === a && aDesFigures(s.id));
+            return (
+              <button key={a} type="button" onClick={() => { setAnnee(a); setSujetId(null); }} className={`chip tnum text-xs font-bold ${anneeActive === a ? 'border-forest bg-sage-soft/60' : ''}`}>
+                {nb(a)}{aFig ? ' · 📊' : ''}
+              </button>
+            );
+          })}
         </div>
         <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center gap-2">
           {deAnnee.map((s) => (
             <button key={s.id} type="button" onClick={() => setSujetId(s.id)} className={`chip text-xs font-bold ${sujet?.id === s.id ? 'border-forest bg-sage-soft/60' : ''}`}>
               الموضوع {s.numero === 1 ? 'الأول' : 'الثاني'}{plusieursSessions ? ` · ${s.session}` : ''}
+              {aDesFigures(s.id) && <span className="ms-1 text-[10px] text-forest">· وثائق ✓</span>}
             </button>
           ))}
         </div>
@@ -346,8 +372,7 @@ export default function SujetsOfficiels({
             <li className="rounded-xl border border-line bg-paper px-2 py-2">قارن بعناصر الإجابة</li>
           </ol>
           <p className="text-xs leading-relaxed text-mute">
-            الجداول والرسوم الأصلية غير معروضة (وصفها النصّي موجود)، وعناصر الإجابة مختصرة من
-            التصحيح الرسمي وتظهر عند الطلب فقط.
+            المواضيع الحديثة ({nb(SUJETS_AVEC_FIGURES.length)} مواضيع: 2024–2026 و2023-1) تتضمّن منحنيات وأعمدة أصلية أُعيد رسمها للقراءة والتحليل المباشر داخل كلّ تمرين، أمّا الدورات الأقدم فمتاحة بهيكلها النصّي.
           </p>
           {sujet ? (
             <Sujet

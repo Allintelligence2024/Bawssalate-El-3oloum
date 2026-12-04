@@ -42,6 +42,7 @@ interface Props {
   onOuvrirBaniTexte?: (uniteId?: string) => void;
   onOuvrirYoutubeCheck?: (uniteId?: string) => void;
   onOuvrirReadiness?: (uniteId?: string) => void;
+  onOuvrirExamenDemain?: (uniteId?: string) => void;
   onRelancerOnboarding?: () => void;
   onDefi60?: () => void;
   onSprint3Min?: (zen?: boolean) => void;
@@ -85,6 +86,7 @@ export default function Principal({
   onOuvrirBaniTexte,
   onOuvrirYoutubeCheck,
   onOuvrirReadiness,
+  onOuvrirExamenDemain,
   onRelancerOnboarding,
   onDefi60,
   onSprint3Min,
@@ -192,15 +194,17 @@ export default function Principal({
         <button type="button" className="btn-hero" onClick={lancerMission}>
           {libelleMission(planMission.mission)}
         </button>
-        {action.type !== 'repos' && !reposConfirme && (
-          <button
-            type="button"
-            className="btn-hero-mini"
-            onClick={() => setReposConfirme(true)}
-          >
-            يكفي اليوم
-          </button>
-        )}
+        {action.type !== 'repos' &&
+          !reposConfirme &&
+          (etat.journal.includes(auj) || aUneMicroVictoire(etat) || energie === 'fatigue') && (
+            <button
+              type="button"
+              className="btn-hero-mini"
+              onClick={() => setReposConfirme(true)}
+            >
+              يكفي اليوم
+            </button>
+          )}
         {reposConfirme && (
           <p className="hero-statut">
             يكفي اليوم — خذ استراحة، فالتثبيت يحدث أثناء الراحة.
@@ -227,7 +231,127 @@ export default function Principal({
         invitation={invitation}
       />
 
-      {/* 2. خطة المراجعة الذكية لـ 30 يومًا في العلوم — تُحمَّل تلقائيًّا حسب بيانات التلميذ */}
+      {/* 2. مداخل الباك العملية — بارزة مباشرة فوق الخطة الطويلة */}
+      {(onOuvrirExamenDemain ||
+        onOuvrirYoutubeCheck ||
+        onOuvrirBaniTexte ||
+        onOuvrirSujetsBac ||
+        onOuvrirReadiness ||
+        onOuvrirUltimes) && (
+        <section className="card p-4" aria-label="أدوات البكالوريا المباشرة">
+          <div className="head-row mb-3">
+            <div>
+              <h3>أدوات الباك العملية</h3>
+              <p className="mt-0.5 text-[11px] font-bold text-mute">
+                100% دون إنترنت · تدرّب كما في الورقة الرسمية
+              </p>
+            </div>
+            {onRelancerOnboarding && (
+              <button
+                type="button"
+                onClick={onRelancerOnboarding}
+                className="chip text-[11px] font-extrabold"
+              >
+                ضبط وحدتي الحالية
+              </button>
+            )}
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {onOuvrirExamenDemain && (
+              <button
+                type="button"
+                data-testid="home-btn-examen-demain"
+                onClick={() => onOuvrirExamenDemain(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[68px] flex-col justify-between rounded-2xl border-2 border-honey bg-honey-soft/55 p-3.5 text-right transition-colors hover:bg-honey-soft sm:col-span-2"
+              >
+                <span className="text-xs font-black text-honey-ink">
+                  عندي فرض / اختبار غدوة · 45 دقيقة إنقاذ
+                </span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  اختر وحدة أو وحدتين: 5 فخاخ + 3 وثائق مرسومة + نص علمي + ورقة نجاة الصباح.
+                </span>
+              </button>
+            )}
+            {onOuvrirYoutubeCheck && (
+              <button
+                type="button"
+                data-testid="home-btn-youtube"
+                onClick={() => onOuvrirYoutubeCheck(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+              >
+                <span className="text-xs font-extrabold text-forest">اختبار بعد اليوتيوب · 5 د</span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  كملت فيديو؟ أسئلة متجدّدة حسب الدرس لكسر وهم الفهم + تحدّي صاحبك.
+                </span>
+              </button>
+            )}
+            {onOuvrirBaniTexte && (
+              <button
+                type="button"
+                data-testid="home-btn-bani"
+                onClick={() => onOuvrirBaniTexte(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+              >
+                <span className="text-xs font-extrabold text-forest">
+                  باني النص العلمي ومختبر الوثائق · 5 ن
+                </span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  18 نصًّا علميًّا + مختبر كتابة تحليل المنحنى واقتراح الفرضية محليًّا.
+                </span>
+              </button>
+            )}
+            {onOuvrirSujetsBac && (
+              <button
+                type="button"
+                data-testid="home-btn-sujets-bac"
+                onClick={() => onOuvrirSujetsBac(false)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+              >
+                <span className="text-xs font-extrabold text-forest">
+                  مواضيع الباك · 7 بوثائق مرسومة
+                </span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  بكالوريا 2013–2026 مع رسومات 2023–2026 ووضع المحاكاة 4 سا 30 د.
+                </span>
+              </button>
+            )}
+            {onOuvrirReadiness && (
+              <button
+                type="button"
+                data-testid="home-btn-readiness"
+                onClick={() => onOuvrirReadiness(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-honey-line bg-honey-soft/35 p-3.5 text-right transition-colors hover:border-honey"
+              >
+                <span className="text-xs font-extrabold text-honey-ink">
+                  اختبار جاهزية الباك (<span dir="ltr">/20</span>)
+                </span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  {etat.examensReadiness?.length
+                    ? `آخر نقطة: ${etat.examensReadiness[etat.examensReadiness.length - 1].noteSur20.toFixed(2)}/20 — قيّم تقدّمك مجدّدًا.`
+                    : 'سلّم 5/7/8 الرسمي بوثائق مرسومة وتغطية لكل الوحدات (قبل ← بعد).'}
+                </span>
+              </button>
+            )}
+            {onOuvrirUltimes && (
+              <button
+                type="button"
+                data-testid="home-btn-ultimes"
+                onClick={onOuvrirUltimes}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30 sm:col-span-2"
+              >
+                <span className="text-xs font-extrabold text-forest">
+                  تحدّي الوثائق التجريبية (التمارين القصوى)
+                </span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  منحنيات وجداول حقيقية على نمط التمرين 2 و3 في البكالوريا.
+                </span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 3. خطة المراجعة الذكية لـ 30 يومًا في العلوم — تُحمَّل تلقائيًّا حسب بيانات التلميذ */}
       <CartePlan30Jours
         etat={etat}
         onBasculerJourFait={(cle) => onBasculerJourPlan30?.(cle)}
@@ -237,7 +361,7 @@ export default function Principal({
         onOuvrirFakh={onFakh}
       />
 
-      {/* 3. إيقاع الأسبوع 5/7 + التقدّم في المسار (بطاقة واحدة متكاملة بلا تكرار XP) */}
+      {/* 4. إيقاع الأسبوع 5/7 + التقدّم في المسار (بطاقة واحدة متكاملة بلا تكرار XP) */}
       <section className="card rhythm" aria-label="إيقاع الأسبوع">
         <div className="head-row">
           <div>
@@ -269,87 +393,6 @@ export default function Principal({
         </div>
         <p className="note">{position.texteAr}</p>
       </section>
-
-      {/* 4. مداخل الباك الأساسية — 4 أدوات عملية بنقرة واحدة */}
-      {(onOuvrirYoutubeCheck || onOuvrirBaniTexte || onOuvrirSujetsBac || onOuvrirReadiness) && (
-        <section className="card p-4" aria-label="أدوات البكالوريا المباشرة">
-          <div className="head-row mb-3">
-            <div>
-              <h3>أدوات الباك العملية</h3>
-              <p className="mt-0.5 text-[11px] font-bold text-mute">
-                100% دون إنترنت · تدرّب كما في الورقة الرسمية
-              </p>
-            </div>
-            {onRelancerOnboarding && (
-              <button
-                type="button"
-                onClick={onRelancerOnboarding}
-                className="chip text-[11px] font-extrabold"
-              >
-                ضبط وحدتي الحالية
-              </button>
-            )}
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {onOuvrirYoutubeCheck && (
-              <button
-                type="button"
-                data-testid="home-btn-youtube"
-                onClick={() => onOuvrirYoutubeCheck(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
-              >
-                <span className="text-xs font-extrabold text-forest">اختبار بعد اليوتيوب · 5 د</span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  كملت فيديو؟ اختبر نفسك في 5 أسئلة لكسر وهم الفهم.
-                </span>
-              </button>
-            )}
-            {onOuvrirBaniTexte && (
-              <button
-                type="button"
-                data-testid="home-btn-bani"
-                onClick={() => onOuvrirBaniTexte(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
-              >
-                <span className="text-xs font-extrabold text-forest">باني النص العلمي · 5 نقاط</span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  كشف الكلمات المفتاحية والهيكلة (مقدّمة · مشكل · خاتمة) محليًّا.
-                </span>
-              </button>
-            )}
-            {onOuvrirSujetsBac && (
-              <button
-                type="button"
-                data-testid="home-btn-sujets-bac"
-                onClick={() => onOuvrirSujetsBac(false)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
-              >
-                <span className="text-xs font-extrabold text-forest">مواضيع الباك · 30 موضوعًا</span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  بكالوريا 2013–2026 مع وضع الورقة والقلم ومحاكاة 4 سا 30 د.
-                </span>
-              </button>
-            )}
-            {onOuvrirReadiness && (
-              <button
-                type="button"
-                data-testid="home-btn-readiness"
-                onClick={() => onOuvrirReadiness(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-honey-line bg-honey-soft/35 p-3.5 text-right transition-colors hover:border-honey"
-              >
-                <span className="text-xs font-extrabold text-honey-ink">
-                  اختبار جاهزية الباك (/20)
-                </span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  {etat.examensReadiness?.length
-                    ? `آخر نقطة: ${etat.examensReadiness[etat.examensReadiness.length - 1].noteSur20.toFixed(2)}/20 — قيّم تقدّمك مجدّدًا.`
-                    : 'تقييم اختياري بسلّم 5/7/8 لقياس تطوّرك الحقيقي «قبل ← بعد».'}
-                </span>
-              </button>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* اختصارات سريعة — بنك التدريبات */}
       {aDesDrills && (

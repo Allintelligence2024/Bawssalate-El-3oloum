@@ -96,7 +96,9 @@ const BacPasAPas = lazy(() => import('./components/BacPasAPas'));
 const BaniTexteScientifique = lazy(() => import('./components/BaniTexteScientifique'));
 const ExamenReadiness = lazy(() => import('./components/ExamenReadiness'));
 const ModeYoutubeCompanion = lazy(() => import('./components/ModeYoutubeCompanion'));
+const ModeExamenDemain = lazy(() => import('./components/ModeExamenDemain'));
 const OnboardingRapide = lazy(() => import('./components/OnboardingRapide'));
+import { decoderDefiDepuisSearch, type DefiAmi } from './utils/defiPartage';
 import Inscription from './components/Inscription';
 import BaguetteXp from './components/BaguetteXp';
 import GamifiedOverlay from './components/GamifiedOverlay';
@@ -152,7 +154,8 @@ type Mode =
   | { type: 'bacPasAPas'; sujetId: string; exercice: number }
   | { type: 'texteScientifique'; uniteId?: string }
   | { type: 'readiness'; uniteId?: string }
-  | { type: 'youtubeCheck'; uniteId?: string };
+  | { type: 'youtubeCheck'; uniteId?: string; defiAmi?: DefiAmi | null }
+  | { type: 'examenDemain'; uniteId?: string };
 
 const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
   { id: 'principal', label: 'الرئيسية', icone: IcoMaison },
@@ -367,7 +370,15 @@ export default function App() {
   }, [onglet]);
   // P-1.4 (D4): échec d'écriture localStorage → bandeau visible (perte silencieuse interdite)
   const [stockageDefaillant, setStockageDefaillant] = useState(false);
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<Mode | null>(() => {
+    if (typeof window !== 'undefined') {
+      const defi = decoderDefiDepuisSearch(window.location.search);
+      if (defi) {
+        return { type: 'youtubeCheck', uniteId: defi.uniteId, defiAmi: defi };
+      }
+    }
+    return null;
+  });
   const [ouverteLecon, setOuverteLecon] = useState<string | null>(null);
   // قراءة الدرس مُفروضة: لا تُفتح بوّابة المرحلة 1 قبل فتح القارئ وإغلاقه فعلًا
   const [leconLue, setLeconLue] = useState(false);
@@ -399,6 +410,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') return false;
+      if (decoderDefiDepuisSearch(window.location.search)) return false;
     }
     if (etat.onboarding?.termine) return false;
     const dejaActif =
@@ -437,8 +449,14 @@ export default function App() {
     setEtat((prev) => ({ ...prev, onboarding: profil }));
     setOnboardingActif(false);
     if (lancerSprint) {
-      setSprintDirectMethodo(true);
-      setOnglet('manhajia');
+      if (profil.obstaclePrincipal === 'oubli') {
+        setMode({ type: 'youtubeCheck', uniteId: profil.uniteDepart });
+      } else if (profil.obstaclePrincipal === 'redaction') {
+        setMode({ type: 'texteScientifique', uniteId: profil.uniteDepart });
+      } else {
+        setSprintDirectMethodo(true);
+        setOnglet('manhajia');
+      }
     } else {
       setOnglet('principal');
     }
@@ -1612,12 +1630,35 @@ export default function App() {
         <ModeYoutubeCompanion
           etat={etat}
           uniteInitiale={mode.uniteId}
+          defiAmi={mode.defiAmi}
           onEnregistrerCheck={onEnregistrerYoutubeCheck}
           onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
           onOuvrirMethodologie={() => {
             setMode(null);
             setOnglet('manhajia');
           }}
+          onFermer={() => {
+            if (mode.defiAmi && typeof window !== 'undefined') {
+              try {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('challenge');
+                url.searchParams.delete('score');
+                window.history.replaceState({}, '', url.pathname + url.search);
+              } catch {
+                /* noop */
+              }
+            }
+            setMode(null);
+          }}
+        />
+      );
+    }
+    if (mode.type === 'examenDemain') {
+      return (
+        <ModeExamenDemain
+          etat={etat}
+          uniteInitiale={mode.uniteId}
+          onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
           onFermer={() => setMode(null)}
         />
       );
@@ -1778,6 +1819,7 @@ export default function App() {
           onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
           onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
           onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
+          onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
           onRelancerOnboarding={() => setOnboardingActif(true)}
           onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => setMode({ type: 'sprint3min', zen })}
@@ -1853,9 +1895,11 @@ export default function App() {
       )}
       {pret && onglet === 'manhajia' && (
         <Suspense fallback={<ChargementEcran />}>
-          <div className="mx-auto max-w-3xl px-4 pt-4">
-            <BandeauConseilRubrique rubrique="manhajia" />
-          </div>
+          {!sprintDirectMethodo && (
+            <div className="mx-auto max-w-3xl px-4 pt-3">
+              <BandeauConseilRubrique rubrique="manhajia" />
+            </div>
+          )}
           <Methodologie
             modeInitial="niveaux"
             enPagePrincipale

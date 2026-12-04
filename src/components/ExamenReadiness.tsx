@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { UNITES } from '../data/programme';
+import { FIGURES_SUJETS, type Figure } from '../data/figuresSujets';
 import type { Etat, ExamenReadinessRecord } from '../types';
 import {
   calculerResultatReadiness,
@@ -26,7 +27,15 @@ import { formatChrono, nb } from '../utils/dates';
 import { melange } from '../utils/melange';
 import { sonApplaudissement, sonClic, sonJuste } from '../utils/son';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
+import FigureSujet from './FigureSujet';
 import { IcoRetour } from './Icones';
+import SchemasUltimesSvg from './SchemasUltimesSvg';
+
+const FIGURE_PAR_CLE: Record<string, Figure> = Object.fromEntries(
+  Object.values(FIGURES_SUJETS)
+    .flat()
+    .map((f) => [f.cle, f]),
+);
 
 interface Props {
   etat: Etat;
@@ -117,6 +126,8 @@ export default function ExamenReadiness({
   const [texteRedige, setTexteRedige] = useState<string>('');
   const [resultat, setResultat] = useState<ResultatExamenReadiness | null>(null);
   const [afficherCorrection, setAfficherCorrection] = useState<boolean>(false);
+  const [dejaVus, setDejaVus] = useState<string[]>([]);
+  const [tentative, setTentative] = useState<number>(1);
 
   const conteneurRef = useRef<HTMLDivElement>(null);
 
@@ -138,7 +149,13 @@ export default function ExamenReadiness({
 
   function demarrer() {
     sonClic();
-    const s = composerExamenReadiness(portee, portee === 'unite' ? uniteChoisie : undefined);
+    const nextSeed = tentative + historique.length * 7 + 1;
+    setTentative((t) => t + 1);
+    const s = composerExamenReadiness(
+      portee,
+      portee === 'unite' ? uniteChoisie : undefined,
+      { seed: nextSeed, dejaVus },
+    );
     const toutes: QuestionReadinessQcm[] = [
       ...s.questionsConnaissance,
       ...s.questionsMethodologie,
@@ -172,6 +189,16 @@ export default function ExamenReadiness({
       new Date().toISOString(),
     );
     setResultat(res);
+    setDejaVus((prev) =>
+      Array.from(
+        new Set([
+          ...prev,
+          ...sujet.questionsConnaissance.map((q) => q.id),
+          ...sujet.questionsMethodologie.map((q) => q.id),
+          ...sujet.questionsRaisonnement.map((q) => q.id),
+        ]),
+      ),
+    );
     onEnregistrerResultat(res.record);
     if (res.record.noteSur20 >= 12) sonApplaudissement();
     else sonJuste();
@@ -184,6 +211,7 @@ export default function ExamenReadiness({
         {liste.map((q, idx) => {
           const ordre = ordresOptions[q.id] ?? q.options.map((_, i) => i);
           const choisie = reponsesQcm[q.id];
+          const fig = q.figureCle ? FIGURE_PAR_CLE[q.figureCle] : undefined;
           return (
             <article key={q.id} className="carte p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
@@ -192,7 +220,17 @@ export default function ExamenReadiness({
                 </span>
                 <span className="tnum text-honey-ink">{nb(q.bareme)} ن</span>
               </div>
-              <h3 className="font-naskh mt-2 text-base font-extrabold leading-snug text-ink">
+              {q.schemaId && (
+                <div className="mt-2.5" data-testid="readiness-visual-doc">
+                  <SchemasUltimesSvg id={q.schemaId} />
+                </div>
+              )}
+              {!q.schemaId && fig && (
+                <div className="mt-2.5" data-testid="readiness-visual-doc">
+                  <FigureSujet figure={fig} />
+                </div>
+              )}
+              <h3 className="font-naskh mt-2.5 text-base font-extrabold leading-snug text-ink">
                 {q.question}
               </h3>
               <div className="mt-3 space-y-2" role="radiogroup" aria-label={q.question}>
@@ -344,11 +382,11 @@ export default function ExamenReadiness({
                 </div>
                 <div className="rounded-xl bg-bg p-3">
                   <p className="font-extrabold text-forest">التمرين 2 · 7 ن</p>
-                  <p className="mt-0.5 text-ink-soft">7 فخاخ منهجية للورقة والوثائق (1 ن لكل سؤال)</p>
+                  <p className="mt-0.5 text-ink-soft">7 أسئلة منهجية ووثائق مرسومة متجدّدة (1 ن لكل سؤال)</p>
                 </div>
                 <div className="rounded-xl bg-bg p-3">
                   <p className="font-extrabold text-forest">التمرين 3 · 8 ن</p>
-                  <p className="mt-0.5 text-ink-soft">4 حالات استدلال علمي دقيقة (2 ن لكل حالة)</p>
+                  <p className="mt-0.5 text-ink-soft">4 حالات استدلال بوثائق خاصة بالوحدة المختارة (2 ن لكل حالة)</p>
                 </div>
               </div>
 

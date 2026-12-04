@@ -21,12 +21,16 @@ import {
 import type { Etat, TexteScientifiqueProgres } from '../types';
 import {
   analyserTexteScientifique,
+  CAS_ANALYSE_DOCUMENT,
+  evaluerAnalyseDocument,
+  type RapportAnalyseDocument,
   type RapportAnalyseTexte,
 } from '../utils/analyseTexteScientifique';
 import { nb } from '../utils/dates';
 import { sonApplaudissement, sonClic, sonJuste } from '../utils/son';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
 import { IcoRetour } from './Icones';
+import SchemasUltimesSvg from './SchemasUltimesSvg';
 
 interface Props {
   etat: Etat;
@@ -57,9 +61,36 @@ export default function BaniTexteScientifique({
     return SUJETS_TEXTE_SCIENTIFIQUE[0].id;
   }, [uniteInitiale, etat.onboarding?.uniteDepart]);
 
+  const [modeAtelier, setModeAtelier] = useState<'texte' | 'document'>('texte');
   const [sujetId, setSujetId] = useState<string>(initial);
   const sujet: SujetTexteScientifique =
     SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.id === sujetId) ?? SUJETS_TEXTE_SCIENTIFIQUE[0];
+  const [filtreUnite, setFiltreUnite] = useState<string>(sujet.uniteId);
+
+  const unitesDisponibles = useMemo(() => {
+    const map = new Map<string, { id: string; numero: number; titre: string; count: number }>();
+    for (const s of SUJETS_TEXTE_SCIENTIFIQUE) {
+      const ex = map.get(s.uniteId);
+      if (ex) ex.count += 1;
+      else map.set(s.uniteId, { id: s.uniteId, numero: s.uniteNumero, titre: s.uniteTitre, count: 1 });
+    }
+    return Array.from(map.values()).sort((a, b) => a.numero - b.numero);
+  }, []);
+
+  const sujetsFiltres = useMemo(
+    () => SUJETS_TEXTE_SCIENTIFIQUE.filter((s) => s.uniteId === filtreUnite),
+    [filtreUnite],
+  );
+
+  // حالة مختبر تحليل الوثيقة والفرضية
+  const [casDocId, setCasDocId] = useState<string>(CAS_ANALYSE_DOCUMENT[0].id);
+  const casDoc = useMemo(
+    () => CAS_ANALYSE_DOCUMENT.find((c) => c.id === casDocId) ?? CAS_ANALYSE_DOCUMENT[0],
+    [casDocId],
+  );
+  const [texteDoc, setTexteDoc] = useState<string>('');
+  const [rapportDoc, setRapportDoc] = useState<RapportAnalyseDocument | null>(null);
+  const [modeleDocVisible, setModeleDocVisible] = useState<boolean>(false);
 
   const [texte, setTexte] = useState<string>(
     () => etat.textesScientifiques?.[initial]?.dernierTexte ?? '',
@@ -74,7 +105,7 @@ export default function BaniTexteScientifique({
     if (el && typeof el.scrollTo === 'function') {
       el.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, []);
+  }, [modeAtelier]);
 
   function changerSujet(nouvelId: string) {
     sonClic();
@@ -161,48 +192,250 @@ export default function BaniTexteScientifique({
         </div>
 
         <header className="mb-4">
-          <p className="oeil">باني النص العلمي · منهجية ONEC</p>
-          <h1 className="titre-1 mt-0.5">باني النص العلمي</h1>
+          <p className="oeil">التحرير العلمي · منهجية ONEC · {nb(SUJETS_TEXTE_SCIENTIFIQUE.length)} موضوعًا + وثائق</p>
+          <h1 className="titre-1 mt-0.5">باني النص العلمي ومختبر الوثائق</h1>
           <p className="petit doux mt-1">
-            اكتب فقرتك العلمية كما في ورقة البكالوريا — يكشف التطبيق محليًّا الكلمات المفتاحية
-            الموجودة والناقصة، وهيكلة النص (مقدّمة · مشكل · عرض · خاتمة) فورًا بلا إنترنت.
+            اكتب فقرتك العلمية أو تحليلك لوثيقة مرسومة كما في ورقة البكالوريا — تقييم محلي فوري
+            للكلمات المفتاحية والهيكلة والشاهد بلا إنترنت.
           </p>
+          <div className="mt-3 grid grid-cols-2 gap-2" role="tablist" aria-label="اختر نوع التحرير">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={modeAtelier === 'texte'}
+              onClick={() => {
+                sonClic();
+                setModeAtelier('texte');
+              }}
+              className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+                modeAtelier === 'texte'
+                  ? 'border-forest bg-forest text-paper'
+                  : 'border-line bg-paper text-ink-soft hover:border-forest/45'
+              }`}
+            >
+              النص العلمي ({nb(SUJETS_TEXTE_SCIENTIFIQUE.length)} موضوعًا · 5 ن)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="bani-tab-document"
+              aria-selected={modeAtelier === 'document'}
+              onClick={() => {
+                sonClic();
+                setModeAtelier('document');
+              }}
+              className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+                modeAtelier === 'document'
+                  ? 'border-forest bg-forest text-paper'
+                  : 'border-line bg-paper text-ink-soft hover:border-forest/45'
+              }`}
+            >
+              تحليل وثيقة وفرضية ({nb(CAS_ANALYSE_DOCUMENT.length)} وثائق)
+            </button>
+          </div>
         </header>
 
-        {/* شريط اختيار الوحدة (6 نصوص رسمية u1–u6) */}
+        {modeAtelier === 'document' ? (
+          <section className="space-y-4" data-testid="labo-analyse-document">
+            <div className="flex flex-wrap gap-1.5">
+              {CAS_ANALYSE_DOCUMENT.map((c) => {
+                const actif = c.id === casDoc.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      sonClic();
+                      setCasDocId(c.id);
+                      setTexteDoc('');
+                      setRapportDoc(null);
+                      setModeleDocVisible(false);
+                    }}
+                    className={`chip text-xs font-bold ${
+                      actif ? 'border-forest bg-forest text-paper' : 'bg-paper text-ink-soft'
+                    }`}
+                  >
+                    الوحدة {nb(c.uniteNumero)} · {c.typeExercice === 'hypothese' ? 'فرضية' : 'تحليل'}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="carte p-4 sm:p-5">
+              <p className="oeil">
+                الوحدة {nb(casDoc.uniteNumero)} ·{' '}
+                {casDoc.typeExercice === 'hypothese' ? 'تحليل + اقتراح فرضية' : 'تحليل مقارن + استنتاج'}
+              </p>
+              <h2 className="font-naskh mt-1 text-lg font-black text-ink">{casDoc.titre}</h2>
+              <div className="mt-3">
+                <SchemasUltimesSvg id={casDoc.schemaId} />
+              </div>
+              <div className="mt-3 rounded-xl border border-forest/25 bg-sage-soft/40 p-3">
+                <p className="text-xs font-extrabold text-forest">التعليمة</p>
+                <p className="mt-1 text-sm font-bold leading-relaxed text-ink">{casDoc.consigne}</p>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sonClic();
+                    setTexteDoc(casDoc.amorceAr);
+                  }}
+                  className="btn-mini text-xs font-bold text-forest"
+                >
+                  أدرج هيكل الجملة المنهجية ←
+                </button>
+              </div>
+
+              <textarea
+                data-testid="labo-doc-input"
+                value={texteDoc}
+                onChange={(e) => setTexteDoc(e.target.value)}
+                rows={6}
+                dir="rtl"
+                spellCheck={false}
+                placeholder="اكتب تحليلك للوثيقة مع القيم والشاهد ثمّ الاستنتاج أو الفرضية…"
+                className="mt-3 w-full rounded-xl border border-line bg-bg p-3.5 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
+              />
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="labo-doc-eval-btn"
+                  onClick={() => {
+                    sonClic();
+                    const r = evaluerAnalyseDocument(texteDoc, casDoc);
+                    setRapportDoc(r);
+                    if (r.noteSur3 >= 2.25) sonJuste();
+                  }}
+                  className="btn btn-primary min-h-[44px] flex-1 text-xs"
+                >
+                  قيّم صياغتي المنهجية الآن ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeleDocVisible((v) => !v)}
+                  className="btn btn-secondary min-h-[44px] px-4 text-xs"
+                >
+                  {modeleDocVisible ? 'أخفِ الإجابة النموذجية' : 'قارن بالنموذج'}
+                </button>
+              </div>
+
+              {rapportDoc && (
+                <div className="mt-4 rounded-xl border border-forest/30 bg-sage-soft/25 p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-forest">تقييم المنهجية المحلي</span>
+                    <span dir="ltr" style={LTR_ISOLATE} className="tnum text-base font-black text-ink">
+                      {rapportDoc.noteSur3.toFixed(2)} / 3
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-bold text-ink">{rapportDoc.conseilPrincipal}</p>
+                  <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
+                    {rapportDoc.criteres.map((cr) => (
+                      <div
+                        key={cr.id}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-bold ${
+                          cr.ok
+                            ? 'border-forest/35 bg-paper text-forest-deep'
+                            : 'border-clay/35 bg-clay/8 text-clay'
+                        }`}
+                      >
+                        {cr.ok ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{cr.labelAr}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {rapportDoc.manquants.length > 0 && (
+                    <p className="mt-2.5 text-[11px] font-bold text-clay">
+                      مفاهيم علمية ناقصة ({nb(rapportDoc.motsPresents)}/{nb(rapportDoc.motsTotal)}):{' '}
+                      {rapportDoc.manquants.join(' · ')}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {modeleDocVisible && (
+                <div className="mt-3 rounded-xl border border-gold/40 bg-gold-soft/25 p-3.5 text-xs leading-relaxed text-ink">
+                  <p className="font-extrabold text-forest-deep">صياغة نموذجية (ONEC)</p>
+                  <p className="mt-1.5 whitespace-pre-line">{casDoc.modeleAr}</p>
+                </div>
+              )}
+            </div>
+          </section>
+        ) : (
+        <>
+        {/* شريط اختيار الوحدة (يغطّي جميع الوحدات u1–u7 وu9–u11) */}
         <div
-          className="mb-4 flex gap-2 overflow-x-auto pb-1"
+          className="mb-2.5 flex gap-1.5 overflow-x-auto pb-1"
           role="tablist"
           aria-label="اختر وحدة النص العلمي"
         >
-          {SUJETS_TEXTE_SCIENTIFIQUE.map((s) => {
-            const actif = s.id === sujet.id;
-            const prog = etat.textesScientifiques?.[s.id];
+          {unitesDisponibles.map((u) => {
+            const actif = u.id === filtreUnite;
             return (
               <button
-                key={s.id}
+                key={u.id}
                 type="button"
                 role="tab"
                 aria-selected={actif}
-                onClick={() => changerSujet(s.id)}
-                className={`min-h-[44px] shrink-0 rounded-xl border px-3 py-2 text-right text-xs font-extrabold transition-colors ${
+                onClick={() => {
+                  sonClic();
+                  setFiltreUnite(u.id);
+                  const premier = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.uniteId === u.id);
+                  if (premier) changerSujet(premier.id);
+                }}
+                className={`min-h-[42px] shrink-0 rounded-xl border px-3 py-1.5 text-right text-xs font-extrabold transition-colors ${
                   actif
                     ? 'border-forest bg-forest text-paper'
                     : 'border-line bg-paper text-ink-soft hover:border-forest/50'
                 }`}
               >
-                <span className="block">الوحدة {nb(s.uniteNumero)}</span>
+                <span className="block">الوحدة {nb(u.numero)}</span>
                 <span
-                  className={`tnum block text-[10.5px] font-bold ${
+                  className={`tnum block text-[10px] font-bold ${
                     actif ? 'text-paper/85' : 'text-mute'
                   }`}
                 >
-                  {prog ? `أفضل تقدير ${prog.meilleurScore5.toFixed(2)}/5` : s.uniteTitre.slice(0, 18)}
+                  {u.count > 1 ? `${nb(u.count)} مواضيع` : u.titre.slice(0, 14)}
                 </span>
               </button>
             );
           })}
         </div>
+
+        {/* اختيار الموضوع داخل الوحدة إن كان فيها أكثر من موضوع */}
+        {sujetsFiltres.length > 1 && (
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {sujetsFiltres.map((s, idx) => {
+              const actif = s.id === sujet.id;
+              const prog = etat.textesScientifiques?.[s.id];
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => changerSujet(s.id)}
+                  className={`chip text-xs font-bold ${
+                    actif
+                      ? 'border-forest bg-sage-soft/70 text-forest-deep'
+                      : 'bg-paper text-ink-soft'
+                  }`}
+                >
+                  الموضوع {nb(idx + 1)}: {s.titre.slice(0, 34)}…
+                  {prog && (
+                    <span className="ms-1 tnum text-[10px] text-forest">
+                      ({prog.meilleurScore5.toFixed(1)}/5)
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* بطاقة السياق والتعليمة */}
         <section className="carte mb-4 p-4 sm:p-5">
@@ -521,6 +754,8 @@ export default function BaniTexteScientifique({
               {sujet.modeleComplet}
             </div>
           </section>
+        )}
+        </>
         )}
       </div>
     </div>
