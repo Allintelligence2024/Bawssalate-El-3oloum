@@ -10,6 +10,7 @@ import {
 } from '../../data/methodologie/sprintMethodo';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
+import BoutonPartagerCarte from '../BoutonPartagerCarte';
 
 interface Props {
   statsStockees: StatsSprintStockees;
@@ -186,7 +187,22 @@ export default function SprintMethodoRapide({
             })}
           </div>
 
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4">
+            <BoutonPartagerCarte
+              donnees={{
+                badgeAr: 'سبرينت الورقة السريع · دقيقتان',
+                titreAr: 'أنقذتُ نقاط المنهجية قبل الامتحان',
+                scorePrincipal: `+${bilan.pointsSauves.toFixed(2)} ن`,
+                sousTitreAr: `${nb(bilan.score)} من ${nb(bilan.total)} فخاخ منهجية مكشوفة`,
+                detailsAr: [bilan.messageVerdict.slice(0, 72)],
+                accent: bilan.score >= 4 ? 'honey' : 'forest',
+              }}
+              nomFichier="bousala-sprint-methodo.png"
+              label="شارك نتيجة السبرينت (PNG)"
+            />
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"

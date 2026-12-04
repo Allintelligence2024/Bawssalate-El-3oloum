@@ -264,6 +264,56 @@ export interface Etat {
   bacExercices?: Record<string, true>; // تمارين أُكملت كلّ خطواتها (مفتاح: `${sujetId}:${numéro}`)
   /** محطات مساري التي بلغت «إتقان الباك الذهبي» (مفتاح: `L:<lessonId>` أو `J:<uniteId>` → تاريخ ISO). */
   noeudsOr?: Record<string, string>;
+  /** إعداد البداية السريع لمنتصف السنة (وحدة الانطلاق + العائق الأكبر). */
+  onboarding?: OnboardingProfile;
+  /** سجلّ اختبارات الجاهزية الاختيارية (/20) لرسم منحنى التقدّم الخاصّ بالتلميذ. */
+  examensReadiness?: ExamenReadinessRecord[];
+  /** تقدّم «باني النص العلمي» (التمرين الأول /5) لكلّ موضوع. */
+  textesScientifiques?: Record<string, TexteScientifiqueProgres>;
+  /** سجلّ جلسات «مرافق اليوتيوب (5 د)» لكسر وهم الفهم. */
+  youtubeChecks?: YoutubeCheckRecord[];
+}
+
+export type ObstaclePrincipal = 'methodologie' | 'redaction' | 'oubli';
+
+export interface OnboardingProfile {
+  termine: boolean;
+  uniteDepart: string;
+  obstaclePrincipal: ObstaclePrincipal;
+  dateConfig: string;
+}
+
+export interface ExamenReadinessRecord {
+  id: string;
+  date: string;
+  portee: 'unite' | 'trimestre' | 'global';
+  uniteId?: string;
+  labelPortee: string;
+  noteSur20: number;
+  details: {
+    connaissance: number;
+    methodologie: number;
+    redaction: number;
+  };
+  faiblesses: string[];
+}
+
+export interface TexteScientifiqueProgres {
+  dernierTexte: string;
+  motsClesDetectes: number;
+  totalMotsCles: number;
+  structureOk: boolean;
+  meilleurScore5: number;
+  tentatives: number;
+  majLe: string;
+}
+
+export interface YoutubeCheckRecord {
+  date: string;
+  uniteId: string;
+  score: number;
+  total: number;
+  verdict: 'solide' | 'illusion';
 }
 
 export type Objectif = 10 | 14 | 18;

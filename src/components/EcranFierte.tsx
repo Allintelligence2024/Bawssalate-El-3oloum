@@ -58,15 +58,11 @@ export default function EcranFierte({ etat, lessonId, onOuvrirItem, onFermer }: 
 
         <div className="mt-4 flex items-center gap-3">
           <img
-            src="/guide-clair.webp"
+            src="/mascotte.webp"
             alt="المستكشف"
-            className="theme-clair block h-24 w-24 shrink-0 rounded-2xl object-cover object-top"
-          />
-          <img
-            src="/guide-sombre.webp"
-            alt=""
-            aria-hidden
-            className="theme-sombre h-24 w-24 shrink-0 rounded-2xl object-cover object-top"
+            decoding="async"
+            draggable={false}
+            className="h-24 w-24 shrink-0 object-contain drop-shadow-sm select-none"
           />
           <p className="text-sm leading-relaxed">
             خطوات متكاملة ودرس ثابت. ماشي علامة تفوت: هذا عمل يبقى — والمستكشف شهيد عليه.

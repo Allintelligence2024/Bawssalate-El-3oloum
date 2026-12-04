@@ -40,6 +40,8 @@ interface Props {
   onOuvrirBriques?: () => void;
   /** État : sert au tiroir pour montrer les cartes de leçons gagnées. */
   etat?: Etat;
+  /** الدخول المباشر في محاكاة 4 سا 30 د بوضع الورقة والقلم */
+  simulationInitiale?: boolean;
 }
 
 const LIBELLE_NIVEAU: Record<NiveauMaitrise, string> = {
@@ -65,14 +67,16 @@ export default function EntraineurSujet({
   onPasseOutre,
   onOuvrirBriques,
   etat,
+  simulationInitiale = false,
 }: Props) {
   const grille = construireGrille(sujet);
   const resultat = calculerResultat(grille, evaluations);
   const [aide, setAide] = useState<string | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [corrigeVisible, setCorrigeVisible] = useState<string | null>(null);
+  const [modePapier, setModePapier] = useState<boolean>(false);
   // Simulation d'épreuve (§10.4) : même sujet, même grille 0/1/2, mais sous contrainte de temps.
-  const [simulation, setSimulation] = useState(false);
+  const [simulation, setSimulation] = useState(simulationInitiale);
   // Tiroir « source vivant » ouvert pour une consigne précise (null = fermé).
   const [tiroir, setTiroir] = useState<{ texte: string; verbe: string } | null>(null);
   const dialogue = useRef<HTMLDialogElement>(null);
@@ -102,7 +106,15 @@ export default function EntraineurSujet({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="eyebrow">وضع المتدرّب — خطوة بخطوة</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setModePapier((v) => !v)}
+            aria-pressed={modePapier}
+            className={`chip text-xs font-bold ${modePapier ? 'border-forest bg-sage-soft/60 text-forest-deep' : ''}`}
+          >
+            {modePapier ? 'وضع الورقة والقلم ✓' : 'وضع الورقة والقلم'}
+          </button>
           <button type="button" onClick={() => setSimulation(true)} className="chip text-xs font-bold">
             محاكاة بالوقت ({nb(DUREE_BAC_MIN)} د)
           </button>
@@ -206,17 +218,24 @@ export default function EntraineurSujet({
               )}
             </div>
 
-            {/* Temps 2 : rédaction locale */}
-            <label className="mt-2 block">
-              <span className="eyebrow">مسوّدتك (تبقى على جهازك)</span>
-              <textarea
-                value={brouillons[cle] ?? ''}
-                onChange={(e) => onBrouillon(cle, e.target.value)}
-                rows={3}
-                placeholder="ملاحظة ← ربط ← استنتاج"
-                className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm leading-relaxed"
-              />
-            </label>
+            {/* Temps 2 : rédaction locale أو وضع الورقة والقلم */}
+            {modePapier ? (
+              <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/30 px-3 py-2 text-xs font-semibold text-forest-deep">
+                وضع الورقة والقلم: اكتب إجابتك على ورقة مزدوجة، ثمّ اضغط «أظهر عناصر الإجابة»
+                لتدقيقها سطرًا بسطر.
+              </p>
+            ) : (
+              <label className="mt-2 block">
+                <span className="eyebrow">مسوّدتك (تبقى على جهازك)</span>
+                <textarea
+                  value={brouillons[cle] ?? ''}
+                  onChange={(e) => onBrouillon(cle, e.target.value)}
+                  rows={3}
+                  placeholder="ملاحظة ← ربط ← استنتاج"
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm leading-relaxed"
+                />
+              </label>
+            )}
 
             {/* Temps 3 : auto-évaluation 0/1/2 */}
             <div className="mt-2 flex flex-wrap items-center gap-2">

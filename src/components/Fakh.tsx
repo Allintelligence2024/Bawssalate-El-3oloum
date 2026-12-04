@@ -21,6 +21,7 @@ import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
 import { IcoRetour, IcoVerifie } from './Icones';
 import GuideIndice from './GuideIndice';
 import MascotteKunz from './MascotteKunz';
+import BoutonPartagerCarte from './BoutonPartagerCarte';
 
 interface Props {
   etat: Etat;
@@ -178,6 +179,21 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
         </section>
 
         <div className="mt-4 flex flex-col gap-2">
+          <BoutonPartagerCarte
+            donnees={{
+              badgeAr: 'صيّاد الفخاخ · باك علوم تجريبية',
+              titreAr: unite ? `الوحدة ${nb(unite.numero)} · ${unite.titre}` : 'صيّاد الفخاخ الرسمية',
+              scorePrincipal: `${nb(justes)} / ${nb(total)}`,
+              sousTitreAr:
+                justes === total
+                  ? 'صِدتُ كلّ الفخاخ بلا غلطة!'
+                  : `كشفتُ ${nb(justes)} من ${nb(total)} فخّ علمي بنجاح`,
+              detailsAr: [`+${nb(xp + 4)} XP · تدريب ضدّ الفخاخ الرسمية`],
+              accent: justes === total ? 'honey' : 'forest',
+            }}
+            nomFichier={`bousala-fakh-${unite?.id ?? 'unite'}.png`}
+            label="شارك نتيجة صيّاد الفخاخ (PNG)"
+          />
           <button type="button" className="btn btn--primaire w-full" onClick={() => uniteId && demarrer(uniteId)}>
             عاود السلسلة
           </button>
@@ -185,7 +201,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
             وحدة أخرى
           </button>
           <button type="button" className="btn btn--secondaire w-full" onClick={onFermer}>
-            رجوع إلى الباك
+            رجوع إلى التدريبات
           </button>
         </div>
       </div>

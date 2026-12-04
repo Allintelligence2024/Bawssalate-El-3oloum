@@ -1,6 +1,6 @@
 // منهجية البوصلة — مسار ورقة البكالوريا في 4 خطوات موجّهة (اقرأ ← خطّط ← حرّر ← صحّح) + قاموس 26 فعلًا
 // يحافظ على فتح «مختبر الفضول» (Boussole) عند الدخول بدون modeInitial='niveaux'.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Boussole from './Boussole';
 import { IcoMethodologieBoussole, IcoRetour } from './Icones';
 import AtelierVerbes from './methodologie/AtelierVerbes';
@@ -141,6 +141,9 @@ interface Props {
   modeInitial?: 'boussole' | 'niveaux';
   /** عندما تُعرض كصفحة رئيسية مستقلة داخل التبويب الرئيسي «منهجية البوصلة» */
   enPagePrincipale?: boolean;
+  /** الدخول المباشر إلى «سبرينت الورقة السريع» (+1.25 ن في دقيقتين) من شاشة البداية */
+  lancerSprintDirect?: boolean;
+  onSprintConsomme?: () => void;
   onOuvrirMourchid?: () => void;
   onResultatKafaa?: (
     key: string,
@@ -377,12 +380,22 @@ export default function Methodologie({
   onFermer,
   modeInitial = 'boussole',
   enPagePrincipale = false,
+  lancerSprintDirect = false,
+  onSprintConsomme,
   onResultatKafaa,
   onCarnetFaute,
   onBoussoleEvent,
   onOuvrirUltimes,
 }: Props) {
-  const [vue, setVue] = useState<VueLabo>(modeInitial === 'niveaux' ? 'hub' : 'boussole');
+  const [vue, setVue] = useState<VueLabo>(
+    lancerSprintDirect ? 'sprint' : modeInitial === 'niveaux' ? 'hub' : 'boussole',
+  );
+  useEffect(() => {
+    if (lancerSprintDirect) {
+      setVue('sprint');
+      onSprintConsomme?.();
+    }
+  }, [lancerSprintDirect, onSprintConsomme]);
   const [progres, setProgres] = useState<ProgresLaboReponse>(() => chargerProgresLabo());
   const [progresKitfi, setProgresKitfi] = useState<ProgresKitfi>(() => chargerProgresKitfi());
   const [progresPro, setProgresPro] = useState<ProgresKitfiPro>(() => chargerProgresKitfiPro());
@@ -813,8 +826,8 @@ export default function Methodologie({
         </header>
       )}
 
-      {/* شريط المسار الموجّه: يظهر داخل الورشات فقط (لتجنّب التكرار مع مبدّل الخطوات في الخريطة الرئيسية) */}
-      {vue !== 'hub' && (
+      {/* شريط المسار الموجّه: يظهر داخل الورشات فقط (ويُخفى أثناء السبرينت السريع ليظهر السؤال فورًا في الشاشة الأولى) */}
+      {vue !== 'hub' && vue !== 'sprint' && (
         <nav
           aria-label="خطوات منهجية ورقة البكالوريا"
           className="mb-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-paper p-1.5 sm:grid-cols-5"

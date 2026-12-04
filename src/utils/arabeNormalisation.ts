@@ -77,9 +77,9 @@ export function detecterStuffing(texte: string): boolean {
   const uniques = new Set(mots);
   // تكرار مفرط للكلمات نفسها
   if (uniques.size / mots.length < 0.42) return true;
-  // سرد طويل من الكلمات المفصولة بفواصل بلا فعل ربط
+  // سرد كثيف من الكلمات المفصولة بفواصل بلا جمل متماسكة (متوسط ≤ 3.5 كلمات بين كل فاصلتين)
   const virgules = (texte.match(/[,،;؛]/g) || []).length;
-  if (virgules >= 5 && mots.length >= 12) return true;
+  if (virgules >= 5 && mots.length >= 12 && mots.length / (virgules + 1) <= 3.5) return true;
   return false;
 }
 

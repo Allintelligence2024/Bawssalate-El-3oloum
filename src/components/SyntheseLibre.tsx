@@ -7,9 +7,14 @@
 //   - النموذج يُعرَض بعد التقدير الذاتي فقط، وهو أداة مقارنة لا سُلّم تنقيط.
 //   - سجلّ الأخطاء يحفظ ما كتبه التلميذ والتشخيص — لا الإجابة الصحيحة أبدًا.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import type { Qualite } from '../utils/srs';
 import { nb } from '../utils/dates';
+import {
+  analyserTexteScientifique,
+  extraireConceptsDepuisModele,
+} from '../utils/analyseTexteScientifique';
 import { IcoRetour } from './Icones';
 import MascotteKunz from './MascotteKunz';
 
@@ -37,7 +42,7 @@ const ETAPES: Etape[] = ['situation', 'saisie', 'auto', 'modele', 'resultat'];
 const LIBELLES: Record<Etape, string> = {
   situation: 'الوضعية',
   saisie: 'الكتابة',
-  auto: 'التقدير الذاتي',
+  auto: 'التحليل والتقدير الذاتي',
   modele: 'المقارنة بالنموذج',
   resultat: 'الخلاصة',
 };
@@ -61,6 +66,15 @@ export default function SyntheseLibre({
   const [piegeEvite, setPiegeEvite] = useState<boolean | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [enregistre, setEnregistre] = useState(false);
+
+  const conceptsModele = useMemo(() => extraireConceptsDepuisModele(modele), [modele]);
+  const rapportLocal = useMemo(
+    () =>
+      analyserTexteScientifique(saisie, conceptsModele, {
+        exigerStructureComplete: false,
+      }),
+    [saisie, conceptsModele],
+  );
 
   const nbCochees = cochees.filter(Boolean).length;
   const indexEtape = ETAPES.indexOf(etape);
@@ -173,24 +187,77 @@ export default function SyntheseLibre({
         {etape === 'auto' && (
           <section className="card mt-2 p-6">
             <p className="text-sm leading-relaxed text-mute">
-              أعد قراءة ما كتبته مرّتين، ثم أشّر على العناصر الموجودة فعلًا في نصّك — « نعم، كتبتُ هذا » لا « نعم، أعرفه ».
-              لا حكم ولا علامة: هذه الشبكة هي نفسها التي يستعملها المصحّح.
+              كشف التطبيق محليًّا (دون إنترنت) الكلمات المفتاحية والروابط السببية الموجودة في نصّك،
+              ثم راجع كلّ عنصر وأشّر بصدق على ما كتبته فعلًا.
             </p>
+
+            {/* بطاقة الكشف المحلّي للكلمات المفتاحية والروابط */}
+            <div className="mt-4 rounded-2xl border border-forest/30 bg-sage-soft/35 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-extrabold text-forest">
+                  فحص محلّي فوري · {nb(rapportLocal.presents)} من {nb(rapportLocal.totalConcepts)} عناصر مفتاحية مرصودة
+                </span>
+                <span className="tnum font-bold text-mute">
+                  {nb(rapportLocal.nbMots)} كلمة · {nb(rapportLocal.structure.connecteursTrouves.length)} روابط سببية
+                </span>
+              </div>
+              {rapportLocal.estHachou && (
+                <p className="mt-2 flex items-center gap-1.5 font-bold text-clay">
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>تنبيه: تجنّب سرد المصطلحات بفواصل متتالية؛ اربطها في جمل سببية واضحة.</span>
+                </p>
+              )}
+              {rapportLocal.structure.connecteursTrouves.length === 0 && (
+                <p className="mt-1.5 text-ink-soft">
+                  نصيحة: أضف روابط سببية (لأنّ · ممّا يؤدّي إلى · بفضل · وبالتالي) لرفع جودة التفسير.
+                </p>
+              )}
+            </div>
+
             <div className="mt-4 rounded-2xl border border-line bg-paper p-4 text-sm leading-relaxed text-ink whitespace-pre-wrap">
               {saisie.trim()}
             </div>
             <div className="mt-4 space-y-2">
-              {modele.map((item, i) => (
-                <label key={i} className="flex items-start gap-3 rounded-2xl border border-line bg-paper p-3 text-sm leading-relaxed">
-                  <input
-                    type="checkbox"
-                    checked={cochees[i]}
-                    onChange={(e) => setCochees((prev) => prev.map((v, k) => (k === i ? e.target.checked : v)))}
-                    className="mt-1 h-4 w-4 rounded border-line"
-                  />
-                  <span className="text-forest-deep">{item}</span>
-                </label>
-              ))}
+              {modele.map((item, i) => {
+                const detecte = rapportLocal.concepts[i]?.present;
+                return (
+                  <label
+                    key={i}
+                    className={`flex items-start gap-3 rounded-2xl border p-3 text-sm leading-relaxed ${
+                      detecte
+                        ? 'border-forest/35 bg-sage-soft/25'
+                        : 'border-line bg-paper'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={cochees[i]}
+                      onChange={(e) => setCochees((prev) => prev.map((v, k) => (k === i ? e.target.checked : v)))}
+                      className="mt-1 h-4 w-4 rounded border-line"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-forest-deep">{item}</span>
+                      <span
+                        className={`mt-1 inline-flex items-center gap-1 text-[11px] font-extrabold ${
+                          detecte ? 'text-forest' : 'text-clay'
+                        }`}
+                      >
+                        {detecte ? (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>رُصدت كلمته المفتاحية في نصّك</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>لم تُرصد كلمته المفتاحية — تحقّق هل ذكرته فعلًا</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
 
             {pieges.length > 0 && (

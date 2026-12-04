@@ -20,6 +20,8 @@ import { ReglageSync } from './CarteSync';
 import ReglagesParcours from './ReglagesParcours';
 import ReglageRappel from './ReglageRappel';
 import CarteHorsLigne from './CarteHorsLigne';
+import { calculerTendanceReadiness } from '../utils/readinessEngine';
+import { UNITES } from '../data/programme';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -55,6 +57,8 @@ interface Props {
   onOuvrirFiche?: () => void;
   evaluationsEntraineur?: Record<string, Record<string, 0 | 1 | 2>>;
   onOuvrirEntraineur: () => void;
+  onOuvrirReadiness?: () => void;
+  onChangerUniteDepart?: (uniteId: string) => void;
 }
 
 async function exporterJson(paquet: unknown, nomFichier: string, titre: string): Promise<string> {
@@ -133,6 +137,9 @@ export default function Ana({
   onOuvrirConfidentialite,
   onOuvrirFiche,
   evaluationsEntraineur,
+  onOuvrirEntraineur,
+  onOuvrirReadiness,
+  onChangerUniteDepart,
 }: Props) {
   const [volet, setVolet] = useState<'analyse' | 'reglages'>('analyse');
   const [confirme, setConfirme] = useState(false);
@@ -238,7 +245,51 @@ export default function Ana({
       </nav>
 
       {/* ═══ القسم 1: شجرة تحليل الأداء الموحّدة ═══ */}
-      <div hidden={volet !== 'analyse'}>
+      <div hidden={volet !== 'analyse'} className="space-y-4">
+        {/* بطاقة جاهزية الباك (/20) + مواضيع الباك الـ 30 */}
+        {(() => {
+          const tendance = calculerTendanceReadiness(etat.examensReadiness);
+          return (
+            <section className="card border-forest/30 bg-sage-soft/25 p-4" aria-label="جاهزية الباك">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="eyebrow">دليل تقدّمك الحقيقي · سلّم 5 / 7 / 8</p>
+                  <p className="font-naskh mt-0.5 text-lg font-black text-ink">
+                    {tendance.derniereNote !== null
+                      ? `آخر جاهزية: ${tendance.derniereNote.toFixed(2)} / 20`
+                      : 'قس مستواك الحقيقي على 20 (اختياري)'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    {tendance.delta !== null
+                      ? `تطوّرك من أول اختبار (${tendance.premiereNote?.toFixed(2)}) إلى اليوم: ${
+                          tendance.delta >= 0 ? `+${tendance.delta.toFixed(2)}` : tendance.delta.toFixed(2)
+                        } ن`
+                      : 'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {onOuvrirReadiness && (
+                    <button
+                      type="button"
+                      onClick={onOuvrirReadiness}
+                      className="btn btn-primary min-h-[42px] px-3.5 text-xs"
+                    >
+                      اختبار الجاهزية (/20)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onOuvrirEntraineur}
+                    className="btn btn-secondary min-h-[42px] px-3.5 text-xs"
+                  >
+                    مواضيع الباك (30)
+                  </button>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
+
         <ArbreAnalyse
           etat={etat}
           carnet={carnet}
@@ -299,6 +350,25 @@ export default function Ana({
               متبقّيًا {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على
               امتحانك — خُطّط بهدوء، يومًا بيوم.
             </p>
+          )}
+          {onChangerUniteDepart && (
+            <div className="mt-3 border-t border-line pt-3">
+              <label htmlFor="ana-unit-depart" className="block text-xs font-bold text-ink-soft">
+                وحدتي الحالية في الليسي (توجيه مساري وخطة 30 يومًا)
+              </label>
+              <select
+                id="ana-unit-depart"
+                value={etat.onboarding?.uniteDepart ?? 'u1'}
+                onChange={(e) => onChangerUniteDepart(e.target.value)}
+                className="field mt-1.5 min-h-[44px] w-full text-sm font-bold"
+              >
+                {UNITES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    الوحدة {nb(u.numero)} · {u.titre}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
         </section>
 

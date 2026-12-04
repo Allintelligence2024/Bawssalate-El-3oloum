@@ -51,6 +51,8 @@ export default function SimulationEpreuve({ sujet, evaluations, brouillons, onEv
   const [termine, setTermine] = useState(false);
   const [exerciceCourant, setExerciceCourant] = useState(1);
   const [relectureFaite, setRelectureFaite] = useState(false);
+  const [modePapier, setModePapier] = useState(true);
+  const [corrigeOuvert, setCorrigeOuvert] = useState<string | null>(null);
   // Minutes passées par exercice, calculées sur les temps de séjour réels.
   const passages = useRef<Map<number, number>>(new Map());
   const entreeExercice = useRef<number>(Date.now());
@@ -140,6 +142,25 @@ export default function SimulationEpreuve({ sujet, evaluations, brouillons, onEv
             </button>
           ))}
         </div>
+        <div className="rounded-xl border border-forest/30 bg-sage-soft/30 p-3.5">
+          <label className="flex items-start gap-2.5 text-xs">
+            <input
+              type="checkbox"
+              checked={modePapier}
+              onChange={(e) => setModePapier(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-line"
+            />
+            <span>
+              <span className="block font-extrabold text-forest-deep">
+                وضع الورقة والقلم (جسر الورقة المزدوجة) — مُوصى به للبكالوريا
+              </span>
+              <span className="mt-0.5 block leading-relaxed text-ink-soft">
+                تكتب إجاباتك بالقلم على ورقة مزدوجة حقيقية مع مؤقّت كل تمرين، ثم تفتح عناصر
+                التصحيح سطرًا بسطر لتدقيق نقاطك (0 / نصف / كامل).
+              </span>
+            </span>
+          </label>
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -149,9 +170,9 @@ export default function SimulationEpreuve({ sujet, evaluations, brouillons, onEv
             entreeExercice.current = Date.now();
             setLancee(true);
           }}
-          className="btn-gold w-full px-3 py-2 text-sm"
+          className="btn-gold min-h-[46px] w-full px-3 py-2 text-sm font-extrabold"
         >
-          ابدأ المحاكاة
+          {modePapier ? 'ابدأ المحاكاة على الورقة المزدوجة ←' : 'ابدأ المحاكاة'}
         </button>
       </div>
     );
@@ -242,36 +263,88 @@ export default function SimulationEpreuve({ sujet, evaluations, brouillons, onEv
         </p>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs">
+        <span className="font-bold text-ink-soft">
+          {modePapier ? 'وضع الورقة والقلم نشط — اكتب على ورقتك المزدوجة ثم دقّق' : 'وضع التحرير على الهاتف'}
+        </span>
+        <button
+          type="button"
+          onClick={() => setModePapier((v) => !v)}
+          className="chip text-[11px] font-bold"
+        >
+          {modePapier ? 'التبديل للكتابة هنا' : 'التبديل لوضع الورقة والقلم'}
+        </button>
+      </div>
+
       <ul className="space-y-3">
         {consignesCourantes.map((c) => {
           const cle = cleConsigne(c);
           const niveau = evaluations[cle];
+          const ouvert = corrigeOuvert === cle;
+          const ptsBareme = c.points ?? 0;
           return (
-            <li key={cle} className="rounded-xl border border-line bg-paper p-3">
-              <p className="text-xs font-bold text-forest-deep">{c.verbe} · {nb(c.points ?? 0)} ن</p>
-              <p className="mt-1 text-sm leading-relaxed">{c.texte}</p>
-              <label className="mt-2 block text-[11px] font-bold text-mute">
-                إجابتك (تُحفظ على جهازك فقط)
-                <textarea
-                  value={brouillons[cle] ?? ''}
-                  onChange={(e) => onBrouillon(cle, e.target.value)}
-                  rows={3}
-                  className="mt-1 w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm text-ink"
-                />
-              </label>
-              <div className="mt-2 flex gap-1.5">
+            <li key={cle} className="rounded-xl border border-line bg-paper p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-forest-deep">{c.verbe}</p>
+                <span className="tnum text-xs font-extrabold text-honey-ink">
+                  {ptsBareme > 0 ? `${nb(ptsBareme)} ن` : 'بلا سلّم'}
+                </span>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink">{c.texte}</p>
+
+              {!modePapier && (
+                <label className="mt-2 block text-[11px] font-bold text-mute">
+                  إجابتك (تُحفظ على جهازك فقط)
+                  <textarea
+                    value={brouillons[cle] ?? ''}
+                    onChange={(e) => onBrouillon(cle, e.target.value)}
+                    rows={3}
+                    className="mt-1 w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-sm text-ink"
+                  />
+                </label>
+              )}
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 {([0, 1, 2] as const).map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => onEvaluer(cle, n)}
-                    className={`chip text-[11px] font-bold ${niveau === n ? 'border-forest bg-sage-soft/60' : ''}`}
+                    className={`chip min-h-[38px] text-[11px] font-bold ${niveau === n ? 'border-forest bg-sage-soft/60 text-forest-deep' : ''}`}
                     aria-pressed={niveau === n}
                   >
-                    {n === 0 ? 'لم أصل' : n === 1 ? 'جزئيّ' : 'مطابق'}
+                    {n === 0
+                      ? '0 ن · لم أصل'
+                      : n === 1
+                        ? ptsBareme > 0
+                          ? `${nb(Math.round(ptsBareme * 2) / 4)} ن · جزئيّ`
+                          : 'جزئيّ'
+                        : ptsBareme > 0
+                          ? `${nb(ptsBareme)} ن · مطابق ✓`
+                          : 'مطابق ✓'}
                   </button>
                 ))}
+                {c.attendu.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCorrigeOuvert(ouvert ? null : cle)}
+                    className="chip min-h-[38px] text-[11px] font-bold"
+                  >
+                    {ouvert ? 'أخفِ التصحيح' : 'دقّق إجابتك بالسلّم'}
+                  </button>
+                )}
               </div>
+
+              {ouvert && c.attendu.length > 0 && (
+                <div className="mt-2.5 rounded-lg border border-gold/40 bg-gold-soft/30 px-3 py-2 text-xs leading-relaxed text-forest-deep">
+                  <p className="font-bold">عناصر التصحيح (قارن بها ورقتك المزدوجة):</p>
+                  <ul className="mt-1 list-disc space-y-1 ps-4">
+                    {c.attendu.map((a, k) => (
+                      <li key={k}>{a}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           );
         })}

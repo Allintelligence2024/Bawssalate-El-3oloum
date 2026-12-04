@@ -1,0 +1,4249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المُكتشِف الحيّ — محرّك الشخصية 3D لبوصلة العلوم</title>
+
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — DARK EMERALD & WARM GOLD «بوصلة العلوم» AESTHETIC
+       ========================================================================== */
+    :root {
+      --bg-void: #030705;
+      --bg-forest-deep: #07150f;
+      --bg-forest-mid: #102b1d;
+      --moss-lime: #a3e635;
+      --moss-mid: #65a30d;
+      --emerald: #22c55e;
+      --emerald-glow: #34d399;
+      --gold: #d9a54c;
+      --gold-bright: #facc15;
+      --cream: #f4faf2;
+      --sage: #d5ebd9;
+      --sage-muted: #93b59e;
+      --glass-bg: rgba(9, 24, 17, 0.78);
+      --glass-strong: rgba(7, 19, 14, 0.9);
+      --glass-border: rgba(132, 204, 22, 0.22);
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif;
+      color: var(--cream);
+      background:
+        radial-gradient(ellipse 85% 55% at 50% -8%, #1a4029 0%, #0a1d13 48%, #030705 100%);
+      background-attachment: fixed;
+    }
+
+    /* ==========================================================================
+       2. APP SHELL & RESPONSIVE LAYOUT (DESKTOP + MOBILE 360px)
+       ========================================================================== */
+    .app-shell {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 100dvh;
+    }
+
+    /* ==========================================================================
+       3. TOP HUD HEADER
+       ========================================================================== */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: radial-gradient(circle at 32% 28%, #fef08a 0%, #d9a54c 52%, #6b4511 100%);
+      border: 1.5px solid #fef9c3;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Tajawal', 'Cairo', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #fefce8;
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--moss-lime);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 5 Interactive Emerald Energy Crystals */
+    .energy-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(4, 12, 8, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    .energy-crystals {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .crystal-btn {
+      width: 21px;
+      height: 21px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.32s var(--spring), opacity 0.32s ease;
+    }
+
+    .crystal-btn:hover { transform: scale(1.22); }
+
+    .crystal-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--emerald-glow);
+      filter: drop-shadow(0 0 7px rgba(52, 211, 153, 0.8));
+      transition: fill 0.35s, filter 0.35s;
+    }
+
+    .crystal-btn.drained {
+      opacity: 0.2;
+      transform: scale(0.76);
+    }
+
+    .crystal-btn.drained svg {
+      fill: #475569;
+      filter: none;
+    }
+
+    .crystal-btn.last-pulse {
+      animation: pulseCrystal 1.05s ease-in-out infinite;
+    }
+
+    @keyframes pulseCrystal {
+      0%, 100% { transform: scale(1); }
+      45% { transform: scale(1.28); }
+    }
+
+    .fault-pill {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--emerald-glow);
+      padding-right: 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      min-width: 44px;
+      text-align: center;
+    }
+    .fault-pill.warn { color: var(--gold-bright); }
+    .fault-pill.crit { color: #fca5a5; }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 234, 219, 0.2);
+      background: rgba(15, 39, 27, 0.9);
+      color: var(--cream);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .hud-btn:hover {
+      border-color: rgba(163, 230, 53, 0.55);
+      background: rgba(23, 56, 39, 0.96);
+    }
+    .hud-btn:active { transform: scale(0.95); }
+
+    .hud-btn-studio {
+      border-color: rgba(250, 204, 21, 0.5);
+      background: linear-gradient(135deg, rgba(168, 118, 34, 0.35), rgba(20, 58, 38, 0.92));
+      color: #fef3c7;
+    }
+    .hud-btn-studio.has-sprites {
+      border-color: var(--emerald-glow);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.32);
+    }
+
+    .hud-btn-sound.muted { opacity: 0.58; }
+
+    /* ==========================================================================
+       4. COLLAPSIBLE 4-SLOT 3D PHOTO STUDIO BAR
+       ========================================================================== */
+    .studio-drawer {
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+      transition: border-color 0.3s ease;
+    }
+
+    .studio-drawer.collapsed .studio-body {
+      display: none;
+    }
+
+    .studio-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.08), rgba(34, 197, 94, 0.08));
+    }
+
+    .studio-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #fef9c3;
+    }
+
+    .studio-count-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .studio-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-multi-upload {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      background: linear-gradient(135deg, #ca8a04 0%, #854d0e 100%);
+      color: #fefce8;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(202, 138, 4, 0.35);
+      transition: transform 0.18s var(--spring), filter 0.2s;
+    }
+
+    .btn-multi-upload:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn-multi-upload:active { transform: scale(0.96); }
+
+    .studio-chevron {
+      font-size: 0.8rem;
+      color: var(--sage-muted);
+      transition: transform 0.3s var(--smooth);
+    }
+
+    .studio-drawer.collapsed .studio-chevron {
+      transform: rotate(180deg);
+    }
+
+    .studio-body {
+      padding: 12px 14px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .studio-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .sprite-slot {
+      position: relative;
+      border-radius: 16px;
+      border: 1.5px dashed rgba(163, 230, 53, 0.32);
+      background: rgba(5, 14, 10, 0.72);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 110px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.22s var(--smooth);
+    }
+
+    .sprite-slot:hover,
+    .sprite-slot.drag-over {
+      border-color: var(--gold-bright);
+      background: rgba(20, 48, 33, 0.86);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .sprite-slot.filled {
+      border-style: solid;
+      border-color: rgba(52, 211, 153, 0.52);
+      background: rgba(12, 34, 24, 0.85);
+    }
+
+    .sprite-slot.active-state {
+      box-shadow: 0 0 0 2px var(--gold-bright), 0 0 18px rgba(250, 204, 21, 0.28);
+    }
+
+    .slot-thumb-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sprite-slot[data-slot="critical"] .slot-thumb-box {
+      background: #030705;
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+
+    .slot-thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .sprite-slot.filled .slot-thumb-box img { display: block; }
+    .sprite-slot.filled .slot-placeholder-icon { display: none; }
+
+    .slot-placeholder-icon {
+      font-size: 1.5rem;
+      opacity: 0.85;
+    }
+
+    .slot-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--cream);
+      line-height: 1.25;
+    }
+
+    .slot-sub {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--sage-muted);
+    }
+
+    .slot-clear-btn {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(127, 29, 29, 0.85);
+      color: #fee2e2;
+      font-size: 0.75rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+      place-items: center;
+      z-index: 3;
+      transition: transform 0.16s ease;
+    }
+
+    .slot-clear-btn:hover { transform: scale(1.12); background: #dc2626; }
+    .sprite-slot.filled .slot-clear-btn { display: grid; }
+
+    .studio-footer-opts {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--sage-muted);
+    }
+
+    .studio-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--sage);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .studio-check input {
+      accent-color: var(--emerald);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       5. MAIN WORKSPACE GRID (STAGE + CONTROLS/QUIZ)
+       ========================================================================== */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.22fr 0.92fr;
+      gap: 14px;
+      align-items: stretch;
+      flex: 1;
+    }
+
+    @media (max-width: 880px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .studio-slots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* ==========================================================================
+       6. THEATER STAGE — ENCHANTED FOREST & 4-STATE MOOD ENGINE
+       ========================================================================== */
+    .stage-card {
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+      min-height: 510px;
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid rgba(132, 204, 22, 0.3);
+      background: linear-gradient(180deg, #27582a 0%, #173c22 38%, #0d2416 74%, #06120b 100%);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: background 0.95s var(--smooth), border-color 0.75s var(--smooth), box-shadow 0.85s var(--smooth);
+      isolation: isolate;
+    }
+
+    /* Volumetric golden sunbeams through canopy */
+    .forest-sunbeams {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 4%, rgba(254, 240, 138, 0.36) 0%, rgba(163, 230, 53, 0.14) 44%, transparent 74%),
+        linear-gradient(124deg, transparent 14%, rgba(254, 240, 138, 0.14) 24%, transparent 36%),
+        linear-gradient(108deg, transparent 42%, rgba(250, 204, 21, 0.11) 52%, transparent 65%),
+        linear-gradient(142deg, transparent 62%, rgba(163, 230, 53, 0.1) 72%, transparent 86%);
+      transition: opacity 0.9s var(--smooth), filter 0.9s var(--smooth);
+    }
+
+    /* Rotating golden-emerald victory sunburst */
+    .victory-rays {
+      position: absolute;
+      inset: -45%;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 46%, rgba(250, 204, 21, 0.36) 0%, rgba(52, 211, 153, 0.24) 34%, transparent 66%),
+        repeating-conic-gradient(from 0deg at 50% 46%, rgba(254, 240, 138, 0.12) 0deg 8deg, transparent 8deg 20deg);
+      opacity: 0;
+      transition: opacity 0.85s var(--smooth);
+      animation: spinSlow 28s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .forest-backdrop-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.9s var(--smooth), filter 0.9s var(--smooth);
+    }
+
+    /* Background particle canvas (behind mascot) */
+    #forest-bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Foreground particle canvas (in front of mascot: sparkles, embers, confetti) */
+    #forest-fg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* Pitch-black heartbeat vignette for 5-fault critical mode (#030705) */
+    .critical-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background: radial-gradient(circle at 50% 44%, rgba(5, 22, 14, 0.02) 10%, rgba(3, 7, 5, 0.88) 48%, #030705 84%);
+      opacity: 0;
+      transition: opacity 0.95s var(--smooth);
+    }
+
+    /* Emerald revival shockwave */
+    .revive-shockwave {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.95) 0%, rgba(52, 211, 153, 0.82) 38%, rgba(34, 197, 94, 0) 74%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .revive-shockwave.boom {
+      animation: shockwaveExpand 1.05s var(--smooth) forwards;
+    }
+
+    @keyframes shockwaveExpand {
+      0% { transform: translate(-50%, -50%) scale(0.25); opacity: 1; }
+      60% { opacity: 0.78; }
+      100% { transform: translate(-50%, -50%) scale(24); opacity: 0; }
+    }
+
+    /* Top pills inside stage */
+    .stage-top-bar {
+      position: relative;
+      z-index: 7;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mood-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(6, 18, 12, 0.74);
+      border: 1px solid rgba(163, 230, 53, 0.42);
+      color: #dcfce7;
+      backdrop-filter: blur(10px);
+      transition: all 0.45s var(--smooth);
+    }
+
+    .mood-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--moss-lime);
+      box-shadow: 0 0 10px var(--moss-lime);
+      transition: all 0.4s;
+    }
+
+    .fallback-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: rgba(12, 34, 22, 0.84);
+      border: 1px solid rgba(250, 204, 21, 0.42);
+      color: #fef3c7;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.25s ease;
+    }
+
+    .fallback-pill:hover {
+      border-color: var(--gold-bright);
+      background: rgba(24, 58, 38, 0.94);
+    }
+
+    .fallback-pill.hidden {
+      display: none;
+    }
+
+    .live-3d-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(10, 34, 22, 0.86);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #a7f3d0;
+    }
+
+    .live-3d-badge.show { display: inline-flex; }
+
+    /* ==========================================================================
+       7. MASCOT VIEWPORT & 4-STATE LIVE 3D SPRITE ENGINE RIG
+       ========================================================================== */
+    .mascot-viewport {
+      position: relative;
+      z-index: 5;
+      width: 292px;
+      height: 298px;
+      display: grid;
+      place-items: center;
+      margin: 4px 0;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .mascot-camera {
+      position: relative;
+      width: 284px;
+      height: 296px;
+      display: grid;
+      place-items: center;
+      transform-origin: 50% 34%;
+      transform: scale(1) translateY(0px) rotate(0deg);
+      transition: transform 0.95s var(--smooth), filter 0.85s var(--smooth);
+      will-change: transform;
+    }
+
+    /* Ambient organic aura behind mascot */
+    .mascot-aura {
+      position: absolute;
+      width: 230px;
+      height: 230px;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(163, 230, 53, 0.36) 0%, rgba(250, 204, 21, 0.16) 46%, transparent 74%);
+      filter: blur(20px);
+      pointer-events: none;
+      transition: all 0.85s var(--smooth);
+      animation: softAura 3.8s ease-in-out infinite;
+    }
+
+    @keyframes softAura {
+      0%, 100% { transform: translateX(-50%) scale(0.94); opacity: 0.8; }
+      50% { transform: translateX(-50%) scale(1.08); opacity: 1; }
+    }
+
+    /* Fallback Painterly Canvas */
+    #mascot-canvas {
+      position: relative;
+      z-index: 2;
+      width: 276px;
+      height: 294px;
+      display: block;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.48));
+      transition: filter 0.85s var(--smooth), opacity 0.4s ease;
+    }
+
+    #mascot-canvas.hidden { display: none; }
+
+    /* Real 3D Sprite Rig (crossfade + 60fps JS breathing/tilt + overlays) */
+    .sprite-3d-rig {
+      position: relative;
+      z-index: 2;
+      width: 268px;
+      height: 292px;
+      display: none;
+      place-items: center;
+      transform-origin: 50% 82%;
+      will-change: transform;
+    }
+
+    .sprite-3d-rig.visible { display: grid; }
+
+    .sprite-img-stack {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .sprite-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.48s var(--smooth), transform 0.52s var(--spring), filter 0.85s var(--smooth);
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.5));
+      pointer-events: none;
+    }
+
+    .sprite-layer.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Seamless radial dark feather mask for dedicated Slot 3 (dark 5-fault portrait) */
+    .sprite-layer.dark-portrait-mask {
+      -webkit-mask-image: radial-gradient(ellipse 66% 66% at 50% 48%, #000000 50%, rgba(0, 0, 0, 0.65) 72%, transparent 96%);
+      mask-image: radial-gradient(ellipse 66% 66% at 50% 48%, #000000 50%, rgba(0, 0, 0, 0.65) 72%, transparent 96%);
+      filter: drop-shadow(0 0 22px rgba(52, 211, 153, 0.42)) contrast(1.06);
+      animation: darkSlotHeartbeat 2.5s ease-in-out infinite;
+    }
+
+    @keyframes darkSlotHeartbeat {
+      0%, 100% { filter: drop-shadow(0 0 20px rgba(52, 211, 153, 0.45)) brightness(0.96) contrast(1.06); }
+      45% { filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.16)) brightness(0.76) contrast(1.1); }
+      72% { filter: drop-shadow(0 0 26px rgba(52, 211, 153, 0.58)) brightness(1.04) contrast(1.05); }
+    }
+
+    /* Animated golden light flare positioned over the mascot's compass */
+    .sprite-compass-flare {
+      position: absolute;
+      left: 3%;
+      top: 40%;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 4;
+      background:
+        radial-gradient(circle, rgba(255, 253, 224, 0.85) 0%, rgba(250, 204, 21, 0.42) 34%, rgba(250, 204, 21, 0) 70%);
+      mix-blend-mode: screen;
+      animation: compassShimmer 2.5s ease-in-out infinite;
+      transition: opacity 0.6s ease;
+    }
+
+    @keyframes compassShimmer {
+      0%, 100% { transform: scale(0.88) rotate(0deg); opacity: 0.72; }
+      50% { transform: scale(1.22) rotate(18deg); opacity: 1; }
+    }
+
+    /* Bioluminescent emerald heartbeat rim glow in critical mode */
+    .sprite-critical-rim {
+      position: absolute;
+      left: 50%;
+      top: 36%;
+      width: 170px;
+      height: 158px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.52) 0%, rgba(16, 185, 129, 0.18) 48%, transparent 74%);
+      mix-blend-mode: screen;
+      transition: opacity 0.85s var(--smooth);
+    }
+
+    /* ==========================================================================
+       8. THE 4 CORE EMOTIONAL STATES (+ RESILIENT END STATE)
+       ========================================================================== */
+
+    /* STATE 1: HAPPY (0–1 fautes) */
+    .stage-card.state-happy {
+      border-color: rgba(163, 230, 53, 0.36);
+    }
+
+    /* STATE 2: WORRIED (2–4 fautes — cooler dimmed, gentle supportive, NEVER angry) */
+    .stage-card.state-worried {
+      background: linear-gradient(180deg, #163226 0%, #0e231c 44%, #081511 80%, #040b08 100%);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .stage-card.state-worried .forest-sunbeams {
+      opacity: 0.28;
+      filter: hue-rotate(18deg) saturate(0.7);
+    }
+    .stage-card.state-worried .forest-backdrop-svg {
+      filter: brightness(0.62) saturate(0.68);
+    }
+    .stage-card.state-worried .mood-pill {
+      border-color: rgba(250, 204, 21, 0.48);
+      color: #fde68a;
+    }
+    .stage-card.state-worried .mood-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+    .stage-card.state-worried .mascot-aura {
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.22) 0%, rgba(250, 204, 21, 0.1) 46%, transparent 74%);
+    }
+    .stage-card.state-worried .sprite-compass-flare { opacity: 0.42; }
+    .stage-card.state-worried .sprite-layer.synthetic-grade {
+      filter: brightness(0.76) saturate(0.74) hue-rotate(-6deg) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.56));
+    }
+
+    /* STATE 3: CRITICAL (5 fautes — pitch-black #030705 + face close-up + fragile emerald glow) */
+    .stage-card.state-critical {
+      background: #030705;
+      border-color: rgba(52, 211, 153, 0.3);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.94), inset 0 0 90px rgba(0, 0, 0, 0.98);
+    }
+    .stage-card.state-critical .forest-sunbeams { opacity: 0; }
+    .stage-card.state-critical .forest-backdrop-svg {
+      opacity: 0.12;
+      filter: brightness(0.14) saturate(0.15);
+    }
+    .stage-card.state-critical .critical-vignette {
+      opacity: 1;
+      animation: vignetteHeartbeat 2.5s ease-in-out infinite;
+    }
+
+    @keyframes vignetteHeartbeat {
+      0%, 100% { opacity: 0.96; }
+      45% { opacity: 1; }
+      72% { opacity: 0.86; }
+    }
+
+    /* Dramatic close-up zoom onto ONLY his face when using fallback OR single-image synthetic critical */
+    .stage-card.state-critical.zoom-face .mascot-camera {
+      transform: scale(1.88) translateY(38px) rotate(-1.5deg);
+    }
+
+    /* Gentle intimate close-up when user provided a dedicated slot 3 close-up face portrait */
+    .stage-card.state-critical.dedicated-critical .mascot-camera {
+      transform: scale(1.18) translateY(6px);
+    }
+
+    .stage-card.state-critical .mascot-aura {
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.34) 0%, rgba(16, 185, 129, 0.08) 48%, transparent 74%);
+      animation: fragilePulse 2.5s ease-in-out infinite;
+    }
+
+    .stage-card.state-critical .sprite-compass-flare { opacity: 0; }
+
+    .stage-card.state-critical .sprite-critical-rim {
+      opacity: 1;
+      animation: fragilePulse 2.5s ease-in-out infinite;
+    }
+
+    /* Synthetic grading when only 1 sprite is uploaded and user hits 5 faults */
+    .stage-card.state-critical .sprite-layer.synthetic-grade {
+      filter: grayscale(0.68) brightness(0.24) contrast(1.28) drop-shadow(0 0 20px rgba(52, 211, 153, 0.58));
+      animation: syntheticCritFlicker 2.5s ease-in-out infinite;
+    }
+
+    @keyframes syntheticCritFlicker {
+      0%, 100% { filter: grayscale(0.66) brightness(0.26) contrast(1.28) drop-shadow(0 0 20px rgba(52, 211, 153, 0.6)); }
+      45% { filter: grayscale(0.76) brightness(0.17) contrast(1.34) drop-shadow(0 0 9px rgba(52, 211, 153, 0.22)); }
+      72% { filter: grayscale(0.62) brightness(0.3) contrast(1.24) drop-shadow(0 0 24px rgba(52, 211, 153, 0.72)); }
+    }
+
+    @keyframes fragilePulse {
+      0%, 100% { opacity: 0.85; }
+      42% { opacity: 0.3; }
+      68% { opacity: 0.94; }
+    }
+
+    .stage-card.state-critical .mood-pill {
+      background: rgba(4, 11, 8, 0.94);
+      border-color: rgba(52, 211, 153, 0.36);
+      color: #6ee7b7;
+    }
+
+    .stage-card.state-critical .mood-dot {
+      background: var(--emerald-glow);
+      box-shadow: 0 0 10px var(--emerald-glow);
+      animation: fragilePulse 2.5s ease-in-out infinite;
+    }
+
+    /* STATE 4: VICTORY (≤ 2 fautes — golden-emerald celebration burst) */
+    .stage-card.state-victory {
+      background: linear-gradient(180deg, #326e2d 0%, #1f5429 40%, #10321b 78%, #081c10 100%);
+      border-color: rgba(250, 204, 21, 0.72);
+      box-shadow: 0 26px 72px rgba(34, 197, 94, 0.3), 0 0 46px rgba(250, 204, 21, 0.2);
+    }
+    .stage-card.state-victory .victory-rays { opacity: 1; }
+    .stage-card.state-victory .mascot-camera {
+      transform: scale(1.07) translateY(-5px);
+    }
+    .stage-card.state-victory .mascot-aura {
+      background: radial-gradient(circle, rgba(163, 230, 53, 0.68) 0%, rgba(250, 204, 21, 0.38) 46%, transparent 74%);
+    }
+    .stage-card.state-victory .sprite-layer {
+      filter: brightness(1.07) saturate(1.16) drop-shadow(0 0 24px rgba(132, 204, 22, 0.55)) drop-shadow(0 0 14px rgba(250, 204, 21, 0.55));
+    }
+    .stage-card.state-victory .mood-pill {
+      background: rgba(20, 62, 34, 0.92);
+      border-color: rgba(250, 204, 21, 0.74);
+      color: var(--gold-bright);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.26);
+    }
+    .stage-card.state-victory .mood-dot {
+      background: var(--gold-bright);
+      box-shadow: 0 0 12px var(--gold-bright);
+    }
+
+    /* STATE 5 (Bonus): RESILIENT FINISH (3–4 faults at end of quiz) */
+    .stage-card.state-resilient {
+      background: linear-gradient(180deg, #24542c 0%, #163922 44%, #0c2215 80%, #07140c 100%);
+      border-color: rgba(52, 211, 153, 0.56);
+    }
+
+    /* ==========================================================================
+       9. SPEECH DIALOGUE BOX & CONTEXTUAL CTAs
+       ========================================================================== */
+    .dialogue-box {
+      position: relative;
+      z-index: 7;
+      width: 100%;
+      max-width: 560px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(6, 19, 13, 0.85);
+      border: 1px solid rgba(132, 204, 22, 0.32);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46);
+      transition: all 0.45s var(--smooth);
+    }
+
+    .stage-card.state-critical .dialogue-box {
+      background: rgba(3, 10, 7, 0.95);
+      border-color: rgba(52, 211, 153, 0.42);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.92), 0 0 28px rgba(34, 197, 94, 0.18);
+    }
+
+    .stage-card.state-victory .dialogue-box {
+      background: rgba(11, 35, 22, 0.92);
+      border-color: rgba(250, 204, 21, 0.65);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46), 0 0 28px rgba(250, 204, 21, 0.22);
+    }
+
+    .dialogue-box.pop {
+      animation: bubblePop 0.36s var(--spring);
+    }
+
+    @keyframes bubblePop {
+      0% { transform: scale(0.95) translateY(6px); opacity: 0.65; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .score-chip-row {
+      display: none;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .score-chip-row.show { display: flex; }
+
+    .score-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 13px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(52, 211, 153, 0.24));
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .speech-text {
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.68;
+      color: #f0fdf4;
+    }
+
+    .cta-row {
+      margin-top: 12px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cta-row.show { display: flex; }
+
+    .btn-revive-hero {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 15px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: #042b14;
+      background: linear-gradient(135deg, #bbf7d0 0%, #34d399 48%, #22c55e 100%);
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.65), 0 8px 22px rgba(0, 0, 0, 0.48);
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), box-shadow 0.2s;
+      animation: reviveGlow 1.85s ease-in-out infinite;
+    }
+
+    .btn-revive-hero:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 36px rgba(52, 211, 153, 0.9);
+    }
+    .btn-revive-hero:active { transform: scale(0.96); }
+
+    @keyframes reviveGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(52, 211, 153, 0.45), 0 6px 18px rgba(0, 0, 0, 0.45); }
+      50% { box-shadow: 0 0 34px rgba(52, 211, 153, 0.88), 0 8px 24px rgba(0, 0, 0, 0.52); }
+    }
+
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 13px;
+      border: 1px solid rgba(250, 204, 21, 0.58);
+      background: linear-gradient(135deg, rgba(217, 165, 76, 0.3), rgba(34, 84, 52, 0.7));
+      color: #fef08a;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), background 0.2s;
+    }
+
+    .btn-gold:hover { transform: translateY(-1px); background: linear-gradient(135deg, rgba(217, 165, 76, 0.45), rgba(34, 84, 52, 0.85)); }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(215, 234, 219, 0.22);
+      background: rgba(12, 32, 22, 0.82);
+      color: var(--sage);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-ghost:hover { border-color: rgba(163, 230, 53, 0.55); background: rgba(20, 48, 33, 0.95); }
+
+    .tap-hint {
+      position: relative;
+      z-index: 7;
+      font-size: 0.72rem;
+      color: var(--sage-muted);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       10. RIGHT/BOTTOM DOCK — CONTROLS & REAL SVT 3AS BAC QUIZ
+       ========================================================================== */
+    .dock-card {
+      border-radius: 24px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.42);
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 15px;
+      background: rgba(4, 12, 8, 0.82);
+      border: 1px solid rgba(215, 234, 219, 0.08);
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 10px 8px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--sage-muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.25s var(--smooth);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #296239 0%, #194227 100%);
+      color: #f0fdf4;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .tab-panel { display: none; flex: 1; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 12px; animation: fadePanel 0.26s var(--smooth); }
+
+    @keyframes fadePanel {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Interactive Energy Panel inside Tab 1 */
+    .dock-energy-panel {
+      padding: 11px 13px;
+      border-radius: 16px;
+      background: rgba(4, 13, 9, 0.72);
+      border: 1px solid rgba(132, 204, 22, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dock-energy-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--sage);
+    }
+
+    .dock-energy-sub {
+      font-size: 0.69rem;
+      color: var(--sage-muted);
+    }
+
+    .state-pills-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .state-jump-btn {
+      padding: 7px 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(215, 234, 219, 0.14);
+      background: rgba(11, 29, 20, 0.85);
+      color: var(--sage);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s var(--smooth);
+    }
+
+    .state-jump-btn:hover { border-color: rgba(163, 230, 53, 0.5); background: rgba(19, 46, 32, 0.95); }
+    .state-jump-btn.current {
+      border-color: var(--gold-bright);
+      background: linear-gradient(135deg, rgba(34, 96, 56, 0.85), rgba(133, 92, 24, 0.45));
+      color: #fef9c3;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .sim-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 58px;
+      padding: 10px;
+      border-radius: 15px;
+      border: 1px solid rgba(215, 234, 219, 0.16);
+      background: rgba(13, 33, 23, 0.92);
+      color: #f0fdf4;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.18s var(--spring), border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .sim-btn small {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--sage-muted);
+    }
+
+    .sim-btn:hover { transform: translateY(-2px); border-color: rgba(163, 230, 53, 0.55); background: rgba(20, 49, 34, 0.96); }
+    .sim-btn:active { transform: scale(0.96); }
+
+    .sim-btn.btn-fault { border-color: rgba(245, 158, 11, 0.42); background: linear-gradient(135deg, rgba(72, 40, 14, 0.55), rgba(14, 30, 22, 0.92)); }
+    .sim-btn.btn-dark5 { border-color: rgba(248, 113, 113, 0.44); background: linear-gradient(135deg, rgba(48, 14, 14, 0.65), rgba(8, 16, 12, 0.95)); }
+    .sim-btn.btn-win { border-color: rgba(250, 204, 21, 0.5); background: linear-gradient(135deg, rgba(36, 88, 50, 0.85), rgba(116, 88, 22, 0.48)); }
+    .sim-btn.btn-win:hover { border-color: var(--gold-bright); box-shadow: 0 0 18px rgba(250, 204, 21, 0.24); }
+    .sim-btn.btn-rev { border-color: rgba(52, 211, 153, 0.52); background: linear-gradient(135deg, rgba(18, 74, 48, 0.82), rgba(10, 32, 22, 0.94)); }
+    .sim-btn.span-full { grid-column: 1 / -1; min-height: 48px; }
+
+    .pro-tip-card {
+      margin-top: auto;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      font-size: 0.74rem;
+      line-height: 1.58;
+      color: var(--sage);
+    }
+
+    /* TAB 2: SVT 3AS QUIZ */
+    .quiz-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .quiz-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(215, 234, 219, 0.12);
+      overflow: hidden;
+    }
+
+    .quiz-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #84cc16, #facc15);
+      transition: width 0.4s var(--smooth);
+    }
+
+    .quiz-q {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #f0fdf4;
+      line-height: 1.58;
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      width: 100%;
+      text-align: right;
+      padding: 11px 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(215, 234, 219, 0.16);
+      background: rgba(10, 27, 19, 0.92);
+      color: var(--sage);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.2s var(--smooth);
+    }
+
+    .quiz-opt:hover:not(:disabled) {
+      border-color: rgba(163, 230, 53, 0.58);
+      background: rgba(19, 46, 32, 0.96);
+      transform: translateX(-2px);
+    }
+
+    .quiz-opt.ok { border-color: var(--emerald-glow); background: rgba(34, 197, 94, 0.22); color: #ecfdf5; }
+    .quiz-opt.wrong { border-color: rgba(248, 113, 113, 0.65); background: rgba(127, 29, 29, 0.36); color: #fecaca; animation: shakeX 0.34s ease; }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(6px); }
+      75% { transform: translateX(-6px); }
+    }
+
+    .quiz-fb {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      line-height: 1.55;
+      display: none;
+    }
+
+    .quiz-fb.show { display: block; }
+    .quiz-fb.ok { background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(52, 211, 153, 0.4); color: #bbf7d0; }
+    .quiz-fb.err { background: rgba(217, 165, 76, 0.15); border: 1px solid rgba(250, 204, 21, 0.36); color: #fef08a; }
+
+    .quiz-foot {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Toast Notification (never uses alert/confirm) */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      background: rgba(6, 22, 15, 0.96);
+      border: 1px solid rgba(163, 230, 53, 0.55);
+      color: #f0fdf4;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 80;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+      transition: all 0.28s var(--smooth);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Mobile 360px fine-tuning */
+    @media (max-width: 480px) {
+      .app-shell { padding: 8px 8px 22px; gap: 10px; }
+      .top-hud { padding: 9px 11px; border-radius: 17px; }
+      .brand-title { font-size: 0.96rem; }
+      .stage-card { min-height: 455px; padding: 12px 11px 15px; border-radius: 22px; }
+      .mascot-viewport { width: 244px; height: 254px; }
+      .mascot-camera, #mascot-canvas { width: 238px; height: 252px; }
+      .sprite-3d-rig { width: 232px; height: 250px; }
+      .stage-card.state-critical.zoom-face .mascot-camera { transform: scale(1.74) translateY(32px) rotate(-1.5deg); }
+      .speech-text { font-size: 0.94rem; }
+      .state-pills-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== 1. TOP HUD HEADER ==================== -->
+    <header class="top-hud">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.3" stroke="#fef9c3" stroke-width="1.6" />
+            <path d="M12 3.8L14.6 11.4L12 20.2L9.4 12.6L12 3.8Z" fill="#fffbeb" />
+            <circle cx="12" cy="12" r="1.9" fill="#65a30d" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">المُكتشِف الحيّ — محرّك الشخصية 3D</h1>
+          <div class="brand-sub">بوصلة العلوم · بكالوريا SVT 3AS</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="energy-bar" aria-live="polite" aria-label="بلّورات طاقة المكتشف">
+          <div id="hud-crystals" class="energy-crystals"></div>
+          <span id="fault-pill" class="fault-pill">0 / 5</span>
+        </div>
+
+        <button id="btn-sound" class="hud-btn hud-btn-sound" type="button" title="تشغيل أو كتم المؤثرات الصوتية">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">الصوت</span>
+        </button>
+
+        <button id="btn-toggle-studio" class="hud-btn hud-btn-studio" type="button" aria-expanded="true">
+          <span>🎬</span>
+          <span>استوديو الصور 3D</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 2. COLLAPSIBLE 4-SLOT 3D PHOTO STUDIO ==================== -->
+    <section id="studio-drawer" class="studio-drawer" aria-label="استوديو الصور 3D الحقيقية">
+      <div id="studio-header" class="studio-header" role="button" tabindex="0" aria-expanded="true">
+        <div class="studio-title-wrap">
+          <span>✨</span>
+          <span>استوديو الصور 3D الحقيقية (100% مطابقة)</span>
+          <span id="studio-count-badge" class="studio-count-badge">0 / 4 صور</span>
+        </div>
+
+        <div class="studio-header-actions">
+          <button id="btn-multi-upload" class="btn-multi-upload" type="button">
+            <span>📂</span>
+            <span>اختر الـ 4 صور دفعة واحدة</span>
+          </button>
+          <span class="studio-chevron" aria-hidden="true">▲</span>
+        </div>
+      </div>
+
+      <div class="studio-body">
+        <div class="studio-slots-grid">
+          <!-- Slot 1: Happy -->
+          <div class="sprite-slot" data-slot="happy" role="button" tabindex="0" aria-label="رفع صورة الحالة العادية">
+            <button class="slot-clear-btn" type="button" data-clear="happy" title="حذف هذه الصورة">×</button>
+            <div class="slot-thumb-box">
+              <span class="slot-placeholder-icon">🌿</span>
+              <img id="thumb-happy" alt="معاينة 1. عادي" />
+            </div>
+            <div class="slot-label">1. عادي (0–1)</div>
+            <div class="slot-sub">عزل تلقائي للخلفية البيضاء</div>
+          </div>
+
+          <!-- Slot 2: Worried -->
+          <div class="sprite-slot" data-slot="worried" role="button" tabindex="0" aria-label="رفع صورة حالة القلق">
+            <button class="slot-clear-btn" type="button" data-clear="worried" title="حذف هذه الصورة">×</button>
+            <div class="slot-thumb-box">
+              <span class="slot-placeholder-icon">🧭</span>
+              <img id="thumb-worried" alt="معاينة 2. قلق" />
+            </div>
+            <div class="slot-label">2. قلق (2–4)</div>
+            <div class="slot-sub">عزل تلقائي للخلفية البيضاء</div>
+          </div>
+
+          <!-- Slot 3: Critical (Dark close-up — NO black stripping!) -->
+          <div class="sprite-slot" data-slot="critical" role="button" tabindex="0" aria-label="رفع صورة الوجه المظلم لـ 5 أخطاء">
+            <button class="slot-clear-btn" type="button" data-clear="critical" title="حذف هذه الصورة">×</button>
+            <div class="slot-thumb-box">
+              <span class="slot-placeholder-icon">🌑</span>
+              <img id="thumb-critical" alt="معاينة 3. وجه مظلم 5 أخطاء" />
+            </div>
+            <div class="slot-label">3. وجه مظلم (5 أخطاء)</div>
+            <div class="slot-sub">قناع دائري ناعم في الظلام</div>
+          </div>
+
+          <!-- Slot 4: Victory -->
+          <div class="sprite-slot" data-slot="victory" role="button" tabindex="0" aria-label="رفع صورة النجاح">
+            <button class="slot-clear-btn" type="button" data-clear="victory" title="حذف هذه الصورة">×</button>
+            <div class="slot-thumb-box">
+              <span class="slot-placeholder-icon">🏆</span>
+              <img id="thumb-victory" alt="معاينة 4. نجاح" />
+            </div>
+            <div class="slot-label">4. نجاح (≤2 أخطاء)</div>
+            <div class="slot-sub">عزل تلقائي + بريق ذهبي</div>
+          </div>
+        </div>
+
+        <div class="studio-footer-opts">
+          <label class="studio-check">
+            <input id="chk-auto-crop" type="checkbox" checked />
+            <span>قصّ النص السفلي (مثل شعار «بوصلة العلوم») تلقائياً من الصور ذات الخلفية البيضاء</span>
+          </label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span>💡 يمكنك رفع صورة واحدة فقط وستتفاعل مع كل الحالات الـ 4 تلقائياً!</span>
+            <button id="btn-clear-all-sprites" class="btn-ghost" type="button" style="display:none;">العودة للمعاينة المرسومة</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden file inputs -->
+      <input id="multi-file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+      <input id="single-file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+    </section>
+
+    <!-- ==================== 3. MAIN WORKSPACE (STAGE + DOCK) ==================== -->
+    <div class="workspace-grid">
+      <!-- ENCHANTED FOREST STAGE -->
+      <main id="stage-card" class="stage-card state-happy">
+        <div class="forest-sunbeams" aria-hidden="true"></div>
+        <div class="victory-rays" aria-hidden="true"></div>
+
+        <!-- Deep forest canopy SVG backdrop -->
+        <svg class="forest-backdrop-svg" viewBox="0 0 740 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="mossGround" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#1e4226" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#051009" stop-opacity="0.99" />
+            </linearGradient>
+            <linearGradient id="treeTrunk" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#0e2013" />
+              <stop offset="100%" stop-color="#1e3922" />
+            </linearGradient>
+          </defs>
+          <!-- Ancient forest trunks & warm mist depth -->
+          <path d="M-12 520 L-12 0 L90 0 Q70 185 102 355 L126 520 Z" fill="url(#treeTrunk)" opacity="0.74" />
+          <path d="M752 520 L752 0 L646 0 Q668 185 636 355 L608 520 Z" fill="url(#treeTrunk)" opacity="0.74" />
+          <path d="M135 370 L166 110 L194 110 L172 370 Z" fill="#142e1c" opacity="0.45" />
+          <path d="M554 380 L534 100 L562 100 L588 380 Z" fill="#142e1c" opacity="0.45" />
+          <!-- Upper leafy canopy -->
+          <path d="M0 0 Q150 96 280 34 Q185 118 82 135 L0 95 Z" fill="#0b1f13" opacity="0.86" />
+          <path d="M740 0 Q590 96 460 34 Q555 118 658 135 L740 95 Z" fill="#0b1f13" opacity="0.86" />
+          <!-- Mossy forest path -->
+          <ellipse cx="370" cy="466" rx="450" ry="132" fill="url(#mossGround)" />
+          <ellipse cx="370" cy="418" rx="192" ry="28" fill="#2f5a30" opacity="0.42" />
+          <!-- Foreground ferns -->
+          <path d="M-10 520 Q50 442 132 480 Q76 485 44 520 Z" fill="#07170d" opacity="0.95" />
+          <path d="M750 520 Q690 442 608 480 Q664 485 696 520 Z" fill="#07170d" opacity="0.95" />
+        </svg>
+
+        <!-- Background particle layer (fireflies / bokeh behind mascot) -->
+        <canvas id="forest-bg-canvas" aria-hidden="true"></canvas>
+
+        <!-- Critical pitch-black vignette -->
+        <div class="critical-vignette" aria-hidden="true"></div>
+
+        <!-- Emerald revival shockwave -->
+        <div id="revive-shockwave" class="revive-shockwave" aria-hidden="true"></div>
+
+        <!-- Stage Top Pills -->
+        <div class="stage-top-bar">
+          <div id="mood-pill" class="mood-pill">
+            <span class="mood-dot"></span>
+            <span id="mood-label">طاقة كاملة · مشرق ومستعد 🌿</span>
+          </div>
+
+          <button id="fallback-pill" class="fallback-pill" type="button">
+            <span>🖼️</span>
+            <span>معاينة تفاعلية — اسحب صورك الـ 4 الحقيقية فوق لترى الشخصية 100% كما في الصورة</span>
+          </button>
+
+          <div id="live-3d-badge" class="live-3d-badge">
+            <span>✨ محرّك الصور 3D الحقيقية مفعّل</span>
+          </div>
+        </div>
+
+        <!-- Mascot Interactive Viewport -->
+        <div id="mascot-viewport" class="mascot-viewport" role="button" tabindex="0" aria-label="شخصية المكتشف — انقر للتفاعل معه">
+          <div id="mascot-camera" class="mascot-camera">
+            <div class="mascot-aura" aria-hidden="true"></div>
+
+            <!-- High-Detail Painterly Pixar-Style Fallback Canvas -->
+            <canvas id="mascot-canvas" width="920" height="980" aria-label="المكتشف الأخضر ذو القبعة والبوصلة الذهبية"></canvas>
+
+            <!-- 4-State Real 3D Sprite Live Animator Rig -->
+            <div id="sprite-3d-rig" class="sprite-3d-rig">
+              <div id="sprite-img-stack" class="sprite-img-stack">
+                <img id="sprite-layer-a" class="sprite-layer" alt="شخصية بوصلة العلوم 3D" />
+                <img id="sprite-layer-b" class="sprite-layer" alt="شخصية بوصلة العلوم 3D" />
+                <div id="sprite-compass-flare" class="sprite-compass-flare" aria-hidden="true"></div>
+                <div id="sprite-critical-rim" class="sprite-critical-rim" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Foreground particle layer (sparkles, dying embers, victory confetti in front of mascot) -->
+        <canvas id="forest-fg-canvas" aria-hidden="true"></canvas>
+
+        <!-- Speech Box & Contextual CTAs -->
+        <div id="dialogue-box" class="dialogue-box" aria-live="polite">
+          <div id="score-chip-row" class="score-chip-row">
+            <span id="score-chip-text" class="score-chip">الأخطاء: 0 / 2 — إتقان أسطوري 🏆</span>
+          </div>
+          <p id="speech-text" class="speech-text">
+            أهلاً يا مستكشفنا! 🌿🧭 البوصلة راهي تشعل... واجد نكسّرو تمرين العلوم اليوم؟
+          </p>
+          <div id="cta-row" class="cta-row"></div>
+        </div>
+
+        <div id="tap-hint" class="tap-hint">حرّك المؤشر أو إصبعك ليتفاعل معك بزاوية 3D — وانقر عليه لتشجيع فوري ✨</div>
+      </main>
+
+      <!-- INTERACTIVE CONTROLS & SVT 3AS QUIZ DOCK -->
+      <aside class="dock-card" aria-label="التحكم والاختبار">
+        <div class="tabs-bar" role="tablist">
+          <button id="tab-controls" class="tab-btn active" role="tab" aria-selected="true" type="button">
+            <span>🎛️</span>
+            <span>التحكّم والمحاكاة</span>
+          </button>
+          <button id="tab-quiz" class="tab-btn" role="tab" aria-selected="false" type="button">
+            <span>🧬</span>
+            <span>اختبار SVT 3AS حقيقي</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: CONTROLS & SIMULATION -->
+        <div id="panel-controls" class="tab-panel active" role="tabpanel">
+          <div class="dock-energy-panel">
+            <div>
+              <div class="dock-energy-label">بلّورات الطاقة (انقر على أي بلّورة للتجربة)</div>
+              <div class="dock-energy-sub">0–1 مشرق · 2–4 قلق لطيف · 5 أخطاء وجه مظلم</div>
+            </div>
+            <div id="dock-crystals" class="energy-crystals"></div>
+          </div>
+
+          <!-- Direct 4-State Jump Pills -->
+          <div class="state-pills-row" aria-label="اختيار الحالة مباشرة">
+            <button class="state-jump-btn current" data-jump="happy" type="button">🌿 عادي</button>
+            <button class="state-jump-btn" data-jump="worried" type="button">🧭 قلق 2–4</button>
+            <button class="state-jump-btn" data-jump="critical" type="button">🌑 5 أخطاء</button>
+            <button class="state-jump-btn" data-jump="victory" type="button">🏆 نجاح</button>
+          </div>
+
+          <div class="sim-grid">
+            <button id="btn-add-fault" class="sim-btn btn-fault" type="button">
+              <span>+1 خطأ 🌿</span>
+              <small>تدرّج الطاقة 0 ← 5</small>
+            </button>
+
+            <button id="btn-trigger-5" class="sim-btn btn-dark5" type="button">
+              <span>مشهد 5 أخطاء 🌑</span>
+              <small>تقريب مظلم بنبض أخضر</small>
+            </button>
+
+            <button id="btn-trigger-revive" class="sim-btn btn-rev" type="button">
+              <span>إعادة الشحن 🔋</span>
+              <small>موجة إنعاش زمردية</small>
+            </button>
+
+            <button id="btn-trigger-victory" class="sim-btn btn-win" type="button">
+              <span>مشهد النجاح (≤2 أخطاء) 🏆</span>
+              <small>احتفال ذهبي + كونفيتي</small>
+            </button>
+
+            <button id="btn-cycle-quote" class="sim-btn span-full" type="button">
+              <span>تبديل جملة تحفيزية 💬</span>
+              <small>عبارات إيجابية لطلبة البكالوريا الجزائريين</small>
+            </button>
+          </div>
+
+          <div class="pro-tip-card">
+            <strong>💡 كيف تحصل على 100% تطابق مع صورك 3D؟</strong><br />
+            ارفع صورك في <strong>استوديو الصور 3D</strong> بالأعلى: الخانات <strong>1 و 2 و 4</strong> تعزل الخلفية البيضاء تلقائياً دون لمس بياض العينين أو الأسنان، والخانة <strong>3 (الوجه المظلم)</strong> تحافظ على الظلام وتدمجه بسلاسة في خلفية <code>#030705</code> مع نبض زمردي حيّ!
+          </div>
+        </div>
+
+        <!-- TAB 2: REAL ALGERIAN BAC SVT 3AS QUIZ -->
+        <div id="panel-quiz" class="tab-panel" role="tabpanel">
+          <div class="quiz-head">
+            <span id="quiz-progress-text">سؤال 1 من 5 · بكالوريا SVT 3AS</span>
+            <span id="quiz-unit-text">الوحدة 1 · تركيب البروتين</span>
+          </div>
+          <div class="quiz-bar"><div id="quiz-bar-fill" class="quiz-bar-fill"></div></div>
+
+          <div id="quiz-question" class="quiz-q"></div>
+          <div id="quiz-options" class="quiz-opts"></div>
+          <div id="quiz-feedback" class="quiz-fb"></div>
+
+          <div class="quiz-foot">
+            <button id="btn-quiz-restart" class="btn-ghost" type="button">إعادة الاختبار 🔄</button>
+            <button id="btn-quiz-next" class="btn-gold" type="button" style="display:none;">السؤال التالي ←</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Non-blocking toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. MOTIVATIONAL ALGERIAN BAC GEN-Z DIALOGUES (NEVER ANGRY!)
+         ======================================================================== */
+      const QUOTES = {
+        happy: [
+          'أهلاً يا مستكشفنا! 🌿🧭 البوصلة راهي تشعل... واجد نكسّرو تمرين العلوم اليوم؟',
+          'الباك ساهل كي تفهم الآلية بعقلك يا بطل! 💚✨ هيا ننطلقوا خطوة بخطوة!',
+          'كل دقيقة تراجع فيها اليوم هي نقطة مضمونة في ورقة البكالوريا بإذن الله 🧭🔥',
+          'شعلتنا خضراء والبوصلة مضبوطة على 18+! 🌿✨ ورّيني شطارتك اليوم!'
+        ],
+        happyOneFault: [
+          'ما عليش يا بطل! غلطة وحدة برك ما تأثّرش، ركّز شوية وتجيبها 🌿💚',
+          'عادي جداً! غلطة صغيرة هي اللي تثبّت المعلومة في الذاكرة، كمّل بثقة ✨🧭'
+        ],
+        worried: {
+          2: [
+            'مازال راك في السليم يا مستكشف! 🧭 خذ ثانية واقرأ الوثيقة مليح، راك قريب بزاف!',
+            'غلطتين برك ومازال عندك 3 بلّورات طاقة 🌿✨ نقدروا نجيبوا النجاح الممتاز!'
+          ],
+          3: [
+            'طاقتي بدات تنقص شوية يا بطل… بصح أنا واثق فيك 🌿 خذ نفس وركّز في الفكرة الجاية!',
+            'النبتة راهي تميل شوية 🧭💚 ما تتقلّقش، غير تأنّى في قراءة المصطلح وتجيبها!'
+          ],
+          4: [
+            'بقاتلي بلّورة وحدة برك قبل ما نطفى… 🥺🌿 تقدر عليها والله، ركّز معايا في هذي!',
+            'آخر شعلة خضراء! 🔋🌿 خذ نفس عميق، راني معاك ومستحيل نزعف منك — كمّل!'
+          ]
+        },
+        critical: [
+          'يا مكتشفنا العزيز… طاقتي راهي تطفى شوية بشوية 🌿 راجع الدرس دقيقتين برك باش نرجع نضوي معاك، راني نستنى فيك!',
+          'النور الأخضر راهو يخفت بزاف… 🥺🌿 ماشي عيب كي نغلطوا، العيب نحبسوا! طلة خفيفة على الملخّص ورجّعلي روحي!',
+          'عزيزي المكتشف… راني نتنفّس بالعقل برك 🔋🥀 بصح ديما فخور بمحاولتك! راجع الفكرة الأساسية وعاودلي الشحن، الباك تاعنا!',
+          'يا صديقي… نبتتي دبلت والبوصلة بردت 🌿💚 دقيقتين مراجعة برك وارجع تشوفني نضوي من جديد!'
+        ],
+        victory: [
+          'والله غير فور بزاف يا بطل! 🏆🔥 هكا تحلّ الباك وأنت مرتاح — بوصلة العلوم فخورة بيك!',
+          'ما شاء الله عليك يا مستكشف! 🌿✨ خدمتها بنظافة... الـ 18+ في الباك راهي تنادي عليك!',
+          'أسطورة الباك! 🧭💚 أقل من غلطتين؟ راك مسيطر على المنهجية سيطرة تامة، برافو عليك!',
+          'يا سلام على هذا التركيز! 🌟🏆 النبتة والبوصلة راهم يضوّوا بأقصى طاقة بفضلك!'
+        ],
+        resilient: [
+          'كملت الاختبار وما استسلمتش! 💪🌿 هذا هو المهم، دروك عرفت وين كان الفخ والجاي نجيبوها فل مارك!',
+          'روح قتالية عالية يا بطل! 🧭💚 المثابرة رغم الأخطاء هي اللي تصنع الناجحين يوم الباك!'
+        ],
+        revived: [
+          'آآآه رجعتلي الحياة والنور! ⚡🌿 شكراً يا مكتشفنا الغالي! يلا نبدوا صفحة جديدة بطاقة كاملة 🧭✨',
+          'تم الشحن 100%! 🔋💚 حسّيت بنبتتي وقفت من جديد… هيا نكسّرو التمرين الجاي!'
+        ],
+        tap: [
+          'ههه! 😉🌿 راني معاك خطوة بخطوة حتى نهار الفرحة بالباك بإذن الله!',
+          'السر تاع العلوم؟ فرّق دايماً بين «حلّل» و«فسّر» واقرأ الوثيقة بعين المكتشف! 🧠✨',
+          'شحنة حماس إضافية من النبتة الخضراء! 🌱💚 كمّل راك في الطريق الصح!',
+          'حتى لو تغلط شوية، راني هنا باش نتعلّموا مع بعض ونطلعوا النيفو 💪🧭'
+        ]
+      };
+
+      /* ========================================================================
+         2. REAL ALGERIAN BAC SVT 3AS QUIZ (5 AUTHENTIC QUESTIONS)
+         ======================================================================== */
+      const SVT_QUIZ = [
+        {
+          unit: 'الوحدة 1 · تركيب البروتين (ARNm)',
+          q: 'في الخلية حقيقية النوى، ما هو الدور الدقيق لجزيء الـ ARNm أثناء التعبير المورثي؟',
+          options: [
+            'نقل نسخة من المعلومة الوراثية من النواة إلى الريبوزومات في الهيولى',
+            'إخراج جزيء الـ ADN الأصلي من النواة ليُترجم مباشرة في الهيولى',
+            'نقل الأحماض الأمينية الحرة وتثبيتها على الموقع A للريبوزوم',
+            'تحفيز انقسام الخلية وتضاعف الصبغيات داخل النواة'
+          ],
+          correct: 0,
+          explain: 'ممتاز! الـ ADN يبقى محفوظاً في النواة، والـ ARNm هو الرسول الذي يحمل نسخة المعلومة الوراثية إلى الهيولى للترجمة.'
+        },
+        {
+          unit: 'الوحدة 3 · النشاط الإنزيمي (الموقع الفعّال)',
+          q: 'كيف يتشكّل المعقّد إنزيم–ركيزة (ES) وفق نموذج التكامل المحفَّز؟',
+          options: [
+            'الموقع الفعّال جامد تماماً ولا يغيّر شكله عند اقتراب الركيزة أبداً',
+            'عند اقتراب الركيزة، يغيّر الموقع الفعّال شكله الفراغي قليلاً ليصبح مكمّلاً لها فتتشكّل روابط انتقالية',
+            'يُستهلك الإنزيم كلياً ويتحوّل مع الركيزة إلى ناتج جديد',
+            'ترتبط الركيزة بأي منطقة عشوائية على السطح الخارجي للإنزيم'
+          ],
+          correct: 1,
+          explain: 'إجابة 10/10! اقتراب الركيزة يحفّز تغيّراً طفيفاً في شكل الموقع الفعّال (موقع التثبيت وموقع التحفيز) يسمح بالتكامل البنيوي.'
+        },
+        {
+          unit: 'الوحدة 4 · الدفاع عن الذات (CMH-I)',
+          q: 'أين تتواجد جزيئات معقّد التوافق النسيجي الرئيسي من الصنف الأول (CMH-I)، وما دورها؟',
+          options: [
+            'على سطح كريات الدم الحمراء فقط لتحديد الزمر الدموية ABO',
+            'على سطح البالعات الكبيرة فقط لعرض المستضدات لـ LT4',
+            'على سطح جميع الخلايا المنواة للعضوية، وتعرض الببتيدات داخلية المنشأ للتعرّف عليها من طرف LT8 / LTc',
+            'في مصل الدم كأجسام مضادة سارية تبطل مفعول السموم'
+          ],
+          correct: 2,
+          explain: 'دقيق جداً! جزيئات CMH-I تميّز جميع الخلايا المنواة (عدا الكريات الحمراء)، وتعرض ببتيدات داخلية للخلايا LT8/LTc.'
+        },
+        {
+          unit: 'الوحدة 5 · الاتصال العصبي (كمون الراحة −70 mV)',
+          q: 'ما الذي يحافظ على ثبات كمون الراحة الغشائي لليف عصبي عند حوالي −70 mV على المدى الطويل؟',
+          options: [
+            'انفتاح قنوات Na⁺ المرتبطة بالفولطية باستمرار دون استهلاك طاقة',
+            'عمل مضخة Na⁺/K⁺ المستهلكة للـ ATP التي تطرد 3 Na⁺ وتُدخل 2 K⁺ عكس تدرّج التركيز لتعويض التسرب',
+            'تساوي تركيز شوارد الصوديوم والبوتاسيوم بين الوسط الداخلي والخارجي',
+            'إفراز المبلّغ العصبي الأستيل كولين داخل الليف العصبي'
+          ],
+          correct: 1,
+          explain: 'برافو يا بطل! قنوات التسرب (خاصة K⁺) تولّد الاستقطاب، ومضخة Na⁺/K⁺-ATPase تحافظ على التدرّجات الشاردية وثبات −70 mV.'
+        },
+        {
+          unit: 'الوحدة 6 · التركيب الضوئي (التحلّل الضوئي للماء)',
+          q: 'أثناء المرحلة الكيميوضوئية على غشاء التيلاكويد، ما هو مصدر ثنائي الأكسجين (O₂) المنطلق؟',
+          options: [
+            'تفكّك غاز CO₂ داخل الحشوة خلال حلقة كالفن',
+            'أكسدة الغلوكوز داخل الميتوكوندري',
+            'التحلّل الضوئي لجزيئات الماء (2H₂O → O₂ + 4H⁺ + 4e⁻) على مستوى النظام الضوئي PSII',
+            'تفكّك جزيئات الـ ATP بواسطة الكرية المذنّبة'
+          ],
+          correct: 2,
+          explain: 'أسطوري! أثبتت تجربة هيل وروبن وكامن (H₂¹⁸O) أن مصدر O₂ هو أكسدة الماء ضوئياً لتعويض إلكترونات PSII.'
+        }
+      ];
+
+      /* ========================================================================
+         3. WEB AUDIO API SOUND FX (CHIMES, HEARTBEAT, WHOOSH, FANFARE)
+         ======================================================================== */
+      const SoundFX = (() => {
+        let ctx = null;
+        let enabled = true;
+        let heartbeatInterval = null;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          try {
+            if (!ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return null;
+              ctx = new AC();
+            }
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            return ctx;
+          } catch { return null; }
+        }
+
+        function tone(freq, delay, dur, type = 'sine', vol = 0.08, endFreq = null) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          try {
+            const now = ac.currentTime + delay;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.05);
+          } catch { /* silent fail */ }
+        }
+
+        function heartbeatThump() {
+          tone(70, 0, 0.16, 'sine', 0.12, 44);
+          tone(58, 0.22, 0.22, 'sine', 0.085, 38);
+        }
+
+        function stopHeartbeat() {
+          if (heartbeatInterval) {
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = null;
+          }
+        }
+
+        function startHeartbeat() {
+          stopHeartbeat();
+          heartbeatThump();
+          heartbeatInterval = setInterval(() => {
+            if (enabled && state.mood === 'critical') heartbeatThump();
+            else stopHeartbeat();
+          }, 2100);
+        }
+
+        return {
+          get enabled() { return enabled; },
+          toggle() {
+            enabled = !enabled;
+            if (!enabled) stopHeartbeat();
+            else {
+              this.chime();
+              if (state.mood === 'critical') startHeartbeat();
+            }
+            return enabled;
+          },
+          chime() {
+            tone(587.33, 0, 0.15, 'sine', 0.07, 880);
+          },
+          correct() {
+            tone(523.25, 0, 0.14, 'triangle', 0.08);
+            tone(783.99, 0.09, 0.24, 'sine', 0.085);
+          },
+          fault(level) {
+            const base = Math.max(220, 400 - level * 32);
+            tone(base, 0, 0.22, 'sine', 0.075, base * 0.78);
+          },
+          critical() {
+            tone(140, 0, 1.0, 'sine', 0.075, 92);
+            startHeartbeat();
+          },
+          stopCritical() { stopHeartbeat(); },
+          reviveWhoosh() {
+            stopHeartbeat();
+            // Emerald rising power-up whoosh + bright arpeggio
+            tone(180, 0, 0.45, 'sine', 0.08, 620);
+            [329.63, 440, 554.37, 659.25, 880].forEach((f, idx) => {
+              tone(f, 0.06 + idx * 0.07, 0.34, 'triangle', 0.072);
+            });
+          },
+          victoryFanfare() {
+            stopHeartbeat();
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+              tone(f, idx * 0.085, 0.46, 'triangle', 0.075);
+            });
+            tone(1046.5, 0.36, 0.72, 'sine', 0.07);
+          },
+          resilient() {
+            stopHeartbeat();
+            tone(440, 0, 0.18, 'sine', 0.075);
+            tone(554.37, 0.12, 0.22, 'sine', 0.075);
+            tone(659.25, 0.24, 0.34, 'triangle', 0.08);
+          }
+        };
+      })();
+
+      /* ========================================================================
+         4. DOM REFERENCES & CENTRAL STATE
+         ======================================================================== */
+      const els = {
+        stage: document.getElementById('stage-card'),
+        forestBgCanvas: document.getElementById('forest-bg-canvas'),
+        forestFgCanvas: document.getElementById('forest-fg-canvas'),
+        mascotCanvas: document.getElementById('mascot-canvas'),
+        mascotViewport: document.getElementById('mascot-viewport'),
+        spriteRig: document.getElementById('sprite-3d-rig'),
+        spriteStack: document.getElementById('sprite-img-stack'),
+        spriteLayerA: document.getElementById('sprite-layer-a'),
+        spriteLayerB: document.getElementById('sprite-layer-b'),
+        spriteCompassFlare: document.getElementById('sprite-compass-flare'),
+        reviveShockwave: document.getElementById('revive-shockwave'),
+        hudCrystals: document.getElementById('hud-crystals'),
+        dockCrystals: document.getElementById('dock-crystals'),
+        faultPill: document.getElementById('fault-pill'),
+        moodLabel: document.getElementById('mood-label'),
+        fallbackPill: document.getElementById('fallback-pill'),
+        live3dBadge: document.getElementById('live-3d-badge'),
+        btnSound: document.getElementById('btn-sound'),
+        soundIcon: document.getElementById('sound-icon'),
+        soundLabel: document.getElementById('sound-label'),
+        btnToggleStudio: document.getElementById('btn-toggle-studio'),
+        studioDrawer: document.getElementById('studio-drawer'),
+        studioHeader: document.getElementById('studio-header'),
+        studioCountBadge: document.getElementById('studio-count-badge'),
+        btnMultiUpload: document.getElementById('btn-multi-upload'),
+        multiFileInput: document.getElementById('multi-file-input'),
+        singleFileInput: document.getElementById('single-file-input'),
+        chkAutoCrop: document.getElementById('chk-auto-crop'),
+        btnClearAllSprites: document.getElementById('btn-clear-all-sprites'),
+        dialogueBox: document.getElementById('dialogue-box'),
+        scoreChipRow: document.getElementById('score-chip-row'),
+        scoreChipText: document.getElementById('score-chip-text'),
+        speechText: document.getElementById('speech-text'),
+        ctaRow: document.getElementById('cta-row'),
+        tapHint: document.getElementById('tap-hint'),
+        tabControls: document.getElementById('tab-controls'),
+        tabQuiz: document.getElementById('tab-quiz'),
+        panelControls: document.getElementById('panel-controls'),
+        panelQuiz: document.getElementById('panel-quiz'),
+        btnAddFault: document.getElementById('btn-add-fault'),
+        btnTrigger5: document.getElementById('btn-trigger-5'),
+        btnTriggerRevive: document.getElementById('btn-trigger-revive'),
+        btnTriggerVictory: document.getElementById('btn-trigger-victory'),
+        btnCycleQuote: document.getElementById('btn-cycle-quote'),
+        quizProgressText: document.getElementById('quiz-progress-text'),
+        quizUnitText: document.getElementById('quiz-unit-text'),
+        quizBarFill: document.getElementById('quiz-bar-fill'),
+        quizQuestion: document.getElementById('quiz-question'),
+        quizOptions: document.getElementById('quiz-options'),
+        quizFeedback: document.getElementById('quiz-feedback'),
+        btnQuizRestart: document.getElementById('btn-quiz-restart'),
+        btnQuizNext: document.getElementById('btn-quiz-next'),
+        toast: document.getElementById('toast')
+      };
+
+      const SLOT_ORDER = ['happy', 'worried', 'critical', 'victory'];
+
+      const state = {
+        mood: 'happy', // 'happy' | 'worried' | 'critical' | 'victory' | 'resilient'
+        faults: 0,
+        quoteIndex: 0,
+        tapSquish: 0,
+        winkTimer: 0,
+        blinkProgress: 0,
+        blinkPhase: 'open',
+        nextBlinkAt: performance.now() + 2400,
+        pointerTarget: { x: 0, y: 0 },
+        pointerCur: { x: 0, y: 0 },
+        // 4-State Real 3D Sprite storage
+        sprites: {
+          happy: null,
+          worried: null,
+          critical: null,
+          victory: null
+        },
+        activeSpriteLayer: 'a',
+        activeSlotTarget: 'happy',
+        // Quiz state
+        quizIdx: 0,
+        quizAnswered: false,
+        quizDone: false
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2900);
+      }
+
+      /* ========================================================================
+         5. IMAGE PROCESSING ENGINE (EDGE FLOOD-FILL CHROMA KEY + DARK PORTRAIT MASK)
+         ======================================================================== */
+      /**
+       * Strips pure white background ONLY via BFS flood-fill from image edges
+       * (threshold ~242 with smooth fur-edge alpha feathering), preserving 100%
+       * of white pixels inside the eyes and teeth.
+       * For slot 3 ('critical'), NEVER strips black — preserves full dark portrait.
+       */
+      function processSpriteImage(img, slotKey, autoCropBottomText) {
+        try {
+          const maxDim = 860;
+          const natW = img.naturalWidth || img.width || 512;
+          const natH = img.naturalHeight || img.height || 512;
+          const scale = Math.min(1, maxDim / Math.max(natW, natH));
+          const cw = Math.max(1, Math.round(natW * scale));
+          const ch = Math.max(1, Math.round(natH * scale));
+
+          const off = document.createElement('canvas');
+          off.width = cw;
+          off.height = ch;
+          const octx = off.getContext('2d', { willReadFrequently: true });
+          octx.drawImage(img, 0, 0, cw, ch);
+
+          // CRITICAL SLOT 3: Do NOT strip black or white; return crisp full portrait for radial dark mask
+          if (slotKey === 'critical') {
+            return off.toDataURL('image/png');
+          }
+
+          const imgData = octx.getImageData(0, 0, cw, ch);
+          const d = imgData.data;
+
+          // Detect whether image has a bright/white background around perimeter corners
+          const corners = [
+            0,
+            (cw - 1) * 4,
+            ((ch - 1) * cw) * 4,
+            ((ch - 1) * cw + (cw - 1)) * 4
+          ];
+          let brightCorners = 0;
+          corners.forEach((idx) => {
+            if (d[idx + 3] > 200 && d[idx] >= 228 && d[idx + 1] >= 228 && d[idx + 2] >= 228) {
+              brightCorners++;
+            }
+          });
+
+          if (brightCorners >= 2) {
+            // BFS flood-fill strictly from image perimeter edges
+            const visited = new Uint8Array(cw * ch);
+            const queue = new Int32Array(cw * ch);
+            let head = 0;
+            let tail = 0;
+
+            // Core white background test (~242 threshold with gentle gray tolerance for JPEG artifacts)
+            function isOuterWhite(p) {
+              const i = p * 4;
+              const a = d[i + 3];
+              if (a < 20) return true;
+              const r = d[i], g = d[i + 1], b = d[i + 2];
+              const maxC = Math.max(r, g, b);
+              const minC = Math.min(r, g, b);
+              const sat = maxC - minC;
+              // Strict near-white (~242) or soft off-white halo (225+ with very low saturation)
+              return (r >= 238 && g >= 238 && b >= 238 && sat <= 24) ||
+                     (r >= 222 && g >= 222 && b >= 222 && sat <= 18);
+            }
+
+            // Seed all 4 edges
+            for (let x = 0; x < cw; x++) {
+              const top = x;
+              const bot = (ch - 1) * cw + x;
+              if (!visited[top] && isOuterWhite(top)) { visited[top] = 1; queue[tail++] = top; }
+              if (!visited[bot] && isOuterWhite(bot)) { visited[bot] = 1; queue[tail++] = bot; }
+            }
+            for (let y = 0; y < ch; y++) {
+              const left = y * cw;
+              const right = y * cw + (cw - 1);
+              if (!visited[left] && isOuterWhite(left)) { visited[left] = 1; queue[tail++] = left; }
+              if (!visited[right] && isOuterWhite(right)) { visited[right] = 1; queue[tail++] = right; }
+            }
+
+            while (head < tail) {
+              const cur = queue[head++];
+              const cx = cur % cw;
+              const cy = (cur - cx) / cw;
+              d[cur * 4 + 3] = 0;
+
+              if (cx > 0) {
+                const n = cur - 1;
+                if (!visited[n] && isOuterWhite(n)) { visited[n] = 1; queue[tail++] = n; }
+              }
+              if (cx < cw - 1) {
+                const n = cur + 1;
+                if (!visited[n] && isOuterWhite(n)) { visited[n] = 1; queue[tail++] = n; }
+              }
+              if (cy > 0) {
+                const n = cur - cw;
+                if (!visited[n] && isOuterWhite(n)) { visited[n] = 1; queue[tail++] = n; }
+              }
+              if (cy < ch - 1) {
+                const n = cur + cw;
+                if (!visited[n] && isOuterWhite(n)) { visited[n] = 1; queue[tail++] = n; }
+              }
+            }
+
+            // Smooth 2-pass fur-edge alpha feathering & slight de-fringing so moss fur melts cleanly into forest
+            const edgeRing = new Uint8Array(cw * ch);
+            for (let y = 1; y < ch - 1; y++) {
+              for (let x = 1; x < cw - 1; x++) {
+                const p = y * cw + x;
+                if (!visited[p]) {
+                  if (visited[p - 1] || visited[p + 1] || visited[p - cw] || visited[p + cw]) {
+                    edgeRing[p] = 1;
+                    const i = p * 4;
+                    const r = d[i], g = d[i + 1], b = d[i + 2];
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                    if (lum > 180 && sat < 65) {
+                      const fade = Math.max(0.08, Math.min(1, (244 - lum) / 68));
+                      d[i + 3] = Math.round(d[i + 3] * fade);
+                    }
+                  }
+                }
+              }
+            }
+            // Second soft pass right inside the 1st boundary ring
+            for (let y = 2; y < ch - 2; y++) {
+              for (let x = 2; x < cw - 2; x++) {
+                const p = y * cw + x;
+                if (!visited[p] && !edgeRing[p]) {
+                  if (edgeRing[p - 1] || edgeRing[p + 1] || edgeRing[p - cw] || edgeRing[p + cw]) {
+                    const i = p * 4;
+                    const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+                    if (lum > 210) {
+                      d[i + 3] = Math.round(d[i + 3] * 0.62);
+                    }
+                  }
+                }
+              }
+            }
+
+            octx.putImageData(imgData, 0, 0);
+          }
+
+          // Bounding-box trim + optional auto-crop of separated bottom Arabic title logo
+          const outData = octx.getImageData(0, 0, cw, ch).data;
+          const rowOpacity = new Int32Array(ch);
+          for (let y = 0; y < ch; y++) {
+            let count = 0;
+            for (let x = 0; x < cw; x++) {
+              if (outData[(y * cw + x) * 4 + 3] > 28) count++;
+            }
+            rowOpacity[y] = count;
+          }
+
+          let minY = 0;
+          while (minY < ch - 1 && rowOpacity[minY] < 3) minY++;
+          let maxY = ch - 1;
+          while (maxY > minY && rowOpacity[maxY] < 3) maxY--;
+
+          if (autoCropBottomText && maxY - minY > 90) {
+            const startScan = Math.floor(minY + (maxY - minY) * 0.66);
+            const endScan = Math.floor(minY + (maxY - minY) * 0.94);
+            let splitY = -1;
+            for (let y = startScan; y < endScan; y++) {
+              if (rowOpacity[y] <= 2) {
+                splitY = y;
+                break;
+              }
+            }
+            if (splitY > minY + 45) {
+              maxY = splitY;
+              while (maxY > minY && rowOpacity[maxY] < 3) maxY--;
+            }
+          }
+
+          let minX = cw - 1;
+          let maxX = 0;
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = 0; x < cw; x++) {
+              if (outData[(y * cw + x) * 4 + 3] > 28) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+              }
+            }
+          }
+          if (maxX <= minX) { minX = 0; maxX = cw - 1; }
+
+          const pad = 4;
+          const cropW = Math.max(1, maxX - minX + 1);
+          const cropH = Math.max(1, maxY - minY + 1);
+          const trimmed = document.createElement('canvas');
+          trimmed.width = cropW + pad * 2;
+          trimmed.height = cropH + pad * 2;
+          trimmed.getContext('2d').drawImage(off, minX, minY, cropW, cropH, pad, pad, cropW, cropH);
+
+          return trimmed.toDataURL('image/png');
+        } catch {
+          return img.src;
+        }
+      }
+
+      function countLoadedSprites() {
+        return SLOT_ORDER.reduce((acc, k) => acc + (state.sprites[k] ? 1 : 0), 0);
+      }
+
+      /**
+       * Resolves which sprite to show for a given mood.
+       * If the exact slot is uploaded -> dedicated (no synthetic CSS mood override).
+       * If missing -> smart fallback to best available sprite with synthetic live mood grading!
+       */
+      function resolveSpriteForMood(mood) {
+        const key = mood === 'resilient' ? 'happy' : mood;
+        if (state.sprites[key]) {
+          return { dataUrl: state.sprites[key].dataUrl, isDedicated: true, sourceSlot: key };
+        }
+        const fallback = state.sprites.happy || state.sprites.victory || state.sprites.worried || state.sprites.critical;
+        if (!fallback) return null;
+        return { dataUrl: fallback.dataUrl, isDedicated: false, sourceSlot: 'fallback' };
+      }
+
+      function updateSpriteVisualDisplay(forceRefresh = false) {
+        const total = countLoadedSprites();
+        els.studioCountBadge.textContent = `${total} / 4 صور`;
+        els.btnToggleStudio.classList.toggle('has-sprites', total > 0);
+        els.btnClearAllSprites.style.display = total > 0 ? 'inline-flex' : 'none';
+
+        // Update slot thumbnails & highlights
+        const activeKey = state.mood === 'resilient' ? 'happy' : state.mood;
+        document.querySelectorAll('.sprite-slot').forEach((slotEl) => {
+          const sk = slotEl.getAttribute('data-slot');
+          const sp = state.sprites[sk];
+          slotEl.classList.toggle('filled', Boolean(sp));
+          slotEl.classList.toggle('active-state', sk === activeKey);
+          const thumb = document.getElementById(`thumb-${sk}`);
+          if (thumb && sp) thumb.src = sp.dataUrl;
+          else if (thumb) thumb.removeAttribute('src');
+        });
+
+        if (total === 0) {
+          els.mascotCanvas.classList.remove('hidden');
+          els.spriteRig.classList.remove('visible');
+          els.fallbackPill.classList.remove('hidden');
+          els.live3dBadge.classList.remove('show');
+          els.stage.classList.remove('dedicated-critical');
+          els.stage.classList.add('zoom-face');
+          return;
+        }
+
+        // Switch to 100% Real 3D Sprite Mode
+        els.mascotCanvas.classList.add('hidden');
+        els.spriteRig.classList.add('visible');
+        els.fallbackPill.classList.add('hidden');
+        els.live3dBadge.classList.add('show');
+
+        const resolved = resolveSpriteForMood(state.mood);
+        if (!resolved) return;
+
+        const isDedicatedCritical = state.mood === 'critical' && resolved.isDedicated;
+        els.stage.classList.toggle('dedicated-critical', isDedicatedCritical);
+        els.stage.classList.toggle('zoom-face', !isDedicatedCritical);
+
+        // Hide compass flare if dedicated dark portrait close-up is active
+        els.spriteCompassFlare.style.display = isDedicatedCritical ? 'none' : 'block';
+
+        // Crossfade smoothly between Layer A and Layer B
+        const incoming = state.activeSpriteLayer === 'a' ? els.spriteLayerB : els.spriteLayerA;
+        const outgoing = state.activeSpriteLayer === 'a' ? els.spriteLayerA : els.spriteLayerB;
+
+        if (!forceRefresh && outgoing.src === resolved.dataUrl && outgoing.classList.contains('active')) {
+          outgoing.classList.toggle('dark-portrait-mask', isDedicatedCritical);
+          outgoing.classList.toggle('synthetic-grade', !resolved.isDedicated);
+          return;
+        }
+
+        incoming.classList.remove('active', 'dark-portrait-mask', 'synthetic-grade');
+        incoming.src = resolved.dataUrl;
+        incoming.classList.toggle('dark-portrait-mask', isDedicatedCritical);
+        incoming.classList.toggle('synthetic-grade', !resolved.isDedicated);
+
+        requestAnimationFrame(() => {
+          incoming.classList.add('active');
+          outgoing.classList.remove('active');
+          state.activeSpriteLayer = state.activeSpriteLayer === 'a' ? 'b' : 'a';
+        });
+      }
+
+      function loadFileIntoSlot(file, slotKey, silentToast = false) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const url = ev.target && ev.target.result;
+          if (typeof url !== 'string') return;
+          const img = new Image();
+          img.onload = () => {
+            const processedUrl = processSpriteImage(img, slotKey, els.chkAutoCrop.checked);
+            state.sprites[slotKey] = { rawImg: img, dataUrl: processedUrl };
+            updateSpriteVisualDisplay(true);
+            if (!silentToast) {
+              SoundFX.chime();
+              ForestParticles.burst(24, slotKey === 'victory' ? 'victory' : 'emerald');
+              const names = { happy: '1. عادي', worried: '2. قلق', critical: '3. وجه مظلم 5 أخطاء', victory: '4. نجاح' };
+              showToast(`تم تفعيل الصورة 3D في الخانة (${names[slotKey]}) بنجاح ✨`);
+            }
+          };
+          img.onerror = () => showToast('تعذّر قراءة الصورة، جرّب ملف PNG أو JPEG.');
+          img.src = url;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function guessSlotFromFilename(name, indexFallback) {
+        const lower = (name || '').toLowerCase();
+        if (lower.includes('dark') || lower.includes('crit') || lower.includes('5') || lower.includes('dead') || lower.includes('sad') || lower.includes('مظلم')) return 'critical';
+        if (lower.includes('win') || lower.includes('vic') || lower.includes('happy') || lower.includes('succ') || lower.includes('نجاح') || lower.includes('4')) return 'victory';
+        if (lower.includes('worr') || lower.includes('concern') || lower.includes('قلق') || lower.includes('2')) return 'worried';
+        if (lower.includes('norm') || lower.includes('idle') || lower.includes('عادي') || lower.includes('1')) return 'happy';
+        return SLOT_ORDER[indexFallback % SLOT_ORDER.length];
+      }
+
+      /* ========================================================================
+         6. UPGRADED PAINTERLY PIXAR-STYLE MOSS-GREEN EXPLORER CANVAS RENDERER
+         ======================================================================== */
+      const PainterlyMascot = (() => {
+        const canvas = els.mascotCanvas;
+        const ctx = canvas.getContext('2d');
+        const W = 460;
+        const H = 490;
+
+        function setupDPI() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(W * dpr);
+          canvas.height = Math.floor(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        setupDPI();
+
+        function seeded(seed) {
+          let s = seed % 2147483647;
+          if (s <= 0) s += 2147483646;
+          return () => (s = (s * 16807) % 2147483647) / 2147483647;
+        }
+        const rand = seeded(16052008);
+
+        // Layer 1: Deep back dark-moss under-fur tufts (120)
+        const BACK_TUFTS = [];
+        for (let i = 0; i < 120; i++) {
+          const angle = (i / 120) * Math.PI * 2 + (rand() - 0.5) * 0.05;
+          BACK_TUFTS.push({
+            angle,
+            r: 76 + rand() * 7,
+            len: 12 + rand() * 11,
+            w: 6 + rand() * 5,
+            lean: (rand() - 0.5) * 0.4,
+            shade: rand() * 0.35
+          });
+        }
+
+        // Layer 2: Crisp mid & bright lime rim outer fur tufts (190)
+        const OUTER_TUFTS = [];
+        for (let i = 0; i < 190; i++) {
+          const angle = (i / 190) * Math.PI * 2 + (rand() - 0.5) * 0.035;
+          OUTER_TUFTS.push({
+            angle,
+            r: 73 + rand() * 6,
+            len: 9 + rand() * 12,
+            w: 3.8 + rand() * 4.4,
+            lean: (rand() - 0.5) * 0.48,
+            shade: rand()
+          });
+        }
+
+        // Layer 3: Rich painterly inner fur brush strokes (330 strokes, keeping eyes & mouth clean)
+        const INNER_STROKES = [];
+        for (let i = 0; i < 330; i++) {
+          const a = rand() * Math.PI * 2;
+          const dist = Math.sqrt(rand()) * 76;
+          const x = Math.cos(a) * dist;
+          const y = Math.sin(a) * dist * 0.94;
+          const nearEyeL = Math.hypot(x + 28, y + 5) < 22;
+          const nearEyeR = Math.hypot(x - 28, y + 5) < 22;
+          const nearMouth = Math.abs(x) < 30 && y > 14 && y < 44;
+          if (!nearEyeL && !nearEyeR && !nearMouth) {
+            INNER_STROKES.push({
+              x,
+              y,
+              len: 6 + rand() * 9,
+              w: 1.5 + rand() * 1.4,
+              angle: Math.atan2(y + 10, x) + (rand() - 0.5) * 0.45,
+              tone: rand()
+            });
+          }
+        }
+
+        function buildArmTufts(count) {
+          const out = [];
+          for (let i = 0; i < count; i++) {
+            out.push({
+              t: i / Math.max(1, count - 1),
+              side: i % 2 === 0 ? 1 : -1,
+              len: 6.5 + rand() * 6.5,
+              ang: (rand() - 0.5) * 0.55,
+              shade: rand()
+            });
+          }
+          return out;
+        }
+        const ARM_L_TUFTS = buildArmTufts(30);
+        const ARM_R_TUFTS = buildArmTufts(26);
+
+        const lerp = (a, b, t) => a + (b - a) * t;
+
+        const anim = {
+          droop: 0,
+          darkness: 0,
+          victoryAmt: 0,
+          worriedAmt: 0,
+          needleAngle: -0.4
+        };
+
+        function mossRGB(shade, bright, litSide, biolum = 0) {
+          let r, g, b;
+          if (litSide) {
+            r = lerp(92, 174, shade);
+            g = lerp(168, 232, shade);
+            b = lerp(20, 56, shade);
+          } else {
+            r = lerp(24, 78, shade);
+            g = lerp(70, 146, shade);
+            b = lerp(12, 30, shade);
+          }
+          // Subtle emerald bioluminescent tint in critical dark mode
+          if (biolum > 0) {
+            r = lerp(r * bright, 32 * bright, biolum * 0.45);
+            g = lerp(g * bright, 214 * bright, biolum * 0.55);
+            b = lerp(b * bright, 142 * bright, biolum * 0.55);
+          } else {
+            r *= bright;
+            g *= bright;
+            b *= bright;
+          }
+          return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+        }
+
+        function drawTuft(x, y, ang, len, w, color) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(ang);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, -w * 0.5);
+          ctx.quadraticCurveTo(len * 0.55, -w * 0.28, len, 0);
+          ctx.quadraticCurveTo(len * 0.55, w * 0.28, 0, w * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function rrect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+        }
+
+        function render(time) {
+          ctx.clearRect(0, 0, W, H);
+
+          const isCrit = state.mood === 'critical';
+          const isVic = state.mood === 'victory';
+          const isWor = state.mood === 'worried';
+
+          const targetDroop = isCrit ? 1 : isVic ? -0.22 : isWor ? 0.35 + (state.faults - 2) * 0.2 : 0;
+          const targetDark = isCrit ? 1 : isVic ? 0 : isWor ? 0.22 + (state.faults - 2) * 0.14 : 0;
+          const targetVic = isVic ? 1 : 0;
+          const targetWor = isWor ? 1 : 0;
+
+          anim.droop += (targetDroop - anim.droop) * 0.07;
+          anim.darkness += (targetDark - anim.darkness) * 0.065;
+          anim.victoryAmt += (targetVic - anim.victoryAmt) * 0.08;
+          anim.worriedAmt += (targetWor - anim.worriedAmt) * 0.08;
+
+          // Slow fragile heartbeat pulse at 5 faults
+          const heartbeat = isCrit
+            ? 0.48 + 0.52 * Math.pow(Math.max(0, Math.sin(time * 0.0031)), 4)
+            : 1;
+
+          // Organic breathing & joyful jump
+          const bSpeed = isCrit ? 0.0014 : isVic ? 0.0056 : isWor ? 0.0019 : 0.0025;
+          const bWave = Math.sin(time * bSpeed);
+          const bounceY = isVic
+            ? -Math.abs(Math.sin(time * 0.0048)) * 20
+            : bWave * (isCrit ? 2.0 : isWor ? 3.5 : 5.5);
+
+          if (state.tapSquish > 0.005) state.tapSquish *= 0.86;
+          else state.tapSquish = 0;
+          const squish = Math.sin(state.tapSquish * Math.PI * 2.5) * state.tapSquish * 0.11;
+
+          const scaleX = 1 - bWave * 0.017 + squish;
+          const scaleY = 1 + bWave * 0.023 - squish;
+
+          const px = state.pointerCur.x;
+          const py = state.pointerCur.y;
+          const tilt = px * (isCrit ? 0.02 : 0.048) + (isWor ? (state.faults % 2 === 0 ? 0.042 : -0.042) : 0);
+
+          // Blinking logic
+          if (state.winkTimer > 0) state.winkTimer = Math.max(0, state.winkTimer - 16);
+          if (time >= state.nextBlinkAt && state.blinkPhase === 'open') state.blinkPhase = 'closing';
+          if (state.blinkPhase === 'closing') {
+            state.blinkProgress = Math.min(1, state.blinkProgress + 0.24);
+            if (state.blinkProgress >= 1) state.blinkPhase = 'opening';
+          } else if (state.blinkPhase === 'opening') {
+            state.blinkProgress = Math.max(0, state.blinkProgress - 0.18);
+            if (state.blinkProgress <= 0) {
+              state.blinkPhase = 'open';
+              state.nextBlinkAt = time + 2700 + Math.random() * 2400;
+            }
+          }
+
+          const bodyBright = lerp(1.0, 0.12, anim.darkness);
+          const faceBright = isCrit
+            ? lerp(0.28, 0.56, heartbeat)
+            : lerp(1.0, 0.72, anim.darkness) * (1 + anim.victoryAmt * 0.1);
+
+          // ── Ground contact shadow ──
+          ctx.save();
+          const shS = 1 - Math.max(0, -bounceY) * 0.014;
+          ctx.fillStyle = `rgba(2, 8, 5, ${lerp(0.52, 0.1, anim.darkness)})`;
+          ctx.beginPath();
+          ctx.ellipse(230, 454, 92 * shS, 16 * shS, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Anchor transform at feet
+          ctx.save();
+          ctx.translate(230, 448 + bounceY);
+          ctx.rotate(tilt);
+          ctx.scale(scaleX, scaleY);
+          ctx.translate(-230, -448);
+
+          // ── BACKPACK & ROLLED PARCHMENT MAPS ──
+          ctx.save();
+          if (anim.darkness > 0.02) ctx.filter = `brightness(${bodyBright.toFixed(2)})`;
+
+          ctx.save();
+          ctx.translate(318, 250);
+          ctx.rotate(0.24 + bWave * 0.02);
+          const scrollG = ctx.createLinearGradient(-16, 0, 16, 0);
+          scrollG.addColorStop(0, '#997040');
+          scrollG.addColorStop(0.42, '#ebd1a8');
+          scrollG.addColorStop(1, '#9d7446');
+          ctx.fillStyle = scrollG;
+          rrect(-15, -60, 30, 76, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#623f1e';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = '#cfa978';
+          ctx.beginPath();
+          ctx.ellipse(0, -60, 15, 5.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(0, -60, 7.5, 2.8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.translate(19, 13);
+          ctx.rotate(0.26);
+          ctx.fillStyle = scrollG;
+          rrect(-12, -48, 24, 62, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(0, -48, 12, 4.6, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#dcb98a';
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Canvas backpack + rolled bedroll
+          ctx.save();
+          ctx.translate(298, 260);
+          ctx.rotate(0.14);
+          const packG = ctx.createLinearGradient(-24, 0, 28, 0);
+          packG.addColorStop(0, '#4d2d18');
+          packG.addColorStop(0.5, '#7c4e2e');
+          packG.addColorStop(1, '#361e0f');
+          ctx.fillStyle = packG;
+          rrect(-23, -15, 52, 82, 15);
+          ctx.fill();
+          ctx.strokeStyle = '#281509';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#8f6c4c';
+          ctx.beginPath();
+          ctx.ellipse(-2, -17, 16, 23, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#472f1c';
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(-2, -17, 7.5, 11.5, 0.1, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // ── FLUFFY GREEN LEGS & LACE-UP HIKING BOOTS ──
+          [194, 266].forEach((lx) => {
+            const lg = ctx.createLinearGradient(lx - 18, 376, lx + 18, 376);
+            lg.addColorStop(0, '#78be28');
+            lg.addColorStop(0.55, '#488114');
+            lg.addColorStop(1, '#244a09');
+            ctx.fillStyle = lg;
+            rrect(lx - 18, 372, 36, 38, 12);
+            ctx.fill();
+            for (let k = 0; k < 5; k++) {
+              drawTuft(lx - 17, 378 + k * 6.5, Math.PI + 0.2, 8, 4.4, '#62a81d');
+              drawTuft(lx + 17, 378 + k * 6.5, -0.2, 8, 4.4, '#32600e');
+            }
+          });
+
+          function drawBoot(cx, flip) {
+            ctx.save();
+            ctx.translate(cx, 418);
+            ctx.scale(flip, 1);
+            // Textured tread sole
+            ctx.fillStyle = '#221109';
+            rrect(-32, 15, 62, 13, 6);
+            ctx.fill();
+            ctx.fillStyle = '#381e11';
+            for (let t = -24; t <= 22; t += 10) {
+              ctx.fillRect(t, 24, 5, 4);
+            }
+            // Leather boot body
+            const bg = ctx.createLinearGradient(-26, -20, 24, 20);
+            bg.addColorStop(0, '#9e5d36');
+            bg.addColorStop(0.52, '#6d3b1e');
+            bg.addColorStop(1, '#3b1e0d');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.moveTo(-19, -20);
+            ctx.lineTo(19, -20);
+            ctx.quadraticCurveTo(26, -4, 24, 17);
+            ctx.lineTo(-29, 17);
+            ctx.quadraticCurveTo(-34, 4, -17, -2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#2f160a';
+            ctx.lineWidth = 1.9;
+            ctx.stroke();
+            // Toe specular sheen
+            ctx.fillStyle = 'rgba(255, 224, 186, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(-13, 4, 12, 5.5, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            // Crisp laces + eyelets
+            ctx.strokeStyle = '#e2be92';
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            [-11, -5, 1.5].forEach((ly) => {
+              ctx.beginPath();
+              ctx.moveTo(-10, ly);
+              ctx.lineTo(7, ly + 2.2);
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+          drawBoot(190, 1);
+          drawBoot(270, -1);
+
+          // ── KHAKI CARGO SHORTS ──
+          const shG = ctx.createLinearGradient(168, 320, 292, 384);
+          shG.addColorStop(0, '#dcc093');
+          shG.addColorStop(0.55, '#b89563');
+          shG.addColorStop(1, '#7c5f38');
+          ctx.fillStyle = shG;
+          rrect(170, 328, 58, 54, 13);
+          ctx.fill();
+          rrect(232, 328, 58, 54, 13);
+          ctx.fill();
+          rrect(174, 318, 112, 38, 10);
+          ctx.fill();
+          ctx.strokeStyle = '#6a4d2c';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(230, 352);
+          ctx.lineTo(230, 380);
+          ctx.stroke();
+          // Side cargo pockets
+          ctx.fillStyle = '#a48152';
+          rrect(169, 344, 13, 25, 4);
+          ctx.fill();
+          rrect(278, 344, 13, 25, 4);
+          ctx.fill();
+
+          // ── LEFT-SCREEN ARM HOLDING GLOWING COMPASS ──
+          ctx.save();
+          const armSwing = isVic ? Math.sin(time * 0.0085) * 0.11 : bWave * 0.032;
+          ctx.translate(170, 270);
+          ctx.rotate(armSwing);
+          const armLG = ctx.createLinearGradient(0, -18, -88, 24);
+          armLG.addColorStop(0, '#3a6f12');
+          armLG.addColorStop(0.52, '#69b323');
+          armLG.addColorStop(1, '#86cf17');
+          ctx.strokeStyle = armLG;
+          ctx.lineWidth = 36;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 6);
+          ctx.quadraticCurveTo(-42, 28, -80, 4);
+          ctx.stroke();
+          ARM_L_TUFTS.forEach((ft) => {
+            const bx = lerp(0, -82, ft.t);
+            const by = 6 + Math.sin(ft.t * Math.PI) * 15 + ft.side * 16;
+            const ang = (ft.side > 0 ? Math.PI * 0.55 : -Math.PI * 0.55) + ft.ang;
+            drawTuft(bx, by, ang, ft.len + 2, 5.2, mossRGB(ft.shade, 1, ft.side < 0));
+          });
+          ctx.fillStyle = '#70b827';
+          ctx.beginPath();
+          ctx.ellipse(-86, 0, 21, 18, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          drawTuft(-103, -9, Math.PI + 0.4, 12, 7.5, '#84cc16');
+          drawTuft(-101, 4, Math.PI, 11, 7.2, '#65a30d');
+          drawTuft(-90, 15, Math.PI * 0.65, 11, 6.8, '#4d7c0f');
+          ctx.restore();
+
+          // ── RIGHT-SCREEN ARM ON HIP ──
+          ctx.save();
+          ctx.translate(290, 270);
+          ctx.rotate(-armSwing * 0.72);
+          const armRG = ctx.createLinearGradient(0, -10, 52, 56);
+          armRG.addColorStop(0, '#3a6b12');
+          armRG.addColorStop(0.55, '#599d1c');
+          armRG.addColorStop(1, '#2b550c');
+          ctx.strokeStyle = armRG;
+          ctx.lineWidth = 34;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 6);
+          ctx.quadraticCurveTo(50, 32, 18, 66);
+          ctx.stroke();
+          ARM_R_TUFTS.forEach((ft) => {
+            const t = ft.t;
+            const bx = 2 * (1 - t) * t * 50 + t * t * 18;
+            const by = (1 - t) * (1 - t) * 6 + 2 * (1 - t) * t * 32 + t * t * 66;
+            const ang = (ft.side > 0 ? 0.2 : Math.PI - 0.2) + ft.ang;
+            drawTuft(bx + ft.side * 13, by, ang, ft.len + 1.5, 5, mossRGB(ft.shade, 0.9, false));
+          });
+          ctx.restore();
+
+          // ── KHAKI SHIRT + STITCHED BROWN LEATHER VEST (4 POCKETS + CHEST STRAP) ──
+          const shirtG = ctx.createLinearGradient(184, 240, 276, 326);
+          shirtG.addColorStop(0, '#e3c69d');
+          shirtG.addColorStop(1, '#ac8459');
+          ctx.fillStyle = shirtG;
+          rrect(182, 242, 96, 84, 17);
+          ctx.fill();
+          ctx.strokeStyle = '#805b36';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(230, 250);
+          ctx.lineTo(230, 322);
+          ctx.stroke();
+
+          // Leather vest panels
+          const vestG = ctx.createLinearGradient(170, 242, 290, 328);
+          vestG.addColorStop(0, '#96562e');
+          vestG.addColorStop(0.48, '#6f3a1c');
+          vestG.addColorStop(1, '#411e0c');
+          ctx.fillStyle = vestG;
+          rrect(172, 242, 52, 88, 12);
+          ctx.fill();
+          rrect(236, 242, 52, 88, 12);
+          ctx.fill();
+          ctx.strokeStyle = '#331608';
+          ctx.lineWidth = 2;
+          rrect(172, 242, 52, 88, 12);
+          ctx.stroke();
+          rrect(236, 242, 52, 88, 12);
+          ctx.stroke();
+
+          // Leather topstitching detail
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(234, 189, 134, 0.45)';
+          ctx.lineWidth = 1.1;
+          rrect(176, 246, 44, 80, 9);
+          ctx.stroke();
+          rrect(240, 246, 44, 80, 9);
+          ctx.stroke();
+          ctx.restore();
+
+          // Shirt collar
+          ctx.fillStyle = '#ebd2ac';
+          ctx.strokeStyle = '#8a643e';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(194, 238);
+          ctx.lineTo(224, 255);
+          ctx.lineTo(206, 270);
+          ctx.lineTo(186, 252);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(266, 238);
+          ctx.lineTo(236, 255);
+          ctx.lineTo(254, 270);
+          ctx.lineTo(274, 252);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // 4 buttoned pockets
+          [
+            { x: 180, y: 264, w: 33, h: 22 },
+            { x: 247, y: 264, w: 33, h: 22 },
+            { x: 179, y: 296, w: 35, h: 26 },
+            { x: 246, y: 296, w: 35, h: 26 }
+          ].forEach((pk) => {
+            ctx.fillStyle = '#5a2d15';
+            rrect(pk.x, pk.y, pk.w, pk.h, 5);
+            ctx.fill();
+            ctx.strokeStyle = '#2d1407';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+            ctx.fillStyle = '#814626';
+            ctx.beginPath();
+            ctx.moveTo(pk.x, pk.y + 2);
+            ctx.lineTo(pk.x + pk.w, pk.y + 2);
+            ctx.lineTo(pk.x + pk.w - 3, pk.y + 10);
+            ctx.lineTo(pk.x + pk.w * 0.5, pk.y + 13);
+            ctx.lineTo(pk.x + 3, pk.y + 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(pk.x + pk.w * 0.5, pk.y + 9, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Center chest strap & brass buckle
+          ctx.fillStyle = '#4c2511';
+          rrect(202, 278, 56, 9, 3);
+          ctx.fill();
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = 2.3;
+          rrect(223, 276, 14, 13, 3);
+          ctx.stroke();
+
+          // Waist belt & gold buckle
+          ctx.fillStyle = '#4c2511';
+          rrect(172, 321, 116, 13, 4);
+          ctx.fill();
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 3;
+          rrect(218, 318, 24, 19, 4);
+          ctx.stroke();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(229, 322, 2.6, 11);
+
+          // Backpack straps on shoulders
+          ctx.fillStyle = '#6b3b20';
+          rrect(172, 240, 13, 32, 5);
+          ctx.fill();
+          rrect(275, 240, 13, 32, 5);
+          ctx.fill();
+
+          ctx.restore(); // end body filter
+
+          // ── GLOWING GOLDEN COMPASS WITH ROTATING NEEDLE ──
+          ctx.save();
+          const compX = 85 + Math.sin(armSwing) * 4;
+          const compY = 258 - Math.sin(armSwing) * 52;
+          ctx.translate(compX, compY);
+
+          const cPow = isCrit ? 0.14 * heartbeat : isVic ? 1.4 : isWor ? 0.55 : 1.05;
+          const haloG = ctx.createRadialGradient(0, 0, 8, 0, 0, 58 * Math.max(0.75, cPow));
+          haloG.addColorStop(0, `rgba(255, 248, 196, ${(0.78 * cPow).toFixed(2)})`);
+          haloG.addColorStop(0.45, `rgba(250, 204, 21, ${(0.36 * cPow).toFixed(2)})`);
+          haloG.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = haloG;
+          ctx.beginPath();
+          ctx.arc(0, 0, 62, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (anim.darkness > 0.05) {
+            ctx.filter = `brightness(${lerp(1, 0.3, anim.darkness).toFixed(2)})`;
+          }
+
+          // Top ring
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 3.4;
+          ctx.beginPath();
+          ctx.arc(0, -32, 7.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ca8a04';
+          rrect(-5.5, -28, 11, 6.5, 2);
+          ctx.fill();
+
+          // Ornate brass body
+          const cg = ctx.createRadialGradient(-9, -9, 4, 0, 0, 29);
+          cg.addColorStop(0, '#fef9c3');
+          cg.addColorStop(0.42, '#facc15');
+          cg.addColorStop(0.84, '#a16207');
+          cg.addColorStop(1, '#713f12');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(0, 0, 27, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Luminous dial
+          const dg = ctx.createRadialGradient(-5, -5, 2, 0, 0, 21);
+          dg.addColorStop(0, '#fffef2');
+          dg.addColorStop(0.7, '#fde68a');
+          dg.addColorStop(1, '#ca8a04');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Wind-rose ticks
+          ctx.strokeStyle = 'rgba(113, 63, 18, 0.56)';
+          ctx.lineWidth = 1.2;
+          for (let g = 0; g < 8; g++) {
+            const ga = (g / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ga) * 13, Math.sin(ga) * 13);
+            ctx.lineTo(Math.cos(ga) * 19, Math.sin(ga) * 19);
+            ctx.stroke();
+          }
+
+          // Rotating magnetized needle
+          const targetNeedle = isVic
+            ? time * 0.009
+            : isCrit
+              ? Math.sin(time * 0.005) * 0.24 + 2.3
+              : Math.atan2(py, px) * 0.6 + Math.sin(time * 0.003) * 0.16 - 0.45;
+          anim.needleAngle += (targetNeedle - anim.needleAngle) * (isVic ? 0.35 : 0.08);
+          ctx.save();
+          ctx.rotate(anim.needleAngle);
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath();
+          ctx.moveTo(0, -16.5);
+          ctx.lineTo(4.5, 0);
+          ctx.lineTo(-4.5, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'rgba(146, 64, 14, 0.62)';
+          ctx.beginPath();
+          ctx.moveTo(0, 16.5);
+          ctx.lineTo(4.5, 0);
+          ctx.lineTo(-4.5, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Glass reflection arc
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.beginPath();
+          ctx.ellipse(-7.5, -8.5, 9, 4.8, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // ── FLUFFY MOSS-GREEN SPHERICAL HEAD (MULTI-LAYERED PAINTERLY FUR) ──
+          ctx.save();
+          const hx = 230 + px * (isCrit ? 3.5 : 8.5);
+          const hy = 180 + py * (isCrit ? 2.5 : 6.2);
+          ctx.translate(hx, hy);
+          ctx.rotate(px * (isCrit ? 0.024 : 0.055));
+
+          // Bioluminescent emerald halo behind face in critical mode
+          if (anim.darkness > 0.35) {
+            const cg2 = ctx.createRadialGradient(0, -4, 18, 0, -4, 118);
+            const a = (0.48 * heartbeat * anim.darkness).toFixed(2);
+            cg2.addColorStop(0, `rgba(52, 211, 153, ${a})`);
+            cg2.addColorStop(0.55, `rgba(34, 197, 94, ${(a * 0.35).toFixed(2)})`);
+            cg2.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            ctx.fillStyle = cg2;
+            ctx.beginPath();
+            ctx.arc(0, -4, 118, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Pass 1: Deep forest shadow under-fur
+          BACK_TUFTS.forEach((tf) => {
+            const tx = Math.cos(tf.angle) * tf.r;
+            const ty = Math.sin(tf.angle) * tf.r * 0.94;
+            drawTuft(tx, ty, tf.angle + tf.lean, tf.len, tf.w, mossRGB(tf.shade, faceBright * 0.72, false, anim.darkness));
+          });
+
+          // Pass 2: Volumetric plush sphere with warm subsurface bounce
+          const headG = ctx.createRadialGradient(-30, -28, 12, 5, 8, 92);
+          headG.addColorStop(0, mossRGB(0.96, faceBright, true, anim.darkness * 0.6));
+          headG.addColorStop(0.45, mossRGB(0.56, faceBright, true, anim.darkness * 0.45));
+          headG.addColorStop(0.82, mossRGB(0.4, faceBright, false, anim.darkness * 0.3));
+          headG.addColorStop(1, mossRGB(0.06, faceBright, false, anim.darkness * 0.15));
+          ctx.fillStyle = headG;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 82, 78, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Pass 3: Outer bright lime / bioluminescent emerald rim tufts
+          OUTER_TUFTS.forEach((tf) => {
+            const litSide = Math.cos(tf.angle) < 0.28 && Math.sin(tf.angle) < 0.36;
+            const tx = Math.cos(tf.angle) * tf.r;
+            const ty = Math.sin(tf.angle) * tf.r * 0.94;
+            const col = mossRGB(tf.shade, faceBright * (litSide ? 1.06 : 0.92), litSide, isCrit ? 0.85 : 0);
+            drawTuft(tx, ty, tf.angle + tf.lean, tf.len, tf.w, col);
+          });
+
+          // Pass 4: 330 painterly inner moss fur strokes
+          ctx.lineCap = 'round';
+          INNER_STROKES.forEach((st) => {
+            ctx.strokeStyle = st.tone > 0.5
+              ? (isCrit
+                ? `rgba(110, 231, 183, ${(0.22 * heartbeat).toFixed(2)})`
+                : `rgba(198, 245, 114, ${(0.21 * faceBright).toFixed(2)})`)
+              : `rgba(16, 48, 10, ${(0.26 * faceBright).toFixed(2)})`;
+            ctx.lineWidth = st.w;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(st.x + Math.cos(st.angle) * st.len, st.y + Math.sin(st.angle) * st.len);
+            ctx.stroke();
+          });
+
+          // Soft ambient shadow cast by pith helmet brim
+          const brimSh = ctx.createLinearGradient(0, -72, 0, -24);
+          brimSh.addColorStop(0, `rgba(10, 28, 6, ${lerp(0.6, 0.86, anim.darkness)})`);
+          brimSh.addColorStop(1, 'rgba(10, 28, 6, 0)');
+          ctx.fillStyle = brimSh;
+          ctx.beginPath();
+          ctx.ellipse(0, -44, 76, 28, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // ── EXPRESSIVE GLOSSY EYES, BROWS & MOUTH ──
+          ctx.save();
+          ctx.translate(px * (isCrit ? 2.5 : 5.8), py * (isCrit ? 2.0 : 4.4));
+
+          // Warm cheek glow in happy/victory
+          if (!isCrit) {
+            ctx.fillStyle = `rgba(163, 230, 53, ${(0.26 + anim.victoryAmt * 0.28).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(-47, 15, 15, 9.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(47, 15, 15, 9.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          function drawGlossyEye(ex, ey, isRight) {
+            ctx.save();
+            ctx.translate(ex, ey);
+
+            // Soft plush eye socket depth
+            ctx.fillStyle = `rgba(16, 44, 8, ${lerp(0.38, 0.65, anim.darkness)})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 1.5, 20.5, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 17.8, 19.5, 0, 0, Math.PI * 2);
+            ctx.clip();
+
+            // Sclera
+            const scl = isCrit ? 0.72 : lerp(1, 0.88, anim.darkness);
+            const scG = ctx.createRadialGradient(-3, -5, 2, 0, 0, 22);
+            scG.addColorStop(0, `rgb(${Math.round(255 * scl)},${Math.round(255 * scl)},${Math.round(252 * scl)})`);
+            scG.addColorStop(1, `rgb(${Math.round(214 * scl)},${Math.round(226 * scl)},${Math.round(216 * scl)})`);
+            ctx.fillStyle = scG;
+            ctx.fillRect(-22, -24, 44, 48);
+
+            // Smooth mouse/touch iris tracking
+            const tRange = isCrit ? 3.2 : 6.0;
+            ctx.save();
+            ctx.translate(px * tRange, py * tRange + (isCrit ? 3.4 : 0));
+
+            // Glossy brown iris with warm amber ring
+            const irG = ctx.createRadialGradient(-2, -3, 2, 0, 2, 13.5);
+            irG.addColorStop(0, '#3e1d06');
+            irG.addColorStop(0.54, '#6d3910');
+            irG.addColorStop(0.84, '#c47d20');
+            irG.addColorStop(1, '#230f02');
+            ctx.fillStyle = irG;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lower amber/emerald reflective crescent
+            ctx.strokeStyle = isCrit ? 'rgba(52, 211, 153, 0.65)' : 'rgba(250, 204, 21, 0.6)';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(0, 0.6, 8.8, 0.35, Math.PI - 0.35);
+            ctx.stroke();
+
+            // Deep pupil
+            ctx.fillStyle = '#100702';
+            ctx.beginPath();
+            ctx.arc(0, 0, isCrit ? 7.0 : 6.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dual specular Pixar catchlights
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-4.5, -5.0, 3.9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.arc(4.5, 4.1, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Star catchlight in victory
+            if (anim.victoryAmt > 0.15) {
+              ctx.globalAlpha = anim.victoryAmt;
+              ctx.fillStyle = '#fef08a';
+              ctx.beginPath();
+              ctx.moveTo(4.8, -9.8);
+              ctx.lineTo(6.1, -6.0);
+              ctx.lineTo(9.8, -4.6);
+              ctx.lineTo(6.1, -3.2);
+              ctx.lineTo(4.8, 0.6);
+              ctx.lineTo(3.5, -3.2);
+              ctx.lineTo(-0.2, -4.6);
+              ctx.lineTo(3.5, -6.0);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Gentle hopeful glistening tear shimmer in critical mode
+            if (isCrit) {
+              ctx.globalAlpha = 0.68 * heartbeat;
+              ctx.fillStyle = '#a7f3d0';
+              ctx.beginPath();
+              ctx.ellipse(0, 13, 8.8, 2.7, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+
+            // Plush upper eyelids (soft sad tilt in worried/critical — NEVER angry)
+            const wink = isRight && state.winkTimer > 0;
+            const lidBase = isCrit ? 0.44 : isWor ? 0.18 + (state.faults - 2) * 0.06 : 0;
+            const closeAmt = wink ? 1 : Math.max(lidBase, state.blinkProgress);
+            if (closeAmt > 0.01) {
+              ctx.fillStyle = mossRGB(0.42, faceBright * 0.92, false, anim.darkness * 0.4);
+              const ly = -22 + closeAmt * 44;
+              const sadSlope = isCrit ? (isRight ? 6 : -6) : isWor ? (isRight ? 3.5 : -3.5) : 0;
+              ctx.beginPath();
+              ctx.moveTo(-24, -26);
+              ctx.lineTo(24, -26);
+              ctx.lineTo(24, ly + sadSlope);
+              ctx.quadraticCurveTo(0, ly + 4, -24, ly - sadSlope);
+              ctx.closePath();
+              ctx.fill();
+              ctx.strokeStyle = mossRGB(0.14, faceBright, false);
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+            }
+
+            // Smiling cheek-lift lower eyelid
+            const lift = isVic ? 0.3 : state.mood === 'happy' ? 0.07 : isCrit ? 0.14 : 0;
+            if (lift > 0.01) {
+              ctx.fillStyle = mossRGB(0.55, faceBright * 0.95, true, anim.darkness * 0.3);
+              const by = 22 - lift * 26;
+              ctx.beginPath();
+              ctx.moveTo(-24, 26);
+              ctx.lineTo(24, 26);
+              ctx.lineTo(24, by + 3);
+              ctx.quadraticCurveTo(0, by - 4, -24, by + 3);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            ctx.restore();
+            ctx.restore();
+          }
+
+          drawGlossyEye(-28, -6, false);
+          drawGlossyEye(28, -6, true);
+
+          // Soft expressive eyebrows (curved up gently inside when sad/worried — NEVER furrowed)
+          function drawBrow(bx, by, side) {
+            ctx.save();
+            ctx.translate(bx, by);
+            let rot = 0;
+            let dy = 0;
+            if (isCrit) { rot = side * 0.3; dy = -2.5; }
+            else if (isWor) { rot = side * (0.15 + (state.faults - 2) * 0.04); dy = -1; }
+            else if (isVic) { rot = -side * 0.14; dy = -5.5; }
+            ctx.translate(0, dy);
+            ctx.rotate(rot);
+            ctx.strokeStyle = mossRGB(0.12, faceBright * 0.96, false, anim.darkness * 0.2);
+            ctx.lineWidth = 7.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-13, 2);
+            ctx.quadraticCurveTo(0, -4.5, 13, 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawBrow(-29, -32, -1);
+          drawBrow(29, -32, 1);
+
+          // Expressive mouth
+          ctx.save();
+          if (state.mood === 'happy' || state.mood === 'victory' || state.mood === 'resilient') {
+            const mw = isVic ? 35 : 31;
+            const mh = isVic ? 29 : 23;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(-mw, 19);
+            ctx.quadraticCurveTo(0, 24.5, mw, 19);
+            ctx.bezierCurveTo(mw - 4, 19 + mh * 1.16, -mw + 4, 19 + mh * 1.16, -mw, 19);
+            ctx.closePath();
+            ctx.fillStyle = '#2d0b10';
+            ctx.fill();
+            ctx.clip();
+
+            // Upper pearly teeth
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-mw + 2, 17);
+            ctx.quadraticCurveTo(0, 24, mw - 2, 17);
+            ctx.lineTo(mw - 4, 27.5);
+            ctx.quadraticCurveTo(0, 32.5, -mw + 4, 27.5);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cute pink tongue
+            ctx.fillStyle = '#f47286';
+            ctx.beginPath();
+            ctx.ellipse(0, 40.5, 17, 10.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fda4af';
+            ctx.beginPath();
+            ctx.ellipse(-3, 38.5, 7.5, 3.8, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = mossRGB(0.08, faceBright, false);
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.moveTo(-mw, 19);
+            ctx.quadraticCurveTo(0, 24.5, mw, 19);
+            ctx.stroke();
+          } else if (state.mood === 'worried' && state.faults <= 2) {
+            ctx.strokeStyle = '#122b08';
+            ctx.lineWidth = 4.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-20, 24);
+            ctx.quadraticCurveTo(0, 33, 20, 24);
+            ctx.stroke();
+          } else if (state.mood === 'worried') {
+            ctx.strokeStyle = '#142f0a';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-15, 30);
+            ctx.quadraticCurveTo(0, 24.5, 15, 30);
+            ctx.stroke();
+          } else {
+            // Fragile sad hopeful mouth with soft emerald rim light
+            ctx.strokeStyle = `rgba(110, 231, 183, ${(0.62 * heartbeat).toFixed(2)})`;
+            ctx.lineWidth = 3.4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-14, 33);
+            ctx.quadraticCurveTo(0, 24.5, 14, 33);
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.restore(); // end facial features
+
+          // ── TAN SAFARI PITH HELMET WITH BAND & EYELETS ──
+          ctx.save();
+          if (anim.darkness > 0.02) {
+            ctx.filter = `brightness(${lerp(1, 0.2, anim.darkness).toFixed(2)})`;
+          }
+          ctx.translate(0, -52);
+          ctx.rotate(0.03 + px * 0.02);
+
+          ctx.fillStyle = '#6a4a2a';
+          ctx.beginPath();
+          ctx.ellipse(0, 13, 98, 25, 0.03, 0, Math.PI * 2);
+          ctx.fill();
+
+          const brimG = ctx.createLinearGradient(-98, -4, 98, 24);
+          brimG.addColorStop(0, '#e5c698');
+          brimG.addColorStop(0.5, '#c8a16d');
+          brimG.addColorStop(1, '#8a673e');
+          ctx.fillStyle = brimG;
+          ctx.beginPath();
+          ctx.ellipse(0, 9, 98, 23.5, 0.03, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#664828';
+          ctx.lineWidth = 1.9;
+          ctx.stroke();
+
+          const domeG = ctx.createRadialGradient(-26, -38, 8, 0, -15, 84);
+          domeG.addColorStop(0, '#f0d7ae');
+          domeG.addColorStop(0.5, '#cca573');
+          domeG.addColorStop(1, '#825f39');
+          ctx.fillStyle = domeG;
+          ctx.beginPath();
+          ctx.moveTo(-70, 4);
+          ctx.bezierCurveTo(-68, -60, -26, -68, 0, -68);
+          ctx.bezierCurveTo(26, -68, 68, -60, 70, 4);
+          ctx.quadraticCurveTo(0, 17, -70, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#6a4c2b';
+          ctx.lineWidth = 1.9;
+          ctx.stroke();
+
+          // Panel seams
+          ctx.strokeStyle = 'rgba(104, 72, 38, 0.44)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-28, -58);
+          ctx.quadraticCurveTo(-32, -26, -34, 4);
+          ctx.moveTo(28, -58);
+          ctx.quadraticCurveTo(32, -26, 34, 4);
+          ctx.stroke();
+
+          // Brass side eyelets
+          ctx.fillStyle = '#53371b';
+          ctx.beginPath();
+          ctx.arc(47, -23, 3, 0, Math.PI * 2);
+          ctx.arc(56, -16.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Darker fabric hatband
+          ctx.fillStyle = '#926c42';
+          ctx.beginPath();
+          ctx.moveTo(-70, -3);
+          ctx.quadraticCurveTo(0, 10, 70, -3);
+          ctx.lineTo(70, 6.5);
+          ctx.quadraticCurveTo(0, 19.5, -70, 6.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#634424';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+
+          // ── ANIMATED 2-LEAF GREEN SPROUT ON TOP OF HELMET ──
+          ctx.save();
+          ctx.translate(24, -114);
+          const sway = Math.sin(time * (isVic ? 0.0095 : isCrit ? 0.002 : 0.0038)) * (isVic ? 0.2 : 0.085);
+          ctx.rotate(anim.droop * 0.82 + sway);
+
+          if (isCrit) {
+            ctx.shadowBlur = 16 * heartbeat;
+            ctx.shadowColor = '#34d399';
+          } else if (isVic) {
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = '#facc15';
+          }
+
+          ctx.strokeStyle = isCrit ? `rgba(52, 211, 153, ${(0.82 * heartbeat).toFixed(2)})` : '#65a30d';
+          ctx.lineWidth = 3.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 4);
+          ctx.quadraticCurveTo(3, -11, 7, -22);
+          ctx.stroke();
+
+          function drawLeaf(lx, ly, rot, s, cLight, cDark) {
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(rot);
+            ctx.scale(s, s);
+            const lg = ctx.createLinearGradient(0, 0, 28, -13);
+            lg.addColorStop(0, cDark);
+            lg.addColorStop(1, cLight);
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(11, -15, 29, -6.5);
+            ctx.quadraticCurveTo(17, 11, 0, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(2, -1);
+            ctx.quadraticCurveTo(14, -5.5, 25, -6);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const lfBright = isCrit ? '#34d399' : '#a3e635';
+          const lfDark = isCrit ? '#059669' : '#4d7c0f';
+          drawLeaf(6, -19, -2.35 + anim.droop * 0.45, 0.98, lfBright, lfDark);
+          drawLeaf(7, -21, -0.22 + anim.droop * 0.58, 1.08, lfBright, lfDark);
+          ctx.restore();
+
+          ctx.restore(); // end head
+          ctx.restore(); // end global character
+        }
+
+        return { render, setupDPI };
+      })();
+
+      /* ========================================================================
+         7. DUAL-LAYER PARTICLE SYSTEM (BACKGROUND FIREFLIES + FOREGROUND SPARKLES/CONFETTI/EMBERS)
+         ======================================================================== */
+      const ForestParticles = (() => {
+        const bgCanvas = els.forestBgCanvas;
+        const fgCanvas = els.forestFgCanvas;
+        const bgCtx = bgCanvas.getContext('2d');
+        const fgCtx = fgCanvas.getContext('2d');
+        let w = 420;
+        let h = 500;
+        let bgList = [];
+        let fgList = [];
+
+        function resize() {
+          const rect = els.stage.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = Math.max(140, rect.width);
+          h = Math.max(140, rect.height);
+          [bgCanvas, fgCanvas].forEach((cv) => {
+            cv.width = Math.floor(w * dpr);
+            cv.height = Math.floor(h * dpr);
+          });
+          bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function seed() {
+          bgList = [];
+          fgList = [];
+          for (let i = 0; i < 28; i++) {
+            bgList.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: (Math.random() - 0.5) * 0.36,
+              vy: -0.18 - Math.random() * 0.42,
+              r: 1.5 + Math.random() * 2.8,
+              phase: Math.random() * Math.PI * 2,
+              gold: Math.random() > 0.35
+            });
+          }
+          for (let i = 0; i < 16; i++) {
+            fgList.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: (Math.random() - 0.5) * 0.45,
+              vy: -0.24 - Math.random() * 0.48,
+              r: 1.4 + Math.random() * 2.2,
+              phase: Math.random() * Math.PI * 2,
+              gold: Math.random() > 0.45,
+              burst: false
+            });
+          }
+        }
+
+        function burst(count = 64, kind = 'victory') {
+          const cx = w * 0.5;
+          const cy = h * 0.44;
+          const palette = kind === 'victory'
+            ? ['#facc15', '#fef08a', '#84cc16', '#34d399', '#fbbf24']
+            : ['#34d399', '#86efac', '#a3e635', '#fef08a'];
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 2.0 + Math.random() * 6.0;
+            fgList.push({
+              x: cx + (Math.random() - 0.5) * 38,
+              y: cy + (Math.random() - 0.5) * 38,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - (kind === 'victory' ? 2.4 : 1.0),
+              r: 2.4 + Math.random() * 4.4,
+              life: 1,
+              decay: 0.011 + Math.random() * 0.012,
+              color: palette[Math.floor(Math.random() * palette.length)],
+              rect: Math.random() > 0.42,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.2,
+              burst: true
+            });
+          }
+        }
+
+        function tick(time) {
+          bgCtx.clearRect(0, 0, w, h);
+          fgCtx.clearRect(0, 0, w, h);
+
+          const isCrit = state.mood === 'critical';
+          const isVic = state.mood === 'victory';
+          const isWor = state.mood === 'worried';
+
+          // Background fireflies
+          bgList.forEach((p) => {
+            const spd = isCrit ? 0.35 : isVic ? 1.55 : isWor ? 0.65 : 1;
+            p.x += p.vx * spd + Math.sin(time * 0.0011 + p.phase) * 0.22;
+            p.y += p.vy * spd;
+            if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
+            if (p.x < -12) p.x = w + 12;
+            if (p.x > w + 12) p.x = -12;
+
+            const tw = 0.42 + 0.58 * Math.sin(time * (isCrit ? 0.002 : 0.0036) + p.phase);
+            const col = isCrit ? '#22c55e' : p.gold ? '#fef08a' : '#a3e635';
+            const alpha = tw * (isCrit ? 0.28 : isVic ? 0.92 : isWor ? 0.44 : 0.7);
+
+            bgCtx.save();
+            bgCtx.globalAlpha = alpha;
+            bgCtx.fillStyle = col;
+            bgCtx.shadowBlur = isCrit ? 8 : 14;
+            bgCtx.shadowColor = col;
+            bgCtx.beginPath();
+            bgCtx.arc(p.x, p.y, isCrit ? p.r * 0.7 : p.r, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.restore();
+          });
+
+          // Foreground sparkles, dying green embers (in critical), & victory confetti
+          for (let i = fgList.length - 1; i >= 0; i--) {
+            const p = fgList[i];
+            if (p.burst) {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.085;
+              p.vx *= 0.985;
+              p.life -= p.decay;
+              p.rot += p.vrot;
+              if (p.life <= 0) { fgList.splice(i, 1); continue; }
+
+              fgCtx.save();
+              fgCtx.globalAlpha = Math.max(0, p.life);
+              fgCtx.translate(p.x, p.y);
+              fgCtx.rotate(p.rot);
+              fgCtx.fillStyle = p.color;
+              fgCtx.shadowBlur = 10;
+              fgCtx.shadowColor = p.color;
+              if (p.rect) fgCtx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+              else {
+                fgCtx.beginPath();
+                fgCtx.arc(0, 0, p.r * 0.78, 0, Math.PI * 2);
+                fgCtx.fill();
+              }
+              fgCtx.restore();
+            } else {
+              const spd = isCrit ? 0.55 : isVic ? 1.7 : isWor ? 0.6 : 1;
+              p.x += p.vx * spd + Math.sin(time * 0.0014 + p.phase) * 0.28;
+              p.y += p.vy * spd;
+              if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
+              if (p.x < -12) p.x = w + 12;
+              if (p.x > w + 12) p.x = -12;
+
+              const tw = 0.35 + 0.65 * Math.sin(time * (isCrit ? 0.0024 : 0.0044) + p.phase);
+              const col = isCrit ? '#34d399' : p.gold ? '#fef9c3' : '#bef264';
+              const alpha = tw * (isCrit ? 0.52 : isVic ? 0.95 : isWor ? 0.36 : 0.62);
+
+              fgCtx.save();
+              fgCtx.globalAlpha = alpha;
+              fgCtx.fillStyle = col;
+              fgCtx.shadowBlur = isCrit ? 10 : 12;
+              fgCtx.shadowColor = col;
+              fgCtx.beginPath();
+              fgCtx.arc(p.x, p.y, isCrit ? p.r * 0.8 : p.r * 0.9, 0, Math.PI * 2);
+              fgCtx.fill();
+              fgCtx.restore();
+            }
+          }
+
+          // Orbiting golden sparkles around the mascot during victory state
+          if (isVic) {
+            const cx = w * 0.5;
+            const cy = h * 0.44;
+            for (let k = 0; k < 6; k++) {
+              const ang = time * 0.0022 + (k / 6) * Math.PI * 2;
+              const ox = cx + Math.cos(ang) * 112;
+              const oy = cy + Math.sin(ang) * 76 - 8;
+              const s = 4 + Math.sin(time * 0.008 + k) * 2;
+              fgCtx.save();
+              fgCtx.translate(ox, oy);
+              fgCtx.fillStyle = k % 2 === 0 ? '#fef08a' : '#86efac';
+              fgCtx.shadowBlur = 12;
+              fgCtx.shadowColor = '#facc15';
+              fgCtx.beginPath();
+              fgCtx.moveTo(0, -s);
+              fgCtx.lineTo(s * 0.3, -s * 0.3);
+              fgCtx.lineTo(s, 0);
+              fgCtx.lineTo(s * 0.3, s * 0.3);
+              fgCtx.lineTo(0, s);
+              fgCtx.lineTo(-s * 0.3, s * 0.3);
+              fgCtx.lineTo(-s, 0);
+              fgCtx.lineTo(-s * 0.3, -s * 0.3);
+              fgCtx.closePath();
+              fgCtx.fill();
+              fgCtx.restore();
+            }
+          }
+        }
+
+        resize();
+        seed();
+        window.addEventListener('resize', resize);
+
+        return { tick, burst, resize };
+      })();
+
+      /* ========================================================================
+         8. 60FPS MAIN LOOP (PAINTERLY CANVAS + REAL 3D SPRITE BREATHING/TILT/BOUNCE)
+         ======================================================================== */
+      function updatePointer(clientX, clientY) {
+        const rect = els.mascotViewport.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.42;
+        const dx = (clientX - cx) / Math.max(150, window.innerWidth * 0.35);
+        const dy = (clientY - cy) / Math.max(150, window.innerHeight * 0.35);
+        state.pointerTarget.x = Math.max(-1, Math.min(1, dx));
+        state.pointerTarget.y = Math.max(-1, Math.min(1, dy));
+      }
+
+      window.addEventListener('pointermove', (e) => updatePointer(e.clientX, e.clientY), { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      function animateReal3DSprite(time) {
+        const isCrit = state.mood === 'critical';
+        const isVic = state.mood === 'victory';
+        const isWor = state.mood === 'worried';
+
+        if (state.tapSquish > 0.005) state.tapSquish *= 0.86;
+        else state.tapSquish = 0;
+        const squishWave = Math.sin(state.tapSquish * Math.PI * 2.5) * state.tapSquish * 0.12;
+
+        let sx = 1, sy = 1, ty = 0, rotZ = 0;
+
+        if (isVic) {
+          // Energetic joyful bounce/jump with organic squash-and-stretch
+          const jumpPhase = (time * 0.0048) % Math.PI;
+          const jump = Math.sin(jumpPhase);
+          ty = -jump * 20;
+          sx = 1 - jump * 0.045 + squishWave;
+          sy = 1 + jump * 0.055 - squishWave;
+          rotZ = Math.sin(time * 0.0048) * 2.4;
+        } else if (isCrit) {
+          // Very slow, weak fragile breathing
+          const b = Math.sin(time * 0.0014);
+          ty = b * 2.2;
+          sx = 1 - b * 0.012 + squishWave * 0.5;
+          sy = 1 + b * 0.014 - squishWave * 0.5;
+          rotZ = Math.sin(time * 0.001) * 0.8;
+        } else if (isWor) {
+          // Softer slower breathing + gentle supportive tilt
+          const b = Math.sin(time * 0.0019);
+          ty = b * 3.5;
+          sx = 1 - b * 0.014 + squishWave;
+          sy = 1 + b * 0.018 - squishWave;
+          rotZ = (state.faults % 2 === 0 ? 2.2 : -2.2) + b * 0.8;
+        } else {
+          // Lively gentle happy breathing squish-stretch
+          const b = Math.sin(time * 0.0026);
+          ty = b * -5.2;
+          sx = 1 - b * 0.018 + squishWave;
+          sy = 1 + b * 0.024 - squishWave;
+          rotZ = Math.sin(time * 0.0016) * 1.1;
+        }
+
+        els.spriteRig.style.transform = `translateY(${ty.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)}) rotate(${rotZ.toFixed(2)}deg)`;
+
+        // 3D mouse/touch perspective tilt on inner stack
+        const px = state.pointerCur.x;
+        const py = state.pointerCur.y;
+        const maxRotY = isCrit ? 3.5 : 9.5;
+        const maxRotX = isCrit ? 2.5 : 7.0;
+        const shiftX = px * (isCrit ? 3 : 8);
+        const shiftY = py * (isCrit ? 2 : 5);
+        els.spriteStack.style.transform = `translate(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px) perspective(680px) rotateY(${(px * maxRotY).toFixed(2)}deg) rotateX(${(-py * maxRotX).toFixed(2)}deg)`;
+      }
+
+      function mainLoop(time) {
+        const smooth = state.mood === 'critical' ? 0.05 : 0.11;
+        state.pointerCur.x += (state.pointerTarget.x - state.pointerCur.x) * smooth;
+        state.pointerCur.y += (state.pointerTarget.y - state.pointerCur.y) * smooth;
+
+        if (countLoadedSprites() === 0) {
+          PainterlyMascot.render(time);
+        } else {
+          animateReal3DSprite(time);
+        }
+
+        ForestParticles.tick(time);
+        requestAnimationFrame(mainLoop);
+      }
+
+      /* ========================================================================
+         9. ENERGY CRYSTALS & 4-STATE MOOD MACHINE
+         ======================================================================== */
+      const CRYSTAL_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
+      function buildCrystalBars() {
+        [els.hudCrystals, els.dockCrystals].forEach((container) => {
+          container.innerHTML = '';
+          for (let i = 0; i < 5; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'crystal-btn';
+            btn.innerHTML = CRYSTAL_SVG;
+            btn.title = `اضغط لضبط الأخطاء (${5 - i === 5 ? 0 : 5 - i} أخطاء)`;
+            btn.addEventListener('click', () => {
+              // Clicking crystal i sets remaining energy to i (or refills if clicking first full)
+              const targetFaults = i === 4 && state.faults === 0 ? 1 : 4 - i;
+              applyFaultCount(targetFaults);
+            });
+            container.appendChild(btn);
+          }
+        });
+      }
+
+      function syncCrystalHUD() {
+        const remaining = Math.max(0, 5 - state.faults);
+        [els.hudCrystals, els.dockCrystals].forEach((container) => {
+          container.querySelectorAll('.crystal-btn').forEach((btn, idx) => {
+            btn.classList.toggle('drained', idx >= remaining);
+            btn.classList.toggle('last-pulse', remaining === 1 && idx === 0);
+          });
+        });
+
+        els.faultPill.textContent = `${state.faults} / 5`;
+        els.faultPill.classList.remove('warn', 'crit');
+        if (state.faults >= 5) els.faultPill.classList.add('crit');
+        else if (state.faults >= 2) els.faultPill.classList.add('warn');
+      }
+
+      function setSpeech(text) {
+        els.speechText.textContent = text;
+        els.dialogueBox.classList.remove('pop');
+        void els.dialogueBox.offsetWidth;
+        els.dialogueBox.classList.add('pop');
+      }
+
+      function setCtas(buttons) {
+        els.ctaRow.innerHTML = '';
+        if (!buttons || !buttons.length) {
+          els.ctaRow.classList.remove('show');
+          return;
+        }
+        buttons.forEach((b) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = b.cls;
+          el.textContent = b.label;
+          el.addEventListener('click', b.onClick);
+          els.ctaRow.appendChild(el);
+        });
+        els.ctaRow.classList.add('show');
+      }
+
+      function syncJumpButtons() {
+        const cur = state.mood === 'resilient' ? 'happy' : state.mood;
+        document.querySelectorAll('.state-jump-btn').forEach((btn) => {
+          btn.classList.toggle('current', btn.getAttribute('data-jump') === cur);
+        });
+      }
+
+      function setMood(mood, opts = {}) {
+        state.mood = mood;
+        if (typeof opts.faults === 'number') {
+          state.faults = Math.max(0, Math.min(5, opts.faults));
+        }
+
+        els.stage.classList.remove('state-happy', 'state-worried', 'state-critical', 'state-victory', 'state-resilient');
+        els.scoreChipRow.classList.remove('show');
+        syncCrystalHUD();
+        syncJumpButtons();
+        updateSpriteVisualDisplay(false);
+
+        if (mood === 'happy') {
+          SoundFX.stopCritical();
+          els.stage.classList.add('state-happy');
+          els.moodLabel.textContent = state.faults === 0
+            ? 'طاقة كاملة · مشرق ومستعد 🌿'
+            : 'معنويات عالية · غلطة بسيطة برك 🌿';
+          const list = state.faults === 1 ? QUOTES.happyOneFault : QUOTES.happy;
+          setSpeech(opts.line || list[state.quoteIndex % list.length]);
+          setCtas([]);
+          els.tapHint.textContent = 'حرّك المؤشر أو إصبعك ليتفاعل معك بزاوية 3D — وانقر عليه لتشجيع فوري ✨';
+        } else if (mood === 'worried') {
+          SoundFX.stopCritical();
+          els.stage.classList.add('state-worried');
+          const f = Math.max(2, Math.min(4, state.faults));
+          state.faults = f;
+          syncCrystalHUD();
+          els.moodLabel.textContent = `قلق لطيف وداعم (${f} أخطاء) · خذ نفساً 🧭`;
+          const list = QUOTES.worried[f];
+          setSpeech(opts.line || list[state.quoteIndex % list.length]);
+          setCtas([]);
+          els.tapHint.textContent = 'المُكتشِف لا يغضب أبداً — دائماً يشجّعك بهدوء لتفهم الدرس أكثر 💚';
+        } else if (mood === 'critical') {
+          state.faults = 5;
+          syncCrystalHUD();
+          els.stage.classList.add('state-critical');
+          els.moodLabel.textContent = '5 أخطاء — طاقة شبه منطفئة 🥀🌿';
+          setSpeech(opts.line || QUOTES.critical[state.quoteIndex % QUOTES.critical.length]);
+          if (!opts.silent) SoundFX.critical();
+          els.tapHint.textContent = 'راجع الفكرة دقيقتين واضغط زر الإنعاش لإرجاع النور الأخضر 🔋';
+          setCtas([
+            { label: 'راجع الدرس ورجّعلي الطاقة 🔋✨', cls: 'btn-revive-hero', onClick: () => triggerRevive() },
+            { label: 'همسة أمل أخرى 💬', cls: 'btn-ghost', onClick: () => cycleQuote() }
+          ]);
+        } else if (mood === 'victory') {
+          if (state.faults > 2) state.faults = 1;
+          syncCrystalHUD();
+          els.stage.classList.add('state-victory');
+          els.moodLabel.textContent = 'نجاح مشرق (≤ 2 أخطاء) 🏆✨';
+          els.scoreChipText.textContent = `الأخطاء: ${state.faults} / 2 — إتقان أسطوري 🏆`;
+          els.scoreChipRow.classList.add('show');
+          setSpeech(opts.line || QUOTES.victory[state.quoteIndex % QUOTES.victory.length]);
+          if (!opts.silent) {
+            SoundFX.victoryFanfare();
+            ForestParticles.burst(74, 'victory');
+          }
+          els.tapHint.textContent = 'البوصلة والنبتة في قمة الإشراق الذهبي! 🔥🌿';
+          setCtas([
+            {
+              label: 'جملة فخر أخرى ✨',
+              cls: 'btn-gold',
+              onClick: () => { cycleQuote(); ForestParticles.burst(32, 'victory'); SoundFX.chime(); }
+            },
+            { label: 'جولة جديدة 🧭', cls: 'btn-ghost', onClick: () => triggerRevive(true) }
+          ]);
+        } else if (mood === 'resilient') {
+          els.stage.classList.add('state-resilient');
+          els.moodLabel.textContent = `أنهيت الاختبار بمثابرة (${state.faults} أخطاء) 💪`;
+          setSpeech(opts.line || QUOTES.resilient[state.quoteIndex % QUOTES.resilient.length]);
+          if (!opts.silent) {
+            SoundFX.resilient();
+            ForestParticles.burst(38, 'emerald');
+          }
+          setCtas([{ label: 'إعادة الشحن والانطلاق 🔋✨', cls: 'btn-gold', onClick: () => triggerRevive() }]);
+        }
+      }
+
+      function applyFaultCount(f) {
+        const clamped = Math.max(0, Math.min(5, f));
+        state.quoteIndex = 0;
+        if (clamped >= 5) {
+          setMood('critical', { faults: 5 });
+        } else if (clamped >= 2) {
+          SoundFX.fault(clamped);
+          setMood('worried', { faults: clamped });
+        } else {
+          if (clamped === 1) SoundFX.fault(1);
+          else SoundFX.chime();
+          setMood('happy', { faults: clamped });
+        }
+      }
+
+      function addOneFault() {
+        if (state.mood === 'victory' || state.mood === 'resilient') state.faults = 0;
+        if (state.faults >= 5) {
+          cycleQuote();
+          SoundFX.fault(4);
+          return;
+        }
+        applyFaultCount(state.faults + 1);
+      }
+
+      function triggerRevive(quietLine = false) {
+        SoundFX.reviveWhoosh();
+        els.reviveShockwave.classList.remove('boom');
+        void els.reviveShockwave.offsetWidth;
+        els.reviveShockwave.classList.add('boom');
+        ForestParticles.burst(54, 'emerald');
+
+        state.quoteIndex = (state.quoteIndex + 1) % QUOTES.revived.length;
+        const line = quietLine ? QUOTES.happy[0] : QUOTES.revived[state.quoteIndex % QUOTES.revived.length];
+        setMood('happy', { faults: 0, line });
+
+        if (state.quizDone || state.quizIdx >= SVT_QUIZ.length) resetQuiz(false);
+      }
+
+      function cycleQuote() {
+        state.quoteIndex += 1;
+        if (state.mood === 'happy') {
+          const list = state.faults === 1 ? QUOTES.happyOneFault : QUOTES.happy;
+          setSpeech(list[state.quoteIndex % list.length]);
+        } else if (state.mood === 'worried') {
+          const list = QUOTES.worried[Math.max(2, Math.min(4, state.faults))];
+          setSpeech(list[state.quoteIndex % list.length]);
+        } else if (state.mood === 'critical') {
+          setSpeech(QUOTES.critical[state.quoteIndex % QUOTES.critical.length]);
+        } else if (state.mood === 'victory') {
+          setSpeech(QUOTES.victory[state.quoteIndex % QUOTES.victory.length]);
+        } else if (state.mood === 'resilient') {
+          setSpeech(QUOTES.resilient[state.quoteIndex % QUOTES.resilient.length]);
+        }
+      }
+
+      /* ========================================================================
+         10. STUDIO DRAG-AND-DROP, MULTI-UPLOAD & INTERACTIONS
+         ======================================================================== */
+      function toggleStudio(forceOpen = null) {
+        const shouldOpen = forceOpen !== null ? forceOpen : els.studioDrawer.classList.contains('collapsed');
+        els.studioDrawer.classList.toggle('collapsed', !shouldOpen);
+        els.btnToggleStudio.setAttribute('aria-expanded', String(shouldOpen));
+        els.studioHeader.setAttribute('aria-expanded', String(shouldOpen));
+      }
+
+      els.btnToggleStudio.addEventListener('click', () => toggleStudio());
+      els.studioHeader.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-multi-upload')) return;
+        toggleStudio();
+      });
+      els.studioHeader.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('#btn-multi-upload')) {
+          e.preventDefault();
+          toggleStudio();
+        }
+      });
+
+      els.fallbackPill.addEventListener('click', () => {
+        toggleStudio(true);
+        els.studioDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast('اسحب صورك الـ 4 في الخانات بالأعلى أو اضغط «اختر الـ 4 صور دفعة واحدة» 📂');
+      });
+
+      // Multi-file upload (1 to 4 files at once)
+      els.btnMultiUpload.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.multiFileInput.click();
+      });
+
+      els.multiFileInput.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+        if (!files.length) return;
+        toggleStudio(true);
+
+        if (files.length === 1) {
+          loadFileIntoSlot(files[0], 'happy', false);
+        } else {
+          const used = new Set();
+          files.slice(0, 4).forEach((file, idx) => {
+            let slot = guessSlotFromFilename(file.name, idx);
+            if (used.has(slot)) {
+              slot = SLOT_ORDER.find((k) => !used.has(k)) || SLOT_ORDER[idx % 4];
+            }
+            used.add(slot);
+            loadFileIntoSlot(file, slot, true);
+          });
+          SoundFX.reviveWhoosh();
+          ForestParticles.burst(42, 'victory');
+          showToast(`تم تحميل ${Math.min(4, files.length)} صور 3D حقيقية وتفعيل المحرّك الحيّ ✨`);
+        }
+        els.multiFileInput.value = '';
+      });
+
+      // Individual slot click, clear & drag-and-drop
+      document.querySelectorAll('.sprite-slot').forEach((slotEl) => {
+        const sk = slotEl.getAttribute('data-slot');
+
+        slotEl.addEventListener('click', (e) => {
+          if (e.target.closest('.slot-clear-btn')) return;
+          state.activeSlotTarget = sk;
+          els.singleFileInput.click();
+        });
+
+        slotEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            state.activeSlotTarget = sk;
+            els.singleFileInput.click();
+          }
+        });
+
+        slotEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          slotEl.classList.add('drag-over');
+        });
+
+        slotEl.addEventListener('dragleave', () => slotEl.classList.remove('drag-over'));
+
+        slotEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          slotEl.classList.remove('drag-over');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file && file.type.startsWith('image/')) {
+            loadFileIntoSlot(file, sk, false);
+          }
+        });
+      });
+
+      els.singleFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) loadFileIntoSlot(file, state.activeSlotTarget, false);
+        els.singleFileInput.value = '';
+      });
+
+      document.querySelectorAll('.slot-clear-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sk = btn.getAttribute('data-clear');
+          state.sprites[sk] = null;
+          updateSpriteVisualDisplay(true);
+          SoundFX.chime();
+          showToast('تمت إزالة الصورة من الخانة.');
+        });
+      });
+
+      els.btnClearAllSprites.addEventListener('click', () => {
+        SLOT_ORDER.forEach((k) => { state.sprites[k] = null; });
+        updateSpriteVisualDisplay(true);
+        SoundFX.chime();
+        showToast('تمت العودة إلى المعاينة المرسومة التفاعلية 🌿');
+      });
+
+      els.chkAutoCrop.addEventListener('change', () => {
+        let reprocessed = 0;
+        ['happy', 'worried', 'victory'].forEach((k) => {
+          if (state.sprites[k] && state.sprites[k].rawImg) {
+            state.sprites[k].dataUrl = processSpriteImage(state.sprites[k].rawImg, k, els.chkAutoCrop.checked);
+            reprocessed++;
+          }
+        });
+        if (reprocessed > 0) {
+          updateSpriteVisualDisplay(true);
+          showToast(els.chkAutoCrop.checked ? 'تم تفعيل القص التلقائي للنص السفلي ✂️' : 'تم عرض الصور كاملة بدون قص 🖼️');
+        }
+      });
+
+      // Mascot click / tap delight
+      let tapCount = 0;
+      function handleMascotTap() {
+        state.tapSquish = 1;
+        state.winkTimer = 320;
+        if (state.mood === 'critical') {
+          SoundFX.fault(4);
+          cycleQuote();
+          ForestParticles.burst(14, 'emerald');
+        } else {
+          SoundFX.chime();
+          ForestParticles.burst(20, state.mood === 'victory' ? 'victory' : 'emerald');
+          setSpeech(QUOTES.tap[tapCount % QUOTES.tap.length]);
+          tapCount += 1;
+        }
+      }
+
+      els.mascotViewport.addEventListener('click', handleMascotTap);
+      els.mascotViewport.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMascotTap(); }
+      });
+
+      // Sound Toggle
+      els.btnSound.addEventListener('click', () => {
+        const on = SoundFX.toggle();
+        els.soundIcon.textContent = on ? '🔊' : '🔇';
+        els.soundLabel.textContent = on ? 'الصوت' : 'صامت';
+        els.btnSound.classList.toggle('muted', !on);
+        showToast(on ? 'المؤثرات الصوتية مفعّلة 🔊' : 'تم كتم المؤثرات الصوتية 🔇');
+      });
+
+      // Direct State Jump Pills
+      document.querySelectorAll('.state-jump-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-jump');
+          state.quoteIndex = 0;
+          if (target === 'happy') { SoundFX.chime(); setMood('happy', { faults: 0 }); }
+          else if (target === 'worried') { SoundFX.fault(3); setMood('worried', { faults: 3 }); }
+          else if (target === 'critical') setMood('critical', { faults: 5 });
+          else if (target === 'victory') setMood('victory', { faults: Math.min(state.faults, 1) });
+        });
+      });
+
+      // Main Sim Buttons
+      els.btnAddFault.addEventListener('click', addOneFault);
+      els.btnTrigger5.addEventListener('click', () => { state.quoteIndex = 0; setMood('critical', { faults: 5 }); });
+      els.btnTriggerRevive.addEventListener('click', () => triggerRevive());
+      els.btnTriggerVictory.addEventListener('click', () => {
+        state.quoteIndex = 0;
+        setMood('victory', { faults: state.faults <= 2 ? state.faults : 1 });
+      });
+      els.btnCycleQuote.addEventListener('click', () => { SoundFX.chime(); cycleQuote(); });
+
+      // Tabs
+      function switchTab(name) {
+        const isCtrl = name === 'controls';
+        els.tabControls.classList.toggle('active', isCtrl);
+        els.tabControls.setAttribute('aria-selected', String(isCtrl));
+        els.tabQuiz.classList.toggle('active', !isCtrl);
+        els.tabQuiz.setAttribute('aria-selected', String(!isCtrl));
+        els.panelControls.classList.toggle('active', isCtrl);
+        els.panelQuiz.classList.toggle('active', !isCtrl);
+        SoundFX.chime();
+      }
+      els.tabControls.addEventListener('click', () => switchTab('controls'));
+      els.tabQuiz.addEventListener('click', () => switchTab('quiz'));
+
+      /* ========================================================================
+         11. REAL ALGERIAN BAC SVT 3AS QUIZ ENGINE
+         ======================================================================== */
+      function renderQuizQuestion() {
+        const item = SVT_QUIZ[state.quizIdx];
+        state.quizAnswered = false;
+        els.quizProgressText.textContent = `سؤال ${state.quizIdx + 1} من ${SVT_QUIZ.length} · بكالوريا SVT 3AS`;
+        els.quizUnitText.textContent = item.unit;
+        els.quizBarFill.style.width = `${(state.quizIdx / SVT_QUIZ.length) * 100}%`;
+        els.quizQuestion.textContent = item.q;
+        els.quizFeedback.className = 'quiz-fb';
+        els.quizFeedback.textContent = '';
+        els.btnQuizNext.style.display = 'none';
+
+        els.quizOptions.innerHTML = '';
+        item.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-opt';
+          btn.innerHTML = `<span>${optText}</span><span aria-hidden="true"></span>`;
+          btn.addEventListener('click', () => handleQuizChoice(btn, idx));
+          els.quizOptions.appendChild(btn);
+        });
+      }
+
+      function handleQuizChoice(btn, chosenIdx) {
+        if (state.quizAnswered || state.mood === 'critical') return;
+        const item = SVT_QUIZ[state.quizIdx];
+
+        if (chosenIdx === item.correct) {
+          state.quizAnswered = true;
+          btn.classList.add('ok');
+          btn.querySelector('span:last-child').textContent = '✅';
+          els.quizOptions.querySelectorAll('.quiz-opt').forEach((b) => { b.disabled = true; });
+
+          els.quizFeedback.textContent = `✅ ${item.explain}`;
+          els.quizFeedback.className = 'quiz-fb show ok';
+          state.tapSquish = 0.88;
+          SoundFX.correct();
+          ForestParticles.burst(24, 'emerald');
+
+          const isLast = state.quizIdx === SVT_QUIZ.length - 1;
+          els.quizBarFill.style.width = `${((state.quizIdx + 1) / SVT_QUIZ.length) * 100}%`;
+
+          if (isLast) {
+            state.quizDone = true;
+            els.btnQuizNext.style.display = 'none';
+            setTimeout(() => {
+              if (state.faults <= 2) setMood('victory', { faults: state.faults });
+              else setMood('resilient', { faults: state.faults });
+            }, 420);
+          } else {
+            setSpeech(state.faults === 0
+              ? 'يا سلام عليك يا مستكشف! 🌿✨ إجابة علمية دقيقة، كمّل للسؤال الجاي!'
+              : 'هاكدا نحبّك يا بطل! 💪💚 راك رجعت بقوة، هيا نواصلوا!');
+            els.btnQuizNext.style.display = 'inline-flex';
+          }
+        } else {
+          btn.classList.add('wrong');
+          btn.disabled = true;
+          btn.querySelector('span:last-child').textContent = '✕';
+          els.quizFeedback.textContent = 'ماشي هذي يا بطل! خذ نفس وجرّب خياراً آخر — راني معاك 🌿';
+          els.quizFeedback.className = 'quiz-fb show err';
+          addOneFault();
+        }
+      }
+
+      function resetQuiz(doRevive = true) {
+        state.quizIdx = 0;
+        state.quizAnswered = false;
+        state.quizDone = false;
+        renderQuizQuestion();
+        if (doRevive) triggerRevive(true);
+      }
+
+      els.btnQuizNext.addEventListener('click', () => {
+        if (state.quizIdx < SVT_QUIZ.length - 1) {
+          state.quizIdx += 1;
+          renderQuizQuestion();
+          SoundFX.chime();
+        }
+      });
+
+      els.btnQuizRestart.addEventListener('click', () => resetQuiz(true));
+
+      /* ========================================================================
+         12. INITIALIZATION
+         ======================================================================== */
+      buildCrystalBars();
+      renderQuizQuestion();
+      setMood('happy', { faults: 0, silent: true });
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>

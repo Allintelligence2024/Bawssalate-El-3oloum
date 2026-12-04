@@ -39,6 +39,8 @@ interface Props {
   onOuvrirGuide?: (sujetId: string) => void;
   /** Nombre de consignes déjà travaillées dans ce sujet (pour l'afficher sans mentir). */
   travaillees?: Record<string, number>;
+  /** فتح محاكاة 4 سا و30 د بوضع الورقة والقلم مباشرة عند الدخول من التبويب */
+  simulationDirecte?: boolean;
 }
 
 /** ما يتوقّعه المصحّح من كلّ فعل — صياغة قصيرة، لا نسبة ولا سلّم */
@@ -84,10 +86,12 @@ function Sujet({
   onOuvrirBriques,
   onOuvrirGuide,
   travaillees,
+  simulationDirecte,
 }: { sujet: SujetOfficiel } & Omit<Props, 'onFermer'>) {
   const [ouvert, setOuvert] = useState<VerbeConsigne | null>(null);
   const [montrerReponses, setMontrerReponses] = useState(false);
-  const [enModeEntrainement, setEnModeEntrainement] = useState(false);
+  const [enModeEntrainement, setEnModeEntrainement] = useState(Boolean(simulationDirecte));
+  const [lancerSimu, setLancerSimu] = useState(Boolean(simulationDirecte));
   const corrige = corrigeDe(sujet.id);
   const figures = figuresDe(sujet.id);
   const exerciceCorrige = (numero: number) => corrige?.exercices.find((x) => x.numero === numero);
@@ -101,7 +105,11 @@ function Sujet({
           brouillons={brouillonsSujets?.[sujet.id] ?? {}}
           onEvaluer={(cle, niveau) => onEvaluerConsigne(sujet.id, cle, niveau)}
           onBrouillon={(cle, texte) => onBrouillonConsigne(sujet.id, cle, texte)}
-          onFermer={() => setEnModeEntrainement(false)}
+          onFermer={() => {
+            setEnModeEntrainement(false);
+            setLancerSimu(false);
+          }}
+          simulationInitiale={lancerSimu}
           acces={etat ? accesSujet(etat, sujet.id) : undefined}
           onPasseOutre={onPasseOutreSujet ? () => onPasseOutreSujet(sujet.id) : undefined}
           // On n'affiche le bouton « briques » que si le sujet a réellement un gabarit :
@@ -132,9 +140,28 @@ function Sujet({
         </button>
       )}
       {estEntrainable(sujet.id) && onEvaluerConsigne && (
-        <button type="button" onClick={() => setEnModeEntrainement(true)} className="btn-gold w-full px-3 py-2 text-sm">
-          تدرّب سريعًا على هذا الموضوع ←
-        </button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => {
+              setLancerSimu(false);
+              setEnModeEntrainement(true);
+            }}
+            className="btn-gold min-h-[44px] w-full px-3 py-2 text-xs font-extrabold"
+          >
+            تدرّب على هذا الموضوع (خطوة بخطوة) ←
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLancerSimu(true);
+              setEnModeEntrainement(true);
+            }}
+            className="btn btn-secondary min-h-[44px] w-full px-3 py-2 text-xs font-extrabold"
+          >
+            محاكاة 4 سا 30 د (وضع الورقة والقلم)
+          </button>
+        </div>
       )}
       <p className="flex flex-wrap items-center gap-2 text-[11px] leading-relaxed text-mute">
         <span
@@ -273,6 +300,7 @@ export default function SujetsOfficiels({
   onOuvrirBriques,
   onOuvrirGuide,
   travaillees,
+  simulationDirecte,
 }: Props) {
   const [annee, setAnnee] = useState<number>(ANNEES_STRUCTUREES[0]);
   const [sujetId, setSujetId] = useState<string | null>(null);
@@ -336,6 +364,7 @@ export default function SujetsOfficiels({
               onOuvrirBriques={onOuvrirBriques}
               onOuvrirGuide={onOuvrirGuide}
               travaillees={travaillees}
+              simulationDirecte={simulationDirecte}
             />
           ) : <p className="text-sm text-mute">لا موضوع.</p>}
 

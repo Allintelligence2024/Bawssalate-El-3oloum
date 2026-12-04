@@ -44,8 +44,13 @@ interface Props {
   onDefi60?: () => void;
   onSprint3Min?: () => void;
   onAllerExercices?: () => void;
-  // التمارين القصوى، المختبر، المنهجية، والأدوات المباشرة
+  // التمارين القصوى، مواضيع الباك، المختبر، المنهجية، والأدوات المباشرة
   onOuvrirUltimes: () => void;
+  onOuvrirSujetsBac?: (simulationDirecte?: boolean) => void;
+  onOuvrirExamBlanc?: () => void;
+  onOuvrirBaniTexte?: (uniteId?: string) => void;
+  onOuvrirReadiness?: (uniteId?: string) => void;
+  onOuvrirYoutubeCheck?: (uniteId?: string) => void;
   onOuvrirMethodo: () => void;
   onOuvrirAteliersMethodo?: () => void;
   onOuvrirFlashcards?: () => void;
@@ -130,6 +135,11 @@ export default function Tadarobati({
   onSprint3Min,
   onAllerExercices,
   onOuvrirUltimes,
+  onOuvrirSujetsBac,
+  onOuvrirExamBlanc,
+  onOuvrirBaniTexte,
+  onOuvrirReadiness,
+  onOuvrirYoutubeCheck,
   onOuvrirMethodo,
   onOuvrirAteliersMethodo,
   onOuvrirFlashcards,
@@ -195,7 +205,7 @@ export default function Tadarobati({
         {(
           [
             ['quotidien', 'تدريب يومي'],
-            ['ultimes', 'التمارين القصوى'],
+            ['ultimes', 'الباك والنصوص'],
             ['labo', 'المختبر والمنهجية'],
           ] as const
         ).map(([id, label]) => (
@@ -340,6 +350,33 @@ export default function Tadarobati({
                   </button>
                 </div>
               )}
+            </section>
+          )}
+
+          {/* 1.2 مرافق اليوتيوب — 5 دقائق ضدّ وهم الفهم */}
+          {onOuvrirYoutubeCheck && (
+            <section className="carte border-forest/30 bg-paper p-4" aria-label="اختبار بعد اليوتيوب">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-forest">
+                    مرافق اليوتيوب · 5 أسئلة · 5 دقائق
+                  </p>
+                  <h2 className="font-naskh mt-0.5 text-base font-extrabold text-ink">
+                    كملت فيديو شرح؟ اختبر فهمك قبل ما تفوت للدرس الجاي
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                    3 أسئلة استرجاع + فخّ رسمي للوحدة + فعل أدائي — حكم صادق: فهم حقيقي أم وهم فيديو؟
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="tadarobati-btn-youtube"
+                  onClick={() => onOuvrirYoutubeCheck(etat.onboarding?.uniteDepart)}
+                  className="btn btn-secondary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs font-extrabold"
+                >
+                  ابدأ فحص 5 د ←
+                </button>
+              </div>
             </section>
           )}
 
@@ -518,59 +555,134 @@ export default function Tadarobati({
       )}
 
       {/* ══════════════════════════════════════════════════════════════════
-          التبويب 2: التمارين القصوى (الوثائق + التركيب الحرّ + دليل الأفعال)
+          التبويب 2: الباك والنصوص (30 موضوعًا رسميًا + جاهزية /20 + باني النص العلمي + القصوى)
          ══════════════════════════════════════════════════════════════════ */}
       {onglet === 'ultimes' && (
-        <section aria-label="التمارين القصوى" className="space-y-4">
-          {/* البطاقة الرئيسية للتمارين القصوى (زر أساسي واحد) */}
-          <section className="carte border-forest/35 bg-sage-soft/30 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-paper px-2.5 py-1 text-[11px] font-extrabold text-forest">
-                <span className="block h-3.5 w-3.5" aria-hidden="true">
-                  <IcoDiplome />
+        <section aria-label="مواضيع البكالوريا والنصوص العلمية" className="space-y-4">
+          {/* 1. بطاقة البطل — 30 موضوع بكالوريا رسمي (2013–2026) + جسر الورقة والقلم */}
+          {onOuvrirSujetsBac && (
+            <section className="carte border-forest/35 bg-sage-soft/30 p-5" data-testid="card-sujets-bac-30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-paper px-2.5 py-1 text-[11px] font-extrabold text-forest">
+                  <span className="block h-3.5 w-3.5" aria-hidden="true">
+                    <IcoDiplome />
+                  </span>
+                  2013–2026 · علوم تجريبية · 4 سا 30 د
                 </span>
-                8 د · تحليل وثائق واستدلال
-              </span>
-              <span className="tnum text-xs font-extrabold text-honey-ink">
-                {nb(stats.ultimesFaits)} / {nb(stats.ultimesTotal)} تمارين منجزة
-              </span>
-            </div>
-            <h2 className="font-naskh mt-2.5 text-xl font-extrabold text-ink">
-              التمارين القصوى بالوثائق والمنحنيات
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-              ستّة تمارين تجريبية أصلية بوثائق ومنحنيات تفاعلية دقيقة: تحلّل المعطيات، تستدلّ
-              علميًا، وتبني التركيب النموذجي الكامل خطوة بخطوة.
-            </p>
-            <button
-              type="button"
-              onClick={onOuvrirUltimes}
-              className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
-            >
-              ابدأ التحدّي الآن
-            </button>
-          </section>
+                <span className="tnum text-xs font-extrabold text-honey-ink">
+                  30 موضوعًا مهيكلًا
+                </span>
+              </div>
+              <h2 className="font-naskh mt-2.5 text-xl font-extrabold text-ink">
+                مواضيع البكالوريا الرسمية + وضع الورقة والقلم
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                تصفّح 30 موضوع بكالوريا رسمي بتعليماتها وأفعالها الإجرائية، أو فعّل «وضع الورقة
+                المزدوجة» بمؤقّت 4 سا 30 د مع التصحيح الذاتي سطرًا بسطر حسب السلّم.
+              </p>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  data-testid="btn-open-sujets-bac"
+                  onClick={() => onOuvrirSujetsBac(false)}
+                  className="btn btn-primary min-h-[46px] w-full text-xs font-extrabold"
+                >
+                  تصفّح مواضيع الباك (30) ←
+                </button>
+                <button
+                  type="button"
+                  data-testid="btn-open-paper-sim"
+                  onClick={() => onOuvrirSujetsBac(true)}
+                  className="btn btn-secondary min-h-[46px] w-full text-xs font-extrabold"
+                >
+                  محاكاة 4 سا 30 د (الورقة والقلم)
+                </button>
+              </div>
+            </section>
+          )}
 
-          {/* بطاقة التركيب الحرّ — أُخرجت أخيرًا من القائمة المخفية */}
+          {/* 2. باني النص العلمي (5 نقاط) + اختبار جاهزية الباك (/20) */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {onOuvrirBaniTexte && (
+              <CarteOutil
+                icone={<IcoCarnet />}
+                duree="التمرين 1 · 5 نقاط"
+                titre="باني النص العلمي"
+                description="اكتب نصّك العلمي بحرّية — تحليل محلي فوري يكشف الكلمات المفتاحية والهيكلة (مقدّمة · مشكل · خاتمة) دون إنترنت."
+                progres={
+                  Object.keys(etat.textesScientifiques ?? {}).length > 0
+                    ? `${nb(Object.keys(etat.textesScientifiques!).length)} / 6 نصوص مجرّبة`
+                    : '6 نصوص رسمية (u1–u6)'
+                }
+                action="افتح باني النص"
+                onClick={() => onOuvrirBaniTexte(etat.onboarding?.uniteDepart)}
+              />
+            )}
+            {onOuvrirReadiness && (
+              <CarteOutil
+                icone={<IcoCible />}
+                duree="سلّم 5 · 7 · 8 الرسمي"
+                titre="اختبار جاهزية الباك (/20)"
+                description="قياس اختياري على 20 يكشف أكبر سببين لتسرّب نقاطك ويرسم منحنى تقدّمك الخاص «قبل ← بعد»."
+                progres={
+                  etat.examensReadiness?.length
+                    ? `آخر نقطة: ${etat.examensReadiness[etat.examensReadiness.length - 1].noteSur20.toFixed(2)} / 20`
+                    : '18 د · تقييم ذاتي صادق'
+                }
+                action="ابدأ الاختبار (/20)"
+                onClick={() => onOuvrirReadiness(etat.onboarding?.uniteDepart)}
+              />
+            )}
+          </div>
+
+          {/* 3. الامتحان التجريبي الشامل + التمارين القصوى + التركيب الحرّ */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <CarteOutil
+              icone={<IcoDiplome />}
+              duree="8 د · وثائق ومنحنيات"
+              titre="التمارين القصوى بالوثائق"
+              description="ستّة تمارين تجريبية أصلية بوثائق ومنحنيات تفاعلية دقيقة: تحليل، استدلال، وتركيب."
+              progres={`${nb(stats.ultimesFaits)} / ${nb(stats.ultimesTotal)} تمارين`}
+              action="ابدأ التحدّي"
+              onClick={onOuvrirUltimes}
+            />
+            {onOuvrirExamBlanc && (
+              <CarteOutil
+                icone={<IcoChrono />}
+                duree="وظيفة شاملة · جزآن"
+                titre="الامتحان التجريبي السريع"
+                description="6 أسئلة استرجاع من المجالات الثلاثة + استقصاء وثيقتين في 4 مراحل (سند · تحليل · ربط · استنتاج)."
+                progres={
+                  (etat.examens?.length ?? 0) > 0
+                    ? `${nb(etat.examens!.length)} امتحان منجز`
+                    : 'بلا توتّر · مؤقّت اختياري'
+                }
+                action="ابدأ الامتحان"
+                onClick={onOuvrirExamBlanc}
+              />
+            )}
+          </div>
+
+          {/* بطاقة التركيب الحرّ لجميع الوحدات الـ 11 مع محلّل الكلمات المفتاحية المحلي */}
           {onOuvrirSyntheses && (
             <div className="carte flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-lg bg-bg px-2 py-0.5 text-[11px] font-bold text-mute">
-                    10 د · تحرير علمي
+                    10 د · تحرير علمي + كشف كلمات مفتاحية
                   </span>
                   <span className="tnum text-xs font-extrabold text-honey-ink">11 وضعية</span>
                 </div>
                 <h3 className="font-naskh mt-2 text-base font-extrabold text-ink">التركيب الحرّ</h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                  سند وتعليمة لكل وحدة من الوحدات الإحدى عشرة: تكتب فقرتك العلمية ثمّ تقارنها
-                  بعناصر الإجابة النموذجية وفخاخها.
+                  سند وتعليمة لكل وحدة من الوحدات الإحدى عشرة مع رصد محلّي فوري للكلمات المفتاحية
+                  والروابط السببية قبل المقارنة بالنموذج.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOuvrirSyntheses}
-                className="btn btn-secondary min-h-[42px] shrink-0 whitespace-nowrap px-4 text-xs"
+                className="btn btn-secondary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs"
               >
                 تدرّب على التحرير
               </button>

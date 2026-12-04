@@ -30,6 +30,7 @@ interface Props {
   onMarquerNoeudOr?: (cle: string) => void;
   onOuvrirMindmap: () => void;
   onOuvrirRecherche?: () => void;
+  onChangerUniteDepart?: (uniteId: string) => void;
 }
 
 interface BurstEffect {
@@ -45,6 +46,7 @@ export default function Masari({
   onMarquerNoeudOr,
   onOuvrirMindmap,
   onOuvrirRecherche,
+  onChangerUniteDepart,
 }: Props) {
   const faits = useMemo(() => CHEMIN.filter((i) => itemFait(etat, i)).length, [etat]);
   const pourcent = Math.round((faits / Math.max(CHEMIN.length, 1)) * 100);
@@ -241,6 +243,42 @@ export default function Masari({
             />
           </div>
         </div>
+
+        {/* شريط اختيار وحدة القسم الحالية (قفز مباشر لطلبة منتصف السنة) */}
+        {onChangerUniteDepart && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-bg px-3 py-2 text-xs">
+            <label htmlFor="masari-unit-jump" className="font-extrabold text-ink-soft">
+              وحدتي الحالية في الليسي:
+            </label>
+            <select
+              id="masari-unit-jump"
+              value={etat.onboarding?.uniteDepart ?? uniteRecId}
+              onChange={(e) => {
+                const uid = e.target.value;
+                onChangerUniteDepart(uid);
+                const u = UNITE_PAR_ID[uid];
+                if (u) {
+                  setDomaineId(u.domaineId as 'd1' | 'd2' | 'd3');
+                  const d = DOMAINES.find((x) => x.id === u.domaineId);
+                  const idx = d ? d.unites.indexOf(uid) : 0;
+                  setActiveUnitIdx(idx >= 0 ? idx : 0);
+                }
+              }}
+              className="rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-extrabold text-forest"
+            >
+              {DOMAINES.flatMap((d) =>
+                d.unites.map((uid) => {
+                  const u = UNITE_PAR_ID[uid];
+                  return (
+                    <option key={uid} value={uid}>
+                      الوحدة {nb(u.numero)} · {u.titre}
+                    </option>
+                  );
+                }),
+              )}
+            </select>
+          </div>
+        )}
 
         {/* 3 Domain Switcher Tabs */}
         <div

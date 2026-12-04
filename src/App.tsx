@@ -3,7 +3,16 @@
 // كل الحالة في localStorage. لا خادم، لا تحليلات، لا تبعات ثقيلة.
 
 import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
-import type { Etat, CarteKafaa, FauteCarnet } from './types';
+import type {
+  BilanExamen,
+  CarteKafaa,
+  Etat,
+  ExamenReadinessRecord,
+  FauteCarnet,
+  OnboardingProfile,
+  TexteScientifiqueProgres,
+  YoutubeCheckRecord,
+} from './types';
 import { fermerDialogue, ouvrirDialogue } from './utils/dialogue';
 import {
   abandonnerJournalRestauration, chargerEtat, CLE_ETAT, fusionnerProgressionImportee,
@@ -20,7 +29,9 @@ import { effacerAlerteStockage, signalerEchecStockage } from './utils/echecsStoc
 import { CLE_STATS, statsPourExport, type StatsReponses } from './utils/stats';
 import { CLE_RESTAURATION, restaurationEnAttente, type CarnetBoussole } from './utils/carnetBoussole';
 import { ajouterJours, aujourdhui } from './utils/dates';
-import { cloturerSeance, debutSemaine, modeIntensifActif } from './utils/moteur';
+import { cloturerSeance, debutSemaine, modeIntensifActif, uniteDeLaClasse } from './utils/moteur';
+import type { NiveauMaitrise } from './utils/entrainement';
+import { SUJETS_OFFICIELS } from './data/sujetsOfficiels';
 import { demarrerRevueCroisee, terminerRevueCroisee } from './utils/revueCroisee';
 import { avancementDefi, choisirDefi, consoliderDefi } from './utils/defis';
 import { delaiAvantEnvoi, envoyerSnapshot, syncActive, doitDemanderConsentement, suspendreSync, reprendreSync } from './utils/sync';
@@ -79,6 +90,13 @@ const Mindmap = lazy(() => import('./components/Mindmap'));
 const Diagnostic = lazy(() => import('./components/Diagnostic'));
 const Recherche = lazy(() => import('./components/Recherche'));
 const Flashcards = lazy(() => import('./components/Flashcards'));
+const SujetsOfficiels = lazy(() => import('./components/SujetsOfficiels'));
+const ExamBlanc = lazy(() => import('./components/ExamBlanc'));
+const BacPasAPas = lazy(() => import('./components/BacPasAPas'));
+const BaniTexteScientifique = lazy(() => import('./components/BaniTexteScientifique'));
+const ExamenReadiness = lazy(() => import('./components/ExamenReadiness'));
+const ModeYoutubeCompanion = lazy(() => import('./components/ModeYoutubeCompanion'));
+const OnboardingRapide = lazy(() => import('./components/OnboardingRapide'));
 import Inscription from './components/Inscription';
 import BaguetteXp from './components/BaguetteXp';
 import GamifiedOverlay from './components/GamifiedOverlay';
@@ -129,6 +147,12 @@ type Mode =
   | { type: 'fakh'; uniteId?: string }
   | { type: 'flashcards' }
   | { type: 'lecture'; lessonId: string; retour?: Mode }
+  | { type: 'sujetsBac'; simulationDirecte?: boolean }
+  | { type: 'examBlanc' }
+  | { type: 'bacPasAPas'; sujetId: string; exercice: number }
+  | { type: 'texteScientifique'; uniteId?: string }
+  | { type: 'readiness'; uniteId?: string }
+  | { type: 'youtubeCheck'; uniteId?: string };
 
 const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
   { id: 'principal', label: 'الرئيسية', icone: IcoMaison },
@@ -370,6 +394,22 @@ export default function App() {
 
   // اختبار التموضع (P2.1): يُعرض تلقائيًّا مرّة واحدة بعد شاشة الموافقة، قابل للرفض؛ ويُعاد من «أنا»
   const [afficheDiagnostic, setAfficheDiagnostic] = useState(false);
+  // إعداد البداية السريع (30 ثانية) لتلاميذ منتصف السنة عند أول تشغيل نظيف فقط
+  const [onboardingActif, setOnboardingActif] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') return false;
+    }
+    if (etat.onboarding?.termine) return false;
+    const dejaActif =
+      Object.keys(etat.progression).length > 0 ||
+      Object.keys(etat.drills ?? {}).length > 0 ||
+      etat.journal.length > 0;
+    return !dejaActif;
+  });
+  // الدخول المباشر إلى سبرينت الورقة السريع (+1.25 ن في دقيقتين) عند اختياره من شاشة الإعداد
+  const [sprintDirectMethodo, setSprintDirectMethodo] = useState(false);
+
   function doitProposerDiagnostic(e: Etat): boolean {
     return Boolean(e.compte) && !e.diagnostic && !e.diagnosticDecideLe;
   }
@@ -379,6 +419,135 @@ export default function App() {
   function onDiagnosticRefuse(): void {
     setEtat((prev) => ({ ...prev, diagnosticDecideLe: new Date().toISOString() }));
     setAfficheDiagnostic(false);
+  }
+
+  function changerUniteDepart(uniteId: string): void {
+    setEtat((prev) => ({
+      ...prev,
+      onboarding: {
+        termine: true,
+        uniteDepart: uniteId,
+        obstaclePrincipal: prev.onboarding?.obstaclePrincipal ?? 'methodologie',
+        dateConfig: new Date().toISOString(),
+      },
+    }));
+  }
+
+  function onOnboardingTermine(profil: OnboardingProfile, lancerSprint: boolean): void {
+    setEtat((prev) => ({ ...prev, onboarding: profil }));
+    setOnboardingActif(false);
+    if (lancerSprint) {
+      setSprintDirectMethodo(true);
+      setOnglet('manhajia');
+    } else {
+      setOnglet('principal');
+    }
+  }
+
+  function onOnboardingIgnore(): void {
+    setEtat((prev) => ({
+      ...prev,
+      onboarding: {
+        termine: true,
+        uniteDepart: prev.onboarding?.uniteDepart ?? uniteDeLaClasse() ?? 'u3',
+        obstaclePrincipal: prev.onboarding?.obstaclePrincipal ?? 'methodologie',
+        dateConfig: new Date().toISOString(),
+      },
+    }));
+    setOnboardingActif(false);
+  }
+
+  function onEnregistrerReadiness(record: ExamenReadinessRecord): void {
+    coach.signalerTravailEffectue();
+    setEtat((prev) => {
+      const auj = aujourdhui();
+      const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+      return {
+        ...prev,
+        journal,
+        examensReadiness: [...(prev.examensReadiness ?? []), record].slice(-40),
+      };
+    });
+  }
+
+  function onEnregistrerTexteScientifique(sujetId: string, progres: TexteScientifiqueProgres): void {
+    coach.signalerTravailEffectue();
+    setEtat((prev) => {
+      const auj = aujourdhui();
+      const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+      return {
+        ...prev,
+        journal,
+        textesScientifiques: {
+          ...(prev.textesScientifiques ?? {}),
+          [sujetId]: progres,
+        },
+      };
+    });
+  }
+
+  function onEnregistrerYoutubeCheck(record: YoutubeCheckRecord): void {
+    coach.signalerTravailEffectue();
+    setEtat((prev) => {
+      const auj = aujourdhui();
+      const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+      return {
+        ...prev,
+        journal,
+        youtubeChecks: [...(prev.youtubeChecks ?? []), record].slice(-40),
+      };
+    });
+  }
+
+  function onEvaluerConsigneSujet(sujetId: string, cle: string, niveau: NiveauMaitrise): void {
+    coach.signalerTravailEffectue();
+    setEtat((prev) => ({
+      ...prev,
+      maitriseSujets: {
+        ...(prev.maitriseSujets ?? {}),
+        [sujetId]: {
+          ...(prev.maitriseSujets?.[sujetId] ?? {}),
+          [cle]: niveau,
+        },
+      },
+    }));
+  }
+
+  function onBrouillonConsigneSujet(sujetId: string, cle: string, texte: string): void {
+    setEtat((prev) => ({
+      ...prev,
+      brouillonsSujets: {
+        ...(prev.brouillonsSujets ?? {}),
+        [sujetId]: {
+          ...(prev.brouillonsSujets?.[sujetId] ?? {}),
+          [cle]: texte,
+        },
+      },
+    }));
+  }
+
+  function onPasseOutreSujet(sujetId: string): void {
+    setEtat((prev) => ({
+      ...prev,
+      derogationsSujets: {
+        ...(prev.derogationsSujets ?? {}),
+        [sujetId]: new Date().toISOString(),
+      },
+    }));
+  }
+
+  function onExamBlancTermine(bilan: BilanExamen): void {
+    coach.signalerTravailEffectue();
+    setEtat((prev) => {
+      const auj = aujourdhui();
+      const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+      return {
+        ...prev,
+        journal,
+        examens: [...(prev.examens ?? []), bilan].slice(-40),
+        examensBlancs: [...(prev.examensBlancs ?? []), bilan.date].slice(-40),
+      };
+    });
   }
 
   // التذكير اليومي (P2.4) ومزامنة وضع توفير 4G مع عامل الخدمة عند الإقلاع
@@ -588,7 +757,8 @@ export default function App() {
 
   const [glossaireOuvert, setGlossaireOuvert] = useState(false);
   const [rappel3qOuvert, setRappel3qOuvert] = useState(false);
-  const enSessionActiveCoach = Boolean(mode) || demandeCompte || afficheConsentement || afficheDiagnostic;
+  const enSessionActiveCoach =
+    Boolean(mode) || demandeCompte || afficheConsentement || afficheDiagnostic || onboardingActif;
   const coach = useInvitationMoustakchif(etat, enSessionActiveCoach, glossaireOuvert);
 
   // الاشتراك في جسر «اسأل المستكشف» لفتح المحادثة بسؤال جاهز من أي درس أو معجم
@@ -1033,7 +1203,7 @@ export default function App() {
           onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId, retour: { type: 'mourchid' } })}
           onAller={(vers) => {
             setMode(null);
-            if (vers === 'examen') setMode({ type: 'ultimes' });
+            if (vers === 'examen') setMode({ type: 'sujetsBac' });
             else if (vers === 'recherche') setMode({ type: 'recherche' });
             else if (vers === 'methodo') setOnglet('manhajia');
             else if (vers === 'exercices') ouvrirExercices('tadarobati');
@@ -1335,6 +1505,123 @@ export default function App() {
         />
       );
     }
+    if (mode.type === 'sujetsBac') {
+      return (
+        <SujetsOfficiels
+          etat={etat}
+          simulationDirecte={mode.simulationDirecte}
+          maitriseSujets={etat.maitriseSujets}
+          brouillonsSujets={etat.brouillonsSujets}
+          onEvaluerConsigne={onEvaluerConsigneSujet}
+          onBrouillonConsigne={onBrouillonConsigneSujet}
+          onPasseOutreSujet={onPasseOutreSujet}
+          onOuvrirBriques={(sujetId) => setMode({ type: 'briques', sujetId })}
+          onOuvrirPasAPas={(sujetId, exercice) => setMode({ type: 'bacPasAPas', sujetId, exercice })}
+          onOuvrirSynthese={(s: SituationSynthese) => {
+            setMode({
+              type: 'synthese',
+              uniteId: s.id.toUpperCase(),
+              sujet: s.sujet,
+              question: s.question,
+              modele: s.modele,
+              pieges: s.pieges,
+              diagnostic: s.diagnostic,
+              retour: { type: 'sujetsBac' },
+            });
+          }}
+          onOuvrirRecherche={(q) => setMode({ type: 'recherche', q })}
+          onFermer={() => setMode(null)}
+        />
+      );
+    }
+    if (mode.type === 'examBlanc') {
+      return (
+        <ExamBlanc
+          etat={etat}
+          onFermer={() => setMode(null)}
+          onTermine={onExamBlancTermine}
+          onItemReussi={onItemReussi}
+          onResultatKafaa={onResultatKafaa}
+          onCarnetFaute={onCarnetFaute}
+        />
+      );
+    }
+    if (mode.type === 'bacPasAPas') {
+      const sujet = SUJETS_OFFICIELS.find((s) => s.id === mode.sujetId);
+      const exercice = sujet?.exercices.find((e) => e.numero === mode.exercice);
+      if (!sujet || !exercice) {
+        return (
+          <div dir="rtl" className="mx-auto max-w-3xl px-4 py-8">
+            <p className="petit doux">تعذّر فتح هذا التمرين الرسمي.</p>
+            <button type="button" className="btn-mini mt-3" onClick={() => setMode({ type: 'sujetsBac' })}>
+              → رجوع إلى مواضيع الباك
+            </button>
+          </div>
+        );
+      }
+      return (
+        <BacPasAPas
+          etat={etat}
+          sujet={sujet}
+          exercice={exercice}
+          onEtape={(cle, qualite) => {
+            coach.signalerTravailEffectue();
+            setEtat((prev) => ({
+              ...prev,
+              bacEtapes: { ...(prev.bacEtapes ?? {}), [cle]: qualite },
+            }));
+          }}
+          onTermine={(cle) =>
+            setEtat((prev) => ({
+              ...prev,
+              bacExercices: { ...(prev.bacExercices ?? {}), [cle]: true },
+            }))
+          }
+          onCarnetFaute={onCarnetFaute}
+          onFermer={() => setMode({ type: 'sujetsBac' })}
+        />
+      );
+    }
+    if (mode.type === 'texteScientifique') {
+      return (
+        <BaniTexteScientifique
+          etat={etat}
+          uniteInitiale={mode.uniteId}
+          onEnregistrerProgres={onEnregistrerTexteScientifique}
+          onFermer={() => setMode(null)}
+        />
+      );
+    }
+    if (mode.type === 'readiness') {
+      return (
+        <ExamenReadiness
+          etat={etat}
+          uniteInitiale={mode.uniteId}
+          onEnregistrerResultat={onEnregistrerReadiness}
+          onOuvrirMethodologie={() => {
+            setMode(null);
+            setOnglet('manhajia');
+          }}
+          onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
+          onFermer={() => setMode(null)}
+        />
+      );
+    }
+    if (mode.type === 'youtubeCheck') {
+      return (
+        <ModeYoutubeCompanion
+          etat={etat}
+          uniteInitiale={mode.uniteId}
+          onEnregistrerCheck={onEnregistrerYoutubeCheck}
+          onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
+          onOuvrirMethodologie={() => {
+            setMode(null);
+            setOnglet('manhajia');
+          }}
+          onFermer={() => setMode(null)}
+        />
+      );
+    }
     return (
       <LecteurLecon
         lessonId={mode.lessonId}
@@ -1438,6 +1725,16 @@ export default function App() {
         />
       )}
 
+      {/* إعداد البداية السريع (30 ثانية) لتلاميذ منتصف السنة */}
+      {pret && onboardingActif && !afficheConsentement && !afficheDiagnostic && (
+        <Suspense fallback={<ChargementEcran />}>
+          <OnboardingRapide
+            onTerminer={onOnboardingTermine}
+            onIgnorer={onOnboardingIgnore}
+          />
+        </Suspense>
+      )}
+
       {/* اختبار التموضع (P2.1) — فوق كل شيء، قابل للرفض */}
       {afficheDiagnostic && !afficheConsentement && (
         <Suspense fallback={<ChargementEcran />}>
@@ -1446,6 +1743,11 @@ export default function App() {
             onTerminer={onDiagnosticTermine}
             onRefuser={onDiagnosticRefuse}
             onFermer={() => setAfficheDiagnostic(false)}
+            onAdopterUnitePrioritaire={(uniteId) => {
+              changerUniteDepart(uniteId);
+              setAfficheDiagnostic(false);
+              setOnglet('principal');
+            }}
           />
         </Suspense>
       )}
@@ -1472,6 +1774,11 @@ export default function App() {
             })
           }
           onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+          onOuvrirSujetsBac={(simulationDirecte) => setMode({ type: 'sujetsBac', simulationDirecte })}
+          onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
+          onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
+          onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
+          onRelancerOnboarding={() => setOnboardingActif(true)}
           onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => setMode({ type: 'sprint3min', zen })}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
@@ -1502,6 +1809,7 @@ export default function App() {
             }
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
+            onChangerUniteDepart={changerUniteDepart}
           />
         </Suspense>
       )}
@@ -1528,6 +1836,11 @@ export default function App() {
               setMode({ type: 'revision', lessonIds, croisee: true });
             }}
             onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+            onOuvrirSujetsBac={(simulationDirecte) => setMode({ type: 'sujetsBac', simulationDirecte })}
+            onOuvrirExamBlanc={() => setMode({ type: 'examBlanc' })}
+            onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
+            onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
+            onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
             onOuvrirMethodo={() => setOnglet('methodo')}
             onOuvrirAteliersMethodo={() => setOnglet('manhajia')}
             onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
@@ -1546,6 +1859,8 @@ export default function App() {
           <Methodologie
             modeInitial="niveaux"
             enPagePrincipale
+            lancerSprintDirect={sprintDirectMethodo}
+            onSprintConsomme={() => setSprintDirectMethodo(false)}
             onFermer={() => setOnglet('principal')}
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}
@@ -1632,7 +1947,9 @@ export default function App() {
           onOuvrirConfidentialite={() => setMode({ type: 'confidentialite' })}
           onOuvrirFiche={() => setMode({ type: 'fiche' })}
           evaluationsEntraineur={etat.maitriseSujets}
-          onOuvrirEntraineur={() => ouvrirExercices('ana')}
+          onOuvrirEntraineur={() => setMode({ type: 'sujetsBac' })}
+          onOuvrirReadiness={() => setMode({ type: 'readiness' })}
+          onChangerUniteDepart={changerUniteDepart}
         />
         </Suspense>
       )}

@@ -49,6 +49,17 @@ export function itemVerrouille(etat: Etat, item: ItemChemin): boolean {
     const uId = uniteDeItem(item)?.id;
     return avant.some((c) => uniteDeItem(c)?.id === uId && itemPrioritaire(etat, c) && !itemFait(etat, c));
   }
+  // تلميذ منتصف السنة: لا نُقفله خلف دروس سبتمبر إذا اختار وحدة انطلاق حالية (u3، u4...)
+  const departId = etat.onboarding?.uniteDepart;
+  if (departId && UNITE_PAR_ID[departId]) {
+    const uItem = uniteDeItem(item);
+    const numDepart = UNITE_PAR_ID[departId].numero;
+    if (uItem && uItem.numero >= numDepart) {
+      return avant.some(
+        (c) => uniteDeItem(c)?.id === uItem.id && !itemFait(etat, c),
+      );
+    }
+  }
   return avant.some((c) => !itemFait(etat, c));
 }
 
@@ -56,6 +67,19 @@ export function prochainItem(etat: Etat): ItemChemin | null {
   if (modeIntensifActif(etat)) {
     const prioritaire = CHEMIN.find((c) => itemPrioritaire(etat, c) && !itemFait(etat, c));
     if (prioritaire) return prioritaire;
+  }
+  const departId = etat.onboarding?.uniteDepart;
+  if (departId && UNITE_PAR_ID[departId]) {
+    const numDepart = UNITE_PAR_ID[departId].numero;
+    const dansUniteDepart = CHEMIN.find(
+      (c) => uniteDeItem(c)?.id === departId && !itemFait(etat, c),
+    );
+    if (dansUniteDepart) return dansUniteDepart;
+    const apresDepart = CHEMIN.find((c) => {
+      const u = uniteDeItem(c);
+      return u !== undefined && u.numero > numDepart && !itemFait(etat, c);
+    });
+    if (apresDepart) return apresDepart;
   }
   return CHEMIN.find((c) => !itemFait(etat, c)) ?? null;
 }
@@ -216,6 +240,14 @@ export function positionClasse(etat: Etat): PositionClasse {
       statut: 'termine',
       uniteId: null,
       texteAr: 'أنهيت كل البرنامج. الآن وقت الاسترجاع والامتحان التجريبي فقط.',
+    };
+  }
+  if (etat.onboarding?.uniteDepart && UNITE_PAR_ID[etat.onboarding.uniteDepart]) {
+    const uFocus = UNITE_PAR_ID[prochaineUniteId] ?? UNITE_PAR_ID[etat.onboarding.uniteDepart];
+    return {
+      statut: 'aligne',
+      uniteId: uFocus.id,
+      texteAr: `تركيزك الحالي: الوحدة ${uFocus.numero} (${uFocus.titre}). خطوة مركّزة كلّ يوم تثبّت نقاطك قبل الامتحان.`,
     };
   }
   if (!classeId) {

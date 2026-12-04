@@ -38,6 +38,11 @@ interface Props {
   onOuvrirLecon?: (lessonId: string) => void;
   onBasculerJourPlan30?: (cle: string) => void;
   onOuvrirUltimes?: () => void;
+  onOuvrirSujetsBac?: (simulationDirecte?: boolean) => void;
+  onOuvrirBaniTexte?: (uniteId?: string) => void;
+  onOuvrirYoutubeCheck?: (uniteId?: string) => void;
+  onOuvrirReadiness?: (uniteId?: string) => void;
+  onRelancerOnboarding?: () => void;
   onDefi60?: () => void;
   onSprint3Min?: (zen?: boolean) => void;
   onActiverJourRepos?: () => void;
@@ -63,6 +68,8 @@ function aUneMicroVictoire(etat: Etat): boolean {
   if (Object.keys(etat.fakh ?? {}).length > 0) return true;
   if (Object.keys(etat.bacExercices ?? {}).length > 0) return true;
   if (Object.values(etat.ateliers ?? {}).some((a) => a.fait)) return true;
+  if ((etat.examensReadiness?.length ?? 0) > 0) return true;
+  if ((etat.youtubeChecks?.length ?? 0) > 0) return true;
   return false;
 }
 
@@ -74,6 +81,11 @@ export default function Principal({
   onOuvrirLecon,
   onBasculerJourPlan30,
   onOuvrirUltimes,
+  onOuvrirSujetsBac,
+  onOuvrirBaniTexte,
+  onOuvrirYoutubeCheck,
+  onOuvrirReadiness,
+  onRelancerOnboarding,
   onDefi60,
   onSprint3Min,
   onActiverJourRepos,
@@ -258,7 +270,88 @@ export default function Principal({
         <p className="note">{position.texteAr}</p>
       </section>
 
-      {/* اختصارات سريعة — 3 مداخل مركّزة بدل التشتيت */}
+      {/* 4. مداخل الباك الأساسية — 4 أدوات عملية بنقرة واحدة */}
+      {(onOuvrirYoutubeCheck || onOuvrirBaniTexte || onOuvrirSujetsBac || onOuvrirReadiness) && (
+        <section className="card p-4" aria-label="أدوات البكالوريا المباشرة">
+          <div className="head-row mb-3">
+            <div>
+              <h3>أدوات الباك العملية</h3>
+              <p className="mt-0.5 text-[11px] font-bold text-mute">
+                100% دون إنترنت · تدرّب كما في الورقة الرسمية
+              </p>
+            </div>
+            {onRelancerOnboarding && (
+              <button
+                type="button"
+                onClick={onRelancerOnboarding}
+                className="chip text-[11px] font-extrabold"
+              >
+                ضبط وحدتي الحالية
+              </button>
+            )}
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {onOuvrirYoutubeCheck && (
+              <button
+                type="button"
+                data-testid="home-btn-youtube"
+                onClick={() => onOuvrirYoutubeCheck(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+              >
+                <span className="text-xs font-extrabold text-forest">اختبار بعد اليوتيوب · 5 د</span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  كملت فيديو؟ اختبر نفسك في 5 أسئلة لكسر وهم الفهم.
+                </span>
+              </button>
+            )}
+            {onOuvrirBaniTexte && (
+              <button
+                type="button"
+                data-testid="home-btn-bani"
+                onClick={() => onOuvrirBaniTexte(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+              >
+                <span className="text-xs font-extrabold text-forest">باني النص العلمي · 5 نقاط</span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  كشف الكلمات المفتاحية والهيكلة (مقدّمة · مشكل · خاتمة) محليًّا.
+                </span>
+              </button>
+            )}
+            {onOuvrirSujetsBac && (
+              <button
+                type="button"
+                data-testid="home-btn-sujets-bac"
+                onClick={() => onOuvrirSujetsBac(false)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+              >
+                <span className="text-xs font-extrabold text-forest">مواضيع الباك · 30 موضوعًا</span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  بكالوريا 2013–2026 مع وضع الورقة والقلم ومحاكاة 4 سا 30 د.
+                </span>
+              </button>
+            )}
+            {onOuvrirReadiness && (
+              <button
+                type="button"
+                data-testid="home-btn-readiness"
+                onClick={() => onOuvrirReadiness(etat.onboarding?.uniteDepart)}
+                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-honey-line bg-honey-soft/35 p-3.5 text-right transition-colors hover:border-honey"
+              >
+                <span className="text-xs font-extrabold text-honey-ink">
+                  اختبار جاهزية الباك (/20)
+                </span>
+                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
+                  {etat.examensReadiness?.length
+                    ? `آخر نقطة: ${etat.examensReadiness[etat.examensReadiness.length - 1].noteSur20.toFixed(2)}/20 — قيّم تقدّمك مجدّدًا.`
+                    : 'تقييم اختياري بسلّم 5/7/8 لقياس تطوّرك الحقيقي «قبل ← بعد».'}
+                </span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* اختصارات سريعة — بنك التدريبات */}
       {aDesDrills && (
         <section className="card drills" aria-label="تدريبات سريعة">
           <div className="head-row">
@@ -297,13 +390,13 @@ export default function Principal({
               ? `بقي ${nb(intensif.joursRestants)} يومًا — الإيقاع المقترح: ${nb(intensif.parSemaine)} في الأسبوع.`
               : `الإيقاع المقترح في الوضع المكثّف: ${nb(intensif.parSemaine)} في الأسبوع.`}
           </p>
-          {onOuvrirUltimes && !intensif.sujetFait && (
+          {onOuvrirSujetsBac && !intensif.sujetFait && (
             <button
               type="button"
               className="btn btn--secondaire mt-3 w-full text-xs"
-              onClick={onOuvrirUltimes}
+              onClick={() => onOuvrirSujetsBac(true)}
             >
-              افتح التمارين القصوى لهذا الأسبوع
+              ابدأ موضوع هذا الأسبوع بوضع الورقة والقلم ←
             </button>
           )}
         </section>

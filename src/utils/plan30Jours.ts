@@ -112,9 +112,16 @@ export function genererPlan30JoursScience(
       if (estDue) duesTotal++;
 
       let score = unite.poidsBac * 12;
+      if (etat.onboarding?.uniteDepart === unite.id && !estTerminee) {
+        score += 80;
+      }
       let actionType: 'revision' | 'lecon' = 'lecon';
-      let raisonDonnees = `وحدة ذات أولوية عالية في البكالوريا (${unite.titre}).`;
-      let priorite: 'haute' | 'normale' = unite.poidsBac >= 4 ? 'haute' : 'normale';
+      let raisonDonnees =
+        etat.onboarding?.uniteDepart === unite.id
+          ? `وحدتك الحالية المختارة (${unite.titre}) — تثبيتها أولوية هذا الأسبوع.`
+          : `وحدة ذات أولوية عالية في البكالوريا (${unite.titre}).`;
+      let priorite: 'haute' | 'normale' =
+        unite.poidsBac >= 4 || etat.onboarding?.uniteDepart === unite.id ? 'haute' : 'normale';
       let etapes: string[] = [
         `اقرأ ملخّص درس «${titreLecon(lid)}» وركّز على الآلية العلمية.`,
         'أغلق الشاشة وأعد صياغة الفكرة الأساسية من ذاكرتك.',

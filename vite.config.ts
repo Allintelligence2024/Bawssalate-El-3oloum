@@ -104,6 +104,11 @@ function precacheManifest(): Plugin {
         // discipline : jamais dans la coquille de démarrage, servis dans `contenu`.
         /^assets\/audioMourchid-/,
         /^assets\/audioLecons-/,
+        /^assets\/BacPasAPas-/,
+        /^assets\/BaniTexteScientifique-/,
+        /^assets\/ExamenReadiness-/,
+        /^assets\/ModeYoutubeCompanion-/,
+        /^assets\/OnboardingRapide-/,
       ];
       const assets = Object.keys(bundle)
         .filter((f) => /^assets\/.+\.(js|css)$/.test(f))

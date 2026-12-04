@@ -106,6 +106,43 @@ const etatSchema = z.object({
     joursRepos: liste(date),
   }).optional(),
   sprints3Min: liste(date).optional(),
+  noeudsOr: dictionnaire(date).optional(),
+  onboarding: z.object({
+    termine: z.boolean(),
+    uniteDepart: court,
+    obstaclePrincipal: z.enum(['methodologie', 'redaction', 'oubli']),
+    dateConfig: date,
+  }).optional(),
+  examensReadiness: liste(z.object({
+    id: court,
+    date,
+    portee: z.enum(['unite', 'trimestre', 'global']),
+    uniteId: court.optional(),
+    labelPortee: court,
+    noteSur20: nombre,
+    details: z.object({
+      connaissance: nombre,
+      methodologie: nombre,
+      redaction: nombre,
+    }),
+    faiblesses: liste(court),
+  })).optional(),
+  textesScientifiques: dictionnaire(z.object({
+    dernierTexte: texte,
+    motsClesDetectes: entier,
+    totalMotsCles: entier,
+    structureOk: z.boolean(),
+    meilleurScore5: nombre,
+    tentatives: entier,
+    majLe: date,
+  })).optional(),
+  youtubeChecks: liste(z.object({
+    date,
+    uniteId: court,
+    score: entier,
+    total: entier,
+    verdict: z.enum(['solide', 'illusion']),
+  })).optional(),
 });
 const compteurs = z.object({ justes: entier, fausses: entier });
 const statsSchema = z.object({
