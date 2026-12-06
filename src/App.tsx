@@ -48,6 +48,11 @@ import { IndicateurHorsLigne } from './components/BoutonInstallerPwa';
 import type { BoussoleAttemptEvent } from './types/boussoleBridge';
 import { appliquerEvenementBoussole, demoterProgressionDepuisKafaa } from './utils/boussoleAdapter';
 import { enregistrerDrillReussi } from './utils/drills';
+import {
+  planNavigationOnglet,
+  planRetourAccueilHero,
+  remonterEnHaut,
+} from './utils/navigationHelpers';
 import Principal from './components/Principal';
 const Masari = lazy(() => import('./components/Masari'));
 const Exercices = lazy(() => import('./components/Exercices'));
@@ -112,7 +117,6 @@ import {
   IcoCible,
 } from './components/Icones';
 import BulleMoustakchif from './components/BulleMoustakchif';
-import BandeauConseilRubrique from './components/BandeauConseilRubrique';
 import { useInvitationMoustakchif } from './hooks/useInvitationMoustakchif';
 import { abonnerBridgeMoustakchif } from './utils/moustakchifBridge';
 import type { InvitationMoustakchif } from './utils/invitationMoustakchif';
@@ -158,16 +162,15 @@ type Mode =
   | { type: 'examenDemain'; uniteId?: string };
 
 const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
-  { id: 'principal', label: 'الرئيسية', icone: IcoMaison },
-  { id: 'masari', label: 'مساري', icone: IcoRoute },
-  { id: 'tadarobati', label: 'تدريباتي', icone: IcoCible },
-  { id: 'manhajia', label: 'منهجية البوصلة', icone: IcoMethodologieBoussole },
-  { id: 'ana', label: 'أنا', icone: IcoCarnet },
+  { id: 'principal', label: 'اليوم', icone: IcoMaison },
+  { id: 'masari', label: 'الوحدات', icone: IcoRoute },
+  { id: 'tadarobati', label: 'الباك والمنهجية', icone: IcoMethodologieBoussole },
+  { id: 'ana', label: 'مستواي', icone: IcoCarnet },
 ];
 
 /** L'onglet réellement allumé : un sous-écran allume son parent. */
 function ongletParent(o: Onglet): Onglet {
-  if (o === 'methodo') return 'tadarobati';
+  if (o === 'methodo' || o === 'manhajia') return 'tadarobati';
   return o;
 }
 
@@ -366,8 +369,28 @@ export default function App() {
   // Changer de porte remet la page en haut : sinon on hérite du défilement du parent.
   useEffect(() => {
     // En jsdom (tests) scrollY vaut toujours 0 : on n'appelle rien.
-    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'auto' });
+    if (window.scrollY > 0) remonterEnHaut(window, 'auto');
   }, [onglet]);
+  const allerAccueilHaut = () => {
+    const plan = planRetourAccueilHero(onglet, Boolean(mode));
+    if (plan.doitFermerModes) {
+      setMode(null);
+      setGlossaireOuvert(false);
+      setAfficheDiagnostic(false);
+      setOnboardingActif(false);
+    }
+    setOnglet('principal');
+    remonterEnHaut(window, plan.comportementScroll);
+  };
+  const naviguerVersOnglet = (cible: Onglet) => {
+    const plan = planNavigationOnglet(onglet, cible, Boolean(mode));
+    if (plan.doitFermerModes) {
+      setMode(null);
+      setGlossaireOuvert(false);
+    }
+    setOnglet(cible);
+    remonterEnHaut(window, plan.comportementScroll);
+  };
   // P-1.4 (D4): échec d'écriture localStorage → bandeau visible (perte silencieuse interdite)
   const [stockageDefaillant, setStockageDefaillant] = useState(false);
   const [mode, setMode] = useState<Mode | null>(() => {
@@ -1686,24 +1709,27 @@ export default function App() {
     <div className="min-h-dvh" inert={ecranInerte} aria-hidden={ecranInerte}>
       <AlerteStockage visible={stockageDefaillant && !blocageRestauration} pret={pret} onBackup={() => { setMode(null); setOnglet('ana'); }} onFermer={() => { effacerAlerteStockage(); setStockageDefaillant(false); }} />
       <>
-          {/* الشريط العلوي الحديث — اسم التطبيق، السمة، المستخدم */}
-          <header className="fixed top-0 left-0 right-0 z-40 h-16 border-b border-line bg-surface">
+          {/* الشريط العلوي المبسّط — اسم التطبيق، السمة، المستخدم (ارتفاع مدمج) */}
+          <header className="fixed top-0 left-0 right-0 z-40 h-14 border-b border-line bg-surface">
             <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
-              <div className="flex items-center gap-3">
-                {/* v0.13 — l'icône officielle de l'application remplace le pictogramme SVG :
-                    même visuel à l'écran et sur l'écran d'accueil du téléphone. */}
+              <button
+                type="button"
+                data-testid="brand-home-btn"
+                onClick={allerAccueilHaut}
+                aria-label="بوصلة العلوم — العودة إلى أعلى الرئيسية"
+                className="flex min-h-[40px] min-w-0 items-center gap-2.5 rounded-xl py-1 pe-2 ps-1 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
+              >
                 <img
                   src="/icons/icon-192.webp"
                   alt=""
-                  width={36}
-                  height={36}
-                  className="h-9 w-9 shrink-0 rounded-[11px] border border-forest-deep/20 object-cover"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 shrink-0 rounded-[10px] border border-forest-deep/20 object-cover"
                 />
-                <div className="hidden min-w-0 sm:block">
-                  <h1 className="app-brand truncate tracking-tight leading-none">بوصلة العلوم</h1>
-                  <p className="text-[11px] font-medium text-mute">مراجعة البكالوريا — علوم الطبيعة والحياة</p>
-                </div>
-              </div>
+                <span className="app-brand truncate text-base font-black tracking-tight leading-none whitespace-nowrap">
+                  بوصلة العلوم
+                </span>
+              </button>
               <div className="flex items-center gap-2">
                 {/* شارة XP — مصدر وحيد للمستوى (popup منسدل، لا يغطي المحتوى) */}
                 {pret && (
@@ -1796,8 +1822,8 @@ export default function App() {
       {/* مؤشّر هادئ لحالة دون إنترنت */}
       <IndicateurHorsLigne />
 
-      {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-16) وبجانب الشريط الجانبي على الشاشات الكبيرة */}
-      <main className="pt-16 lg:ps-56">
+      {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-14) وبجانب الشريط الجانبي على الشاشات الكبيرة */}
+      <main className="pt-14 lg:ps-56">
       {pret && onglet === 'principal' && (
         <Principal
           etat={etat}
@@ -1833,9 +1859,6 @@ export default function App() {
       )}
       {pret && onglet === 'masari' && (
         <Suspense fallback={<ChargementEcran />}>
-          <div className="mx-auto max-w-3xl px-4 pt-4">
-            <BandeauConseilRubrique rubrique="masari" />
-          </div>
           <Masari
             etat={etat}
             onOuvrirItem={ouvrirItem}
@@ -1896,16 +1919,17 @@ export default function App() {
       {pret && onglet === 'manhajia' && (
         <Suspense fallback={<ChargementEcran />}>
           {!sprintDirectMethodo && (
-            <div className="mx-auto max-w-3xl px-4 pt-3">
-              <BandeauConseilRubrique rubrique="manhajia" />
-            </div>
+            <BarreRetour
+              texte="رجوع إلى الباك والمنهجية"
+              onRetour={() => setOnglet('tadarobati')}
+            />
           )}
           <Methodologie
             modeInitial="niveaux"
             enPagePrincipale
             lancerSprintDirect={sprintDirectMethodo}
             onSprintConsomme={() => setSprintDirectMethodo(false)}
-            onFermer={() => setOnglet('principal')}
+            onFermer={() => setOnglet('tadarobati')}
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}
             onBoussoleEvent={onBoussoleEvent}
@@ -1916,12 +1940,9 @@ export default function App() {
       {pret && onglet === 'exercices' && (
         <>
           <BarreRetour
-            texte={`رجوع إلى ${ONGLETS.find((o) => o.id === origineExercices)?.label ?? 'تدريباتي'}`}
+            texte={`رجوع إلى ${ONGLETS.find((o) => o.id === origineExercices)?.label ?? 'الباك والمنهجية'}`}
             onRetour={() => setOnglet(origineExercices)}
           />
-          <div className="mx-auto max-w-3xl px-4 pt-3">
-            <BandeauConseilRubrique rubrique="exercices" />
-          </div>
           <Suspense fallback={<ChargementEcran />}>
             <Exercices
               key={vueExercices}
@@ -1959,9 +1980,6 @@ export default function App() {
       )}
       {pret && onglet === 'ana' && (
         <Suspense fallback={<ChargementEcran />}>
-        <div className="mx-auto max-w-3xl px-4 pt-4">
-          <BandeauConseilRubrique rubrique="ana" />
-        </div>
         <Ana
           etat={etat}
           carnet={etat.carnet ?? []}
@@ -2010,7 +2028,7 @@ export default function App() {
                     <button
                       key={o.id}
                       type="button"
-                      onClick={() => setOnglet(o.id)}
+                      onClick={() => naviguerVersOnglet(o.id)}
                       className="onglet"
                       aria-current={actif ? 'page' : undefined}
                     >

@@ -26,6 +26,25 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
   const [gain, setGain] = useState<string | null>(null);
   const xp = xpDe(etat);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const conteneurRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const surClicExterieur = (e: PointerEvent) => {
+      if (conteneurRef.current && !conteneurRef.current.contains(e.target as Node)) {
+        setOuvert(false);
+      }
+    };
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOuvert(false);
+    };
+    document.addEventListener('pointerdown', surClicExterieur);
+    document.addEventListener('keydown', surTouche);
+    return () => {
+      document.removeEventListener('pointerdown', surClicExterieur);
+      document.removeEventListener('keydown', surTouche);
+    };
+  }, [ouvert]);
 
   // وميض خفيف عند ربح نقاط — بلا ضغط ولا صوت.
   // القيمة تبقى في مستوى الوحدة حتى لو اختفت الشارة داخل وضع كامل الشاشة.
@@ -72,7 +91,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
   ];
 
   return (
-    <div className="relative">
+    <div ref={conteneurRef} className="relative">
       <button
         type="button"
         onClick={() => setOuvert((o) => !o)}
@@ -126,15 +145,17 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            <span className="chip text-[11px] font-bold text-forest-deep">{niveau.nom}</span>
-            <span className="chip inline-flex items-center gap-1 text-[11px] font-bold text-forest-deep">
-              <span className="h-3.5 w-3.5 text-honey-ink" aria-hidden="true">
+          <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line pb-3 text-xs font-extrabold text-forest-deep">
+            <span>{niveau.nom}</span>
+            <span className="text-mute" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 text-honey-ink tnum">
+              <span className="h-3.5 w-3.5" aria-hidden="true">
                 <IcoFlamme />
               </span>
               {joursNb(jours)}
             </span>
-            <span className="chip text-[11px] font-bold text-forest-deep">{xpTexte(xp)}</span>
+            <span className="text-mute" aria-hidden="true">·</span>
+            <span className="tnum">{xpTexte(xp)}</span>
           </div>
 
           <p className="eyebrow mt-4">من أين تأتي نقاطك</p>

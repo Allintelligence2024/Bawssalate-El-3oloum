@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// أربعة أبواب موحّدة: الرئيسية · مساري · تدريباتي (كويست + الباك) · أنا.
+// أربعة أبواب موحّدة لتلميذ البكالوريا: اليوم · الوحدات · الباك والمنهجية · مستواي.
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -26,12 +26,18 @@ function boutons(): HTMLButtonElement[] {
 }
 
 describe('أبواب البوصلة الأربعة الموحّدة', () => {
-  it('تعرض أربعة أبواب وتفتح تدريباتي (كويست + الباك) بدون حاسبة معدل', async () => {
+  it('تعرض أربعة أبواب واضحة وتفتح الباك والمنهجية بتبويبات منظّمة بلا تكرار', async () => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { etatVierge } = await import('../types');
     const email = 'portes@example.invalid';
     localStorage.setItem('murajih_svt_v1', JSON.stringify({
       ...etatVierge(),
+      onboarding: {
+        termine: true,
+        uniteDepart: 'u3',
+        obstaclePrincipal: 'methodologie',
+        dateConfig: '2026-12-05T00:00:00.000Z',
+      },
       compte: { email, jeton: 'jeton-fictif-valide', wilaya: '31', daira: '01', creeLe: '2026-01-01' },
       consentementSync: false, consentementSyncDecideLe: '2026-01-01', diagnosticDecideLe: '2026-01-01',
     }));
@@ -46,41 +52,55 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     await vider(30);
 
     const libelles = boutons().map((b) => b.textContent?.trim());
-    expect(libelles).toEqual(['الرئيسية', 'مساري', 'تدريباتي', 'منهجية البوصلة', 'أنا']);
+    expect(libelles).toEqual(['اليوم', 'الوحدات', 'الباك والمنهجية', 'مستواي']);
     expect(boutons()[0].getAttribute('aria-current')).toBe('page');
-    // خطة الـ 30 يومًا تُحمَّل تلقائيًّا في الرئيسية
-    expect(zone.textContent).toContain('خطتك الذكية لـ 30 يومًا في العلوم');
-    expect(zone.textContent).not.toContain('محاكي المعدل');
+    // الرئيسية تعرض وحدتك الحالية + مداخل الباك الثلاثة دون إرباك «67 بنية»
+    expect(zone.textContent).toContain('واش راك دير درك؟');
+    expect(zone.textContent).toContain('كملت فيديو في اليوتيوب؟');
+    expect(zone.textContent).not.toContain('67 بنية');
+    expect(zone.textContent).not.toContain('المعجم السقراطي');
 
     await act(async () => { await import('../components/Tadarobati'); });
     await act(async () => { boutons()[2].click(); });
     await vider(60);
-    expect(zone.textContent).toContain('تدريباتي');
-    expect(zone.textContent).toContain('كويست اليوم');
-    expect(zone.textContent).toContain('بنك الأسئلة');
-    expect(zone.textContent).toContain('البطاقات الذكية');
-    expect(zone.textContent).not.toContain('امتحان تجريبي');
-    expect(zone.textContent).not.toContain('محاكي المعدل');
+    expect(zone.textContent).toContain('الباك والمنهجية');
     expect(boutons()[2].getAttribute('aria-current')).toBe('page');
     expect(boutons()[0].getAttribute('aria-current')).toBeNull();
 
-    // التحقّق من التبويب الثاني (التمارين القصوى + دليل الأفعال العلمية)
+    // التحقّق من التبويبات الداخلية الثلاثة (الورقة والباك افتراضيًّا)
     const ongletsInternes = [...zone.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
     expect(ongletsInternes.map((b) => b.textContent?.trim())).toEqual([
-      'تدريب يومي',
-      'التمارين القصوى',
-      'المختبر والمنهجية',
+      'الورقة والباك',
+      'المنهجية والمختبر',
+      'تثبيت سريع',
     ]);
+    expect(zone.textContent).toContain('باني النص العلمي');
+    expect(zone.textContent).toContain('التركيب الحرّ');
+
+    // التبويب الثاني: المنهجية والمختبر — المنهجية أوّلًا كبطاقة رئيسية قبل مختبر الفضول
     await act(async () => { ongletsInternes[1].click(); });
     await vider(30);
-    expect(zone.textContent).toContain('التركيب الحرّ');
-    expect(zone.textContent).toContain('الأفعال العلمية المتكرّرة');
+    const txtLabo = zone.textContent ?? '';
+    expect(txtLabo).toContain('منهجية البوصلة — مختبر الإجابة');
+    expect(txtLabo).toContain('مختبر الفضول التفاعلي');
+    expect(txtLabo).toContain('ورشات الخرائط الذهنية');
+    expect(txtLabo.indexOf('منهجية البوصلة — مختبر الإجابة')).toBeLessThan(
+      txtLabo.indexOf('مختبر الفضول التفاعلي'),
+    );
 
-    // التحقّق من التبويب الثالث (مختبر الفضول + الورشات)
+    // التبويب الثالث: تثبيت سريع
     await act(async () => { ongletsInternes[2].click(); });
     await vider(30);
-    expect(zone.textContent).toContain('مختبر الفضول التفاعلي');
-    expect(zone.textContent).toContain('مختبر الإجابة');
-    expect(zone.textContent).toContain('ورشات الخرائط الذهنية');
+    expect(zone.textContent).toContain('كويست اليوم');
+    expect(zone.textContent).toContain('بنك الأسئلة');
+    expect(zone.textContent).toContain('البطاقات الذكية');
+
+    // النقر على أيقونة التطبيق في الشريط العلوي يُعيد مباشرةً إلى الرئيسية
+    const brandBtn = zone.querySelector('[data-testid="brand-home-btn"]') as HTMLButtonElement | null;
+    expect(brandBtn).toBeTruthy();
+    await act(async () => { brandBtn!.click(); });
+    await vider(30);
+    expect(boutons()[0].getAttribute('aria-current')).toBe('page');
+    expect(zone.textContent).toContain('واش راك دير درك؟');
   });
 });

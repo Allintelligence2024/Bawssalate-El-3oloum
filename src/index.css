@@ -461,7 +461,7 @@
   height: 17px;
 }
 
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { min-height: 100%; margin: 0; }
 html { scroll-behavior: smooth; }
 body {
   font-family: var(--font-sans);
@@ -474,7 +474,7 @@ body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 [data-theme='dark'] body {
   background-image:
@@ -1042,7 +1042,7 @@ h1, h2 { text-wrap: balance; }
     right: auto;
     inset-inline-start: 0;
     inset-inline-end: auto;
-    top: 4rem;
+    top: 3.5rem;
     bottom: 0;
     width: 14rem;
     border-inline-end: 1px solid var(--color-line);
@@ -1718,13 +1718,14 @@ html[data-taille='l'] { font-size: 18.5px; }
 }
 .fc-moon {
   position: absolute;
-  top: 150px;
-  right: 22px;
-  width: 56px;
-  height: 56px;
+  top: 108px;
+  right: 18px;
+  width: 52px;
+  height: 52px;
+  opacity: 0.52;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 36%, #fffbe0 0%, #eadfa8 55%, #c9bd82 100%);
-  box-shadow: 0 0 42px 12px rgba(255, 250, 214, 0.25);
+  box-shadow: 0 0 38px 10px rgba(255, 250, 214, 0.2);
 }
 .fc-moon::after {
   content: "";

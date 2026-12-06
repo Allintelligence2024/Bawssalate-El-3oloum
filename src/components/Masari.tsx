@@ -186,21 +186,15 @@ export default function Masari({
 
   return (
     <div dir="rtl" className="mx-auto max-w-4xl px-3 pb-28 pt-4 sm:px-5 lg:pb-12">
-      {/* Compact Production Header: Title, Overall Progress, Golden Counter, Search & Mindmap */}
+      {/* ترويسة منظّمة من الأهمّ (العنوان + وحدتك الحالية + المجالات) إلى التقدّم الهادئ */}
       <header className="mb-4 rounded-3xl border border-line bg-paper p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="oeil">3 مجالات · 11 وحدة رسمية · خريطة تفاعلية</p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <h1 className="titre-1">مساري</h1>
-              <span
-                className="tnum inline-flex items-center gap-1 rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-xs font-black text-honey-ink"
-                title="محطات إتقان الباك الذهبي"
-              >
-                <span aria-hidden="true">🏆</span>
-                <span>{nb(totalOr)} ذهبي</span>
-              </span>
-            </div>
+            <p className="oeil">
+              3 مجالات · 11 وحدة رسمية
+              {totalOr > 0 ? ` · ${nb(totalOr)} إتقان ذهبي` : ''}
+            </p>
+            <h1 className="titre-1 mt-0.5">الوحدات</h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -221,30 +215,7 @@ export default function Masari({
           </div>
         </div>
 
-        {/* Global Curriculum Progress Bar */}
-        <div className="mt-3">
-          <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-ink-soft">تقدّمك الكلّي في البرنامج</span>
-            <span className="tnum font-extrabold text-forest">
-              {nb(faits)} / {nb(CHEMIN.length)} محطة ({nb(pourcent)}%)
-            </span>
-          </div>
-          <div
-            className="jauge h-2.5"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={CHEMIN.length}
-            aria-valuenow={faits}
-            aria-label="تقدّمي الكلّي في مساري"
-          >
-            <div
-              className="jauge__r"
-              style={{ width: `${Math.max(faits > 0 ? 4 : 0, pourcent)}%` }}
-            />
-          </div>
-        </div>
-
-        {/* شريط اختيار وحدة القسم الحالية (قفز مباشر لطلبة منتصف السنة) */}
+        {/* 1. وحدتي الحالية في الليسي — أولوية فورية مع انتقال سلس مباشرة نحو الوحدة */}
         {onChangerUniteDepart && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-bg px-3 py-2 text-xs">
             <label htmlFor="masari-unit-jump" className="font-extrabold text-ink-soft">
@@ -262,9 +233,12 @@ export default function Masari({
                   const d = DOMAINES.find((x) => x.id === u.domaineId);
                   const idx = d ? d.unites.indexOf(uid) : 0;
                   setActiveUnitIdx(idx >= 0 ? idx : 0);
+                  window.setTimeout(() => {
+                    cardRefs.current[uid]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 60);
                 }
               }}
-              className="rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-extrabold text-forest"
+              className="min-h-[38px] rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-extrabold text-forest"
             >
               {DOMAINES.flatMap((d) =>
                 d.unites.map((uid) => {
@@ -280,11 +254,11 @@ export default function Masari({
           </div>
         )}
 
-        {/* 3 Domain Switcher Tabs */}
+        {/* 2. مبدّل المجالات الثلاثة */}
         <div
           role="tablist"
           aria-label="مجالات البرنامج الرسمي"
-          className="mt-3.5 grid grid-cols-3 gap-2"
+          className="mt-3 grid grid-cols-3 gap-2"
         >
           {DOMAINES.map((d) => {
             const dKey = d.id as 'd1' | 'd2' | 'd3';
@@ -327,6 +301,27 @@ export default function Masari({
               </button>
             );
           })}
+        </div>
+
+        {/* 3. شريط التقدّم الهادئ في أسفل الترويسة */}
+        <div className="mt-3 border-t border-line/70 pt-2.5">
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-mute">تقدّمك العام في البرنامج</span>
+            <span className="tnum font-extrabold text-forest">{nb(pourcent)}%</span>
+          </div>
+          <div
+            className="jauge h-2"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={CHEMIN.length}
+            aria-valuenow={faits}
+            aria-label="تقدّمي الكلّي في الوحدات"
+          >
+            <div
+              className="jauge__r"
+              style={{ width: `${Math.max(faits > 0 ? 4 : 0, pourcent)}%` }}
+            />
+          </div>
         </div>
       </header>
 

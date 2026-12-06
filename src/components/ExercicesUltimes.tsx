@@ -1,8 +1,10 @@
 // التمارين القصوى — مساحة تدريب عليا بوثائق ومنحنيات أصلية (SVG) واستدلال علمي من 3 خطوات.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { AlertTriangle, ChevronDown, Compass } from 'lucide-react';
 import { EXERCICES_ULTIMES, type ExerciceUltime } from '../data/exercicesUltimes';
 import type { Etat } from '../types';
+import { preparerBoussoleConsigne } from '../utils/boussoleSujet';
 import { nb } from '../utils/dates';
 import { sonFaux, sonJuste } from '../utils/son';
 import { IcoChevron, IcoCible, IcoRetour, IcoVerifie } from './Icones';
@@ -84,26 +86,14 @@ export default function ExercicesUltimes({ etat, onItemReussi, onFermer }: Props
                 }`}
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold text-forest">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-extrabold text-forest">
                       تمرين {nb(index + 1)} · {exo.domaine}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-lg bg-gold-soft/50 px-2 py-0.5 text-[10px] font-extrabold text-forest-deep">
-                        {exo.niveau}
-                      </span>
-                      {fait && (
-                        <span
-                          className="inline-flex items-center gap-1 rounded-lg bg-forest px-2 py-0.5 text-[10px] font-extrabold text-paper"
-                          aria-label="مُنجز"
-                        >
-                          <span className="block h-3 w-3" aria-hidden="true">
-                            <IcoVerifie />
-                          </span>
-                          مُنجز
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-extrabold text-honey-ink">
+                      {exo.niveau}
+                      {fait ? ' · مُنجز ✓' : ''}
+                    </span>
                   </div>
                   <h2 className="font-naskh mt-2 text-lg font-extrabold leading-snug text-ink">
                     {exo.titre}
@@ -150,8 +140,13 @@ function AtelierExerciceUltime({
   const [faux, setFaux] = useState<number | null>(null);
   const [erreurs, setErreurs] = useState(0);
   const [termine, setTermine] = useState(false);
+  const [boussoleOuverte, setBoussoleOuverte] = useState(true);
 
   const etape = exo.etapes[etapeIdx];
+  const guideBoussole = useMemo(
+    () => preparerBoussoleConsigne(etape.verbe, etape.question),
+    [etape.verbe, etape.question],
+  );
   const progress = termine ? 100 : Math.round(((etapeIdx + (valide ? 1 : 0)) / exo.etapes.length) * 100);
 
   function verifier(): void {
@@ -268,19 +263,73 @@ function AtelierExerciceUltime({
         {/* منطقة الاستدلال التفاعلي أو شاشة الحلّ النهائي */}
         {!termine ? (
           <section className="card border-forest/30 p-4 sm:p-6" aria-label="خطوة الاستدلال">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-3 py-1 text-xs font-extrabold text-forest-deep">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-extrabold text-forest">
                 <span className="block h-3.5 w-3.5" aria-hidden="true">
                   <IcoCible />
                 </span>
                 الخطوة {nb(etapeIdx + 1)} · {etape.badge}
               </span>
-              <span className="text-xs font-extrabold text-honey-ink">الفعل: {etape.verbe}</span>
+              <span className="font-extrabold text-honey-ink">الفعل: {etape.verbe}</span>
             </div>
 
-            <h2 className="font-naskh mt-3 text-lg font-extrabold leading-snug text-ink">
+            <h2 className="font-naskh mt-2.5 text-lg font-extrabold leading-snug text-ink">
               {etape.question}
             </h2>
+
+            {/* شريط منهجية البوصلة لهذه الخطوة */}
+            <div className="mt-3 rounded-2xl border border-forest/25 bg-sage-soft/25 p-3">
+              <button
+                type="button"
+                onClick={() => setBoussoleOuverte((v) => !v)}
+                aria-expanded={boussoleOuverte}
+                className="flex w-full items-center justify-between gap-2 text-right text-xs font-extrabold text-forest-deep"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Compass className="h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
+                  <span>
+                    بوصلة هذه الخطوة · {guideBoussole.libelleTypeTache} ({guideBoussole.verbePrincipal})
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform ${boussoleOuverte ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {boussoleOuverte && (
+                <div className="mt-2.5 space-y-2 border-t border-forest/15 pt-2.5 text-xs">
+                  {guideBoussole.alerteCameleon && (
+                    <p className="flex items-start gap-1.5 rounded-lg bg-honey-soft/70 p-2 font-bold text-honey-ink">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{guideBoussole.alerteCameleon}</span>
+                    </p>
+                  )}
+                  <ol className="space-y-1 text-ink">
+                    {guideBoussole.planFeuilleExamen.map((etapePlan, idxPlan) => (
+                      <li key={idxPlan} className="flex items-start gap-1.5">
+                        <span className="tnum font-black text-forest">{nb(idxPlan + 1)}.</span>
+                        <span className="leading-relaxed">{etapePlan}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="grid gap-1.5 pt-1 text-[11px] sm:grid-cols-2">
+                    {guideBoussole.formulesGaranties[0] && (
+                      <p className="text-forest-deep">
+                        <strong className="font-extrabold">صيغة مضمونة: </strong>
+                        {guideBoussole.formulesGaranties[0]}
+                      </p>
+                    )}
+                    {guideBoussole.piegesAEviter[0] && (
+                      <p className="text-clay">
+                        <strong className="font-extrabold">فخّ ممنوع: </strong>
+                        {guideBoussole.piegesAEviter[0]}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="mt-4 space-y-2.5">
               {etape.options.map((opt, idx) => {

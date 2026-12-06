@@ -2,8 +2,9 @@
 
 import type { Etat } from '../types';
 import { LESSON_GOLD_SUMMARIES } from '../data/lessonGoldSummaries';
-import { titreLecon, uniteDeLecon } from '../data/programme';
+import { titreLecon, UNITE_PAR_ID, uniteDeLecon } from '../data/programme';
 import {
+  cartesDeLecon,
   cartesDisponibles,
   sessionDuJour,
   TAILLE_SESSION,
@@ -99,6 +100,21 @@ export function filtrerSessionCartes(
   const filtree =
     filtre === 'tous' ? base : base.filter((c) => c.type === filtre);
 
+  return filtree.slice(0, TAILLE_SESSION);
+}
+
+/**
+ * بطاقات تجريبية من الوحدة الحالية للتلميذ عند عدم إنهاء أي درس بعد،
+ * حتى يتمكّن من تجربة «البطاقات الذكية» فورًا دون شاشة مغلقة.
+ */
+export function cartesDecouverteUnite(
+  uniteId: string | undefined,
+  filtre: FiltreTypeCarte = 'tous',
+): Carte[] {
+  const unite = (uniteId && UNITE_PAR_ID[uniteId]) || UNITE_PAR_ID.u1;
+  if (!unite) return [];
+  const toutes = unite.lessonIds.flatMap((id) => cartesDeLecon(id));
+  const filtree = filtre === 'tous' ? toutes : toutes.filter((c) => c.type === filtre);
   return filtree.slice(0, TAILLE_SESSION);
 }
 

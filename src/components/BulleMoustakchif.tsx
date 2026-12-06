@@ -38,25 +38,22 @@ export default function BulleMoustakchif({
 }: Props) {
   if (enSessionActive) return null;
 
-  // قاعدة الصوت الواحد + حماية شاشة الهاتف:
-  // البطاقة التلقائية تظهر مفتوحة فقط على الشاشة الرئيسية للحاسوب (lg+)؛
-  // أمّا على الهاتف أو في الأقسام التي تحمل شريط توجيه خاصًّا بها، فتنتظر بهدوء خلف نقطة ذهبية على زرّ المستكشف.
-  const aAlerte = Boolean(!glossaireOuvert && (relais || invitation));
-  const afficherCarteAuto = !glossaireOuvert && estAccueil;
+  // المساعد يبقى عند الطلب فقط (لا بطاقات منبثقة تلقائيًّا فوق المحتوى)
+  void estAccueil;
 
   return (
     <div
       dir="rtl"
       className="sans-impression fixed bottom-20 left-4 z-40 flex flex-col items-end gap-2.5 lg:bottom-6"
     >
-      {/* 1) النافذة المنبثقة عند النقر: الدعوة النشطة (إن وُجدت) + المعجم السقراطي السريع */}
+      {/* 1) النافذة المنبثقة عند النقر فقط */}
       {glossaireOuvert && (
         <div className="flex flex-col items-end gap-2">
           {relais && <RelaisMoustakchif relais={relais} onTermine={onRelaisTermine} />}
           {!relais && invitation && (
             <div
               role="region"
-              aria-label="دعوة هادئة من المستكشف"
+              aria-label="دعوة هادئة من المساعد"
               className="carte w-[min(370px,calc(100vw-2rem))] border-forest/35 bg-sage-soft/80 p-3 shadow-lg"
             >
               <div className="flex items-start justify-between gap-2">
@@ -97,7 +94,7 @@ export default function BulleMoustakchif({
           <Suspense
             fallback={
               <div className="carte w-64 bg-paper p-3 text-center text-xs font-bold text-mute shadow-lg">
-                جارٍ فتح المعجم السريع…
+                جارٍ فتح القاموس السريع…
               </div>
             }
           >
@@ -109,81 +106,23 @@ export default function BulleMoustakchif({
         </div>
       )}
 
-      {/* 2) الجسر البشري — المحاولة الرابعة (تظهر تلقائيًّا على الحاسوب في الرئيسية فقط) */}
-      {afficherCarteAuto && relais && (
-        <div className="hidden lg:block">
-          <RelaisMoustakchif relais={relais} onTermine={onRelaisTermine} />
-        </div>
-      )}
-
-      {/* 3) بطاقة الدعوة السلوكية الهادئة (تظهر تلقائيًّا على الحاسوب في الرئيسية فقط لعدم تغطية شاشة الهاتف) */}
-      {afficherCarteAuto && !relais && invitation && (
-        <div
-          role="region"
-          aria-label="دعوة هادئة من المستكشف"
-          className="carte fade-in hidden w-[280px] border-forest/35 bg-paper p-3.5 shadow-xl lg:block"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-[10.5px] font-extrabold text-forest">المستكشف</p>
-              <h3 className="font-naskh text-sm font-black leading-snug text-ink">
-                {invitation.titreAr}
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={onIgnorerInvitation}
-              aria-label="تأجيل الدعوة لاحقًا"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-bg hover:text-ink"
-            >
-              <span className="block h-3.5 w-3.5">
-                <IcoFermer />
-              </span>
-            </button>
-          </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{invitation.messageAr}</p>
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onAccepterInvitation(invitation)}
-              className="btn btn-primary min-h-[36px] flex-1 py-1.5 text-xs"
-            >
-              {invitation.ctaAr}
-            </button>
-            <button
-              type="button"
-              onClick={onIgnorerInvitation}
-              className="btn btn-ghost min-h-[36px] px-2.5 py-1.5 text-[11px]"
-            >
-              لاحقًا
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 4) الزرّ العائم الدائم للمستكشف */}
+      {/* 4) الزرّ العائم الهادئ للمساعد وقاموس المصطلحات */}
       <button
         type="button"
         data-testid="bulle-moustakchif-fab"
         onClick={() => onBasculerGlossaire(!glossaireOuvert)}
         aria-expanded={glossaireOuvert}
-        aria-label={glossaireOuvert ? 'إغلاق نافذة المستكشف' : 'افتح المستكشف والمعجم السقراطي السريع'}
-        className={`group relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 shadow-lg transition-all hover:scale-105 active:scale-95 ${
+        aria-label={glossaireOuvert ? 'إغلاق القاموس والمساعد' : 'افتح قاموس المصطلحات والمساعد'}
+        className={`group relative flex h-12 w-12 items-center justify-center rounded-2xl border shadow-md transition-transform hover:scale-105 active:scale-95 ${
           glossaireOuvert
             ? 'border-forest bg-forest text-paper'
-            : 'border-forest/40 bg-paper text-forest hover:border-forest'
+            : 'border-forest/35 bg-paper text-forest hover:border-forest'
         }`}
       >
-        {aAlerte && (
-          <span
-            aria-hidden="true"
-            className="pulse-soft absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-honey ring-2 ring-paper"
-          />
-        )}
         <img
           src="/mascotte.webp"
-          alt="المستكشف"
-          className="h-10 w-10 object-contain transition-transform group-hover:scale-105"
+          alt="مساعد العلوم"
+          className="h-8 w-8 object-contain transition-transform group-hover:scale-105"
         />
       </button>
     </div>

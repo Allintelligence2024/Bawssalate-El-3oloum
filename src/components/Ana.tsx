@@ -210,10 +210,10 @@ export default function Ana({
   return (
     <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6 lg:pb-12">
       <header className="mb-4">
-        <p className="oeil">ملفّي وتحليل مستواي</p>
-        <h1 className="titre-1 mt-1">أنا</h1>
+        <p className="oeil">نقطتك وتقدّمك الحقيقي</p>
+        <h1 className="titre-1 mt-1">مستواي</h1>
         <p className="petit doux mt-1">
-          شجرة واحدة توضّح لك تقدّمك ونقاط قوّتك وما تراجعه الآن — وإعداداتك في تبويب منفصل وهادئ.
+          تابع تطوّر نقطتك على 20، سجلّ أخطائك المنهجية، وتقدّمك في الوحدات الـ 11.
         </p>
       </header>
 

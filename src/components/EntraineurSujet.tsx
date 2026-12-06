@@ -1,47 +1,64 @@
-// وضع «المتدرّب» على موضوع رسمي (§10.3) — قراءة، تحرير، تقييم ذاتي 0/1/2.
-//
-// Le principe : l'élève ne consulte plus, il s'entraîne. Pour chaque consigne il lit le
-// verbe de l'énoncé, écrit sa réponse en local, puis s'auto-évalue sur la grille.
-//
-// Trois refus explicites, visibles à l'écran :
-//   - aucune note sur 20 (le résultat parle de maîtrise, pas de note) ;
-//   - aucun verrou : on peut passer une consigne sans être bloqué ;
-//   - l'auto-évaluation n'est pas une correction officielle, et l'écran le dit.
-import { useEffect, useRef, useState } from 'react';
+// حلّ مواضيع البكالوريا بـ «منهجية البوصلة» — سؤال واحد مركّز في كل مرّة، مع الخطوات الأربع:
+//   1) فكّ التعليمة (X-Ray: الفعل الأدائي + مهمة مركّبة/بسيطة + خطّة ورقة الإجابة)
+//   2) استخرج الدليل والوثائق (السند والمنحنيات المرسومة + الصيغة المضمونة + الفخّ الممنوع)
+//   3) ابنِ جوابك (قالب منهجية البوصلة الجاهز + فاحص منهجي فوري، أو وضع الورقة والقلم)
+//   4) صحّح كأستاذ (عناصر التصحيح الرسمي التفاعلية + التقييم الذاتي 0/1/2)
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Compass,
+  Eye,
+  EyeOff,
+  FileText,
+  PenLine,
+  Sparkles,
+} from 'lucide-react';
 import { ouvrirDialogue } from '../utils/dialogue';
 import type { SujetOfficiel } from '../data/sujetsOfficiels';
+import { figuresDe } from '../data/figuresSujets';
+import { UNITES } from '../data/programme';
 import {
-  construireGrille, calculerResultat, cleConsigne, priorites, statutQualitatif,
+  calculerResultat,
+  cleConsigne,
+  construireGrille,
+  priorites,
+  statutQualitatif,
+  type GrilleConsigne,
   type NiveauMaitrise,
 } from '../utils/entrainement';
-import SimulationEpreuve from './SimulationEpreuve';
+import {
+  evaluerBrouillonBoussole,
+  preparerBoussoleConsigne,
+} from '../utils/boussoleSujet';
 import { nb } from '../utils/dates';
 import { DUREE_BAC_MIN } from '../utils/simulation';
-// v0.11 — méthode 1-2-3 dans le sujet : tiroir source vivant, accès jamais verrouillé.
-import TiroirBoussole from './TiroirBoussole';
 import type { AccesSujetCalcule } from '../utils/accesSujets';
-import { attenduDe } from '../data/methodologie/attenduVerbes';
 import type { Etat } from '../types';
+import FigureSujet from './FigureSujet';
+import SimulationEpreuve from './SimulationEpreuve';
+import TiroirBoussole from './TiroirBoussole';
 
 interface Props {
   sujet: SujetOfficiel;
-  /** Évaluations déjà enregistrées (persistance gérée par l'appelant). */
   evaluations: Record<string, NiveauMaitrise>;
-  /** Réponses rédigées, par clé de consigne. */
   brouillons: Record<string, string>;
   onEvaluer: (cle: string, niveau: NiveauMaitrise) => void;
   onBrouillon: (cle: string, texte: string) => void;
   onFermer: () => void;
-  /** Accès calculé (couverture, recommandation) — jamais un verrou, voir utils/accesSujets. */
   acces?: AccesSujetCalcule;
-  /** « متابعة رغم ذلك » : l'appelant trace le choix, l'écran ne juge pas. */
   onPasseOutre?: () => void;
-  /** Ouvre l'atelier 1-2-3 (briques) — pilote sur un sujet, extensible ensuite. */
   onOuvrirBriques?: () => void;
-  /** État : sert au tiroir pour montrer les cartes de leçons gagnées. */
   etat?: Etat;
-  /** الدخول المباشر في محاكاة 4 سا 30 د بوضع الورقة والقلم */
   simulationInitiale?: boolean;
+  /** يُخفي زر «ورقة الموضوع» الداخلي عند وجود شريط التبديل العلوي في SujetsOfficiels. */
+  masquerBoutonFermer?: boolean;
 }
 
 const LIBELLE_NIVEAU: Record<NiveauMaitrise, string> = {
@@ -51,10 +68,17 @@ const LIBELLE_NIVEAU: Record<NiveauMaitrise, string> = {
 };
 
 const LIBELLE_STATUT = {
-  fragile: 'هشّ — لنبدأ بالبطاقة الأولى',
-  en_cours: 'في الطريق — واصل',
-  solide: 'متين — يمكنك الانتقال',
+  fragile: 'بداية المسار',
+  en_cours: 'في تقدّم واضح',
+  solide: 'تحكّم متين',
 } as const;
+
+const NOMS_EXERCICES = ['التمرين الأول', 'التمرين الثاني', 'التمرين الثالث'];
+
+function titreUniteCourt(id: string): string {
+  const u = UNITES.find((x) => x.id === id);
+  return u ? `الوحدة ${nb(u.numero)} · ${u.titre}` : id;
+}
 
 export default function EntraineurSujet({
   sujet,
@@ -63,31 +87,72 @@ export default function EntraineurSujet({
   onEvaluer,
   onBrouillon,
   onFermer,
-  acces,
-  onPasseOutre,
   onOuvrirBriques,
   etat,
   simulationInitiale = false,
+  masquerBoutonFermer = false,
 }: Props) {
-  const grille = construireGrille(sujet);
-  const resultat = calculerResultat(grille, evaluations);
-  const [aide, setAide] = useState<string | null>(null);
-  const [ouvert, setOuvert] = useState<string | null>(null);
-  const [corrigeVisible, setCorrigeVisible] = useState<string | null>(null);
+  const grille = useMemo(() => construireGrille(sujet), [sujet]);
+  const resultat = useMemo(() => calculerResultat(grille, evaluations), [grille, evaluations]);
+  const figures = useMemo(() => figuresDe(sujet.id), [sujet.id]);
+  const reprises = useMemo(() => priorites(grille, evaluations), [grille, evaluations]);
+
+  const [exoActif, setExoActif] = useState<number>(sujet.exercices[0]?.numero ?? 1);
+  const [questionIdx, setQuestionIdx] = useState<number>(0);
+  const [etapeBoussole, setEtapeBoussole] = useState<1 | 2 | 3 | 4>(1);
   const [modePapier, setModePapier] = useState<boolean>(false);
-  // Simulation d'épreuve (§10.4) : même sujet, même grille 0/1/2, mais sous contrainte de temps.
-  const [simulation, setSimulation] = useState(simulationInitiale);
-  // Tiroir « source vivant » ouvert pour une consigne précise (null = fermé).
+  const [simulation, setSimulation] = useState<boolean>(simulationInitiale);
+  const [corrigeOuvert, setCorrigeOuvert] = useState<Record<string, boolean>>({});
+  const [pointsCoches, setPointsCoches] = useState<Record<string, boolean>>({});
+  const [docsPlies, setDocsPlies] = useState<boolean>(false);
   const [tiroir, setTiroir] = useState<{ texte: string; verbe: string } | null>(null);
   const dialogue = useRef<HTMLDialogElement>(null);
 
-  // Le tiroir doit s'ouvrir DEVANT l'élève : un panneau rendu en bas d'une page longue
-  // ressemble à un bouton mort (retour d'usage). `showModal` le met au premier plan.
   useEffect(() => {
     const el = dialogue.current;
     if (tiroir) ouvrirDialogue(el);
   }, [tiroir]);
-  const reprises = priorites(grille, evaluations);
+
+  // عند تغيير الموضوع، نعيد الفهرس بأمان إلى التمرين الأول والسؤال الأول
+  useEffect(() => {
+    setExoActif(sujet.exercices[0]?.numero ?? 1);
+    setQuestionIdx(0);
+    setEtapeBoussole(1);
+  }, [sujet.id, sujet.exercices]);
+
+  const consignesDeExo = useMemo(
+    () => grille.consignes.filter((c) => c.exercice === exoActif),
+    [grille.consignes, exoActif],
+  );
+
+  const safeIdx = Math.min(questionIdx, Math.max(0, consignesDeExo.length - 1));
+  const consigne: GrilleConsigne | undefined = consignesDeExo[safeIdx];
+  const exerciceObj = sujet.exercices.find((e) => e.numero === exoActif);
+  const partieObj = consigne ? exerciceObj?.parties[consigne.partie] : undefined;
+  const figsExercice = useMemo(
+    () => figures.filter((f) => f.cle.includes(`-e${exoActif}-`)),
+    [figures, exoActif],
+  );
+
+  const cle = consigne ? cleConsigne(consigne) : '';
+  const niveau = cle ? evaluations[cle] : undefined;
+  const brouillon = cle ? (brouillons[cle] ?? '') : '';
+
+  const guide = useMemo(
+    () => (consigne ? preparerBoussoleConsigne(consigne.verbe, consigne.texte) : null),
+    [consigne],
+  );
+
+  const diagnostic = useMemo(
+    () => (guide ? evaluerBrouillonBoussole(brouillon, guide) : null),
+    [brouillon, guide],
+  );
+
+  // إجمالي الأسئلة المقيّمة في كامل الموضوع
+  const totalEvaluees = useMemo(
+    () => grille.consignes.filter((c) => evaluations[cleConsigne(c)] !== undefined).length,
+    [evaluations, grille.consignes],
+  );
 
   if (simulation) {
     return (
@@ -102,183 +167,622 @@ export default function EntraineurSujet({
     );
   }
 
+  function allerQuestion(nextExo: number, nextIdx: number) {
+    setExoActif(nextExo);
+    setQuestionIdx(nextIdx);
+    setEtapeBoussole(1);
+  }
+
+  function allerSuivante() {
+    if (safeIdx < consignesDeExo.length - 1) {
+      allerQuestion(exoActif, safeIdx + 1);
+      return;
+    }
+    const posExo = sujet.exercices.findIndex((e) => e.numero === exoActif);
+    if (posExo >= 0 && posExo < sujet.exercices.length - 1) {
+      allerQuestion(sujet.exercices[posExo + 1].numero, 0);
+    }
+  }
+
+  function allerPrecedente() {
+    if (safeIdx > 0) {
+      allerQuestion(exoActif, safeIdx - 1);
+      return;
+    }
+    const posExo = sujet.exercices.findIndex((e) => e.numero === exoActif);
+    if (posExo > 0) {
+      const prevExo = sujet.exercices[posExo - 1].numero;
+      const prevList = grille.consignes.filter((c) => c.exercice === prevExo);
+      allerQuestion(prevExo, Math.max(0, prevList.length - 1));
+    }
+  }
+
+  const estPremiereGlobale =
+    exoActif === sujet.exercices[0]?.numero && safeIdx === 0;
+  const estDerniereGlobale =
+    exoActif === sujet.exercices[sujet.exercices.length - 1]?.numero &&
+    safeIdx >= consignesDeExo.length - 1;
+
+  const estCorrigeVisible = Boolean(corrigeOuvert[cle]);
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="eyebrow">وضع المتدرّب — خطوة بخطوة</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setModePapier((v) => !v)}
-            aria-pressed={modePapier}
-            className={`chip text-xs font-bold ${modePapier ? 'border-forest bg-sage-soft/60 text-forest-deep' : ''}`}
-          >
-            {modePapier ? 'وضع الورقة والقلم ✓' : 'وضع الورقة والقلم'}
-          </button>
-          <button type="button" onClick={() => setSimulation(true)} className="chip text-xs font-bold">
-            محاكاة بالوقت ({nb(DUREE_BAC_MIN)} د)
-          </button>
-          <button type="button" onClick={onFermer} className="chip text-xs font-bold">عودة إلى القراءة</button>
-        </div>
-      </div>
-
-      <p className="rounded-xl border border-gold/40 bg-gold-soft/30 px-3 py-2 text-[11px] leading-relaxed text-forest-deep">
-        هذا تدريب على المراقبة الذاتية، ليس تصحيحًا رسميًّا ولا نقطة بكالوريا. لا يُقفل عليك شيء:
-        يمكنك تجاوز أيّ تعليمة والعودة إليها لاحقًا.
-      </p>
-
-      {/* Accès au sujet : recommandation claire, jamais un verrou (v0.11). */}
-      {acces && !acces.passeOutre && acces.recommandation && (
-        <div className="card border border-gold/40 bg-gold-soft/30 p-3">
-          <p className="text-[11.5px] font-bold leading-relaxed text-forest-deep">
-            {acces.recommandation}
-          </p>
-          <button
-            type="button"
-            onClick={() => onPasseOutre?.()}
-            className="chip mt-2 text-[11px] font-bold"
-          >
-            متابعة رغم ذلك
-          </button>
-        </div>
-      )}
-
-      {/* Résultat : un statut qualitatif, jamais un pourcentage présenté comme une note. */}
-      <div className="card p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-sm font-bold">أين أنت الآن؟</p>
-          <span className="chip text-[11px] font-bold">{LIBELLE_STATUT[statutQualitatif(resultat.maitrise)]}</span>
-        </div>
-        <p className="mt-1 text-xs text-mute">
-          من أصل {nb(grille.baremeTotal)} نقطة رسمية · التقييم الذاتي {nb(resultat.pointsObtenus)} نقطة
-          {resultat.consignesSansCritere > 0 && ` · ${nb(resultat.consignesSansCritere)} تعليمة بلا عناصر إجابة`}
-        </p>
-        {reprises.length > 0 && (
-          <div className="mt-2 rounded-lg bg-cream px-2.5 py-2">
-            <p className="text-[11px] font-bold text-forest-deep">أقرب ما يُعيد إليك النقاط (٥ على الأكثر)</p>
-            <ul className="mt-1 list-disc space-y-0.5 ps-4 text-[11px] leading-relaxed text-ink-soft">
-              {reprises.map((c) => (
-                <li key={cleConsigne(c)}>
-                  التمرين {nb(c.exercice)} · {c.verbe} · {c.points !== null ? `${nb(c.points)} ن` : 'بلا سلّم'}
-                </li>
-              ))}
-            </ul>
+    <div className="space-y-4">
+      {/* 1. شريط التقدّم الهادئ + أدوات الوضع */}
+      <section className="carte p-3.5 sm:p-4" aria-label="تقدّمك في الموضوع">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <span className="font-extrabold text-forest">
+                منهجية البوصلة · {LIBELLE_STATUT[statutQualitatif(resultat.maitrise)]}
+              </span>
+              <span className="text-mute" aria-hidden="true">·</span>
+              <span className="tnum font-bold text-mute">
+                {nb(totalEvaluees)} / {nb(grille.consignes.length)} تعليمة · التقييم الذاتي {nb(resultat.pointsObtenus)} / {nb(grille.baremeTotal)}
+              </span>
+            </div>
           </div>
-        )}
-      </div>
 
-      {grille.consignes.map((consigne, index) => {
-        const cle = cleConsigne(consigne);
-        const niveau = evaluations[cle];
-        const estOuverte = ouvert === cle;
-        return (
-          <section key={cle} className="card p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-[11px] text-mute">
-                {nb(index + 1)}/{nb(grille.consignes.length)} · التمرين {nb(consigne.exercice)}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setModePapier((v) => !v)}
+              aria-pressed={modePapier}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                modePapier
+                  ? 'border-forest bg-forest text-paper'
+                  : 'border-line bg-paper text-ink-soft hover:border-forest/50 hover:text-forest'
+              }`}
+            >
+              <PenLine size={14} strokeWidth={2.3} aria-hidden="true" />
+              <span>{modePapier ? 'ورقة وقلم ✓' : 'ورقة وقلم'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSimulation(true)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 text-xs font-extrabold whitespace-nowrap text-ink-soft transition-colors hover:border-forest/50 hover:text-forest"
+            >
+              <Clock size={14} strokeWidth={2.3} aria-hidden="true" />
+              <span>محاكاة {nb(Math.floor(DUREE_BAC_MIN / 60))} سا {nb(DUREE_BAC_MIN % 60)} د</span>
+            </button>
+
+            {!masquerBoutonFermer && (
+              <button
+                type="button"
+                onClick={onFermer}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 text-xs font-extrabold whitespace-nowrap text-ink-soft transition-colors hover:border-forest/50 hover:text-forest"
+              >
+                <FileText size={14} strokeWidth={2.3} aria-hidden="true" />
+                <span>ورقة الموضوع</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* تبويبات التمارين الثلاثة */}
+        <div
+          className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl border border-line bg-cream p-1"
+          role="tablist"
+          aria-label="اختيار التمرين"
+        >
+          {sujet.exercices.map((ex) => {
+            const list = grille.consignes.filter((c) => c.exercice === ex.numero);
+            const faits = list.filter((c) => evaluations[cleConsigne(c)] !== undefined).length;
+            const active = ex.numero === exoActif;
+            return (
+              <button
+                key={ex.numero}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => allerQuestion(ex.numero, 0)}
+                className={`min-h-[42px] rounded-lg px-2 py-1.5 text-center transition-colors ${
+                  active
+                    ? 'bg-forest text-paper'
+                    : 'text-ink-soft hover:bg-paper hover:text-forest'
+                }`}
+              >
+                <span className="block text-xs font-extrabold whitespace-nowrap">
+                  {NOMS_EXERCICES[ex.numero - 1] ?? `التمرين ${nb(ex.numero)}`}
+                </span>
+                <span className={`block text-[10.5px] font-bold tnum ${active ? 'text-paper/85' : 'text-mute'}`}>
+                  {nb(ex.bareme)} ن · {nb(faits)}/{nb(list.length)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 2. سياق التمرين والوثائق المرسومة — حاضرة دومًا أمام التلميذ أثناء الحلّ */}
+      {exerciceObj && (
+        <section className="carte p-4" aria-label="موضوع التمرين والوثائق">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-bold text-mute">
+                {exerciceObj.unites.map(titreUniteCourt).join(' · ')}
               </p>
-              <span className="chip text-[11px] font-bold">{consigne.points !== null ? `${nb(consigne.points)} ن` : 'بلا سلّم'}</span>
+              <h2 className="font-naskh mt-0.5 text-base font-extrabold text-ink">
+                {exerciceObj.theme}
+              </h2>
             </div>
 
-            {/* Temps 1 : la consigne et son verbe */}
-            <p className="mt-1.5 text-sm leading-relaxed text-ink">
+            {(figsExercice.length > 0 || partieObj?.contexte) && (
               <button
                 type="button"
-                onClick={() => setAide(aide === cle ? null : cle)}
-                className={`chip me-2 align-middle text-[11px] font-bold ${aide === cle ? 'border-forest bg-sage-soft/60' : ''}`}
-                aria-expanded={aide === cle}
+                onClick={() => setDocsPlies((v) => !v)}
+                aria-expanded={!docsPlies}
+                className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-line bg-cream px-2.5 text-[11px] font-extrabold text-ink-soft hover:text-forest"
               >
-                {consigne.verbe}
+                {docsPlies ? <Eye size={13} aria-hidden="true" /> : <EyeOff size={13} aria-hidden="true" />}
+                <span>{docsPlies ? 'أظهر السند والوثائق' : 'إخفاء مؤقّت'}</span>
               </button>
-              {consigne.texte}
-            </p>
-            {aide === cle && (consigne.attenteDuVerbe ?? attenduDe(consigne.verbe)?.attendu) && (
-              <p className="mt-1 rounded-lg bg-sage-soft/50 px-2.5 py-1.5 text-xs text-forest-deep">
-                ما يُنتظر من هذا الفعل: {consigne.attenteDuVerbe ?? attenduDe(consigne.verbe)?.attendu}
-              </p>
             )}
+          </div>
 
-            {/* البوصلة 1-2-3 : la méthode applicable à cette consigne, sans quitter le sujet. */}
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setTiroir({ texte: consigne.texte, verbe: consigne.verbe })}
-                className="chip text-[11px] font-bold"
-              >
-                افتح البوصلة
-              </button>
-              {onOuvrirBriques && (
+          {!docsPlies && (
+            <div className="mt-3 space-y-3">
+              {partieObj?.titre && (
+                <p className="text-xs font-extrabold text-forest">{partieObj.titre}</p>
+              )}
+              {partieObj?.contexte && (
+                <p className="rounded-xl border border-line bg-cream/70 px-3.5 py-2.5 text-xs leading-relaxed text-ink">
+                  <span className="font-extrabold text-forest">السند: </span>
+                  {partieObj.contexte}
+                </p>
+              )}
+              {figsExercice.length > 0 && (
+                <div className="space-y-2.5 rounded-xl border border-forest/20 bg-sage-soft/20 p-3">
+                  <p className="text-[11px] font-extrabold text-forest">
+                    الوثائق المرسومة للتمرين ({nb(figsExercice.length)} أشكال — استغلّها بالأرقام)
+                  </p>
+                  {figsExercice.map((f) => (
+                    <FigureSujet key={f.cle} figure={f} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 3. بطاقة التعليمة الحالية + خطوات منهجية البوصلة الأربع */}
+      {consigne && guide && diagnostic && (
+        <section className="carte p-4 sm:p-5" aria-label="مساحة الحلّ بمنهجية البوصلة">
+          {/* شريط التنقّل بين أسئلة التمرين */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="التنقّل بين تعليمات التمرين">
+              {consignesDeExo.map((c, idx) => {
+                const cCle = cleConsigne(c);
+                const cNiv = evaluations[cCle];
+                const estActive = idx === safeIdx;
+                return (
+                  <button
+                    key={cCle}
+                    type="button"
+                    onClick={() => allerQuestion(exoActif, idx)}
+                    aria-current={estActive ? 'step' : undefined}
+                    className={`flex h-8 min-w-8 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-extrabold tnum transition-colors ${
+                      estActive
+                        ? 'border-forest bg-forest text-paper'
+                        : cNiv === 2
+                          ? 'border-forest/40 bg-sage-soft text-forest-deep'
+                          : cNiv === 1
+                            ? 'border-honey-line bg-honey-soft text-honey-ink'
+                            : 'border-line bg-cream text-ink-soft hover:border-forest/40'
+                    }`}
+                  >
+                    <span>{nb(idx + 1)}</span>
+                    {cNiv === 2 && !estActive && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="tnum text-xs font-extrabold text-honey-ink">
+              {consigne.points !== null ? `${nb(consigne.points)} نقطة` : 'تعليمة موجّهة'}
+            </span>
+          </div>
+
+          {/* نصّ التعليمة الواضح */}
+          <div className="mt-3.5">
+            <p className="text-xs font-extrabold text-forest">
+              التعليمة {nb(safeIdx + 1)} من {nb(consignesDeExo.length)} · الفعل الأدائي: «{consigne.verbe}»
+            </p>
+            <h3 className="font-naskh mt-1.5 text-lg font-extrabold leading-relaxed text-ink">
+              {consigne.texte}
+            </h3>
+          </div>
+
+          {/* شريط خطوات «منهجية البوصلة» الأربع التفاعلي */}
+          <div
+            className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-cream p-1 sm:grid-cols-4"
+            role="tablist"
+            aria-label="خطوات منهجية البوصلة لحلّ التعليمة"
+          >
+            {(
+              [
+                [1, '1. فكّ التعليمة'],
+                [2, '2. الدليل والصيغ'],
+                [3, '3. ابنِ جوابك'],
+                [4, '4. صحّح كأستاذ'],
+              ] as const
+            ).map(([num, label]) => {
+              const active = etapeBoussole === num;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setEtapeBoussole(num)}
+                  className={`min-h-[40px] rounded-lg px-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-forest text-paper'
+                      : 'text-ink-soft hover:bg-paper hover:text-forest'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ── الخطوة 1: فكّ التعليمة (X-Ray البوصلة) ── */}
+          {etapeBoussole === 1 && (
+            <div className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/65 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-extrabold text-forest">
+                  <Compass size={15} strokeWidth={2.4} aria-hidden="true" />
+                  تشريح البوصلة للتعليمة
+                </span>
+                <span
+                  className={`font-extrabold ${
+                    guide.typeTache === 'complexe' ? 'text-honey-ink' : 'text-forest'
+                  }`}
+                >
+                  {guide.libelleTypeTache}
+                </span>
+              </div>
+
+              <p className="text-xs leading-relaxed text-ink-soft">{guide.raisonTypeTache}</p>
+
+              {guide.alerteCameleon && (
+                <div className="flex items-start gap-2 rounded-xl border border-honey-line bg-honey-soft/75 p-3 text-xs font-bold leading-relaxed text-honey-ink">
+                  <AlertTriangle size={16} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{guide.alerteCameleon}</span>
+                </div>
+              )}
+
+              <div className="border-t border-line pt-3">
+                <p className="text-xs font-extrabold text-ink">خطّة ورقة الإجابة الرسمية:</p>
+                <ol className="mt-2 space-y-2 text-xs leading-relaxed text-ink-soft">
+                  {guide.planFeuilleExamen.map((etape, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sage-soft text-[11px] font-black text-forest tnum">
+                        {nb(i + 1)}
+                      </span>
+                      <span>{etape.replace(/^\d+\.\s*/, '')}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={onOuvrirBriques}
-                  className="chip text-[11px] font-bold"
+                  onClick={() => setTiroir({ texte: consigne.texte, verbe: consigne.verbe })}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-extrabold text-forest hover:underline"
                 >
-                  ابنِ الجواب · 1-2-3
+                  <BookOpen size={14} strokeWidth={2.3} aria-hidden="true" />
+                  <span>بطاقات الدرس المرتبطة</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEtapeBoussole(2)}
+                  className="btn btn-primary min-h-[40px] px-4 text-xs"
+                >
+                  التالي: الصيغ المضمونة والفخاخ ←
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── الخطوة 2: استخرج الدليل والصيغ المضمونة ── */}
+          {etapeBoussole === 2 && (
+            <div className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/65 p-4">
+              <div>
+                <p className="text-xs font-extrabold text-forest">
+                  صيغ منهجية البوصلة التي تضمن لك النقطة:
+                </p>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink">
+                  {guide.formulesGaranties.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <CheckCircle2 size={15} strokeWidth={2.3} className="mt-0.5 shrink-0 text-forest" aria-hidden="true" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="border-t border-line pt-3">
+                <p className="text-xs font-extrabold text-honey-ink">
+                  فخاخ تُضيّع النقطة في التصحيح الرسمي:
+                </p>
+                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-ink-soft">
+                  {guide.piegesAEviter.map((p, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <AlertTriangle size={14} strokeWidth={2.3} className="mt-0.5 shrink-0 text-honey-ink" aria-hidden="true" />
+                      <span>{p}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {onOuvrirBriques ? (
+                  <button
+                    type="button"
+                    onClick={onOuvrirBriques}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-extrabold text-forest hover:underline"
+                  >
+                    <Sparkles size={14} strokeWidth={2.3} aria-hidden="true" />
+                    <span>ورشة بناء الجواب باللبنات</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEtapeBoussole(1)}
+                    className="text-xs font-bold text-mute hover:text-ink"
+                  >
+                    → رجوع لتفكيك التعليمة
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setEtapeBoussole(3)}
+                  className="btn btn-primary min-h-[40px] px-4 text-xs"
+                >
+                  التالي: ابنِ جوابك ←
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── الخطوة 3: ابنِ جوابك (قالب البوصلة + الفاحص المنهجي الفوري) ── */}
+          {/* نُبقي حقل التحرير ظاهرًا دائمًا أسفل التبويبات في الخطوة 3 أو متاحًا بوضوح لتسهيل العمل وقارئات الشاشة */}
+          <div className="mt-4 space-y-3 rounded-2xl border border-line bg-paper p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-ink">
+                3. بناء الجواب بمنهجية البوصلة
+              </p>
+              {!modePapier && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextText = brouillon.trim()
+                      ? `${brouillon.trim()}\n\n${guide.modeleRedaction}`
+                      : guide.modeleRedaction;
+                    onBrouillon(cle, nextText);
+                    setEtapeBoussole(3);
+                  }}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-forest/35 bg-sage-soft/60 px-2.5 text-[11px] font-extrabold text-forest transition-colors hover:bg-forest hover:text-paper"
+                >
+                  <Sparkles size={13} strokeWidth={2.3} aria-hidden="true" />
+                  <span>أدرج قالب البوصلة</span>
                 </button>
               )}
             </div>
 
-            {/* Temps 2 : rédaction locale أو وضع الورقة والقلم */}
             {modePapier ? (
-              <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/30 px-3 py-2 text-xs font-semibold text-forest-deep">
-                وضع الورقة والقلم: اكتب إجابتك على ورقة مزدوجة، ثمّ اضغط «أظهر عناصر الإجابة»
-                لتدقيقها سطرًا بسطر.
-              </p>
+              <div className="rounded-xl border border-forest/25 bg-sage-soft/30 p-3.5 text-xs leading-relaxed text-forest-deep">
+                <p className="font-extrabold">وضع الورقة والقلم مُفعّل:</p>
+                <p className="mt-1">
+                  حرّر إجابتك على الورقة المزدوجة باتّباع خطّة البوصلة أعلاه، ثم انتقل مباشرة إلى الخطوة 4 لكشف عناصر التصحيح الرسمي وتدقيق كل فكرة.
+                </p>
+              </div>
             ) : (
-              <label className="mt-2 block">
-                <span className="eyebrow">مسوّدتك (تبقى على جهازك)</span>
-                <textarea
-                  value={brouillons[cle] ?? ''}
-                  onChange={(e) => onBrouillon(cle, e.target.value)}
-                  rows={3}
-                  placeholder="ملاحظة ← ربط ← استنتاج"
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm leading-relaxed"
-                />
-              </label>
-            )}
+              <>
+                <label className="block">
+                  <span className="text-[11px] font-bold text-mute">
+                    مسوّدتك للتعليمة {nb(safeIdx + 1)} (تُحفظ محليًّا على جهازك)
+                  </span>
+                  <textarea
+                    value={brouillon}
+                    onChange={(e) => onBrouillon(cle, e.target.value)}
+                    rows={guide.estTexteScientifique ? 6 : 4}
+                    placeholder="طبّق خطوات البوصلة: استغلال الوثيقة ← استنتاج جزئي ← ربط سببي..."
+                    className="mt-1.5 w-full rounded-xl border border-line bg-cream/40 px-3.5 py-2.5 text-sm leading-relaxed text-ink focus:border-forest focus:bg-paper focus:outline-none"
+                  />
+                </label>
 
-            {/* Temps 3 : auto-évaluation 0/1/2 */}
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold text-mute">قيّم نفسك:</span>
-              {([0, 1, 2] as NiveauMaitrise[]).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => onEvaluer(cle, n)}
-                  aria-pressed={niveau === n}
-                  className={`chip text-xs font-bold ${niveau === n ? 'border-forest bg-sage-soft/60' : ''}`}
-                >
-                  {n} — {LIBELLE_NIVEAU[n]}
-                </button>
-              ))}
+                {/* فاحص منهجية البوصلة الفوري */}
+                <div className="rounded-xl border border-line bg-cream/60 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-extrabold text-ink">فاحص هيكلة البوصلة</span>
+                    <span className="tnum font-extrabold text-forest">
+                      {nb(diagnostic.scoreCriteres)} / {nb(diagnostic.totalCriteres)} مؤشّرات منهجية
+                    </span>
+                  </div>
+                  <ul className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                    {diagnostic.criteres.map((cr) => (
+                      <li
+                        key={cr.id}
+                        className={`flex items-center gap-1.5 text-[11px] font-bold ${
+                          cr.ok ? 'text-forest' : 'text-mute'
+                        }`}
+                      >
+                        <CheckCircle2
+                          size={14}
+                          strokeWidth={2.4}
+                          className={cr.ok ? 'shrink-0 text-forest' : 'shrink-0 opacity-40'}
+                          aria-hidden="true"
+                        />
+                        <span>{cr.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[11px] font-semibold text-ink-soft">
+                    {diagnostic.conseilCourt}
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* ── الخطوة 4: صحّح كأستاذ (عناصر الإجابة الرسمية + التقييم الذاتي) ── */}
+          <div className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/55 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-extrabold text-ink">
+                4. صحّح كأستاذ — قارن بعناصر الإجابة الرسمية
+              </p>
               <button
                 type="button"
-                onClick={() => setCorrigeVisible(corrigeVisible === cle ? null : cle)}
-                className="chip text-[11px] font-bold"
-                aria-expanded={corrigeVisible === cle}
+                onClick={() => {
+                  setCorrigeOuvert((prev) => ({ ...prev, [cle]: !prev[cle] }));
+                  setEtapeBoussole(4);
+                }}
+                aria-expanded={estCorrigeVisible}
+                className="btn btn-secondary min-h-[38px] px-3.5 text-xs"
               >
-                {corrigeVisible === cle ? 'أخفِ عناصر الإجابة' : 'أظهر عناصر الإجابة'}
+                {estCorrigeVisible ? 'أخفِ عناصر الإجابة' : 'اكشف عناصر الإجابة الرسمية'}
               </button>
             </div>
 
-            {corrigeVisible === cle && (
-              <div className="mt-2 rounded-lg border border-gold/40 bg-gold-soft/30 px-2.5 py-2 text-xs leading-relaxed text-forest-deep">
-                <p className="font-bold">عناصر الإجابة (مختصرة من التصحيح النموذجي)</p>
+            {estCorrigeVisible && (
+              <div className="rounded-xl border border-honey-line bg-paper p-3.5">
                 {consigne.attendu.length > 0 ? (
-                  <ul className="mt-1 list-disc space-y-1 ps-4">
-                    {consigne.attendu.map((a, k) => <li key={k}>{a}</li>)}
-                  </ul>
+                  <>
+                    <p className="text-[11px] font-extrabold text-honey-ink">
+                      اضغط على كل عنصر توفّر في إجابتك لحساب إتقانك بصدق:
+                    </p>
+                    <ul className="mt-2 space-y-2">
+                      {consigne.attendu.map((item, k) => {
+                        const ptKey = `${cle}#${k}`;
+                        const coche = Boolean(pointsCoches[ptKey]);
+                        return (
+                          <li key={ptKey}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPointsCoches((prev) => ({ ...prev, [ptKey]: !prev[ptKey] }))
+                              }
+                              aria-pressed={coche}
+                              className={`flex w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-right text-xs leading-relaxed transition-colors ${
+                                coche
+                                  ? 'border-forest/45 bg-sage-soft/50 font-bold text-forest-deep'
+                                  : 'border-line bg-cream/50 text-ink hover:border-forest/35'
+                              }`}
+                            >
+                              <span
+                                className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border ${
+                                  coche
+                                    ? 'border-forest bg-forest text-paper'
+                                    : 'border-line bg-paper text-transparent'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                <Check size={12} strokeWidth={3} />
+                              </span>
+                              <span className="flex-1">{item}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
                 ) : (
-                  <p className="mt-1 text-mute">لا توجد عناصر إجابة منشورة لهذه التعليمة.</p>
+                  <p className="text-xs text-mute">
+                    لا توجد عناصر إجابة نصّية منشورة لهذه التعليمة بعد — اعتمد على خطّة البوصلة في الخطوة 1 لتقييم هيكلة إجابتك.
+                  </p>
                 )}
               </div>
             )}
 
-            {estOuverte && null}
-          </section>
-        );
-      })}
+            {/* أزرار التقييم الذاتي 0 / 1 / 2 */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="قيّم إجابتك">
+                <span className="text-xs font-bold text-mute">تقييمك الذاتي:</span>
+                {([0, 1, 2] as NiveauMaitrise[]).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => onEvaluer(cle, n)}
+                    aria-pressed={niveau === n}
+                    className={`min-h-[38px] rounded-lg border px-3 text-xs font-extrabold transition-colors ${
+                      niveau === n
+                        ? 'border-forest bg-forest text-paper'
+                        : 'border-line bg-paper text-ink-soft hover:border-forest/50 hover:text-forest'
+                    }`}
+                  >
+                    {nb(n)} — {LIBELLE_NIVEAU[n]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
+          {/* شريط السابق / التالي بين التعليمات */}
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3.5">
+            <button
+              type="button"
+              onClick={allerPrecedente}
+              disabled={estPremiereGlobale}
+              className="btn btn-ghost min-h-[42px] gap-1.5 px-3.5 text-xs disabled:opacity-40"
+            >
+              <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+              <span>التعليمة السابقة</span>
+            </button>
+
+            <span className="tnum text-xs font-bold text-mute">
+              {NOMS_EXERCICES[exoActif - 1]} · {nb(safeIdx + 1)} / {nb(consignesDeExo.length)}
+            </span>
+
+            <button
+              type="button"
+              onClick={allerSuivante}
+              disabled={estDerniereGlobale}
+              className="btn btn-primary min-h-[42px] gap-1.5 px-4 text-xs disabled:opacity-40"
+            >
+              <span>التعليمة التالية</span>
+              <ChevronLeft size={16} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 4. أولويات استرجاع النقاط (تظهر فقط عندما توجد نقاط قابلة للرفع) */}
+      {reprises.length > 0 && totalEvaluees > 0 && (
+        <section className="carte p-4" aria-label="أقرب النقاط للاسترجاع">
+          <p className="text-xs font-extrabold text-forest">
+            أقرب التعليمات التي ترفع نقطتك فورًا
+          </p>
+          <ul className="mt-2 divide-y divide-line text-xs">
+            {reprises.slice(0, 4).map((c) => {
+              const exList = grille.consignes.filter((x) => x.exercice === c.exercice);
+              const qIdx = exList.findIndex((x) => cleConsigne(x) === cleConsigne(c));
+              return (
+                <li key={cleConsigne(c)} className="flex items-center justify-between gap-2 py-2">
+                  <span className="min-w-0 truncate font-bold text-ink">
+                    التمرين {nb(c.exercice)} · «{c.verbe}» {c.points !== null ? `(${nb(c.points)} ن)` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => allerQuestion(c.exercice, Math.max(0, qIdx))}
+                    className="shrink-0 text-xs font-extrabold text-forest hover:underline"
+                  >
+                    أعدها بالبوصلة ←
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* درج «البوصلة · مصدر حيّ» */}
       <dialog
         ref={dialogue}
         aria-label="البوصلة · مصدر حيّ"

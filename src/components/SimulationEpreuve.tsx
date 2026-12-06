@@ -51,7 +51,7 @@ export default function SimulationEpreuve({ sujet, evaluations, brouillons, onEv
   const [termine, setTermine] = useState(false);
   const [exerciceCourant, setExerciceCourant] = useState(1);
   const [relectureFaite, setRelectureFaite] = useState(false);
-  const [modePapier, setModePapier] = useState(true);
+  const [modePapier, setModePapier] = useState(false);
   const [corrigeOuvert, setCorrigeOuvert] = useState<string | null>(null);
   // Minutes passées par exercice, calculées sur les temps de séjour réels.
   const passages = useRef<Map<number, number>>(new Map());

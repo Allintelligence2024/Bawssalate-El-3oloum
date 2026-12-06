@@ -1,34 +1,41 @@
-// الرئيسية — port 1:1 de l'écran 01 de la maquette.
-//
-// Rôle : accueillir l'élève sur UNE mission du jour (héros vert + CTA or),
-// puis le guide (« اختر حالتك اليوم »), le rythme 5/7, deux indicateurs sobres
-// et les accès rapides aux تدريبات.
-// Jamais de contenu de quiz (« كويست اليوم ») ici — كويست vit sur son propre onglet.
+// الرئيسية («اليوم») — شاشة هادئة ومباشرة لتلميذ البكالوريا (علوم تجريبية):
+//   1) وحدتك الحالية + نقطتك الحقيقية على /20 (بلا إرباك 0/67 بنية ولا XP)
+//   2) «واش راك دير درك؟» — 3 اختيارات عملية تغطّي احتياجك الحقيقي (بعد اليوتيوب · الورقة والمنهجية · فرض غدوة)
+//   3) حصّة اليوم الموحّدة (تتكيّف مع طاقتك: عيان / لاباس / في الفورمة) + إيقاع الأسبوع الهادئ
+//   * خطة الـ 30 يومًا ومواضيع الباك تبقى في طيّ اختياري هادئ في الأسفل دون ازدحام.
 
 import { useState } from 'react';
-import { CHEMIN, type ItemChemin } from '../data/programme';
-import { TOTAL_DEFS, TOTAL_QCM } from '../data/drills/axes';
+import type { ItemChemin } from '../data/programme';
 import type { Etat } from '../types';
 import { aujourdhui, formatJourAr, joursNb, nb, salue } from '../utils/dates';
 import {
-  itemsFaits,
   planIntensif,
   positionClasse,
   prochaineAction,
   rythmeSemaine,
 } from '../utils/moteur';
-import { libelleMission, missionDuJour, sousTitreMission } from '../utils/planDuJour';
+import { missionDuJour } from '../utils/planDuJour';
 import {
-  VALEURS,
   bouclierReposDisponibleSemaine,
   jourReposActifAujourdhui,
   joursConsecutifsAvecBouclier,
-  xpDe,
-  xpTexte,
 } from '../utils/xp';
-import GuideAccueil, { type Energie } from './GuideAccueil';
+import {
+  resumerNoteBac,
+  resumerUniteCourante,
+  sessionJourSelonEnergie,
+} from '../utils/accueilSimplifie';
+import type { Energie } from './GuideAccueil';
 import CartePlan30Jours from './CartePlan30Jours';
-import { IcoBoussole, IcoFlamme, IcoVerifie } from './Icones';
+import {
+  IcoBouclier,
+  IcoBoussole,
+  IcoEclair,
+  IcoFlamme,
+  IcoLune,
+  IcoSoleil,
+  IcoVerifie,
+} from './Icones';
 
 interface Props {
   etat: Etat;
@@ -55,6 +62,16 @@ interface Props {
 }
 
 const JOURS_COURTS_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+
+const CHOIX_ENERGIE: {
+  id: Energie;
+  label: string;
+  duree: string;
+}[] = [
+  { id: 'fatigue', label: 'عيان', duree: '2 د' },
+  { id: 'moyen', label: 'لاباس', duree: '3 د' },
+  { id: 'forme', label: 'في الفورمة', duree: '8 د' },
+];
 
 function jourCourtSemaine(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -88,16 +105,14 @@ export default function Principal({
   onOuvrirReadiness,
   onOuvrirExamenDemain,
   onRelancerOnboarding,
-  onDefi60,
   onSprint3Min,
   onActiverJourRepos,
   onFakh,
-  onBriques,
   onCreerCompte,
   onMasquerInvitation,
   onAllerExercices,
 }: Props) {
-  const [energie, setEnergie] = useState<Energie | null>(null);
+  const [energie, setEnergie] = useState<Energie>('moyen');
   const [reposConfirme, setReposConfirme] = useState(false);
 
   const action = prochaineAction(etat);
@@ -111,7 +126,11 @@ export default function Principal({
   const bouclierReposDispo = bouclierReposDisponibleSemaine(joursRepos, auj);
   const jourReposActif = jourReposActifAujourdhui(joursRepos, auj);
 
-  function lancerMission(): void {
+  const uniteCourante = resumerUniteCourante(etat);
+  const noteBac = resumerNoteBac(etat);
+  const sessionJour = sessionJourSelonEnergie(energie, planMission.mission, uniteCourante.unite);
+
+  function lancerMissionMoteur(): void {
     if (action.type === 'reprise' || action.type === 'nouvelle') {
       onOuvrirItem(action.item);
       return;
@@ -142,6 +161,24 @@ export default function Principal({
     }
   }
 
+  function lancerSessionDuJour(): void {
+    if (sessionJour.cible === 'sprint') {
+      if (onSprint3Min) {
+        onSprint3Min(true);
+        return;
+      }
+      if (onFakh) {
+        onFakh();
+        return;
+      }
+    }
+    if (sessionJour.cible === 'ultimes' && onOuvrirUltimes) {
+      onOuvrirUltimes();
+      return;
+    }
+    lancerMissionMoteur();
+  }
+
   const invitation =
     aUneMicroVictoire(etat) &&
     !etat.compte &&
@@ -151,292 +188,352 @@ export default function Principal({
       ? { creer: onCreerCompte, plusTard: onMasquerInvitation }
       : undefined;
 
-  const aDesDrills = Boolean(
-    onAllerExercices || onDefi60 || onFakh || onBriques || onOuvrirUltimes,
-  );
-
   return (
-    <div className="ecran-maquette mx-auto max-w-3xl space-y-3.5 px-4 pb-28 pt-5 lg:pb-12">
-      {/* الترحيب وسلسلة الأيام */}
-      <div className="greet-row">
+    <div id="home-hero" dir="rtl" className="ecran-maquette mx-auto max-w-5xl space-y-5 px-4 pb-24 pt-5 lg:px-6 lg:pb-12">
+      {/* 1. الترحيب + شريط وحدتك الحالية ومستواك على /20 */}
+      <header className="space-y-3">
         <div>
-          <h1>{etat.nom && etat.nom !== 'تلميذ' ? `${salue()}، ${etat.nom}` : salue()}</h1>
-          <p className="date">{formatJourAr(auj)}</p>
-        </div>
-        <span className="streak">
-          <span className="ico" aria-hidden="true">
-            <IcoFlamme />
-          </span>
-          <span className="tnum">{joursNb(jours)}</span>
-        </span>
-      </div>
-
-      {/* 1. بطاقة البطل — مهمّة اليوم (هوية دولينغو + زر واحد واضح) */}
-      <section className="hero-quest" aria-label="مهمّة اليوم">
-        <div className="leaf-glow" aria-hidden="true" />
-        <img
-          className="mascot"
-          src="/mascotte.webp"
-          alt="مستكشف بوصلة العلوم"
-          width={128}
-          height={164}
-        />
-        <p className="kicker">
-          <span className="ico" aria-hidden="true">
-            <IcoBoussole />
-          </span>
-          المستكشف يفتح الحصة
-        </p>
-        <h2>مهمّة اليوم</h2>
-        <p className="mission">
-          {planMission.mission.titre} — {planMission.mission.savoirFaire}
-        </p>
-        <button type="button" className="btn-hero" onClick={lancerMission}>
-          {libelleMission(planMission.mission)}
-        </button>
-        {action.type !== 'repos' &&
-          !reposConfirme &&
-          (etat.journal.includes(auj) || aUneMicroVictoire(etat) || energie === 'fatigue') && (
-            <button
-              type="button"
-              className="btn-hero-mini"
-              onClick={() => setReposConfirme(true)}
-            >
-              يكفي اليوم
-            </button>
-          )}
-        {reposConfirme && (
-          <p className="hero-statut">
-            يكفي اليوم — خذ استراحة، فالتثبيت يحدث أثناء الراحة.
+          <h1 className="font-naskh text-2xl font-black tracking-tight text-ink">
+            {etat.nom && etat.nom !== 'تلميذ' ? `${salue()}، ${etat.nom}` : salue()}
+          </h1>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-semibold text-mute">
+            <span>{formatJourAr(auj)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 font-bold text-honey-ink tnum">
+              <span className="h-3.5 w-3.5" aria-hidden="true">
+                <IcoFlamme />
+              </span>
+              {jours > 0 ? joursNb(jours) : 'ابدأ سلسلتك اليوم'}
+            </span>
           </p>
-        )}
-        <p className="foot-note">{sousTitreMission(planMission)}</p>
-      </section>
+        </div>
 
-      {/* شريط الحالة السريع — سطر واحد مدمج بلا تكرار */}
-      <GuideAccueil
-        mission={planMission.mission}
-        reportees={planMission.reportees}
-        energie={energie}
-        onEnergie={setEnergie}
-        onMission={lancerMission}
-        onDefi60={onDefi60}
-        onSprint3Min={onSprint3Min ? () => onSprint3Min(true) : undefined}
-        onFakh={onFakh}
-        onBriques={onBriques}
-        onUltimes={onOuvrirUltimes}
-        bouclierReposDispo={bouclierReposDispo}
-        jourReposActif={jourReposActif}
-        onActiverJourRepos={onActiverJourRepos}
-        invitation={invitation}
-      />
+        {/* شريط حالتك الحقيقية: الوحدة الحالية + نقطتك على /20 */}
+        <section
+          aria-label="ملخّص وحدتك ومستواك"
+          className="grid gap-3 rounded-2xl border border-line bg-paper p-4 sm:grid-cols-2"
+        >
+          <div className="flex flex-col justify-between gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-mute">وحدتك الحالية في الليسي</p>
+              {onRelancerOnboarding && (
+                <button
+                  type="button"
+                  onClick={onRelancerOnboarding}
+                  className="text-xs font-extrabold text-forest underline-offset-4 hover:underline whitespace-nowrap"
+                >
+                  تغيير
+                </button>
+              )}
+            </div>
+            <p className="font-naskh text-base font-black text-ink">
+              الوحدة {nb(uniteCourante.unite.numero)} · {uniteCourante.unite.titre}
+            </p>
+            <div className="mt-1 flex items-center gap-3">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                <div
+                  className="h-full rounded-full bg-forest transition-all"
+                  style={{ width: `${uniteCourante.pourcentage}%` }}
+                />
+              </div>
+              <span className="tnum shrink-0 text-xs font-bold text-mute">
+                {nb(uniteCourante.leconsFaites)} / {nb(uniteCourante.leconsTotal)} دروس
+              </span>
+            </div>
+          </div>
 
-      {/* 2. مداخل الباك العملية — بارزة مباشرة فوق الخطة الطويلة */}
-      {(onOuvrirExamenDemain ||
-        onOuvrirYoutubeCheck ||
-        onOuvrirBaniTexte ||
-        onOuvrirSujetsBac ||
-        onOuvrirReadiness ||
-        onOuvrirUltimes) && (
-        <section className="card p-4" aria-label="أدوات البكالوريا المباشرة">
-          <div className="head-row mb-3">
-            <div>
-              <h3>أدوات الباك العملية</h3>
-              <p className="mt-0.5 text-[11px] font-bold text-mute">
-                100% دون إنترنت · تدرّب كما في الورقة الرسمية
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-3 sm:border-t-0 sm:border-s sm:ps-4 sm:pt-0">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-mute">مستواك الحقيقي (سلّم الباك)</p>
+              <p className="font-naskh tnum mt-0.5 text-lg font-black text-ink">
+                {noteBac.mesuree && noteBac.derniereNote !== null
+                  ? `${noteBac.derniereNote.toFixed(2)} / 20`
+                  : 'غير مقاس بعد'}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-soft">
+                {noteBac.delta !== null
+                  ? `التطوّر منذ أول اختبار: ${noteBac.delta >= 0 ? `+${noteBac.delta.toFixed(2)}` : noteBac.delta.toFixed(2)} ن`
+                  : 'اعرف نقطتك الحقيقية بدل التخمين.'}
               </p>
             </div>
-            {onRelancerOnboarding && (
-              <button
-                type="button"
-                onClick={onRelancerOnboarding}
-                className="chip text-[11px] font-extrabold"
-              >
-                ضبط وحدتي الحالية
-              </button>
-            )}
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {onOuvrirExamenDemain && (
-              <button
-                type="button"
-                data-testid="home-btn-examen-demain"
-                onClick={() => onOuvrirExamenDemain(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[68px] flex-col justify-between rounded-2xl border-2 border-honey bg-honey-soft/55 p-3.5 text-right transition-colors hover:bg-honey-soft sm:col-span-2"
-              >
-                <span className="text-xs font-black text-honey-ink">
-                  عندي فرض / اختبار غدوة · 45 دقيقة إنقاذ
-                </span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  اختر وحدة أو وحدتين: 5 فخاخ + 3 وثائق مرسومة + نص علمي + ورقة نجاة الصباح.
-                </span>
-              </button>
-            )}
-            {onOuvrirYoutubeCheck && (
-              <button
-                type="button"
-                data-testid="home-btn-youtube"
-                onClick={() => onOuvrirYoutubeCheck(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
-              >
-                <span className="text-xs font-extrabold text-forest">اختبار بعد اليوتيوب · 5 د</span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  كملت فيديو؟ أسئلة متجدّدة حسب الدرس لكسر وهم الفهم + تحدّي صاحبك.
-                </span>
-              </button>
-            )}
-            {onOuvrirBaniTexte && (
-              <button
-                type="button"
-                data-testid="home-btn-bani"
-                onClick={() => onOuvrirBaniTexte(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
-              >
-                <span className="text-xs font-extrabold text-forest">
-                  باني النص العلمي ومختبر الوثائق · 5 ن
-                </span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  18 نصًّا علميًّا + مختبر كتابة تحليل المنحنى واقتراح الفرضية محليًّا.
-                </span>
-              </button>
-            )}
-            {onOuvrirSujetsBac && (
-              <button
-                type="button"
-                data-testid="home-btn-sujets-bac"
-                onClick={() => onOuvrirSujetsBac(false)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
-              >
-                <span className="text-xs font-extrabold text-forest">
-                  مواضيع الباك · 7 بوثائق مرسومة
-                </span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  بكالوريا 2013–2026 مع رسومات 2023–2026 ووضع المحاكاة 4 سا 30 د.
-                </span>
-              </button>
-            )}
             {onOuvrirReadiness && (
               <button
                 type="button"
                 data-testid="home-btn-readiness"
-                onClick={() => onOuvrirReadiness(etat.onboarding?.uniteDepart)}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-honey-line bg-honey-soft/35 p-3.5 text-right transition-colors hover:border-honey"
+                onClick={() => onOuvrirReadiness(uniteCourante.unite.id)}
+                className="btn btn-secondary min-h-[44px] shrink-0 whitespace-nowrap px-3.5 text-xs font-extrabold"
               >
-                <span className="text-xs font-extrabold text-honey-ink">
-                  اختبار جاهزية الباك (<span dir="ltr">/20</span>)
-                </span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  {etat.examensReadiness?.length
-                    ? `آخر نقطة: ${etat.examensReadiness[etat.examensReadiness.length - 1].noteSur20.toFixed(2)}/20 — قيّم تقدّمك مجدّدًا.`
-                    : 'سلّم 5/7/8 الرسمي بوثائق مرسومة وتغطية لكل الوحدات (قبل ← بعد).'}
-                </span>
+                قيس مستواك (/20)
               </button>
             )}
-            {onOuvrirUltimes && (
+          </div>
+        </section>
+      </header>
+
+      {/* الشبكة الرئيسية على الحاسوب (عمودان متوازنان) وعمود واحد مريح على الهاتف */}
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+        {/* العمود الأساسي: «واش راك دير درك؟» — 3 مداخل فقط بلا حشو */}
+        <section className="space-y-3 lg:col-span-7" aria-label="واش راك دير درك؟">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-naskh text-lg font-black text-ink">واش راك دير درك؟</h2>
+            <span className="text-xs font-semibold text-mute">اختر حاجة واحدة وابدا</span>
+          </div>
+
+          <div className="space-y-2.5">
+            {/* 1. كملت فيديو يوتيوب؟ */}
+            {onOuvrirYoutubeCheck && (
               <button
                 type="button"
-                data-testid="home-btn-ultimes"
-                onClick={onOuvrirUltimes}
-                className="flex min-h-[64px] flex-col justify-between rounded-2xl border border-line bg-paper p-3.5 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30 sm:col-span-2"
+                data-testid="home-btn-youtube"
+                onClick={() => onOuvrirYoutubeCheck(uniteCourante.unite.id)}
+                className="group flex min-h-[82px] w-full items-center justify-between gap-4 rounded-2xl border border-line bg-paper p-4 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
               >
-                <span className="text-xs font-extrabold text-forest">
-                  تحدّي الوثائق التجريبية (التمارين القصوى)
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-forest">5 دقائق · كسر وهم الفهم</p>
+                  <h3 className="font-naskh mt-0.5 text-base font-black text-ink">
+                    كملت فيديو في اليوتيوب؟
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                    5 أسئلة متجدّدة في «{uniteCourante.unite.titre}» تتأكّد بيها فهمت الصح ولا غير حسّيت روحك فهمت.
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-black text-forest transition-transform group-hover:-translate-x-0.5">
+                  ابدأ ←
                 </span>
-                <span className="mt-1 text-[11.5px] leading-snug text-ink-soft">
-                  منحنيات وجداول حقيقية على نمط التمرين 2 و3 في البكالوريا.
+              </button>
+            )}
+
+            {/* 2. تدرّب على الورقة (النص العلمي + الوثائق = 15/20 نقطة في الباك) */}
+            {(onOuvrirBaniTexte || onOuvrirUltimes) && (
+              <div className="rounded-2xl border border-line bg-paper p-4">
+                <p className="text-xs font-bold text-forest">
+                  تطبيق ورقة الباك · 15 من 20 نقطة في التحرير والوثائق
+                </p>
+                <h3 className="font-naskh mt-0.5 text-base font-black text-ink">
+                  تدرّب على الورقة (وثائق + نص علمي)
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                  الفهم وحدو يخليك في 7/20 — هنا تكتب نصّك العلمي وتحلّل منحنيات حقيقية وتقارن بالتصحيح الرسمي.
+                </p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {onOuvrirBaniTexte && (
+                    <button
+                      type="button"
+                      data-testid="home-btn-bani"
+                      onClick={() => onOuvrirBaniTexte(uniteCourante.unite.id)}
+                      className="btn btn-primary min-h-[44px] w-full text-xs font-extrabold whitespace-nowrap"
+                    >
+                      باني النص العلمي (5 ن)
+                    </button>
+                  )}
+                  {onOuvrirUltimes && (
+                    <button
+                      type="button"
+                      data-testid="home-btn-ultimes"
+                      onClick={onOuvrirUltimes}
+                      className="btn btn-secondary min-h-[44px] w-full text-xs font-extrabold whitespace-nowrap"
+                    >
+                      وثائق ومنحنيات الباك
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 3. عندي فرض / اختبار غدوة */}
+            {onOuvrirExamenDemain && (
+              <button
+                type="button"
+                data-testid="home-btn-examen-demain"
+                onClick={() => onOuvrirExamenDemain(uniteCourante.unite.id)}
+                className="group flex min-h-[82px] w-full items-center justify-between gap-4 rounded-2xl border border-honey-line bg-honey-soft/55 p-4 text-right transition-colors hover:border-honey hover:bg-honey-soft/80"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-extrabold text-honey-ink">
+                    45 دقيقة إنقاذ · ليلة الامتحان
+                  </p>
+                  <h3 className="font-naskh mt-0.5 text-base font-black text-ink">
+                    عندي فرض / اختبار غدوة
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                    5 فخاخ رسمية + 3 وثائق مرسومة + نص علمي + ورقة نجاة الصباح لوحدتك الحالية.
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-black text-honey-ink transition-transform group-hover:-translate-x-0.5">
+                  أنقذني ←
                 </span>
               </button>
             )}
           </div>
         </section>
-      )}
 
-      {/* 3. خطة المراجعة الذكية لـ 30 يومًا في العلوم — تُحمَّل تلقائيًّا حسب بيانات التلميذ */}
-      <CartePlan30Jours
-        etat={etat}
-        onBasculerJourFait={(cle) => onBasculerJourPlan30?.(cle)}
-        onOuvrirLecon={onOuvrirLecon}
-        onDemarrerRevision={onDemarrerRevision}
-        onOuvrirExamen={onOuvrirUltimes}
-        onOuvrirFakh={onFakh}
-      />
-
-      {/* 4. إيقاع الأسبوع 5/7 + التقدّم في المسار (بطاقة واحدة متكاملة بلا تكرار XP) */}
-      <section className="card rhythm" aria-label="إيقاع الأسبوع">
-        <div className="head-row">
-          <div>
-            <h3>إيقاع الأسبوع وتقدّمك</h3>
-            <p className="mt-0.5 text-[11px] font-bold text-mute tnum">
-              المسار: {nb(itemsFaits(etat))} من {nb(CHEMIN.length)} بنية · {xpTexte(xpDe(etat))}
-            </p>
-          </div>
-          <span className="pill pill-leaf tnum">
-            {nb(rythme.jours)} من {nb(rythme.cible)} أيام
-          </span>
-        </div>
-        <div className="week-dots">
-          {rythme.sept.map((j) => (
-            <div
-              key={j.iso}
-              className={`day ${j.actif ? 'done' : ''} ${j.aujourdhui ? 'today' : ''}`.trim()}
-            >
-              <span className="bead" aria-hidden="true">
-                {j.actif ? (
-                  <span className="block h-3 w-3">
-                    <IcoVerifie />
+        {/* العمود الثاني: حصّة اليوم الموحّدة (حسب طاقتك) + إيقاع الأسبوع */}
+        <div className="space-y-4 lg:col-span-5">
+          {/* حصّة اليوم الواحدة — تتكيّف مع حالتك بلا أي تعارض */}
+          <section className="hero-quest" aria-label="حصّة اليوم">
+            <div className="leaf-glow" aria-hidden="true" />
+            <div className="relative z-10 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="kicker">
+                  <span className="ico" aria-hidden="true">
+                    <IcoBoussole />
                   </span>
-                ) : null}
-              </span>
-              <span>{j.aujourdhui ? 'اليوم' : jourCourtSemaine(j.iso)}</span>
+                  حصّة اليوم · {sessionJour.badgeDuree}
+                </p>
+                <h2 className="mt-1.5 text-lg font-black leading-snug text-[#f7fbf8]">
+                  {sessionJour.titre}
+                </h2>
+              </div>
+              <img
+                src="/mascotte.webp"
+                alt="مستكشف بوصلة العلوم"
+                width={52}
+                height={52}
+                className="h-13 w-13 shrink-0 rounded-xl bg-white/10 p-1 object-contain"
+              />
             </div>
-          ))}
+            <p className="relative z-10 mt-2 text-[13px] font-semibold leading-relaxed text-[#dcebd6]">
+              {sessionJour.sousTitre}
+            </p>
+
+            {/* مبدّل الطاقة المدمج مباشرة داخل حصّة اليوم */}
+            <div
+              className="relative z-10 mt-4 grid grid-cols-3 gap-1.5 rounded-xl bg-black/25 p-1"
+              role="group"
+              aria-label="كيف حالك اليوم"
+            >
+              {CHOIX_ENERGIE.map((choix) => {
+                const actif = energie === choix.id;
+                const Icone =
+                  choix.id === 'fatigue' ? IcoLune : choix.id === 'moyen' ? IcoSoleil : IcoEclair;
+                return (
+                  <button
+                    key={choix.id}
+                    type="button"
+                    aria-pressed={actif}
+                    onClick={() => setEnergie(choix.id)}
+                    className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      actif
+                        ? 'bg-[#f7fbf8] text-[#16352a] shadow-sm'
+                        : 'text-[#eaf5e9]/90 hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                      <Icone />
+                    </span>
+                    <span>{choix.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              data-testid="home-btn-daily-session"
+              className="btn-hero relative z-10 w-full justify-center"
+              onClick={lancerSessionDuJour}
+            >
+              {sessionJour.libelleBouton}
+            </button>
+
+            {energie === 'fatigue' && onActiverJourRepos && (
+              <div className="relative z-10 mt-2.5">
+                {jourReposActif ? (
+                  <p role="status" className="text-xs font-bold text-[#cde8b8]">
+                    يوم راحة محمي مفعّل لليوم — سلسلتك محفوظة.
+                  </p>
+                ) : bouclierReposDispo ? (
+                  <button
+                    type="button"
+                    onClick={onActiverJourRepos}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[#cde8b8] underline underline-offset-4 hover:text-paper"
+                  >
+                    <span className="h-3.5 w-3.5" aria-hidden="true">
+                      <IcoBouclier />
+                    </span>
+                    أو فعّل يوم راحة محمي (يحفظ السلسلة)
+                  </button>
+                ) : null}
+              </div>
+            )}
+
+            {reposConfirme && (
+              <p className="hero-statut">
+                يكفي اليوم — خذ استراحة، فالتثبيت يحدث أثناء الراحة.
+              </p>
+            )}
+          </section>
+
+          {/* إيقاع الأسبوع البسيط */}
+          <section className="card rhythm" aria-label="إيقاع الأسبوع">
+            <div className="head-row">
+              <h3>إيقاع هذا الأسبوع</h3>
+              <span className="tnum text-xs font-extrabold text-forest">
+                {nb(rythme.jours)} من {nb(rythme.cible)} أيام
+              </span>
+            </div>
+            <div className="week-dots">
+              {rythme.sept.map((j) => (
+                <div
+                  key={j.iso}
+                  className={`day ${j.actif ? 'done' : ''} ${j.aujourdhui ? 'today' : ''}`.trim()}
+                >
+                  <span className="bead" aria-hidden="true">
+                    {j.actif ? (
+                      <span className="block h-3 w-3">
+                        <IcoVerifie />
+                      </span>
+                    ) : null}
+                  </span>
+                  <span>{j.aujourdhui ? 'اليوم' : jourCourtSemaine(j.iso)}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* دعوة اختيارية لطيفة بعد أول انتصار فقط */}
+          {invitation && (
+            <section className="card border-gold-soft p-4" aria-label="حفظ التقدّم">
+              <p className="text-sm font-black text-forest-deep">أوّل انتصار — نحفظوه؟</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                تقدّمك محفوظ على هذا الهاتف. حساب مجّاني يخلّيه يتبعك إذا بدّلت الجهاز — بلا إرسال لبريدك.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary min-h-[42px] flex-1 text-xs font-extrabold"
+                  onClick={invitation.creer}
+                >
+                  أنشئ حسابي
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost min-h-[42px] px-3 text-xs"
+                  onClick={invitation.plusTard}
+                >
+                  نكمّل بلا حساب
+                </button>
+              </div>
+            </section>
+          )}
         </div>
-        <p className="note">{position.texteAr}</p>
-      </section>
+      </div>
 
-      {/* اختصارات سريعة — بنك التدريبات */}
-      {aDesDrills && (
-        <section className="card drills" aria-label="تدريبات سريعة">
-          <div className="head-row">
-            <h3>تدريبات سريعة</h3>
-            <span className="pill pill-honey tnum">+ {nb(VALEURS.drill)} XP</span>
-          </div>
-          <nav className="chips-row" aria-label="تدريبات سريعة">
-            {onAllerExercices && (
-              <button type="button" className="chip leaf" onClick={onAllerExercices}>
-                بنك التدريبات ({nb(TOTAL_QCM + TOTAL_DEFS)})
-              </button>
-            )}
-            {onDefi60 && (
-              <button type="button" className="chip" onClick={onDefi60}>
-                تحدّي 60 ثانية
-              </button>
-            )}
-            {onOuvrirUltimes && (
-              <button type="button" className="chip" onClick={onOuvrirUltimes}>
-                التمارين القصوى
-              </button>
-            )}
-          </nav>
-        </section>
-      )}
-
-      {/* المراجعة المكثّفة عند ≤ 60 يومًا أو تفعيلها يدويًّا */}
+      {/* المراجعة المكثّفة عند ≤ 60 يومًا فقط */}
       {intensif && (
         <section className="card p-4" aria-label="المراجعة المكثّفة">
-          <div className="head-row">
-            <h3>المراجعة المكثّفة · {intensif.phase}</h3>
-            <span className="pill pill-honey tnum">{nb(intensif.restants)} بنود متبقّية</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-naskh text-base font-black text-ink">
+              المراجعة المكثّفة · {intensif.phase}
+            </h3>
+            <span className="tnum text-xs font-extrabold text-honey-ink">
+              {intensif.joursRestants !== null ? `باقي ${nb(intensif.joursRestants)} يومًا` : ''}
+            </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-mute">
-            {intensif.joursRestants !== null
-              ? `بقي ${nb(intensif.joursRestants)} يومًا — الإيقاع المقترح: ${nb(intensif.parSemaine)} في الأسبوع.`
-              : `الإيقاع المقترح في الوضع المكثّف: ${nb(intensif.parSemaine)} في الأسبوع.`}
-          </p>
           {onOuvrirSujetsBac && !intensif.sujetFait && (
             <button
               type="button"
-              className="btn btn--secondaire mt-3 w-full text-xs"
+              className="btn btn-secondary mt-3 min-h-[44px] w-full text-xs font-extrabold"
               onClick={() => onOuvrirSujetsBac(true)}
             >
               ابدأ موضوع هذا الأسبوع بوضع الورقة والقلم ←
@@ -444,6 +541,42 @@ export default function Principal({
           )}
         </section>
       )}
+
+      {/* طيّ اختياري هادئ: خطة الـ 30 يومًا ومواضيع الباك (مخفية افتراضيًّا لراحة الشاشة) */}
+      <details className="rounded-2xl border border-line bg-paper p-4">
+        <summary className="flex min-h-[36px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold text-ink">
+          <span>خطة الـ 30 يومًا ومواضيع الباك الرسمية (30)</span>
+          <span className="text-xs font-bold text-forest">عرض اختياري ▾</span>
+        </summary>
+        <div className="mt-4 space-y-4 border-t border-line pt-4">
+          {onOuvrirSujetsBac && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg/60 p-3.5">
+              <div>
+                <p className="text-sm font-extrabold text-ink">مواضيع البكالوريا الرسمية (2013–2026)</p>
+                <p className="mt-0.5 text-xs text-ink-soft">
+                  30 موضوعًا بالوثائق المرسومة ووضع محاكاة 4 سا 30 د.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="home-btn-sujets-bac"
+                onClick={() => onOuvrirSujetsBac(false)}
+                className="btn btn-secondary min-h-[42px] shrink-0 px-3.5 text-xs font-extrabold whitespace-nowrap"
+              >
+                افتح المواضيع ←
+              </button>
+            </div>
+          )}
+          <CartePlan30Jours
+            etat={etat}
+            onBasculerJourFait={(cle) => onBasculerJourPlan30?.(cle)}
+            onOuvrirLecon={onOuvrirLecon}
+            onDemarrerRevision={onDemarrerRevision}
+            onOuvrirExamen={onOuvrirUltimes}
+            onOuvrirFakh={onFakh}
+          />
+        </div>
+      </details>
     </div>
   );
 }

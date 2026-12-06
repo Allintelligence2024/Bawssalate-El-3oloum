@@ -6,6 +6,7 @@ import { etatVierge } from '../types';
 import {
   calculerStadeArbre,
   CAPTAIN_MIFTAH_SRC,
+  cartesDecouverteUnite,
   ficheRapidePourCarte,
   filtrerSessionCartes,
   libelleBoiteLeitner,
@@ -67,6 +68,16 @@ test('filtrerSessionCartes filters due cards by type and supports free review mo
   }
   assert.equal(filtrerSessionCartes(etat, 'tous', false, '2026-11-30').length, 0);
   assert.equal(filtrerSessionCartes(etat, 'tous', true, '2026-11-30').length, 3);
+});
+
+test('cartesDecouverteUnite builds preview cards for default and selected units with type filter', () => {
+  const u1All = cartesDecouverteUnite('u1', 'tous');
+  assert.ok(u1All.length >= 3, 'Unit 1 should yield at least 3 preview cards');
+  const u1Piege = cartesDecouverteUnite('u1', 'piege');
+  assert.ok(u1Piege.length >= 1);
+  assert.equal(u1Piege.every((c) => c.type === 'piege'), true);
+  const fallback = cartesDecouverteUnite(undefined, 'tous');
+  assert.equal(fallback.length, u1All.length);
 });
 
 test('ficheRapidePourCarte extracts real gold summary points for lessons', () => {
