@@ -50,13 +50,19 @@ interface PiegeUniteItem {
   explication: string;
 }
 
-/** مولّد عشوائي حتمي (LCG) لترتيب وتدوير الأسئلة بدقة عبر نفس البذرة */
+/** مولّد عشوائي حتمي متوازن (Mulberry32 مع خلط البذرة) يضمن توزيعًا عادلًا حتى للبذور الصغيرة */
 export function prngDeterministe(seed: number): () => number {
-  let s = (Math.abs(Math.floor(seed)) || 1) % 2147483647;
-  if (s === 0) s = 1;
+  let a = (Math.floor(seed) ^ 0x9e3779b9) >>> 0;
+  // خلط أوّلي (avalanche) لإزالة التحيّز عند البذور الصغيرة (1، 2، 3، ...)
+  a = Math.imul(a ^ (a >>> 16), 0x85ebca6b) >>> 0;
+  a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35) >>> 0;
+  a = (a ^ (a >>> 16)) >>> 0;
+  if (a === 0) a = 0x6d2b79f5;
   return () => {
-    s = (s * 48271) % 2147483647;
-    return (s - 1) / 2147483646;
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 

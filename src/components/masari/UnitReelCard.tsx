@@ -21,6 +21,7 @@ import {
   type StatutNoeudMasari,
 } from '../../data/masariReels';
 import { nb } from '../../utils/dates';
+import { etiquetteImportanceBac } from '../../utils/pointsBacProteges';
 import { sonClic } from '../../utils/son';
 import type { Etat } from '../../types';
 import ExplorerMascotSvg from './ExplorerMascotSvg';
@@ -190,7 +191,7 @@ export default function UnitReelCard({
       ref={cardRef}
       data-unit-id={uniteId}
       aria-label={`الوحدة ${nb(unite.numero)}: ${unite.titre}`}
-      className={`masari-reel-card ${awakeClass} relative overflow-hidden rounded-3xl border border-line bg-paper p-3.5 shadow-sm sm:p-5`}
+      className={`masari-reel-card ${awakeClass} scroll-mt-20 relative overflow-hidden rounded-3xl border border-line bg-paper p-3.5 shadow-sm sm:p-5`}
       style={{ '--masari-glow': domaineMeta.glowRgba } as React.CSSProperties}
     >
       {/* Bold Harmonized Unit Banner */}
@@ -211,8 +212,11 @@ export default function UnitReelCard({
               <span className="rounded-full bg-white/18 px-2 py-0.5 text-[10.5px] font-extrabold">
                 الوحدة {nb(unite.numero)}
               </span>
-              <span className="rounded-full border border-amber-200/35 bg-amber-300/20 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-100">
-                وزن الباك {nb(unite.poidsBac)}/5 ★
+              <span
+                data-testid={`unit-bac-importance-${uniteId}`}
+                className="rounded-full border border-amber-200/35 bg-amber-300/20 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-100"
+              >
+                {etiquetteImportanceBac(unite.poidsBac)} · {nb(unite.poidsBac)}/5
               </span>
               {toutOr && (
                 <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10.5px] font-black text-amber-950">

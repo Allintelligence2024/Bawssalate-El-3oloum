@@ -1,5 +1,6 @@
 // عرض وثائق الموضوع (رسوم أصلية، بلا صور مأخوذة من الديوان) — P1.1 / J2.
 // كلّ شكل يُرسم بـ SVG داخل التطبيق: لا ملفّ صورة، لا شبكة، يعمل دون اتّصال، ويدعم RTL.
+import { useState } from 'react';
 import type { Figure, SerieFigure } from '../data/figuresSujets';
 import { nb } from '../utils/dates';
 
@@ -225,8 +226,17 @@ export function Legende({ figure }: { figure: Figure }) {
   );
 }
 
-/** بطاقة الوثيقة: عنوان + رسم + مفتاح + تحرير «ما تقوله الوثيقة». */
-export default function FigureSujet({ figure }: { figure: Figure }) {
+/** بطاقة الوثيقة: عنوان + رسم + مفتاح + تحرير «ما تقوله الوثيقة» (يمكن إخفاؤه قبل الحلّ لمنع كشف الجواب). */
+export default function FigureSujet({
+  figure,
+  masquerLegende = false,
+}: {
+  figure: Figure;
+  masquerLegende?: boolean;
+}) {
+  const [aideOuverte, setAideOuverte] = useState(false);
+  const afficherLegende = !masquerLegende || aideOuverte;
+
   return (
     <figure className="rounded-xl border border-line bg-paper p-3">
       <figcaption className="text-xs font-bold text-forest-deep">{figure.titre}</figcaption>
@@ -234,7 +244,21 @@ export default function FigureSujet({ figure }: { figure: Figure }) {
         {figure.type === 'schema' ? <SchemaSynapses /> : figure.type === 'colonnes' ? <FigureColonnes figure={figure} /> : <FigureCourbe figure={figure} />}
       </div>
       <Legende figure={figure} />
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">{figure.legende}</p>
+      {masquerLegende && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setAideOuverte((v) => !v)}
+            aria-expanded={aideOuverte}
+            className="text-[11px] font-bold text-forest underline decoration-forest/40 underline-offset-4 hover:text-forest-deep"
+          >
+            {aideOuverte ? 'إخفاء القراءة المساعدة للوثيقة' : 'قراءة مساعدة للوثيقة (اختياري)'}
+          </button>
+        </div>
+      )}
+      {afficherLegende && (
+        <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">{figure.legende}</p>
+      )}
       <p className="mt-1.5 border-t border-line pt-1.5 text-[10px] leading-relaxed text-mute">
         رسم أصلي أُعيد إنشاؤه لهذا التطبيق من القيم المذكورة في التصحيح النموذجي — ليس صورة مأخوذة من ورقة الامتحان.
         الخطوط تعرض الاتّجاه والرتبة لا كلّ نقطة قياس.

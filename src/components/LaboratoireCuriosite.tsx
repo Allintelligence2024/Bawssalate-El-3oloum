@@ -195,7 +195,7 @@ export default function LaboratoireCuriosite({
             <button
               type="button"
               onClick={onFermer}
-              aria-label="رجوع إلى تدريباتي"
+              aria-label="رجوع إلى الباك والمنهجية"
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest"
             >
               <span className="block h-4 w-4" aria-hidden="true">

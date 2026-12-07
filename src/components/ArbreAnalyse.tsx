@@ -27,8 +27,13 @@ interface Props {
   onBasculerFavori: (lessonId: string) => void;
   onSupprimerNote: (id: string) => void;
   onEffacerCarnet: () => void;
+  onMarquerFauteMaitrisee?: (id: string) => void;
+  fautesMaitrisees?: number;
   onExporterCarnet: () => void;
   noteExportCarnet?: string | null;
+  onOuvrirBaniTexte?: (uniteId?: string) => void;
+  onOuvrirMethodologie?: () => void;
+  onOuvrirSujetsBac?: () => void;
 }
 
 function couleurStatut(s: StatutNoeud): {
@@ -128,8 +133,13 @@ export default function ArbreAnalyse({
   onOuvrirDiagnostic,
   onSupprimerNote,
   onEffacerCarnet,
+  onMarquerFauteMaitrisee,
+  fautesMaitrisees = 0,
   onExporterCarnet,
   noteExportCarnet,
+  onOuvrirBaniTexte,
+  onOuvrirMethodologie,
+  onOuvrirSujetsBac,
 }: Props) {
   const stats = useStats();
   const arbre = useMemo(
@@ -155,6 +165,99 @@ export default function ArbreAnalyse({
 
   const fautes = [...carnet].sort((a, b) => (a.ts < b.ts ? 1 : -1));
   const notes = [...etat.notes].sort((a, b) => (a.ts < b.ts ? 1 : -1));
+
+  // وحدة التلميذ الحالية في الليسي — مثبّتة دائمًا في أعلى قسم الوحدات
+  const uniteDepartId = etat.onboarding?.uniteDepart ?? 'u1';
+  const uniteEpinglee = useMemo(
+    () => arbre.domaines.flatMap((d) => d.unites).find((u) => u.uniteId === uniteDepartId) ?? null,
+    [arbre.domaines, uniteDepartId],
+  );
+
+  // أكبر فرصتين عمليّتين لرفع النقطة في الباك (من آخر اختبار جاهزية أو سجلّ الأخطاء أو أولويات الوحدة)
+  const opportunites = useMemo(() => {
+    const items: Array<{
+      id: string;
+      tag: string;
+      titre: string;
+      detail: string;
+      cta: string;
+      onClick: () => void;
+    }> = [];
+
+    const dernierReadiness = etat.examensReadiness?.[etat.examensReadiness.length - 1];
+    if (dernierReadiness && dernierReadiness.faiblesses.length > 0) {
+      for (const f of dernierReadiness.faiblesses.slice(0, 2)) {
+        const estTexte = /نص|تحرير|مقدمة|خاتمة|عرض/.test(f);
+        items.push({
+          id: `readiness-${items.length}`,
+          tag: estTexte ? 'التحرير العلمي · +5 ن' : 'المنهجية والوثائق · +7 ن',
+          titre: f,
+          detail: 'ظهر هذا التسرّب في آخر اختبار جاهزية — تدرّب عليه مباشرة لاسترجاع نقاطه.',
+          cta: estTexte ? 'تدرّب في باني النص ←' : 'افتح المنهجية ←',
+          onClick: () => {
+            if (estTexte && onOuvrirBaniTexte) onOuvrirBaniTexte(uniteDepartId);
+            else if (onOuvrirMethodologie) onOuvrirMethodologie();
+            else onAllerExercices();
+          },
+        });
+      }
+    }
+
+    if (items.length < 2 && arbre.priorites.actionRecommandee.type === 'revision' && arbre.priorites.actionRecommandee.lessonIds?.length) {
+      const ids = arbre.priorites.actionRecommandee.lessonIds;
+      items.push({
+        id: 'revision-fragile',
+        tag: 'تثبيت فوري',
+        titre: arbre.priorites.actionRecommandee.titre,
+        detail: arbre.priorites.actionRecommandee.detail,
+        cta: 'ثبّت الآن ←',
+        onClick: () => onDemarrerRevision(ids),
+      });
+    }
+
+    if (items.length < 2) {
+      items.push({
+        id: 'bani-texte',
+        tag: 'التمرين 1 · 5 نقاط في الباك',
+        titre: 'النص العلمي المنهجي',
+        detail: 'مقدّمة بإشكالية + عرض بالكلمات المفتاحية + خاتمة تجيب عن المشكل.',
+        cta: 'باني النص العلمي ←',
+        onClick: () => {
+          if (onOuvrirBaniTexte) onOuvrirBaniTexte(uniteDepartId);
+          else onAllerExercices();
+        },
+      });
+    }
+
+    if (items.length < 2) {
+      items.push({
+        id: 'methodo-verbes',
+        tag: 'التمرين 2 و 3 · 15 نقطة في الباك',
+        titre: arbre.competences.prioriteUn?.libelle ?? 'الأفعال الإجرائية واستغلال الوثائق',
+        detail:
+          arbre.competences.prioriteUn?.raisons[0] ??
+          'تجنّب الخلط بين حلّل وفسّر واستدلّ لتضمن نقاط استغلال الوثائق.',
+        cta: 'منهجية البوصلة ←',
+        onClick: () => {
+          if (onOuvrirMethodologie) onOuvrirMethodologie();
+          else if (onOuvrirSujetsBac) onOuvrirSujetsBac();
+          else onAllerExercices();
+        },
+      });
+    }
+
+    return items.slice(0, 2);
+  }, [
+    etat.examensReadiness,
+    arbre.priorites.actionRecommandee,
+    arbre.competences.prioriteUn,
+    uniteDepartId,
+    onOuvrirBaniTexte,
+    onOuvrirMethodologie,
+    onOuvrirSujetsBac,
+    onAllerExercices,
+    onDemarrerRevision,
+  ]);
 
   function lancerActionRecommandee(): void {
     const act = arbre.priorites.actionRecommandee;
@@ -258,24 +361,44 @@ export default function ArbreAnalyse({
               </span>
             </div>
 
-            {/* بطاقة التوصية المركزية */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-sage-soft/45 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-extrabold text-forest-deep">
+            {/* أكبر فرصتين لرفع نقطتك في الباك — قابلتان للتنفيذ بنقرة واحدة */}
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2" data-testid="ana-top-opportunities">
+              {opportunites.map((opp) => (
+                <div
+                  key={opp.id}
+                  className="flex flex-col justify-between gap-2.5 rounded-2xl border border-forest/25 bg-sage-soft/35 p-3.5"
+                >
+                  <div>
+                    <p className="text-[11px] font-extrabold text-forest">{opp.tag}</p>
+                    <p className="mt-0.5 text-sm font-black text-ink">{opp.titre}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-soft">{opp.detail}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={opp.onClick}
+                    className="btn btn-secondary min-h-[40px] w-full text-xs font-extrabold whitespace-nowrap"
+                  >
+                    {opp.cta}
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* خطوة المسار العامة إذا كانت مختلفة */}
+            {arbre.priorites.actionRecommandee.type !== 'revision' && (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-bg/60 px-3.5 py-2.5">
+                <p className="text-xs font-bold text-ink-soft">
                   {arbre.priorites.actionRecommandee.titre}
                 </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
-                  {arbre.priorites.actionRecommandee.detail}
-                </p>
+                <button
+                  type="button"
+                  onClick={lancerActionRecommandee}
+                  className="min-h-[36px] shrink-0 text-xs font-extrabold text-forest hover:underline whitespace-nowrap"
+                >
+                  نفّذ الخطوة ←
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={lancerActionRecommandee}
-                className="btn btn-primary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs"
-              >
-                نفّذ الخطوة
-              </button>
-            </div>
+            )}
 
             {/* ملخّص الأقوى والأضعف إن وُجدا */}
             {(arbre.priorites.plusForte || arbre.priorites.plusFaible) && (
@@ -302,8 +425,26 @@ export default function ArbreAnalyse({
             {/* سجلّ الأخطاء والملاحظات (مطوي بهدوء لتفادي التعقيد، ويُفتح بنقرة) */}
             <div className="mt-3 border-t border-line pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-ink-soft tnum">
-                  سجلّ الأخطاء المنهجية ({nb(fautes.length)}) · ملاحظاتي ({nb(notes.length)})
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-ink-soft tnum">
+                  <span>
+                    سجلّ الأخطاء المنهجية ({nb(fautes.length)}) · ملاحظاتي ({nb(notes.length)})
+                  </span>
+                  {fautesMaitrisees > 0 && (
+                    <span
+                      data-testid="ana-errors-mastered-count"
+                      className="rounded-full bg-sage px-2 py-0.5 text-[11px] font-extrabold text-forest-deep"
+                    >
+                      تغلّبت على{' '}
+                      {fautesMaitrisees === 1
+                        ? 'خطأ واحد'
+                        : fautesMaitrisees === 2
+                          ? 'خطأين'
+                          : fautesMaitrisees <= 10
+                            ? `${nb(fautesMaitrisees)} أخطاء`
+                            : `${nb(fautesMaitrisees)} خطأً`}{' '}
+                      ✓
+                    </span>
+                  )}
                 </p>
                 <div className="flex items-center gap-2">
                   <button
@@ -371,15 +512,41 @@ export default function ArbreAnalyse({
 
                     {fautes.length === 0 ? (
                       <p className="mt-2 text-xs text-mute">
-                        لا أخطاء مسجّلة بعد — كل خطأ في تمارين المنهجية يُحفظ هنا تلقائيًّا لتتعلّم منه.
+                        {fautesMaitrisees > 0
+                          ? `عمل رائع! تغلّبت على ${
+                              fautesMaitrisees === 1
+                                ? 'خطأ منهجي واحد'
+                                : fautesMaitrisees === 2
+                                  ? 'خطأين منهجيين'
+                                  : fautesMaitrisees <= 10
+                                    ? `${nb(fautesMaitrisees)} أخطاء منهجية`
+                                    : `${nb(fautesMaitrisees)} خطأً منهجيًا`
+                            }، وسجلّك الآن نظيف.`
+                          : 'لا أخطاء مسجّلة بعد — كل خطأ في تمارين المنهجية يُحفظ هنا تلقائيًّا لتتعلّم منه.'}
                       </p>
                     ) : (
                       <ul className="mt-2 space-y-2">
                         {fautes.slice(0, 8).map((f) => (
-                          <li key={f.id} className="rounded-xl border border-line bg-cream/60 p-2.5">
-                            <p className="text-[11px] font-bold text-clay">
-                              {f.contexte} · اخترت: {f.donne}
-                            </p>
+                          <li
+                            key={f.id}
+                            data-testid={`carnet-faute-${f.id}`}
+                            className="rounded-xl border border-line bg-cream/60 p-2.5"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <p className="min-w-0 flex-1 text-[11px] font-bold text-clay">
+                                {f.contexte} · اخترت: {f.donne}
+                              </p>
+                              {onMarquerFauteMaitrisee && (
+                                <button
+                                  type="button"
+                                  data-testid={`btn-master-faute-${f.id}`}
+                                  onClick={() => onMarquerFauteMaitrisee(f.id)}
+                                  className="min-h-[34px] shrink-0 rounded-lg border border-forest/35 bg-sage-soft/60 px-2.5 text-[11px] font-extrabold text-forest-deep transition-colors hover:bg-sage"
+                                >
+                                  تفاديتها ✓
+                                </button>
+                              )}
+                            </div>
                             <p className="mt-1 text-xs leading-relaxed text-ink">{f.diagnostic}</p>
                             <p className="mt-1 text-[10px] text-mute">{formatCourteAr(f.ts.slice(0, 10))}</p>
                           </li>
@@ -567,13 +734,50 @@ export default function ArbreAnalyse({
 
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold text-forest">3. شجرة البرنامج العلمي</p>
+                <p className="text-xs font-extrabold text-forest">3. تقدّمي في الوحدات</p>
                 <h3 className="font-naskh text-base font-black text-ink">
                   3 مجالات ← 11 وحدة رسمية
                 </h3>
               </div>
               <p className="text-xs text-mute">اضغط على أيّ مجال لفتح وحداته</p>
             </div>
+
+            {/* تثبيت وحدة التلميذ الحالية في الليسي في أعلى القائمة لسهولة المتابعة */}
+            {uniteEpinglee && (
+              <div
+                data-testid="ana-pinned-unit"
+                className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-sage-soft/35 p-3.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold text-forest">وحدتك الحالية في الليسي</p>
+                  <p className="mt-0.5 text-sm font-black text-ink tnum">
+                    الوحدة {nb(uniteEpinglee.numero)} · {uniteEpinglee.titre}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-soft tnum">
+                    دروس: {nb(uniteEpinglee.terminees)}/{nb(uniteEpinglee.lecons)} · تمارين:{' '}
+                    {nb(uniteEpinglee.drillsFaits)}/{nb(uniteEpinglee.drillsTotal)}
+                    {uniteEpinglee.fragiles.length > 0 ? ` · ${nb(uniteEpinglee.fragiles.length)} هشّ` : ''}
+                  </p>
+                </div>
+                {uniteEpinglee.fragiles.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onDemarrerRevision(uniteEpinglee.fragiles)}
+                    className="btn btn-primary min-h-[40px] shrink-0 whitespace-nowrap px-3.5 text-xs"
+                  >
+                    ثبّت الآن
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onAllerExercices}
+                    className="btn btn-secondary min-h-[40px] shrink-0 whitespace-nowrap px-3.5 text-xs"
+                  >
+                    تمارين الوحدة ←
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="mt-3 divide-y divide-line border-t border-line">
               {arbre.domaines.map((dom: NoeudDomaineArbre) => {

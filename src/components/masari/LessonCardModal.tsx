@@ -27,6 +27,7 @@ interface Props {
   onFermer: () => void;
   onOuvrirLecon: (item: ItemChemin) => void;
   onOuvrirJalon: (uniteId: string) => void;
+  onOuvrirMindmap?: () => void;
   onGagnerOr: (cle: string, origin?: { x: number; y: number }) => void;
   cle: string;
 }
@@ -40,6 +41,7 @@ export default function LessonCardModal({
   onFermer,
   onOuvrirLecon,
   onOuvrirJalon,
+  onOuvrirMindmap,
   onGagnerOr,
   cle,
 }: Props) {
@@ -171,17 +173,32 @@ export default function LessonCardModal({
                       ? 'اربط كل معارف هذه الوحدة وأجب عن سؤالها المركزي وتجنّب فخاخها الرسمية في جسر الوحدة.'
                       : 'أكمل هذا الدرس التفاعلي لإحياء المحطة وتلوين مجسّم الوحدة ثلاثي الأبعاد.'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={lancerActionPrincipale}
-                    className="masari-btn-3d-emerald w-full rounded-2xl py-3 text-[14px] font-black"
-                  >
-                    {estJalon
-                      ? 'ابدأ جسر الوحدة'
-                      : enCours
-                        ? 'تابع الدرس من حيث توقّفت'
-                        : 'ابدأ الدرس الآن'}
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={lancerActionPrincipale}
+                      className="masari-btn-3d-emerald w-full rounded-2xl py-3 text-[14px] font-black"
+                    >
+                      {estJalon
+                        ? 'ابدأ جسر الوحدة'
+                        : enCours
+                          ? 'تابع الدرس من حيث توقّفت'
+                          : 'ابدأ الدرس (5 دقائق)'}
+                    </button>
+                    {!estJalon && onOuvrirMindmap && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sonClic();
+                          onFermer();
+                          onOuvrirMindmap();
+                        }}
+                        className="min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-2.5 text-[13px] font-extrabold text-ink transition-colors hover:border-forest/45"
+                      >
+                        ملخّص بصري سريع (دقيقة)
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 

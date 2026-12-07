@@ -47,7 +47,12 @@ export interface OptionsReadiness {
   dejaVus?: string[];
 }
 
-const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bareme'>> = [
+interface QuestionMethodologieBanque extends Omit<QuestionReadinessQcm, 'section' | 'bareme'> {
+  /** الوحدات التي ينتمي إليها سند الوثيقة — غيابها يعني سؤال منهجية عام يصلح لجميع الوحدات */
+  uniteIds?: string[];
+}
+
+const BANQUE_METHODOLOGIE_BAC: QuestionMethodologieBanque[] = [
   {
     id: 'rm-1',
     tagAr: 'مهمة بسيطة ≠ مركّبة',
@@ -64,8 +69,9 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-2',
+    uniteIds: ['u3'],
     tagAr: 'قراءة وثيقة · حلّل ≠ فسّر',
-    schemaId: 'enzyme-cinetique',
+    schemaId: 'enzyme-vmax',
     question:
       'انطلاقًا من منحنيات الوثيقة المقابلة، طُلب منك «حلِّل المنحنى في وجود المادّة X». أيّ إجابة تلتزم بالتحليل المنهجي؟',
     options: [
@@ -79,6 +85,7 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-3',
+    uniteIds: ['u5'],
     tagAr: 'قفل الشاهد في الوثيقة',
     schemaId: 'synapse-traces',
     question:
@@ -110,11 +117,11 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
     id: 'rm-5',
     tagAr: 'الفعل «اقترح فرضية»',
     question:
-      'في التمرين الثالث طُلب «اقترح فرضية تفسّر بها توقّف تركيب البروتين». أيّ صياغة منهجية صحيحة؟',
+      'في التمرين الثالث طُلب «اقترح فرضية تفسّر بها توقّف الظاهرة الحيوية». أيّ صياغة منهجية صحيحة؟',
     options: [
-      'صياغة احتمالية قابلة للاختبار تربط السبب بالنتيجة (مثلًا: ربّما يثبّط الدواء عمل إنزيم ARN بوليميراز فيوقف الاستنساخ)',
+      'صياغة احتمالية قابلة للاختبار تربط السبب بالنتيجة استنادًا إلى معطيات الجزء الأوّل فقط (مثلًا: ربّما يثبّط الدواء عمل بروتين محدّد…)',
       'صياغة جازمة تستبق معطيات الجزء الثاني التي لم تُعرض بعد في الوثيقة 1',
-      'صياغة عامة جدًّا مثل «ربّما يؤثّر الدواء سلبًا على الخلية فيوقف تركيب البروتين»',
+      'صياغة عامة جدًّا مثل «ربّما يؤثّر الدواء سلبًا على الخلية» دون تحديد آلية قابلة للاختبار',
     ],
     correctIndex: 0,
     explication: 'الفرضية المقبولة تكون احتمالية، دقيقة (تحدّد آلية قابلة للاختبار)، ومرتبطة بمعطيات الجزء الأول فقط.',
@@ -122,6 +129,7 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-6',
+    uniteIds: ['u2', 'u5'],
     tagAr: 'قراءة الأعمدة ≠ المنحنى',
     figureCle: '2025-2-e2-doc1a',
     question:
@@ -151,6 +159,7 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-8',
+    uniteIds: ['u1'],
     tagAr: 'استغلال وثيقة · مراحل التعبير',
     schemaId: 'proteine-courbes',
     question:
@@ -166,6 +175,7 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-9',
+    uniteIds: ['u2'],
     tagAr: 'تبرير علاجي (الجزء 2)',
     figureCle: '2026-1-e2-doc1a',
     question:
@@ -195,6 +205,7 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-11',
+    uniteIds: ['u6'],
     tagAr: 'قراءة وثيقة · المجالات الزمنية',
     figureCle: '2024-2-e2-doc1a',
     question:
@@ -224,6 +235,7 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
   },
   {
     id: 'rm-13',
+    uniteIds: ['u4'],
     tagAr: 'قراءة وثيقة · الاستجابة المناعية',
     schemaId: 'immunite-lyse',
     question:
@@ -244,12 +256,84 @@ const BANQUE_METHODOLOGIE_BAC: Array<Omit<QuestionReadinessQcm, 'section' | 'bar
       'أثناء تحليل منحنى في البكالوريا، كتب تلميذ: «نلاحظ ارتفاعًا معتبرًا ثمّ انخفاضًا محسوسًا». لماذا خسر نصف نقطة التحليل؟',
     options: [
       'لأنّه استعمل صفات إنشائية عامة دون تحديد المجالات والقيم الرقمية مرفقةً بالوحدات المأخوذة من محوري الوثيقة',
-      'لأنّه لم يكتب تعريف الإنزيم في بداية فقرة التحليل',
+      'لأنّه لم يكتب تعريف الوحدة في بداية فقرة التحليل',
       'لأنّه لم يقترح فرضية بعد جملة التحليل مباشرةً',
     ],
     correctIndex: 0,
     explication: 'مصحّح البكالوريا يبحث عن أرقام + وحدات من المحورين (مثل: من 100% عند 0 µM إلى 10% عند 50 µM)، لا عبارات إنشائية.',
     categorieFaiblesse: 'إغفال القيم والوحدات في قراءة الوثائق',
+  },
+  {
+    id: 'rm-15',
+    tagAr: 'منهجية المنحنى · قفل الشاهد',
+    schemaId: 'methodo-courbe-temoin',
+    question:
+      'في المنحنى التجريبي المقابل (إضافة المادّة M عند t = 5 min)، كيف تضمن العلامة الكاملة للتحليل المقارن؟',
+    options: [
+      'التعريف بالوثيقة + تقسيم الزمن قبل وبعد 5 min ومقارنة هبوط النشاط من 95% إلى 16% مقابل ثبات الشاهد عند 95% + استنتاج الأثر المثبّط لـ M',
+      'وصف المنحنى الأحمر وحده والقول إنّه ينخفض ثمّ يثبت دون الإشارة إلى الوسط الشاهد أو الزمن t = 5 min',
+      'تفسير الآلية الجزيئية للمادّة M مباشرةً قبل قراءة قيم المنحنيين',
+    ],
+    correctIndex: 0,
+    explication: 'التحليل المقارن يستغلّ دائمًا لحظة تغيّر الشرط التجريبي (t = 5 min)، والقيم بالوحدات، والمقارنة بالشاهد قبل الخروج بالاستنتاج.',
+    categorieFaiblesse: 'إهمال الشاهد في استغلال الوثائق',
+  },
+  {
+    id: 'rm-16',
+    tagAr: 'منهجية الأعمدة ≠ المنحنى',
+    schemaId: 'methodo-colonnes-temoin',
+    question:
+      'الأعمدة البيانية المقابلة تقارن 4 أوساط تجريبية منفصلة (شاهد، أ، ب، ج). أيّ صياغة منهجية صحيحة؟',
+    options: [
+      'مقارنة كلّ وسط بالشاهد (100%) بالأرقام (أ: 88%، ب: 42%، ج: 12%) وإبراز أنّ التثبيط يتزايد بزيادة التركيز دون لغة «تطوّر بمرور الزمن»',
+      'القول إنّ المنحنى يتناقص تدريجيًّا مع مرور الزمن من الشاهد نحو الوسط ج',
+      'الاكتفاء بذكر أنّ الوسط ج أضعف من الشاهد دون ذكر قيم الأوساط الأخرى',
+    ],
+    correctIndex: 0,
+    explication: 'الأعمدة البيانية تمثّل شروطًا منفصلة وليست تطوّرًا زمنيًا؛ المقارنة الرقمية بالشاهد واستخلاص العلاقة مع التركيز هي المطلوبة.',
+    categorieFaiblesse: 'قراءة الوثائق (الأعمدة مقابل المنحنيات)',
+  },
+  {
+    id: 'rm-17',
+    tagAr: 'الفرق بين «فسّر» و«حلّل»',
+    question:
+      'إذا طُلب منك «فسّر نتائج الوثيقة 2» بعد أن حلّلتها، فما الإضافة الحاسمة التي ينتظرها المصحّح؟',
+    options: [
+      'الإجابة عن «لماذا؟» بربط كلّ نتيجة ملاحظة بالآلية الجزيئية المسبّبة لها باستعمال روابط سببية (لأنّ، ممّا يؤدّي إلى، وبالتالي)',
+      'إعادة سرد قيم الجدول والمنحنى بترتيب مختلف دون ذكر السبب العلمي',
+      'طرح مشكل علمي جديد وفرضيتين إضافيتين حول التجربة',
+    ],
+    correctIndex: 0,
+    explication: 'التحليل يصف «ماذا يحدث؟» بالقيم والوحدات، أمّا التفسير فيجيب عن «لماذا حدث ذلك؟» بآلية سببية دقيقة.',
+    categorieFaiblesse: 'الخلط بين التحليل والتفسير',
+  },
+  {
+    id: 'rm-18',
+    tagAr: 'المهمة المركّبة (أ + ب ← ربط)',
+    question:
+      'في تعليمة مركّبة: «باستغلالك للوثيقة 2 (الشكلان أ وب)، اشرح سبب الخلل». ما الهيكلة التي تضمن كلّ مؤشّرات شبكة التصحيح؟',
+    options: [
+      'استغلال الشكل (أ) واستنتاج جزئي، ثمّ استغلال الشكل (ب) واستنتاج جزئي، ثمّ فقرة «الربط» التي تجمع الاستنتاجين للإجابة عن التعليمة',
+      'دمج المعلومات في فقرة عامة واحدة دون التمييز بين ما أُخذ من الشكل (أ) وما أُخذ من الشكل (ب)',
+      'استغلال الشكل (ب) فقط لأنّه يحمل النتيجة النهائية وإهمال الشكل (أ)',
+    ],
+    correctIndex: 0,
+    explication: 'شبكة تصحيح المهمة المركّبة توزّع النقاط على استغلال كلّ شكل على حدة ثمّ مرحلة الربط التركيبي.',
+    categorieFaiblesse: 'التمييز بين المهمة البسيطة والمركّبة',
+  },
+  {
+    id: 'rm-19',
+    tagAr: 'الفعل «قارن» في الوثائق',
+    question:
+      'عند طلب «قارن بين نتائج الوسطين 1 و2» في تمرين بكالوريا، ما الذي يرفع علامتك من نصف العلامة إلى العلامة الكاملة؟',
+    options: [
+      'إبراز أوجه التشابه والاختلاف بالأرقام والوحدات ثمّ الختم باستنتاج يحدّد دلالة الفرق الملاحظ',
+      'وصف الوسط 1 في فقرة والوسط 2 في فقرة منفصلة دون ربط بينهما أو استنتاج',
+      'كتابة الاستنتاج مباشرةً دون المقابلة الرقمية بين الوسطين',
+    ],
+    correctIndex: 0,
+    explication: 'المقارنة المنهجية تجمع التشابه والاختلاف بأدوات تقابل (بينما، في حين، أعلى من…) وتُختم باستنتاج علمي.',
+    categorieFaiblesse: 'صياغة الاستنتاج العلمي الدقيق',
   },
 ];
 
@@ -384,7 +468,7 @@ const BANQUE_RAISONNEMENT_UNITES: Record<
     {
       id: 'rr-u3-1',
       tagAr: 'استدلال بوثيقة · المثبّط التنافسي',
-      schemaId: 'enzyme-cinetique',
+      schemaId: 'enzyme-vmax',
       question:
         'انطلاقًا من المنحنيين المقابلين، انخفضت سرعة التفاعل في وجود المادّة X عند التراكيز الضعيفة لكنّها بلغت نفس Vmax عند تراكيز عالية للركيزة. ما نوع التثبيط؟',
       options: [
@@ -399,7 +483,7 @@ const BANQUE_RAISONNEMENT_UNITES: Record<
     {
       id: 'rr-u3-2',
       tagAr: 'استدلال بوثيقة · الموقع الفعّال',
-      schemaId: 'enzyme-site',
+      schemaId: 'enzyme-mutation-catalyse',
       question:
         'تبيّن الوثيقة المقابلة طفرة في حمض أميني واحد من موقع التحفيز دون المساس بموقع التثبيت. ماذا تلاحظ تجريبيًّا؟',
       options: [
@@ -428,9 +512,9 @@ const BANQUE_RAISONNEMENT_UNITES: Record<
     {
       id: 'rr-u3-4',
       tagAr: 'استدلال بوثيقة · تأثير pH على الموقع الفعّال',
-      figureCle: '2026-1-e2-doc2a',
+      schemaId: 'enzyme-ph',
       question:
-        'عند وضع إنزيم ذي pH أمثل = 7 في وسط ذي pH = 2 انعدم نشاطه. ما التفسير الجزيئي الدقيق؟',
+        'انطلاقًا من المنحنى المقابل، عند وضع إنزيم ذي pH أمثل = 7 في وسط ذي pH = 2 انعدم نشاطه. ما التفسير الجزيئي الدقيق؟',
       options: [
         'تغيّر الحالة الكهربائية (التأيّن) للسلاسل الجانبية للأحماض الأمينية في الموقع الفعّال فيفقد تكامله مع الركيزة',
         'تكسّر الروابط الببتيدية وتحوّل الإنزيم إلى أحماض أمينية حرّة',
@@ -972,32 +1056,45 @@ function collecterRaisonnement(
 }
 
 function collecterMethodologie(
+  portee: 'unite' | 'trimestre' | 'global',
+  uniteId: string | undefined,
   seed: number,
   dejaVus: Set<string>,
 ): QuestionReadinessQcm[] {
+  const eligibles = BANQUE_METHODOLOGIE_BAC.filter((q) => {
+    if (!q.uniteIds || q.uniteIds.length === 0) return true;
+    if (portee === 'unite') {
+      return Boolean(uniteId && q.uniteIds.includes(uniteId));
+    }
+    if (portee === 'trimestre') {
+      return q.uniteIds.some((u) => u === 'u1' || u === 'u2' || u === 'u3');
+    }
+    return true;
+  });
+
   const nonVus = melangerDeterministe(
-    BANQUE_METHODOLOGIE_BAC.filter((q) => !dejaVus.has(q.id)),
+    eligibles.filter((q) => !dejaVus.has(q.id)),
     seed * 29 + 3,
   );
   const vus = melangerDeterministe(
-    BANQUE_METHODOLOGIE_BAC.filter((q) => dejaVus.has(q.id)),
+    eligibles.filter((q) => dejaVus.has(q.id)),
     seed * 31 + 5,
   );
   const ordonnes = [...nonVus, ...vus];
-  // نضمن إدراج 2–3 أسئلة بوثائق مرسومة داخل التمرين 2 في كلّ جولة
+  // نضمن إدراج سؤالين بوثائق مرسومة داخل التمرين 2 في كلّ جولة (مع ضمان التدوير ≥ 5 أسئلة جديدة عند الإعادة)
   const avecDoc = ordonnes.filter((q) => Boolean(q.schemaId || q.figureCle));
   const sansDoc = ordonnes.filter((q) => !q.schemaId && !q.figureCle);
-  const selection: Array<Omit<QuestionReadinessQcm, 'section' | 'bareme'>> = [];
+  const selection: QuestionMethodologieBanque[] = [];
 
-  for (const q of avecDoc.slice(0, 3)) {
+  for (const q of avecDoc.slice(0, 2)) {
     selection.push(q);
   }
-  for (const q of [...sansDoc, ...avecDoc.slice(3)]) {
+  for (const q of [...sansDoc, ...avecDoc.slice(2)]) {
     if (selection.length >= 7) break;
     if (!selection.some((x) => x.id === q.id)) selection.push(q);
   }
 
-  return melangerDeterministe(selection.slice(0, 7), seed * 19 + 1).map((q) => ({
+  return melangerDeterministe(selection.slice(0, 7), seed * 19 + 1).map(({ uniteIds: _u, ...q }) => ({
     ...q,
     section: 'methodologie' as const,
     bareme: 1,
@@ -1108,7 +1205,7 @@ export function composerExamenReadiness(
     seed,
     questionsConnaissance: collecterConnaissance(portee, uid, seed, dejaVus),
     miniTexte: sujetTexteParUnite(uid ?? 'u3', seed),
-    questionsMethodologie: collecterMethodologie(seed, dejaVus),
+    questionsMethodologie: collecterMethodologie(portee, uid, seed, dejaVus),
     questionsRaisonnement: collecterRaisonnement(portee, uid, seed, dejaVus),
   };
 }

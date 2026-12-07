@@ -227,7 +227,7 @@ export default function ExamenReadiness({
               )}
               {!q.schemaId && fig && (
                 <div className="mt-2.5" data-testid="readiness-visual-doc">
-                  <FigureSujet figure={fig} />
+                  <FigureSujet figure={fig} masquerLegende={phase !== 'bilan'} />
                 </div>
               )}
               <h3 className="font-naskh mt-2.5 text-base font-extrabold leading-snug text-ink">

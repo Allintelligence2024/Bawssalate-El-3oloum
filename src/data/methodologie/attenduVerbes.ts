@@ -115,6 +115,6 @@ export function attenduDe(verbe: VerbeConsigne | string): AttenduVerbe | undefin
 
 /** Libellé sobre du statut éditorial, à afficher dans le tiroir. */
 export const MENTION_STATUT: Record<StatutEditorial, string> = {
-  a_valider_enseignant: 'قواعد طريقة — في انتظار مراجعة أستاذ',
-  actif: 'قواعد طريقة معتمدة في التطبيق',
+  a_valider_enseignant: 'قواعد منهجية الإجابة في بكالوريا علوم تجريبية',
+  actif: 'قواعد منهجية معتمدة في التطبيق',
 };

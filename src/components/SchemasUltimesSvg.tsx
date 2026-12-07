@@ -192,6 +192,204 @@ export default function SchemasUltimesSvg({ id }: { id: SchemaUltimeId }) {
         </Plaque>
       );
 
+    /* 2C. الإنزيمات: منحنى السرعة الابتدائية بدلالة تركيز الركيزة مع المادّة X (بلوغ نفس Vmax) */
+    case 'enzyme-vmax':
+      return (
+        <Plaque titreAria="منحنيان لتطور السرعة الابتدائية Vi بدلالة تركيز الركيزة في غياب المادة X وفي وجودها مع بلوغ نفس Vmax">
+          <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
+          {/* المحاور */}
+          <line x1="60" y1="28" x2="60" y2="188" stroke="#334155" strokeWidth="1.8" />
+          <line x1="60" y1="188" x2="394" y2="188" stroke="#334155" strokeWidth="1.8" />
+          <text x="82" y="20" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">السرعة الابتدائية Vi (%)</text>
+          <text x="328" y="216" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">تركيز الركيزة [S] بـ mM</text>
+
+          {/* الشبكة والأرقام */}
+          {[
+            { v: 100, y: 46 },
+            { v: 50, y: 117 },
+            { v: 0, y: 188 },
+          ].map((g) => (
+            <g key={g.v}>
+              <line x1="60" y1={g.y} x2="388" y2={g.y} stroke={g.v === 100 ? '#94a3b8' : '#e2e8f0'} strokeDasharray={g.v === 100 ? '5 3' : undefined} strokeWidth={g.v === 100 ? '1.3' : '1'} />
+              <text x="52" y={g.y + 3} textAnchor="end" fontSize="9" fill="#475569">{g.v}</text>
+            </g>
+          ))}
+          <text x="352" y="40" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#334155">Vmax = 100%</text>
+
+          {[0, 20, 50, 100].map((s, i) => {
+            const x = 60 + [0, 74, 168, 316][i];
+            return (
+              <text key={s} x={x} y="202" textAnchor="middle" fontSize="8.8" fill="#475569">{s}</text>
+            );
+          })}
+
+          {/* منحنى الشاهد (بدون X): يبلغ Vmax مبكّرًا */}
+          <path d="M60 188 C86 112 116 58 164 48 L382 47" fill="none" stroke="#1e5a40" strokeWidth="3" strokeLinecap="round" />
+          <text x="234" y="66" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">شاهد · بدون المادّة X</text>
+
+          {/* منحنى في وجود المادّة X: أبطأ في التراكيز الضعيفة ويبلغ نفس Vmax عند تراكيز عالية */}
+          <path d="M60 188 C126 164 210 108 310 56 C338 48 362 47 382 47" fill="none" stroke="#dc2626" strokeWidth="2.8" strokeDasharray="6 3" strokeLinecap="round" />
+          <text x="314" y="136" textAnchor="middle" fontSize="10" fontWeight="800" fill="#b91c1c" unicodeBidi="plaintext">في وجود المادّة X</text>
+        </Plaque>
+      );
+
+    /* 2D. الإنزيمات: طفرة في موقع التحفيز دون المساس بموقع التثبيت */
+    case 'enzyme-mutation-catalyse':
+      return (
+        <Plaque titreAria="مقارنة إنزيم طبيعي مع إنزيم به طفرة في موقع التحفيز مع بقاء موقع التثبيت سليمًا">
+          <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
+          {/* لوحة 1: إنزيم طبيعي (شاهد) */}
+          <rect x="12" y="14" width="190" height="207" rx="12" fill="#ffffff" stroke="#cde0d4" />
+          <text x="107" y="34" textAnchor="middle" fontSize="11" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">إنزيم طبيعي · شاهد</text>
+          {/* الإنزيم */}
+          <path d="M38 118 A68 50 0 1 1 176 118 L176 162 Q107 176 38 162 Z" fill="#1e5a40" />
+          <polygon points="78,76 136,76 126,118 88,118" fill="#ffffff" />
+          {/* موقع التثبيت (أخضر) + موقع التحفيز (أزرق) */}
+          <rect x="82" y="84" width="10" height="28" rx="3" fill="#0d9488" />
+          <rect x="122" y="84" width="10" height="28" rx="3" fill="#0d9488" />
+          <circle cx="107" cy="116" r="7" fill="#2563eb" />
+          {/* الركيزة داخل الموقع الفعال */}
+          <rect x="94" y="72" width="26" height="36" rx="5" fill="#14b8a6" stroke="#115e59" strokeWidth="1.4" />
+          <text x="107" y="94" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#ffffff">S</text>
+          <text x="107" y="144" textAnchor="middle" fontSize="9" fontWeight="700" fill="#e2f3ea" unicodeBidi="plaintext">تثبيت سليم + تحفيز سليم</text>
+          <text x="107" y="190" textAnchor="middle" fontSize="10" fontWeight="800" fill="#15803d" unicodeBidi="plaintext">معقّد ES ← تحرير الناتج P</text>
+          <text x="107" y="207" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#475569" unicodeBidi="plaintext">نشاط إنزيمي: 100%</text>
+
+          {/* لوحة 2: إنزيم طافر في موقع التحفيز */}
+          <rect x="218" y="14" width="190" height="207" rx="12" fill="#ffffff" stroke="#f0d3cb" />
+          <text x="313" y="34" textAnchor="middle" fontSize="11" fontWeight="800" fill="#9a3412" unicodeBidi="plaintext">طفرة في موقع التحفيز</text>
+          <path d="M244 118 A68 50 0 1 1 382 118 L382 162 Q313 176 244 162 Z" fill="#1e5a40" />
+          <polygon points="284,76 342,76 332,118 294,118" fill="#ffffff" />
+          {/* موقع التثبيت سليم */}
+          <rect x="288" y="84" width="10" height="28" rx="3" fill="#0d9488" />
+          <rect x="328" y="84" width="10" height="28" rx="3" fill="#0d9488" />
+          {/* موقع التحفيز طافر (أحمر) */}
+          <circle cx="313" cy="116" r="8" fill="#dc2626" />
+          <text x="313" y="119" textAnchor="middle" fontSize="9" fontWeight="900" fill="#ffffff">✕</text>
+          {/* الركيزة مرتبطة */}
+          <rect x="300" y="72" width="26" height="36" rx="5" fill="#14b8a6" stroke="#115e59" strokeWidth="1.4" />
+          <text x="313" y="94" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#ffffff">S</text>
+          <text x="313" y="144" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fde68a" unicodeBidi="plaintext">تثبيت سليم · تحفيز معطّل</text>
+          <text x="313" y="190" textAnchor="middle" fontSize="10" fontWeight="800" fill="#b91c1c" unicodeBidi="plaintext">ما النتيجة التجريبية؟</text>
+          <text x="313" y="207" textAnchor="middle" fontSize="8.5" fontWeight="600" fill="#475569" unicodeBidi="plaintext">استبدال حمض أميني واحد في التحفيز</text>
+        </Plaque>
+      );
+
+    /* 2E. الإنزيمات: منحنى تأثير درجة الـ pH على النشاط الإنزيمي (pH أمثل = 7) */
+    case 'enzyme-ph':
+      return (
+        <Plaque titreAria="منحنى تغير النشاط الإنزيمي بدلالة درجة الـ pH مع ذروة عند pH أمثل يساوي 7 وانعدام عند pH يساوي 2">
+          <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
+          <line x1="58" y1="26" x2="58" y2="188" stroke="#334155" strokeWidth="1.8" />
+          <line x1="58" y1="188" x2="394" y2="188" stroke="#334155" strokeWidth="1.8" />
+          <text x="74" y="18" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">النشاط الإنزيمي (%)</text>
+          <text x="348" y="216" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">درجة pH الوسط</text>
+
+          {[0, 50, 100].map((v) => {
+            const y = 188 - v * 1.4;
+            return (
+              <g key={v}>
+                <line x1="58" y1={y} x2="388" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                <text x="50" y={y + 3} textAnchor="end" fontSize="9" fill="#475569">{v}%</text>
+              </g>
+            );
+          })}
+
+          {[0, 2, 4, 7, 10, 12, 14].map((p) => {
+            const x = 58 + (p / 14) * 324;
+            return (
+              <text key={p} x={x} y="202" textAnchor="middle" fontSize="8.8" fontWeight={p === 2 || p === 7 ? '800' : '500'} fill={p === 2 ? '#b91c1c' : p === 7 ? '#173c35' : '#475569'}>
+                {p}
+              </text>
+            );
+          })}
+
+          {/* خط الذروة عند pH = 7 */}
+          <line x1="220" y1="48" x2="220" y2="188" stroke="#1e5a40" strokeDasharray="4 3" strokeWidth="1.4" />
+          {/* منحنى الجرس المتناظر حول pH = 7 */}
+          <path d="M104 188 C134 186 154 152 178 106 C194 74 206 48 220 48 C234 48 246 74 262 106 C286 152 306 186 336 188" fill="none" stroke="#1e5a40" strokeWidth="3" strokeLinecap="round" />
+
+          {/* نقطة الذروة */}
+          <circle cx="220" cy="48" r="4.5" fill="#1e5a40" />
+          <text x="220" y="37" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">الذروة: pH أمثل = 7</text>
+
+          {/* نقطة pH = 2 */}
+          <circle cx="104" cy="188" r="4.5" fill="#dc2626" />
+          <path d="M104 176 L104 150" stroke="#dc2626" strokeWidth="1.6" strokeDasharray="2 2" />
+          <text x="104" y="142" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#b91c1c">pH = 2 (0%)</text>
+        </Plaque>
+      );
+
+    /* 2F. منهجية عامة (محايدة لجميع الوحدات): منحنى تجريبي مقابل الشاهد */
+    case 'methodo-courbe-temoin':
+      return (
+        <Plaque titreAria="منحنى منهجي عام يقارن تغير نشاط حيوي بين الوسط الشاهد والوسط التجريبي بدلالة الزمن">
+          <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
+          <line x1="58" y1="26" x2="58" y2="188" stroke="#334155" strokeWidth="1.8" />
+          <line x1="58" y1="188" x2="394" y2="188" stroke="#334155" strokeWidth="1.8" />
+          <text x="72" y="18" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">النشاط الحيوي (%)</text>
+          <text x="356" y="216" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">الزمن بـ min</text>
+          {[0, 50, 100].map((v) => {
+            const y = 188 - v * 1.4;
+            return (
+              <g key={v}>
+                <line x1="58" y1={y} x2="388" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                <text x="50" y={y + 3} textAnchor="end" fontSize="9" fill="#475569">{v}%</text>
+              </g>
+            );
+          })}
+          {[0, 5, 10, 15, 20].map((t, i) => (
+            <text key={t} x={58 + i * 80} y="202" textAnchor="middle" fontSize="8.8" fill="#475569">{t}</text>
+          ))}
+          {/* خط إضافة المادة M عند t = 5 min */}
+          <line x1="138" y1="30" x2="138" y2="188" stroke="#dc2626" strokeDasharray="4 3" strokeWidth="1.4" />
+          <text x="150" y="220" textAnchor="middle" fontSize="9" fontWeight="800" fill="#b91c1c" unicodeBidi="plaintext">إضافة المادّة M عند t = 5 min</text>
+          {/* منحنى الشاهد */}
+          <path d="M58 56 L380 56" fill="none" stroke="#1e5a40" strokeWidth="2.8" strokeLinecap="round" />
+          <text x="310" y="48" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">الوسط الشاهد ≈ 95%</text>
+          {/* الوسط التجريبي */}
+          <path d="M58 56 L138 56 C188 76 238 148 308 164 L380 166" fill="none" stroke="#dc2626" strokeWidth="2.8" strokeDasharray="6 3" strokeLinecap="round" />
+          <text x="304" y="154" textAnchor="middle" fontSize="10" fontWeight="800" fill="#b91c1c" unicodeBidi="plaintext">بوجود المادّة M · هبوط إلى 16%</text>
+        </Plaque>
+      );
+
+    /* 2G. منهجية عامة (محايدة لجميع الوحدات): أعمدة بيانية لمقارنة شروط منفصلة */
+    case 'methodo-colonnes-temoin':
+      return (
+        <Plaque titreAria="أعمدة بيانية منهجية لمقارنة أربعة شروط تجريبية منفصلة بالنسبة للشاهد">
+          <rect x="0" y="0" width="420" height="235" fill="#fbfaf5" rx="10" />
+          <line x1="56" y1="26" x2="56" y2="178" stroke="#334155" strokeWidth="1.8" />
+          <line x1="56" y1="178" x2="394" y2="178" stroke="#334155" strokeWidth="1.8" />
+          <text x="74" y="18" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35" unicodeBidi="plaintext">الاستجابة المقاسة (%)</text>
+          {[0, 50, 100].map((v) => {
+            const y = 178 - v * 1.38;
+            return (
+              <g key={v}>
+                <line x1="56" y1={y} x2="390" y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                <text x="48" y={y + 3} textAnchor="end" fontSize="9" fill="#475569">{v}%</text>
+              </g>
+            );
+          })}
+          {[
+            { x: 84, val: 100, color: '#1e5a40', l1: 'شاهد', l2: 'شرط مرجعي' },
+            { x: 166, val: 88, color: '#0d9488', l1: 'الوسط أ', l2: 'تركيز ضعيف' },
+            { x: 248, val: 42, color: '#d97706', l1: 'الوسط ب', l2: 'تركيز متوسّط' },
+            { x: 330, val: 12, color: '#dc2626', l1: 'الوسط ج', l2: 'تركيز مرتفع' },
+          ].map((b) => {
+            const h = Math.max(5, b.val * 1.38);
+            const y = 178 - h;
+            return (
+              <g key={b.l1}>
+                <rect x={b.x} y={y} width="46" height={h} rx="6" fill={b.color} />
+                <text x={b.x + 23} y={y - 6} textAnchor="middle" fontSize="10.5" fontWeight="800" fill={b.color}>{b.val}%</text>
+                <text x={b.x + 23} y="196" textAnchor="middle" fontSize="10" fontWeight="800" fill="#173c35">{b.l1}</text>
+                <text x={b.x + 23} y="211" textAnchor="middle" fontSize="8.8" fontWeight="600" fill="#475569">{b.l2}</text>
+              </g>
+            );
+          })}
+        </Plaque>
+      );
+
     /* 3A. المناعة: أعمدة نسبة التخريب */
     case 'immunite-lyse':
       return (

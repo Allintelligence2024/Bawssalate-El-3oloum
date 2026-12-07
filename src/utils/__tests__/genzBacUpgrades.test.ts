@@ -17,6 +17,7 @@ import {
   sujetTexteParUnite,
 } from '../../data/textesScientifiques';
 import {
+  analyserTexteScientifique,
   CAS_ANALYSE_DOCUMENT,
   evaluerAnalyseDocument,
 } from '../analyseTexteScientifique';
@@ -30,7 +31,20 @@ import { composerExamenReadiness } from '../readinessEngine';
 import {
   composerYoutubeCheck,
   leconsDisponiblesYoutube,
+  melangerDeterministe,
 } from '../youtubeCompanion';
+import { construireCartesExercice } from '../leconRapide';
+import { LESSON_GOLD_SUMMARIES } from '../../data/lessonGoldSummaries';
+import { QCM_LECONS } from '../../data/qcmLecons';
+import { etatVierge } from '../../types';
+import { xpDe } from '../xp';
+import { calculerStatsMethodologieUnifiees } from '../statsMethodologieUnifiees';
+import {
+  construireVictoireBac,
+  etiquetteImportanceBac,
+  extraireTopManquants,
+  surlignerSegmentsTexte,
+} from '../pointsBacProteges';
 
 describe('الوثائق المرسومة لمواضيع الباك (figuresSujets)', () => {
   it('توفّر وثائق أصلية لـ 7 مواضيع رسمية (2023-1 إلى 2026-2) وتُبقي 2023-2 فارغًا', () => {
@@ -180,5 +194,183 @@ describe('وضع «عندي فرض / اختبار غدوة (45 دقيقة إنق
     expect(plan2.questionsPieges).toHaveLength(5);
     expect(plan2.questionsDocuments).toHaveLength(3);
     expect(plan2.piegesARelireMatin.length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('موجة P0 — الثقة والموثوقية العلمية (الوثائق، الخلط، المصحّح، عزل الوحدات)', () => {
+  it('P0.1: كلّ وثائق الاستدلال في الوحدة 3 مطابقة تمامًا لأسئلتها دون تسريب SIRT1', () => {
+    const sujet = composerExamenReadiness('unite', 'u3', { seed: 3 });
+    const parId = Object.fromEntries(sujet.questionsRaisonnement.map((q) => [q.id, q]));
+    expect(parId['rr-u3-1']?.schemaId).toBe('enzyme-vmax');
+    expect(parId['rr-u3-2']?.schemaId).toBe('enzyme-mutation-catalyse');
+    expect(parId['rr-u3-4']?.schemaId).toBe('enzyme-ph');
+    expect(parId['rr-u3-4']?.figureCle).toBeUndefined();
+    expect(CAS_ANALYSE_DOCUMENT[0].schemaId).toBe('enzyme-vmax');
+  });
+
+  it('P0.2: خلط الخيارات الحتمي يوزّع الإجابة الصحيحة بعدالة على كلّ المواضع حتى مع البذور الصغيرة', () => {
+    const positions = new Set<number>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const ordre = melangerDeterministe([0, 1, 2], seed);
+      positions.add(ordre.indexOf(0));
+    }
+    expect(positions.has(0)).toBe(true);
+    expect(positions.has(1)).toBe(true);
+    expect(positions.has(2)).toBe(true);
+  });
+
+  it('P0.3: مصحّح النصّ العلمي لا يخلط «الإنزيم» مع «لأنّ» ولا يمنح التأيّن لمجرّد كلمة pH ويقيّم النص القصير الناقص بواقعية', () => {
+    const sujetU3 = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.id === 'ts-u3-enzymes')!;
+    const essaiCourtIncomplet =
+      'الإنزيم بروتين مهم في الخلية. فكيف يعمل الإنزيم وكيف تؤثّر درجة الحرارة والـ pH على نشاطه؟ ' +
+      'يملك الإنزيم موقعًا فعّالًا يتكامل مع الركيزة لتشكيل معقّد ES عند شروط مثلى، وتتغيّر سرعة التفاعل بتغيّر درجة الحرارة والـ pH في الوسط. ' +
+      'خلاصة: نشاط الإنزيم مرتبط بشروط الوسط المناسبة له.';
+
+    const rapport = analyserTexteScientifique(essaiCourtIncomplet, sujetU3.concepts, {
+      exigerStructureComplete: true,
+    });
+    expect(rapport.structure.connecteursTrouves).not.toContain('لأنّ');
+    expect(rapport.concepts.find((c) => c.id === 'ph_ionisation')?.present).toBe(false);
+    expect(rapport.concepts.find((c) => c.id === 'temp_haute')?.present).toBe(false);
+    expect(rapport.concepts.find((c) => c.id === 'temp_basse')?.present).toBe(false);
+    expect(rapport.noteEstimeeSur5).toBeLessThanOrEqual(2.75);
+
+    // النموذج الكامل يبقى متينًا (≥ 4.25/5) لكلّ المواضيع الـ 18
+    for (const s of SUJETS_TEXTE_SCIENTIFIQUE) {
+      const rModele = analyserTexteScientifique(s.modeleComplet, s.concepts, {
+        exigerStructureComplete: true,
+      });
+      expect(rModele.noteEstimeeSur5).toBeGreaterThanOrEqual(4.25);
+      expect(rModele.structureComplete).toBe(true);
+    }
+  });
+
+  it('P0.5: اختبار الوحدة 3 في الجاهزية (/20) لا يسرّب أسئلة وحدات أخرى في التمرين الثاني', () => {
+    const interditsPourU3 = new Set(['rm-3', 'rm-6', 'rm-8', 'rm-9', 'rm-11', 'rm-13']);
+    for (let seed = 1; seed <= 10; seed++) {
+      const sujet = composerExamenReadiness('unite', 'u3', { seed });
+      for (const q of sujet.questionsMethodologie) {
+        expect(interditsPourU3.has(q.id)).toBe(false);
+      }
+    }
+  });
+
+  it('P0.6: الخطوة 2 في درس مفهوم الإنزيم لا تولّد سؤال «بعد خطوة» على تعريف ثابت، وشرح النوعية المزدوجة دقيق', () => {
+    const lecon = LESSON_GOLD_SUMMARIES['phase3_chapitres_5_6_2'];
+    const qcm = QCM_LECONS['phase3_chapitres_5_6_2'];
+    const cartes = construireCartesExercice('phase3_chapitres_5_6_2', lecon, qcm);
+    expect(cartes).toHaveLength(3);
+    expect(cartes[0].question).not.toContain('الإنزيم بروتين يعمل كوسيط');
+    expect(cartes[0].question).not.toContain('الموقع الفعال تجويف');
+    expect(qcm.synthese?.explication).toContain('موقع تثبيت');
+    expect(qcm.synthese?.explication).toContain('موقع تحفيز');
+  });
+});
+
+describe('موجة P1 — توحيد العدادات والـ XP (النص العلمي، اليوتيوب، الجاهزية، السبرينت، المنهجية)', () => {
+  it('P1.6: يحتسب xpDe النصوص العلمية ومرافق اليوتيوب واختبار الجاهزية وسبرينت 3 دقائق', () => {
+    const vierge = etatVierge();
+    expect(xpDe(vierge)).toBe(0);
+
+    const enrichi = {
+      ...vierge,
+      textesScientifiques: {
+        'ts-u3-enzymes': {
+          dernierTexte: 'نص علمي متكامل',
+          motsClesDetectes: 5,
+          totalMotsCles: 6,
+          structureOk: true,
+          meilleurScore5: 4.5,
+          tentatives: 1,
+          majLe: '2026-12-06',
+        },
+      },
+      youtubeChecks: [
+        { date: '2026-12-06', uniteId: 'u3', score: 4, total: 5, verdict: 'solide' as const },
+      ],
+      examensReadiness: [
+        {
+          id: 'r1',
+          date: '2026-12-06',
+          portee: 'unite' as const,
+          uniteId: 'u3',
+          labelPortee: 'الوحدة 3',
+          noteSur20: 14.5,
+          details: { connaissance: 4, methodologie: 5, redaction: 5.5 },
+          faiblesses: [],
+        },
+      ],
+      sprints3Min: ['2026-12-06'],
+    };
+
+    // 25 (texte) + 20 (youtube) + 40 (readiness) + 15 (sprint3Min) = 100 XP
+    expect(xpDe(enrichi)).toBe(100);
+  });
+
+  it('P1.6: عدّاد منهجية البوصلة الموحّد يطابق المجموع الكلّي لمسارات Methodologie ويكون 0 عند البداية', () => {
+    const stats = calculerStatsMethodologieUnifiees();
+    expect(stats.totalFaits).toBe(0);
+    expect(stats.totalGlobal).toBeGreaterThanOrEqual(100);
+  });
+});
+
+describe('موجة P2 — نقاط الباك المحميّة، تظليل «قبل ← بعد»، أهم خطوتين، وتسميات وزن الوحدات', () => {
+  it('P2.1: يبني رسائل «نقاط الباك المحميّة» بواقعية لكل نشاط منجز', () => {
+    const vTexte = construireVictoireBac({
+      type: 'texte',
+      noteSur5: 4.25,
+      structureOk: true,
+      presents: 6,
+      total: 6,
+    });
+    expect(vTexte.pointsTexte).toContain('+1.25 ن');
+    expect(vTexte.detail).toContain('4.25 / 5');
+
+    const vYt = construireVictoireBac({
+      type: 'youtube',
+      score: 4,
+      total: 5,
+      uniteTitre: 'النشاط الإنزيمي',
+    });
+    expect(vYt.pointsTexte).toContain('+0.75 ن');
+    expect(vYt.detail).toContain('النشاط الإنزيمي');
+
+    const vDemain = construireVictoireBac({
+      type: 'examenDemain',
+      pourcent: 78,
+      titreAr: 'الوحدة 3',
+    });
+    expect(vDemain.pointsTexte).toContain('+1 ن');
+  });
+
+  it('P2.2: يظلّل الكلمات العلمية العربية والرموز اللاتينية داخل نصّ التلميذ دون تغيير الحروف الأصلية', () => {
+    const texte = 'يملك الإنزيم موقعًا فعّالًا يتكامل مع الركيزة لتشكيل معقد ES وإنتاج ATP.';
+    const segs = surlignerSegmentsTexte(texte, ['الموقع الفعال', 'تكامل فراغي', 'ES', 'ATP']);
+    // إعادة تركيب المقاطع تطابق النص الأصلي حرفًا بحرف
+    expect(segs.map((s) => s.texte).join('')).toBe(texte);
+    const surlignes = segs.filter((s) => s.surligne).map((s) => s.texte);
+    expect(surlignes.some((t) => t.includes('موقعًا فعّالًا'))).toBe(true);
+    expect(surlignes.some((t) => t.includes('يتكامل'))).toBe(true);
+    expect(surlignes).toContain('ES');
+    expect(surlignes).toContain('ATP');
+  });
+
+  it('P2.2: يستخرج بحدّ أقصى أهمّ خطوتين لرفع النقطة فورًا عند غياب المشكل أو المفاهيم', () => {
+    const sujetU3 = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.id === 'ts-u3-enzymes')!;
+    const rapport = analyserTexteScientifique(
+      'الإنزيم بروتين مهم في الخلية يتكامل مع الركيزة في الموقع الفعال فقط.',
+      sujetU3.concepts,
+      { exigerStructureComplete: true },
+    );
+    const top = extraireTopManquants(rapport);
+    expect(top.length).toBe(2);
+    expect(top[0].gainPoints).toMatch(/^\+0\.(5|75) ن$/);
+  });
+
+  it('P2.4: يعطي تسميات واضحة لثقل كل وحدة في الباك بدل النجوم الغامضة وحدها', () => {
+    expect(etiquetteImportanceBac(5)).toBe('تطيح بزاف في الباك');
+    expect(etiquetteImportanceBac(4)).toBe('مهمّة جدًّا للباك');
+    expect(etiquetteImportanceBac(3)).toBe('أساسية في الباك');
+    expect(etiquetteImportanceBac(2)).toBe('مطلوبة في البرنامج');
   });
 });

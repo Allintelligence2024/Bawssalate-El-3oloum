@@ -5,8 +5,9 @@
 //   * خطة الـ 30 يومًا ومواضيع الباك تبقى في طيّ اختياري هادئ في الأسفل دون ازدحام.
 
 import { useState } from 'react';
-import type { ItemChemin } from '../data/programme';
+import { UNITES, type ItemChemin } from '../data/programme';
 import type { Etat } from '../types';
+import type { VictoireBac } from '../utils/pointsBacProteges';
 import { aujourdhui, formatJourAr, joursNb, nb, salue } from '../utils/dates';
 import {
   planIntensif,
@@ -51,6 +52,9 @@ interface Props {
   onOuvrirReadiness?: (uniteId?: string) => void;
   onOuvrirExamenDemain?: (uniteId?: string) => void;
   onRelancerOnboarding?: () => void;
+  onChangerUniteDepart?: (uniteId: string) => void;
+  derniereVictoire?: VictoireBac | null;
+  onFermerVictoire?: () => void;
   onDefi60?: () => void;
   onSprint3Min?: (zen?: boolean) => void;
   onActiverJourRepos?: () => void;
@@ -105,6 +109,9 @@ export default function Principal({
   onOuvrirReadiness,
   onOuvrirExamenDemain,
   onRelancerOnboarding,
+  onChangerUniteDepart,
+  derniereVictoire,
+  onFermerVictoire,
   onSprint3Min,
   onActiverJourRepos,
   onFakh,
@@ -208,6 +215,35 @@ export default function Principal({
           </p>
         </div>
 
+        {/* شريط احتفاء هادئ من سطر واحد عند العودة من نشاط منجز (نقاط باك محميّة) */}
+        {derniereVictoire && (
+          <div
+            role="status"
+            data-testid="home-victory-banner"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-forest/35 bg-sage-soft/55 px-4 py-3 text-xs"
+          >
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-forest px-2.5 py-0.5 text-[11px] font-black text-paper">
+                {derniereVictoire.pointsTexte}
+              </span>
+              <span className="font-extrabold text-ink">{derniereVictoire.message}</span>
+              <span className="tnum text-[11px] font-bold text-ink-soft">
+                ({derniereVictoire.detail})
+              </span>
+            </div>
+            {onFermerVictoire && (
+              <button
+                type="button"
+                onClick={onFermerVictoire}
+                aria-label="إخفاء رسالة الإنجاز"
+                className="min-h-[36px] min-w-[36px] shrink-0 rounded-lg px-2 text-xs font-extrabold text-forest-deep hover:bg-forest/10"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
         {/* شريط حالتك الحقيقية: الوحدة الحالية + نقطتك على /20 */}
         <section
           aria-label="ملخّص وحدتك ومستواك"
@@ -215,8 +251,10 @@ export default function Principal({
         >
           <div className="flex flex-col justify-between gap-1.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-mute">وحدتك الحالية في الليسي</p>
-              {onRelancerOnboarding && (
+              <label htmlFor="home-unit-select" className="text-xs font-bold text-mute">
+                وحدتك الحالية في الليسي
+              </label>
+              {!onChangerUniteDepart && onRelancerOnboarding && (
                 <button
                   type="button"
                   onClick={onRelancerOnboarding}
@@ -226,9 +264,25 @@ export default function Principal({
                 </button>
               )}
             </div>
-            <p className="font-naskh text-base font-black text-ink">
-              الوحدة {nb(uniteCourante.unite.numero)} · {uniteCourante.unite.titre}
-            </p>
+            {onChangerUniteDepart ? (
+              <select
+                id="home-unit-select"
+                data-testid="home-unit-select"
+                value={uniteCourante.unite.id}
+                onChange={(e) => onChangerUniteDepart(e.target.value)}
+                className="font-naskh min-h-[42px] w-full rounded-xl border border-line bg-bg px-2.5 py-1.5 text-sm font-black text-ink transition-colors hover:border-forest/50 focus:border-forest focus:outline-none"
+              >
+                {UNITES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    الوحدة {nb(u.numero)} · {u.titre}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="font-naskh text-base font-black text-ink">
+                الوحدة {nb(uniteCourante.unite.numero)} · {uniteCourante.unite.titre}
+              </p>
+            )}
             <div className="mt-1 flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
                 <div
@@ -321,9 +375,9 @@ export default function Principal({
                       type="button"
                       data-testid="home-btn-bani"
                       onClick={() => onOuvrirBaniTexte(uniteCourante.unite.id)}
-                      className="btn btn-primary min-h-[44px] w-full text-xs font-extrabold whitespace-nowrap"
+                      className="btn btn-secondary min-h-[44px] w-full border-forest/35 text-xs font-extrabold text-forest-deep whitespace-nowrap hover:bg-sage-soft/60"
                     >
-                      باني النص العلمي (5 ن)
+                      باني النص العلمي (5 ن) ←
                     </button>
                   )}
                   {onOuvrirUltimes && (
@@ -333,7 +387,7 @@ export default function Principal({
                       onClick={onOuvrirUltimes}
                       className="btn btn-secondary min-h-[44px] w-full text-xs font-extrabold whitespace-nowrap"
                     >
-                      وثائق ومنحنيات الباك
+                      وثائق ومنحنيات الباك ←
                     </button>
                   )}
                 </div>
@@ -367,8 +421,8 @@ export default function Principal({
           </div>
         </section>
 
-        {/* العمود الثاني: حصّة اليوم الموحّدة (حسب طاقتك) + إيقاع الأسبوع */}
-        <div className="space-y-4 lg:col-span-5">
+        {/* العمود الثاني (أوّلًا على الهاتف ليظهر الزر الرئيسي فوق الطيّ): حصّة اليوم + إيقاع الأسبوع */}
+        <div className="order-first space-y-4 lg:order-none lg:col-span-5">
           {/* حصّة اليوم الواحدة — تتكيّف مع حالتك بلا أي تعارض */}
           <section className="hero-quest" aria-label="حصّة اليوم">
             <div className="leaf-glow" aria-hidden="true" />
@@ -436,24 +490,25 @@ export default function Principal({
               {sessionJour.libelleBouton}
             </button>
 
-            {energie === 'fatigue' && onActiverJourRepos && (
+            {onActiverJourRepos && (jourReposActif || bouclierReposDispo) && (
               <div className="relative z-10 mt-2.5">
                 {jourReposActif ? (
-                  <p role="status" className="text-xs font-bold text-[#cde8b8]">
+                  <p role="status" data-testid="home-rest-day-active" className="text-xs font-bold text-[#cde8b8]">
                     يوم راحة محمي مفعّل لليوم — سلسلتك محفوظة.
                   </p>
-                ) : bouclierReposDispo ? (
+                ) : (
                   <button
                     type="button"
+                    data-testid="home-btn-rest-day"
                     onClick={onActiverJourRepos}
                     className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[#cde8b8] underline underline-offset-4 hover:text-paper"
                   >
-                    <span className="h-3.5 w-3.5" aria-hidden="true">
+                    <span className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
                       <IcoBouclier />
                     </span>
-                    أو فعّل يوم راحة محمي (يحفظ السلسلة)
+                    تحتاج راحة اليوم؟ فعّل يوم راحة محمي (يحفظ السلسلة)
                   </button>
-                ) : null}
+                )}
               </div>
             )}
 
@@ -542,31 +597,13 @@ export default function Principal({
         </section>
       )}
 
-      {/* طيّ اختياري هادئ: خطة الـ 30 يومًا ومواضيع الباك (مخفية افتراضيًّا لراحة الشاشة) */}
-      <details className="rounded-2xl border border-line bg-paper p-4">
+      {/* طيّ اختياري هادئ: خطة الـ 30 يومًا للمراجعة (مخفية افتراضيًّا لراحة الشاشة) */}
+      <details className="rounded-2xl border border-line bg-paper p-4" data-testid="home-plan30-details">
         <summary className="flex min-h-[36px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold text-ink">
-          <span>خطة الـ 30 يومًا ومواضيع الباك الرسمية (30)</span>
+          <span>خطة الـ 30 يومًا للمراجعة</span>
           <span className="text-xs font-bold text-forest">عرض اختياري ▾</span>
         </summary>
-        <div className="mt-4 space-y-4 border-t border-line pt-4">
-          {onOuvrirSujetsBac && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-bg/60 p-3.5">
-              <div>
-                <p className="text-sm font-extrabold text-ink">مواضيع البكالوريا الرسمية (2013–2026)</p>
-                <p className="mt-0.5 text-xs text-ink-soft">
-                  30 موضوعًا بالوثائق المرسومة ووضع محاكاة 4 سا 30 د.
-                </p>
-              </div>
-              <button
-                type="button"
-                data-testid="home-btn-sujets-bac"
-                onClick={() => onOuvrirSujetsBac(false)}
-                className="btn btn-secondary min-h-[42px] shrink-0 px-3.5 text-xs font-extrabold whitespace-nowrap"
-              >
-                افتح المواضيع ←
-              </button>
-            </div>
-          )}
+        <div className="mt-4 border-t border-line pt-4">
           <CartePlan30Jours
             etat={etat}
             onBasculerJourFait={(cle) => onBasculerJourPlan30?.(cle)}

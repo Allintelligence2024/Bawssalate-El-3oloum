@@ -53,6 +53,8 @@ import {
   planRetourAccueilHero,
   remonterEnHaut,
 } from './utils/navigationHelpers';
+import { construireVictoireBac, type VictoireBac } from './utils/pointsBacProteges';
+import { UNITE_PAR_ID } from './data/programme';
 import Principal from './components/Principal';
 const Masari = lazy(() => import('./components/Masari'));
 const Exercices = lazy(() => import('./components/Exercices'));
@@ -355,6 +357,8 @@ export default function App() {
   blocageRef.current = blocageRestauration;
   const [repriseVisible, setRepriseVisible] = useState(true);
   const [onglet, setOnglet] = useState<Onglet>('principal');
+  const [ongletTadarobati, setOngletTadarobati] = useState<'quotidien' | 'ultimes' | 'labo'>('ultimes');
+  const [derniereVictoire, setDerniereVictoire] = useState<VictoireBac | null>(null);
   // Les تدريبات sont un sous-écran : la barre de retour renvoie à la porte d'origine.
   const [origineExercices, setOrigineExercices] = useState<'principal' | 'tadarobati' | 'ana'>('tadarobati');
   const [vueExercices, setVueExercices] = useState<'liste' | 'ateliers'>('liste');
@@ -500,6 +504,13 @@ export default function App() {
 
   function onEnregistrerReadiness(record: ExamenReadinessRecord): void {
     coach.signalerTravailEffectue();
+    setDerniereVictoire(
+      construireVictoireBac({
+        type: 'readiness',
+        noteSur20: record.noteSur20,
+        labelPortee: record.labelPortee,
+      }),
+    );
     setEtat((prev) => {
       const auj = aujourdhui();
       const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -513,6 +524,15 @@ export default function App() {
 
   function onEnregistrerTexteScientifique(sujetId: string, progres: TexteScientifiqueProgres): void {
     coach.signalerTravailEffectue();
+    setDerniereVictoire(
+      construireVictoireBac({
+        type: 'texte',
+        noteSur5: progres.meilleurScore5,
+        structureOk: progres.structureOk,
+        presents: progres.motsClesDetectes,
+        total: progres.totalMotsCles,
+      }),
+    );
     setEtat((prev) => {
       const auj = aujourdhui();
       const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -529,6 +549,14 @@ export default function App() {
 
   function onEnregistrerYoutubeCheck(record: YoutubeCheckRecord): void {
     coach.signalerTravailEffectue();
+    setDerniereVictoire(
+      construireVictoireBac({
+        type: 'youtube',
+        score: record.score,
+        total: record.total,
+        uniteTitre: UNITE_PAR_ID[record.uniteId]?.titre,
+      }),
+    );
     setEtat((prev) => {
       const auj = aujourdhui();
       const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -1013,6 +1041,18 @@ export default function App() {
     setEtat((prev) => ({ ...prev, carnet: [] }));
   }
 
+  function onMarquerFauteMaitrisee(id: string): void {
+    setEtat((prev) => {
+      const existantes = prev.carnet ?? [];
+      if (!existantes.some((f) => f.id === id)) return prev;
+      return {
+        ...prev,
+        carnet: existantes.filter((f) => f.id !== id),
+        fautesMaitrisees: (prev.fautesMaitrisees ?? 0) + 1,
+      };
+    });
+  }
+
   // ───────────── موافقة المزامنة ─────────────
 
   // المفضّلة (P3.3)
@@ -1278,6 +1318,7 @@ export default function App() {
           etat={etat}
           onFermer={() => setMode(null)}
           onOuvrirItem={ouvrirDepuisMindmap}
+          onBasculerFavori={basculerFavori}
         />
       );
     }
@@ -1483,7 +1524,8 @@ export default function App() {
           modeZenInitial={Boolean(mode.zen)}
           onItemReussi={onItemReussi}
           onFermer={() => setMode(null)}
-          onTermine={() =>
+          onTermine={() => {
+            setDerniereVictoire(construireVictoireBac({ type: 'sprint3min' }));
             setEtat((prev) => {
               const auj = aujourdhui();
               const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -1492,8 +1534,8 @@ export default function App() {
                 journal,
                 sprints3Min: [...(prev.sprints3Min ?? []), new Date().toISOString()].slice(-60),
               };
-            })
-          }
+            });
+          }}
         />
       );
     }
@@ -1629,6 +1671,7 @@ export default function App() {
           etat={etat}
           uniteInitiale={mode.uniteId}
           onEnregistrerProgres={onEnregistrerTexteScientifique}
+          onOuvrirSyntheses={() => setMode({ type: 'choixSynthese' })}
           onFermer={() => setMode(null)}
         />
       );
@@ -1682,6 +1725,12 @@ export default function App() {
           etat={etat}
           uniteInitiale={mode.uniteId}
           onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
+          onSessionTerminee={(pourcent, titreAr) => {
+            coach.signalerTravailEffectue();
+            setDerniereVictoire(
+              construireVictoireBac({ type: 'examenDemain', pourcent, titreAr }),
+            );
+          }}
           onFermer={() => setMode(null)}
         />
       );
@@ -1847,6 +1896,9 @@ export default function App() {
           onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
           onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
           onRelancerOnboarding={() => setOnboardingActif(true)}
+          onChangerUniteDepart={changerUniteDepart}
+          derniereVictoire={derniereVictoire}
+          onFermerVictoire={() => setDerniereVictoire(null)}
           onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => setMode({ type: 'sprint3min', zen })}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
@@ -1882,6 +1934,8 @@ export default function App() {
         <Suspense fallback={<ChargementEcran />}>
           <Tadarobati
             etat={etat}
+            ongletInitial={ongletTadarobati}
+            onChangerOnglet={setOngletTadarobati}
             ouvertRappel3q={rappel3qOuvert}
             onTravailEffectue={() => {
               setRappel3qOuvert(false);
@@ -1984,6 +2038,7 @@ export default function App() {
           etat={etat}
           carnet={etat.carnet ?? []}
           onEffacerCarnet={onEffacerCarnet}
+          onMarquerFauteMaitrisee={onMarquerFauteMaitrisee}
           onNom={(nom) => setEtat((prev) => ({ ...prev, nom }))}
           onDateBac={(iso) => setEtat((prev) => ({ ...prev, dateBac: iso }))}
           onSupprimerNote={onSupprimerNote}
@@ -2011,6 +2066,8 @@ export default function App() {
           evaluationsEntraineur={etat.maitriseSujets}
           onOuvrirEntraineur={() => setMode({ type: 'sujetsBac' })}
           onOuvrirReadiness={() => setMode({ type: 'readiness' })}
+          onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
+          onOuvrirMethodologie={() => setOnglet('manhajia')}
           onChangerUniteDepart={changerUniteDepart}
         />
         </Suspense>

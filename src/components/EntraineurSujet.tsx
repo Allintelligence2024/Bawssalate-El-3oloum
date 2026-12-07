@@ -337,7 +337,7 @@ export default function EntraineurSujet({
                     الوثائق المرسومة للتمرين ({nb(figsExercice.length)} أشكال — استغلّها بالأرقام)
                   </p>
                   {figsExercice.map((f) => (
-                    <FigureSujet key={f.cle} figure={f} />
+                    <FigureSujet key={f.cle} figure={f} masquerLegende />
                   ))}
                 </div>
               )}

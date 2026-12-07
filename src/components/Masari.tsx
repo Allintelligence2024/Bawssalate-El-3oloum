@@ -58,14 +58,19 @@ export default function Masari({
   const suivant = useMemo(() => prochainItem(etat), [etat]);
   const uniteRec = suivant ? uniteDeItem(suivant) : null;
   const uniteRecId = uniteRec?.id ?? 'u1';
+  const uniteCibleId =
+    etat.onboarding?.uniteDepart && UNITE_PAR_ID[etat.onboarding.uniteDepart]
+      ? etat.onboarding.uniteDepart
+      : uniteRecId;
+  const uniteCible = UNITE_PAR_ID[uniteCibleId] ?? uniteRec;
   const cleSuivant = suivant ? cleItem(suivant) : null;
 
   const [domaineId, setDomaineId] = useState<'d1' | 'd2' | 'd3'>(
-    (uniteRec?.domaineId as 'd1' | 'd2' | 'd3') ?? 'd1',
+    (uniteCible?.domaineId as 'd1' | 'd2' | 'd3') ?? 'd1',
   );
   const [activeUnitIdx, setActiveUnitIdx] = useState<number>(() => {
-    const d = DOMAINES.find((x) => x.id === (uniteRec?.domaineId ?? 'd1')) ?? DOMAINES[0];
-    const idx = d.unites.indexOf(uniteRecId);
+    const d = DOMAINES.find((x) => x.id === (uniteCible?.domaineId ?? 'd1')) ?? DOMAINES[0];
+    const idx = d.unites.indexOf(uniteCibleId);
     return idx >= 0 ? idx : 0;
   });
 
@@ -76,6 +81,32 @@ export default function Masari({
   const [burst, setBurst] = useState<BurstEffect | null>(null);
 
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const autoScrollFait = useRef(false);
+
+  // عند فتح «الوحدات»، انتقل تلقائيًّا إلى وحدة التلميذ الحالية في الليسي بدل فرض الوحدة 1 دائمًا
+  useEffect(() => {
+    if (autoScrollFait.current) return;
+    const d = DOMAINES.find((x) => x.id === domaineId);
+    const idx = d ? d.unites.indexOf(uniteCibleId) : -1;
+    if (idx <= 0) {
+      autoScrollFait.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const el = cardRefs.current[uniteCibleId];
+      if (el) {
+        autoScrollFait.current = true;
+        setActiveUnitIdx(idx);
+        const top = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - 76));
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
+        } else if (typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [domaineId, uniteCibleId]);
 
   const domaine = DOMAINES.find((d) => d.id === domaineId) ?? DOMAINES[0];
   const domaineMeta = MASARI_DOMAINES[domaineId];
@@ -131,7 +162,7 @@ export default function Masari({
     setDomaineId(id);
     const d = DOMAINES.find((x) => x.id === id);
     if (!d) return;
-    const recIdx = d.unites.indexOf(uniteRecId);
+    const recIdx = d.unites.indexOf(uniteCibleId);
     setActiveUnitIdx(recIdx >= 0 ? recIdx : 0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -334,7 +365,7 @@ export default function Masari({
       </div>
 
       {/* Main Reels Feed + Sticky Left Unit-Jump Indicator Rail */}
-      <div className="relative flex items-start gap-2.5 sm:gap-4">
+      <div className="relative flex items-start gap-1.5 sm:gap-4">
         <div className="min-w-0 flex-1 space-y-5">
           {domaine.unites.map((uniteId, uIdx) => {
             const isLast = uIdx === domaine.unites.length - 1;
@@ -367,7 +398,7 @@ export default function Masari({
         {/* Sticky Vertical Unit-Jump Indicator Rail (left edge in RTL) */}
         <aside
           aria-label="التنقّل السريع بين وحدات المجال"
-          className="sticky top-24 z-30 flex flex-none flex-col items-center gap-2 rounded-full border border-line bg-paper px-1.5 py-2.5 shadow-sm"
+          className="sticky top-24 z-30 flex flex-none flex-col items-center gap-1.5 rounded-full border border-line bg-paper px-1 py-2 shadow-sm sm:gap-2 sm:px-1.5 sm:py-2.5"
         >
           {railMeta.map((u, idx) => {
             const isActive = idx === activeUnitIdx;
@@ -444,6 +475,7 @@ export default function Masari({
           onFermer={() => setSelection(null)}
           onOuvrirLecon={onOuvrirItem}
           onOuvrirJalon={onVoirUnite}
+          onOuvrirMindmap={onOuvrirMindmap}
           onGagnerOr={handleGagnerOr}
         />
       )}

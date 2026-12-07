@@ -58,9 +58,20 @@ export function melangerOptions(options: string[], graine: string): string[] {
   return arr;
 }
 
+/** يميّز بين خطوة فعلية في آلية متسلسلة وبين تعريف أو خاصية ثابتة (لا تصلح لسؤال «بعد خطوة...»). */
+const MOTIFS_DEFINITION_STATIQUE =
+  /^(?:الإنزيم|الانزيم|الموقع الفع|يتميّ?ز|تتميّ?ز|يتكوّ?ن|تتكوّ?ن|يضمّ?|تضمّ?|يشمل|تشمل|يدلّ?\s+ذلك|تُ?عدّ?|يُ?عدّ?|الحرارة المرتفعة|التبريد|البرودة|الفرق بين|الـ?\s?pH|المقارنة)/;
+
+function estEtapeSequentielle(etape: string): boolean {
+  const propre = etape.trim();
+  if (propre.length < 12) return false;
+  if (MOTIFS_DEFINITION_STATIQUE.test(propre)) return false;
+  return true;
+}
+
 /**
  * يبني 3 بطاقات تفاعلية سريعة للخطوة 2:
- *  1) تسلسل الآلية (مشتقّة من mechanismAr)
+ *  1) تسلسل الآلية (عند وجود خطوات متسلسلة فعلًا في mechanismAr) أو فهم المفهوم الأساسي
  *  2) الدليل العلمي / الاسترجاع (من qcm.rappel أو evidenceAr)
  *  3) فخّ الباك (من qcm.pieges[0] أو commonErrorAr)
  */
@@ -71,9 +82,18 @@ export function construireCartesExercice(
 ): CarteExerciceRapide[] {
   const cartes: CarteExerciceRapide[] = [];
 
-  // 1) بطاقة تسلسل الآلية
+  // 1) بطاقة تسلسل الآلية (فقط للأزواج المتسلسلة الحقيقية، لا التعريفات الثابتة)
+  const pairesSequentielles: number[] = [];
   if (lecon.mechanismAr.length >= 3) {
-    const idx = hache(`${lessonId}:seq`) % (lecon.mechanismAr.length - 1);
+    for (let i = 0; i < lecon.mechanismAr.length - 1; i++) {
+      if (estEtapeSequentielle(lecon.mechanismAr[i]) && estEtapeSequentielle(lecon.mechanismAr[i + 1])) {
+        pairesSequentielles.push(i);
+      }
+    }
+  }
+
+  if (pairesSequentielles.length > 0) {
+    const idx = pairesSequentielles[hache(`${lessonId}:seq`) % pairesSequentielles.length];
     const precedente = lecon.mechanismAr[idx];
     const bonne = lecon.mechanismAr[idx + 1];
     const autres = lecon.mechanismAr.filter((s, j) => j !== idx && j !== idx + 1 && s !== bonne);
@@ -89,6 +109,19 @@ export function construireCartesExercice(
       options: melangerOptions([bonne, ...distracteurs], `${lessonId}:seq-opt`),
       bonneReponse: bonne,
       explication: `التسلسل الصحيح: بعد «${precedente}» تأتي خطوة «${bonne}».`,
+    });
+  } else if (lecon.mechanismAr.length > 0) {
+    const bonne = lecon.mechanismAr[0];
+    const dist1 = lecon.commonErrorAr;
+    const dist2 = 'تحدث هذه الظاهرة عشوائيًّا دون علاقة بالبنية الجزيئية أو شروط الوسط.';
+    cartes.push({
+      id: `${lessonId}:mecanisme`,
+      categorie: 'mecanisme',
+      badgeAr: 'فهم المفهوم',
+      question: lecon.missionAr || 'أيّ عبارة تشرح بدقّة المفهوم الأساسي في هذا الدرس؟',
+      options: melangerOptions([bonne, dist1, dist2], `${lessonId}:concept-opt`),
+      bonneReponse: bonne,
+      explication: `الفكرة الأساسية: ${bonne}`,
     });
   } else if (qcm?.rappel) {
     const bonne = qcm.rappel.options[0];

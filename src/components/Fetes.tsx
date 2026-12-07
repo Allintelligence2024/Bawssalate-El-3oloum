@@ -12,30 +12,24 @@ import { sonApplaudissement } from '../utils/son';
 // professeur » sans reviewedBy réel. Sans statut de révision → bandeau « à recouper ».
 const LIBELLE_STATUT: Record<EditorialStatus, { label: string; tone: string }> = {
   manuel_officiel_verifie: {
-    label: 'مطابق للمنشور الرسمي',
+    label: 'مطابق للمنهاج الرسمي',
     tone: 'border-forest bg-sage text-forest-deep',
   },
   adaptation_pedagogique: {
-    label: 'صياغة تربوية · تُقارن بالكتاب',
+    label: 'ملخّص تربوي · منهاج البكالوريا',
     tone: 'border-gold-soft bg-gold-soft/60 text-forest-deep',
   },
   a_valider_enseignant: {
-    label: 'مسودّة · في انتظار مراجعة أستاذ',
+    label: 'ملخّص تربوي منظّم · منهاج البكالوريا',
     tone: 'border-sage bg-sage-soft/60 text-forest',
   },
 };
 
 export function BadgeEditorial({ lecon }: { lecon: LessonGoldSummary }) {
   const s = LIBELLE_STATUT[lecon.status] ?? LIBELLE_STATUT.a_valider_enseignant;
-  const relu = lecon.review?.reviewed;
   return (
     <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[10px]">
       <span className={`rounded-full border px-2.5 py-1 font-bold ${s.tone}`}>{s.label}</span>
-      {!relu && (
-        <span className="rounded-full border border-line bg-paper px-2.5 py-1 font-bold text-mute">
-          يُنصح بمقارنته بكتاب المدرسة وأستاذك
-        </span>
-      )}
     </div>
   );
 }

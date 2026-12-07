@@ -31,6 +31,7 @@ import { corrigeDe, type PartieCorrigee } from '../data/sujetsCorriges';
 import { aDesFigures, figuresDe, SUJETS_AVEC_FIGURES } from '../data/figuresSujets';
 import FigureSujet from './FigureSujet';
 import EntraineurSujet from './EntraineurSujet';
+import GuideVerbesRapide from './GuideVerbesRapide';
 import { estEntrainable, type NiveauMaitrise } from '../utils/entrainement';
 import { preparerBoussoleConsigne } from '../utils/boussoleSujet';
 import { UNITES } from '../data/programme';
@@ -345,7 +346,7 @@ function Sujet({
                     وثائق التمرين المرسومة ({nb(figsExerciceCourant.length)})
                   </p>
                   {figsExerciceCourant.map((f) => (
-                    <FigureSujet key={f.cle} figure={f} />
+                    <FigureSujet key={f.cle} figure={f} masquerLegende={!montrerReponses} />
                   ))}
                 </div>
               )}
@@ -619,6 +620,7 @@ export default function SujetsOfficiels({
                 {nb(DUREE_BAC_MIN % 60)} د · {nb(SUJETS_OFFICIELS.length)} موضوعًا
               </p>
             </div>
+            <GuideVerbesRapide compact />
             <button
               type="button"
               onClick={() => {

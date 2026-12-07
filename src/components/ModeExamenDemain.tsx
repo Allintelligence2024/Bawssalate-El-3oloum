@@ -3,13 +3,14 @@
 // دون تقييد سقف «مهمّة واحدة يوميًّا»، مع فخاخ + وثائق SVG مرسومة + نص علمي محلي + ورقة نجاة.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Flame, ShieldAlert, Sparkles, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Download, Flame, ShieldAlert, Sparkles, XCircle } from 'lucide-react';
 import { UNITES } from '../data/programme';
 import { FIGURES_SUJETS, type Figure } from '../data/figuresSujets';
 import type { Etat } from '../types';
 import { analyserTexteScientifique, type RapportAnalyseTexte } from '../utils/analyseTexteScientifique';
 import { nb } from '../utils/dates';
 import { composerPlanExamenDemain, type PlanExamenDemain } from '../utils/examenDemain';
+import { exporterFeuilleSauvetageImage } from '../utils/exportCarteImage';
 import { melangerDeterministe } from '../utils/youtubeCompanion';
 import { sonApplaudissement, sonClic, sonFaux, sonJuste } from '../utils/son';
 import FigureSujet from './FigureSujet';
@@ -27,6 +28,7 @@ interface Props {
   uniteInitiale?: string;
   onFermer: () => void;
   onOuvrirReadiness?: (uniteId?: string) => void;
+  onSessionTerminee?: (pourcent: number, titreAr: string) => void;
 }
 
 type EtapeCrunch = 'setup' | 'pieges' | 'documents' | 'texte' | 'bilan';
@@ -36,6 +38,7 @@ export default function ModeExamenDemain({
   uniteInitiale,
   onFermer,
   onOuvrirReadiness,
+  onSessionTerminee,
 }: Props) {
   const defaut = uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u3';
   const [unitesChoisies, setUnitesChoisies] = useState<string[]>([defaut]);
@@ -47,6 +50,7 @@ export default function ModeExamenDemain({
   const [texte, setTexte] = useState<string>('');
   const [rapportTexte, setRapportTexte] = useState<RapportAnalyseTexte | null>(null);
   const [seed, setSeed] = useState<number>(1);
+  const [statutExport, setStatutExport] = useState<'idle' | 'busy' | 'ok' | 'err'>('idle');
   const conteneurRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -297,7 +301,7 @@ export default function ModeExamenDemain({
                   )}
                   {!q.schemaId && fig && (
                     <div className="mt-2">
-                      <FigureSujet figure={fig} />
+                      <FigureSujet figure={fig} masquerLegende={!aRepondu} />
                     </div>
                   )}
                   <h3 className="font-naskh mt-2 text-base font-extrabold leading-snug text-ink">
@@ -393,6 +397,14 @@ export default function ModeExamenDemain({
                   });
                   setRapportTexte(r);
                   if (r.noteEstimeeSur5 >= 3) sonApplaudissement();
+                  const okPieges = plan.questionsPieges.filter((q) => repPieges[q.id] === q.correctIndex).length;
+                  const okDocs = plan.questionsDocuments.filter((q) => repDocs[q.id] === q.correctIndex).length;
+                  const pctFinal = Math.round(
+                    (okPieges / 5) * 40 +
+                      (okDocs / Math.max(1, plan.questionsDocuments.length)) * 35 +
+                      (r.noteEstimeeSur5 / 5) * 25,
+                  );
+                  onSessionTerminee?.(pctFinal, plan.titreAr);
                   setEtape('bilan');
                 }}
                 className="btn-gold mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 text-sm font-extrabold"
@@ -473,6 +485,43 @@ export default function ModeExamenDemain({
                     <span>في التحليل: تعريف بالوثيقة + مجالات بالأرقام والوحدات + مقارنة بالشاهد + استنتاج.</span>
                   </li>
                 </ul>
+
+                <button
+                  type="button"
+                  data-testid="btn-save-rescue-card"
+                  disabled={statutExport === 'busy'}
+                  onClick={async () => {
+                    sonClic();
+                    setStatutExport('busy');
+                    const res = await exporterFeuilleSauvetageImage(
+                      {
+                        titreUnites: plan.titreAr,
+                        pourcentPret: scoreGlobal.pourcent,
+                        pieges: plan.piegesARelireMatin,
+                        motsManquants: rapportTexte?.manquants.map((m) => m.labelAr),
+                      },
+                      `bousala-sauvetage-${plan.uniteIds.join('-')}.png`,
+                    );
+                    setStatutExport(res === 'error' ? 'err' : 'ok');
+                    window.setTimeout(() => setStatutExport('idle'), 3500);
+                  }}
+                  className="btn btn-secondary mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border-honey-line bg-paper text-xs font-extrabold text-forest-deep hover:bg-sage-soft/50"
+                >
+                  {statutExport === 'ok' ? (
+                    <Check className="h-4 w-4 text-forest" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-4 w-4 text-forest" aria-hidden="true" />
+                  )}
+                  <span>
+                    {statutExport === 'busy'
+                      ? 'جاري تجهيز صورة ورقة النجاة…'
+                      : statutExport === 'ok'
+                        ? 'تمّ حفظ ورقة النجاة كصورة في جهازك ✓'
+                        : statutExport === 'err'
+                          ? 'تعذّر حفظ الصورة — أعد المحاولة'
+                          : 'احفظ ورقة النجاة كصورة (PNG لصباح الاختبار)'}
+                  </span>
+                </button>
               </div>
 
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
