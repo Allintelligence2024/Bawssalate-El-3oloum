@@ -11,6 +11,8 @@ import { normaliserArabe } from '../data/methodologie/analyseProf';
 
 export interface GuideBoussoleConsigne {
   verbePrincipal: string;
+  /** شارات الأفعال المكتشفة بترتيبها في التعليمة (مثل ['اذكر', 'تعرَّف'] أو ['مثِّل', 'اذكر']) */
+  verbesBadges: string[];
   typeTache: 'simple' | 'complexe';
   libelleTypeTache: string;
   raisonTypeTache: string;
@@ -35,6 +37,9 @@ export interface DiagnosticBrouillon {
   scoreCriteres: number;
   totalCriteres: number;
   conseilCourt: string;
+  /** صحيح عندما يحتوي الحقل على قالب البوصلة دون كتابة حقيقية كافية من التلميذ */
+  estGabaritVide: boolean;
+  motsEleve: number;
 }
 
 function construireModeleRedaction(
@@ -161,14 +166,37 @@ function construireModeleRedaction(
 }
 
 /**
+ * يستخرج تسمية مختصرة واضحة للفعل الأدائي لعرضها كشارة في الواجهة.
+ */
+function etiquetteCourteVerbe(verbeComplet: string, id: string): string {
+  if (id === 'v05') return 'اذكر';
+  if (id === 'v01') return 'سمِّ';
+  if (id === 'v02') return 'حدِّد';
+  if (id === 'v13') return 'علّل / برّر';
+  if (id === 'v17') return 'وضِّح / بيِّن';
+  if (id === 'v20') return 'صادق / ناقش';
+  if (id === 'v22') return 'نصّ علمي';
+  if (id === 'v23') return 'رسم / مخطّط وظيفي';
+  if (id === 'v24') return 'رسم تفسيري';
+  if (id === 'v25') return 'مخطّط تحصيلي';
+  return verbeComplet.split('/')[0].trim();
+}
+
+/**
  * يبني بطاقة «منهجية البوصلة» الكاملة لأي تعليمة بكالوريا من المواضيع الـ 30.
+ * يحلّل نصّ التعليمة نفسه أولًا حتى لا يطغى وسم `verbe` القديم على الأفعال الحقيقية (مثل مثِّل/اذكر/تعرَّف).
  */
 export function preparerBoussoleConsigne(
   verbe: string,
   texteConsigne: string,
 ): GuideBoussoleConsigne {
-  const entree = `${verbe} ${texteConsigne}`.trim();
-  const analyseXray = analyserConsigneBac(entree);
+  // 1) تحليل نصّ التعليمة مباشرةً دون حقن وسم قديم قد يلوّث النتيجة (مثل وسم «سمِّ» الخاطئ)
+  const analyseDirecte = analyserConsigneBac(texteConsigne);
+  const analyseXray =
+    analyseDirecte.verbesDetectes.length > 0
+      ? analyseDirecte
+      : analyserConsigneBac(`${verbe} ${texteConsigne}`.trim());
+
   const ficheVerbe = attenduDe(verbe);
 
   const planBrut =
@@ -180,7 +208,7 @@ export function preparerBoussoleConsigne(
             'استعمل المصطلحات العلمية الدقيقة واربطها بمعطيات السند.',
           ]
         : [
-            `أجب بدقّة على المطلوب في فعل «${verbe}».`,
+            `أجب بدقّة على المطلوب في التعليمة.`,
             'اربط جوابك بمعطيات الوثيقة وبالآلية العلمية من الدرس.',
           ];
 
@@ -203,12 +231,29 @@ export function preparerBoussoleConsigne(
         : ['تجنّب السرد الإنشائي العام دون أرقام أو دليل من الوثيقة.'];
 
   const { modele, estTexteScientifique, estSchemaOuPlan } = construireModeleRedaction(
-    verbe,
+    analyseXray.verbesDetectes[0]?.verbe ?? verbe,
     analyseXray,
   );
 
+  const verbesBadges =
+    analyseXray.verbesDetectes.length > 0
+      ? Array.from(
+          new Set(
+            analyseXray.verbesDetectes
+              .slice(0, 3)
+              .map((v) => etiquetteCourteVerbe(v.verbe, v.id)),
+          ),
+        )
+      : [verbe];
+
+  const verbePrincipal =
+    analyseXray.verbesDetectes.length > 1
+      ? verbesBadges.slice(0, 2).join(' + ')
+      : analyseXray.verbesDetectes[0]?.verbe ?? verbe;
+
   return {
-    verbePrincipal: analyseXray.verbesDetectes[0]?.verbe ?? verbe,
+    verbePrincipal,
+    verbesBadges,
     typeTache: analyseXray.typeTache,
     libelleTypeTache:
       analyseXray.typeTache === 'complexe'
@@ -227,47 +272,130 @@ export function preparerBoussoleConsigne(
 }
 
 /**
+ * يزيل نصوص قالب البوصلة الفارغ وعلامات الحذف (...) قبل عدّ كلمات التلميذ
+ * حتى لا تتحوّل الشارات إلى الأخضر بمجرّد الضغط على «أدرج قالب البوصلة».
+ */
+export function extraireContenuEleveBoussole(texte: string, modeleRedaction: string): {
+  texteEleve: string;
+  motsEleve: number;
+  contientGabarit: boolean;
+} {
+  const lignesModele = new Set(
+    modeleRedaction
+      .split('\n')
+      .map((l) => normaliserArabe(l.trim()))
+      .filter(Boolean),
+  );
+
+  // أجزاء القوالب المعروفة التي تُطرح إذا تركها التلميذ كما هي
+  const morceauxModele = modeleRedaction
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .flatMap((l) =>
+      l
+        .split(/\.\.\.|…|\(\.\.\.\)/)
+        .map((seg) => seg.trim())
+        .filter((seg) => seg.length >= 4),
+    );
+
+  let contientGabarit = false;
+  const lignesEleve: string[] = [];
+
+  for (const ligneBrute of texte.split('\n')) {
+    const trimmed = ligneBrute.trim();
+    if (!trimmed) continue;
+    const normLigne = normaliserArabe(trimmed);
+    if (lignesModele.has(normLigne)) {
+      contientGabarit = true;
+      continue;
+    }
+
+    let reste = trimmed;
+    for (const seg of morceauxModele) {
+      if (reste.includes(seg)) {
+        contientGabarit = true;
+        reste = reste.split(seg).join(' ');
+      }
+    }
+    // إزالة النقاط وعلامات الترقيم والرموز الفارغة من النصّ المتبقّي
+    reste = reste
+      .replace(/\.{2,}|…|\(\s*\)|[•\-–—:،؛؟?!←→]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (reste) lignesEleve.push(reste);
+  }
+
+  const texteEleve = lignesEleve.join(' ').trim();
+  const motsEleve = texteEleve ? texteEleve.split(/\s+/).filter((w) => w.length >= 2).length : 0;
+  return { texteEleve, motsEleve, contientGabarit };
+}
+
+/**
  * فاحص منهجية البوصلة الفوري للمسوّدة المكتوبة:
- * يعطي التلميذ إشارات حقيقية حول بنية جوابه (وليس نقطة وهمية).
+ * يعطي التلميذ إشارات حقيقية حول بنية جوابه (وليس نقطة وهمية ولا إيجابيات كاذبة للقالب الفارغ).
  */
 export function evaluerBrouillonBoussole(
   texte: string,
   guide: GuideBoussoleConsigne,
 ): DiagnosticBrouillon {
   const propre = texte.trim();
-  const norm = normaliserArabe(propre);
-  const mots = propre ? propre.split(/\s+/).filter(Boolean).length : 0;
+  const { texteEleve, motsEleve, contientGabarit } = extraireContenuEleveBoussole(
+    propre,
+    guide.modeleRedaction,
+  );
+  const estGabaritVide = propre.length > 0 && contientGabarit && motsEleve < 5;
+
+  const norm = normaliserArabe(estGabaritVide ? '' : propre);
+  const normEleve = normaliserArabe(texteEleve);
 
   const criteres: CritereBrouillon[] = [];
 
   if (guide.estTexteScientifique) {
-    const aIntroEtProbleme = propre.includes('؟') || /المشكل|كيف|ما هي/.test(norm);
-    const aDeveloppement = mots >= 25;
-    const aConclusion = /خاتمه|ومنه|نستنتج|خلاصه|اذن/.test(norm);
+    const aIntroEtProbleme =
+      !estGabaritVide &&
+      motsEleve >= 5 &&
+      (propre.includes('؟') || /المشكل|كيف|ما هي/.test(normEleve));
+    const aDeveloppement = !estGabaritVide && motsEleve >= 20;
+    const aConclusion =
+      !estGabaritVide &&
+      motsEleve >= 10 &&
+      /خاتمه|ومنه|نستنتج|خلاصه|اذن/.test(norm) &&
+      // يجب أن يكون بعد كلمة الخاتمة/الاستنتاج كلام حقيقي للتلميذ
+      /(?:خاتمه|ومنه|نستنتج|خلاصه|اذن)[^.\n]*\S{3,}/.test(normEleve.length > 0 ? norm : '');
     criteres.push(
       { id: 'probleme', label: 'طرح المشكل العلمي في المقدّمة (؟)', ok: aIntroEtProbleme },
       { id: 'corps', label: 'عرض علمي مرتّب ومفصّل', ok: aDeveloppement },
       { id: 'conclusion', label: 'خاتمة تجيب عن المشكل العلمي', ok: aConclusion },
     );
   } else if (guide.estSchemaOuPlan) {
-    const aFleches = /←|->|=>|ثم|يؤدي|ينتج/.test(propre);
-    const aTitre = /عنوان|مخطط|رسم/.test(norm);
+    const aFleches = !estGabaritVide && motsEleve >= 5 && /←|->|=>|ثم|يؤدي|ينتج/.test(propre);
+    const aTitre = !estGabaritVide && motsEleve >= 5 && /عنوان|مخطط|رسم/.test(norm);
     criteres.push(
-      { id: 'etapes', label: 'ترتيب واضح للعناصر والأسهم', ok: aFleches || mots >= 12 },
+      { id: 'etapes', label: 'ترتيب واضح للعناصر والأسهم', ok: aFleches || motsEleve >= 12 },
       { id: 'titre', label: 'تحديد عنوان المخطّط أو الرسم (+0.25ن)', ok: aTitre },
     );
   } else if (guide.typeTache === 'complexe') {
-    const aObservation = /نلاحظ|يمثل|تمثل|يبين|تظهر|عند|في غياب|في وجود|ارتفاع|انخفاض|ثبات|تزايد|تناقص/.test(norm);
-    const aConclusionPartielle = /نستنتج|يدل|استنتاج|يؤكد|ينفي|ومنه|اذن/.test(norm);
-    const aLienCausal = /لان|بسبب|مما يؤدي|نتيجه|وبالتالي|يعود الي/.test(norm);
+    const base = !estGabaritVide && motsEleve >= 5;
+    const aObservation =
+      base &&
+      /نلاحظ|يمثل|تمثل|يبين|تظهر|عند|في غياب|في وجود|ارتفاع|انخفاض|ثبات|تزايد|تناقص/.test(norm);
+    const aConclusionPartielle =
+      base && /نستنتج|يدل|استنتاج|يؤكد|ينفي|ومنه|اذن/.test(norm);
+    const aLienCausal =
+      base && /لان|بسبب|مما يؤدي|نتيجه|وبالتالي|يعود الي/.test(norm);
     criteres.push(
       { id: 'obs', label: 'استغلال معطيات الوثيقة (ملاحظة / مقارنة)', ok: aObservation },
       { id: 'concl', label: 'استنتاج جزئي أو مصادقة صريحة', ok: aConclusionPartielle },
       { id: 'lien', label: 'ربط سببي ومنطقي في التركيب', ok: aLienCausal },
     );
   } else {
-    const aContenu = mots >= 5;
-    const aConnecteur = /نلاحظ|نستنتج|يدل|لان|بسبب|يعود|مما|حيث|بينما|يتمثل/.test(norm);
+    const aContenu = !estGabaritVide && motsEleve >= 5;
+    const aConnecteur =
+      aContenu &&
+      /نلاحظ|نستنتج|يدل|لان|بسبب|يعود|مما|حيث|بينما|يتمثل|تتمثل|يتكون|تتكون|اذ|وهي|وهو/.test(
+        normEleve || norm,
+      );
     criteres.push(
       { id: 'reponse', label: 'صياغة إجابة واضحة ومباشرة', ok: aContenu },
       { id: 'precision', label: 'استعمال رابط علمي دقيق', ok: aConnecteur },
@@ -278,7 +406,9 @@ export function evaluerBrouillonBoussole(
   const totalCriteres = criteres.length;
 
   let conseilCourt = 'ابدأ بالمسوّدة أو اضغط «أدرج قالب البوصلة» لتتدرّب على الهيكلة الصحيحة.';
-  if (propre.length > 0) {
+  if (estGabaritVide) {
+    conseilCourt = 'قالب مُدرج — استبدل النقاط (...) بإجابتك العلمية (5 كلمات على الأقل) ليبدأ الفحص.';
+  } else if (propre.length > 0) {
     if (scoreCriteres === totalCriteres) {
       conseilCourt = 'بنية منهجية البوصلة متوفّرة — قارن الآن بعناصر التصحيح الرسمي لتدقيق المصطلحات.';
     } else {
@@ -294,5 +424,7 @@ export function evaluerBrouillonBoussole(
     scoreCriteres,
     totalCriteres,
     conseilCourt,
+    estGabaritVide,
+    motsEleve,
   };
 }

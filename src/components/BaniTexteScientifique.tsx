@@ -29,44 +29,36 @@ import {
 import { nb } from '../utils/dates';
 import { sonApplaudissement, sonClic, sonJuste } from '../utils/son';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
-import GuideVerbesRapide from './GuideVerbesRapide';
 import { IcoRetour } from './Icones';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
-import {
-  construireVictoireBac,
-  extraireTopManquants,
-  surlignerSegmentsTexte,
-} from '../utils/pointsBacProteges';
+import { BdiLtr, ScientificText } from './BdiLtr';
 
 interface Props {
   etat: Etat;
   uniteInitiale?: string;
   onEnregistrerProgres: (sujetId: string, progres: TexteScientifiqueProgres) => void;
-  onOuvrirSyntheses?: () => void;
   onFermer: () => void;
 }
 
 const LTR_ISOLATE = { direction: 'ltr', unicodeBidi: 'isolate' } as const;
 
-const NOMS_COURTS_UNITES: Record<string, string> = {
-  u1: 'تركيب البروتين',
-  u2: 'البنية والوظيفة',
-  u3: 'النشاط الإنزيمي',
-  u4: 'الدفاع عن الذات',
-  u5: 'الاتصال العصبي',
-  u6: 'التركيب الضوئي',
-  u7: 'التنفّس والتخمّر',
-  u8: 'التحويل الطاقوي',
-  u9: 'النشاط التكتوني',
-  u10: 'بنية الكرة الأرضية',
-  u11: 'البنيات التكتونية',
-};
+function titreCourtSansCoupure(titre: string, maxChars = 18): string {
+  const propre = titre.trim();
+  if (propre.length <= maxChars) return propre;
+  const mots = propre.split(/\s+/);
+  let res = '';
+  for (const m of mots) {
+    const essai = res ? `${res} ${m}` : m;
+    if (essai.length > maxChars && res) break;
+    res = essai;
+  }
+  return res || propre;
+}
 
 export default function BaniTexteScientifique({
   etat,
   uniteInitiale,
   onEnregistrerProgres,
-  onOuvrirSyntheses,
   onFermer,
 }: Props) {
   const initial = useMemo(() => {
@@ -117,7 +109,7 @@ export default function BaniTexteScientifique({
   const [texte, setTexte] = useState<string>(
     () => etat.textesScientifiques?.[initial]?.dernierTexte ?? '',
   );
-  const [guideOuvert, setGuideOuvert] = useState<boolean>(false);
+  const [guideOuvert, setGuideOuvert] = useState<boolean>(true);
   const [modeleVisible, setModeleVisible] = useState<boolean>(false);
   const [rapportValide, setRapportValide] = useState<RapportAnalyseTexte | null>(null);
   const conteneurRef = useRef<HTMLDivElement>(null);
@@ -137,13 +129,26 @@ export default function BaniTexteScientifique({
     setModeleVisible(false);
   }
 
-  // تحليل حيّ خفيف لعدد الكلمات وتلميح البنية أثناء الكتابة
+  const gabaritReference = useMemo(
+    () =>
+      [
+        sujet.guidePlan.intro,
+        sujet.guidePlan.probleme,
+        'أوّلًا، … لأنّ … ممّا يؤدّي إلى …',
+        'ثانيًا، … بفضل … وبالتالي …',
+        'خلاصة: ومنه نستنتج أنّ',
+      ].join('\n'),
+    [sujet.guidePlan.intro, sujet.guidePlan.probleme],
+  );
+
+  // تحليل حيّ خفيف لعدد الكلمات وتلميح البنية أثناء الكتابة (يرفض القالب الفارغ)
   const analyseLive = useMemo(
     () =>
       analyserTexteScientifique(texte, sujet.concepts, {
         exigerStructureComplete: true,
+        gabaritReference,
       }),
-    [texte, sujet.concepts],
+    [texte, sujet.concepts, gabaritReference],
   );
 
   const rapport = rapportValide;
@@ -152,6 +157,7 @@ export default function BaniTexteScientifique({
     sonClic();
     const res = analyserTexteScientifique(texte, sujet.concepts, {
       exigerStructureComplete: true,
+      gabaritReference,
     });
     setRapportValide(res);
 
@@ -197,7 +203,7 @@ export default function BaniTexteScientifique({
     >
       <div className="mx-auto max-w-3xl px-4 pb-20 pt-5">
         {/* ترويسة ثابتة ونظيفة */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onFermer}
@@ -208,26 +214,22 @@ export default function BaniTexteScientifique({
             </span>
             <span>رجوع</span>
           </button>
-          <div className="flex items-center gap-2">
-            <GuideVerbesRapide />
-            <p className="hidden text-xs font-extrabold text-forest sm:block">
-              التمرين الأول · 5 نقاط
-            </p>
-          </div>
+          <p className="text-xs font-extrabold text-forest">
+            التمرين الأول · 5 نقاط · تحليل محلي 100%
+          </p>
         </div>
 
         <header className="mb-4">
-          <p className="oeil">التحرير العلمي · منهجية ONEC · {nb(SUJETS_TEXTE_SCIENTIFIQUE.length)} موضوعًا + وثائق</p>
+          <p className="oeil">
+            التحرير العلمي · منهجية <BdiLtr>ONEC</BdiLtr> · {nb(SUJETS_TEXTE_SCIENTIFIQUE.length)}{' '}
+            موضوعًا + وثائق
+          </p>
           <h1 className="titre-1 mt-0.5">باني النص العلمي ومختبر الوثائق</h1>
           <p className="petit doux mt-1">
             اكتب فقرتك العلمية أو تحليلك لوثيقة مرسومة كما في ورقة البكالوريا — تقييم محلي فوري
             للكلمات المفتاحية والهيكلة والشاهد بلا إنترنت.
           </p>
-          <div
-            className={`mt-3 grid gap-2 ${onOuvrirSyntheses ? 'grid-cols-3' : 'grid-cols-2'}`}
-            role="tablist"
-            aria-label="اختر نوع التحرير"
-          >
+          <div className="mt-3 grid grid-cols-2 gap-2" role="tablist" aria-label="اختر نوع التحرير">
             <button
               type="button"
               role="tab"
@@ -236,13 +238,13 @@ export default function BaniTexteScientifique({
                 sonClic();
                 setModeAtelier('texte');
               }}
-              className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-colors ${
+              className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
                 modeAtelier === 'texte'
                   ? 'border-forest bg-forest text-paper'
                   : 'border-line bg-paper text-ink-soft hover:border-forest/45'
               }`}
             >
-              النص العلمي ({nb(SUJETS_TEXTE_SCIENTIFIQUE.length)})
+              النص العلمي ({nb(SUJETS_TEXTE_SCIENTIFIQUE.length)} موضوعًا · 5 ن)
             </button>
             <button
               type="button"
@@ -253,27 +255,14 @@ export default function BaniTexteScientifique({
                 sonClic();
                 setModeAtelier('document');
               }}
-              className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-colors ${
+              className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
                 modeAtelier === 'document'
                   ? 'border-forest bg-forest text-paper'
                   : 'border-line bg-paper text-ink-soft hover:border-forest/45'
               }`}
             >
-              تحليل وثيقة ({nb(CAS_ANALYSE_DOCUMENT.length)})
+              تحليل وثيقة وفرضية ({nb(CAS_ANALYSE_DOCUMENT.length)} وثائق)
             </button>
-            {onOuvrirSyntheses && (
-              <button
-                type="button"
-                data-testid="bani-btn-syntheses"
-                onClick={() => {
-                  sonClic();
-                  onOuvrirSyntheses();
-                }}
-                className="min-h-[44px] rounded-xl border border-line bg-paper px-2.5 py-2 text-xs font-extrabold text-ink-soft transition-colors hover:border-forest/45 hover:text-forest"
-              >
-                التركيب الحرّ (11)
-              </button>
-            )}
           </div>
         </header>
 
@@ -314,7 +303,9 @@ export default function BaniTexteScientifique({
               </div>
               <div className="mt-3 rounded-xl border border-forest/25 bg-sage-soft/40 p-3">
                 <p className="text-xs font-extrabold text-forest">التعليمة</p>
-                <p className="mt-1 text-sm font-bold leading-relaxed text-ink">{casDoc.consigne}</p>
+                <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
+                  <ScientificText text={casDoc.consigne} />
+                </p>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
@@ -431,7 +422,7 @@ export default function BaniTexteScientifique({
                   const premier = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.uniteId === u.id);
                   if (premier) changerSujet(premier.id);
                 }}
-                className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-right text-xs font-extrabold transition-colors ${
+                className={`min-h-[42px] shrink-0 rounded-xl border px-3 py-1.5 text-right text-xs font-extrabold transition-colors ${
                   actif
                     ? 'border-forest bg-forest text-paper'
                     : 'border-line bg-paper text-ink-soft hover:border-forest/50'
@@ -439,13 +430,11 @@ export default function BaniTexteScientifique({
               >
                 <span className="block">الوحدة {nb(u.numero)}</span>
                 <span
-                  className={`tnum block text-[10.5px] font-bold ${
+                  className={`tnum block text-[10px] font-bold ${
                     actif ? 'text-paper/85' : 'text-mute'
                   }`}
                 >
-                  {u.count > 1
-                    ? `${nb(u.count)} مواضيع`
-                    : (NOMS_COURTS_UNITES[u.id] ?? u.titre)}
+                  {u.count > 1 ? `${nb(u.count)} مواضيع` : titreCourtSansCoupure(u.titre)}
                 </span>
               </button>
             );
@@ -463,13 +452,13 @@ export default function BaniTexteScientifique({
                   key={s.id}
                   type="button"
                   onClick={() => changerSujet(s.id)}
-                  className={`rounded-xl border px-3 py-2 text-right text-xs font-bold leading-snug transition-colors ${
+                  className={`chip text-xs font-bold ${
                     actif
                       ? 'border-forest bg-sage-soft/70 text-forest-deep'
-                      : 'border-line bg-paper text-ink-soft hover:border-forest/45'
+                      : 'bg-paper text-ink-soft'
                   }`}
                 >
-                  الموضوع {nb(idx + 1)}: {s.titre}
+                  الموضوع {nb(idx + 1)}: {s.titre.slice(0, 34)}…
                   {prog && (
                     <span className="ms-1 tnum text-[10px] text-forest">
                       ({prog.meilleurScore5.toFixed(1)}/5)
@@ -491,11 +480,17 @@ export default function BaniTexteScientifique({
               {nb(sujet.concepts.length)} مصطلحات مفتاحية · 5 نقاط
             </span>
           </div>
-          <h2 className="font-naskh mt-2 text-xl font-black text-ink">{sujet.titre}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">{sujet.contexte}</p>
+          <h2 className="font-naskh mt-2 text-xl font-black text-ink">
+            <ScientificText text={sujet.titre} />
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            <ScientificText text={sujet.contexte} />
+          </p>
           <div className="mt-3 rounded-xl border border-forest/25 bg-sage-soft/40 p-3">
             <p className="text-xs font-extrabold text-forest">التعليمة الرسمية</p>
-            <p className="mt-1 text-sm font-bold leading-relaxed text-ink">{sujet.consigne}</p>
+            <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
+              <ScientificText text={sujet.consigne} />
+            </p>
           </div>
         </section>
 
@@ -566,7 +561,8 @@ export default function BaniTexteScientifique({
         <section className="carte mb-4 p-4 sm:p-5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="bani-texte-area" className="text-xs font-extrabold text-ink">
-              نصّك العلمي (يمكنك الكتابة بالعربية مع الرموز مثل ADN · ARNm · ATP · pH)
+              نصّك العلمي — باللغة العربية والرموز{' '}
+              <BdiLtr>(ADN · ARNm · ATP · pH)</BdiLtr>
             </label>
             <span className="tnum text-xs font-bold text-mute">
               {nb(analyseLive.nbMots)} كلمة
@@ -587,6 +583,15 @@ export default function BaniTexteScientifique({
             placeholder="اكتب المقدّمة ثمّ اطرح المشكل العلمي (؟)، بعدها اشرح الآلية في العرض باستعمال الروابط السببية (لأنّ، ممّا يؤدّي إلى، وبالتالي)، واختم بـ «خلاصة: …»"
             className="w-full rounded-2xl border border-line bg-bg p-4 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
           />
+
+          {analyseLive.estGabaritNonComplete && (
+            <p
+              role="status"
+              className="mt-2.5 rounded-xl border border-honey-line bg-honey-soft/75 px-3 py-2 text-xs font-extrabold text-honey-ink"
+            >
+              قالب مُدرج — أكمل الفراغات بجملك العلمية ليبدأ فحص الهيكلة والمفاهيم المفتاحية.
+            </p>
+          )}
 
           {/* شريط مؤشّر فوري للبنية الأربعة أثناء الكتابة */}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold">
@@ -657,23 +662,7 @@ export default function BaniTexteScientifique({
           >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="oeil">تقدير محلّي على سلم التمرين الأول (0.25 ن)</p>
-                  <span
-                    data-testid="bani-points-proteges"
-                    className="rounded-full bg-forest px-2.5 py-0.5 text-[11px] font-black text-paper"
-                  >
-                    {
-                      construireVictoireBac({
-                        type: 'texte',
-                        noteSur5: rapport.noteEstimeeSur5,
-                        structureOk: rapport.structureComplete,
-                        presents: rapport.presents,
-                        total: rapport.totalConcepts,
-                      }).pointsTexte
-                    }
-                  </span>
-                </div>
+                <p className="oeil">تقدير محلّي على سلم التمرين الأول (0.25 ن)</p>
                 <p className="mt-1 text-sm font-bold text-ink">{rapport.verdictAr}</p>
               </div>
               <div className="rounded-2xl border border-forest/30 bg-sage-soft/50 px-4 py-2 text-center">
@@ -687,72 +676,6 @@ export default function BaniTexteScientifique({
                 <span className="text-[11px] font-bold text-mute">تقدير تدريبي</span>
               </div>
             </div>
-
-            {/* عرض بصري «قبل ← بعد»: نصّك مع تظليل فوري للمصطلحات العلمية المكتشفة + أهم خطوتين للترقية */}
-            {(() => {
-              const termesDetectes = rapport.concepts
-                .filter((c) => c.present && c.termeTrouve)
-                .map((c) => c.termeTrouve as string);
-              const segments = surlignerSegmentsTexte(texte, termesDetectes);
-              const topManquants = extraireTopManquants(rapport);
-              return (
-                <div className="mt-4 space-y-3" data-testid="bani-avant-apres">
-                  <div className="rounded-2xl border border-line bg-bg/75 p-3.5">
-                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-extrabold text-forest-deep">
-                        نصّك المحلَّل (الكلمات العلمية المكتشفة مظلَّلة بالأخضر)
-                      </span>
-                      <span className="tnum font-bold text-mute">
-                        {nb(termesDetectes.length)} مصطلحًا بارزًا
-                      </span>
-                    </div>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
-                      {segments.map((seg, i) =>
-                        seg.surligne ? (
-                          <mark
-                            key={i}
-                            className="rounded-md bg-sage px-1 py-0.5 font-extrabold text-forest-deep"
-                          >
-                            {seg.texte}
-                          </mark>
-                        ) : (
-                          <span key={i}>{seg.texte}</span>
-                        ),
-                      )}
-                    </p>
-                  </div>
-
-                  {topManquants.length > 0 && (
-                    <div
-                      data-testid="bani-top-ameliorations"
-                      className="rounded-2xl border border-honey-line bg-honey-soft/55 p-3.5 text-xs"
-                    >
-                      <p className="font-extrabold text-honey-ink">
-                        أهمّ {topManquants.length === 1 ? 'خطوة' : 'خطوتين'} لرفع نقطتك فورًا (قبل ← بعد):
-                      </p>
-                      <ul className="mt-2 space-y-2">
-                        {topManquants.map((item) => (
-                          <li
-                            key={item.id}
-                            className="rounded-xl border border-honey-line/60 bg-paper px-3 py-2"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-extrabold text-ink">{item.titre}</span>
-                              <span className="tnum shrink-0 rounded-full bg-forest/12 px-2 py-0.5 text-[11px] font-black text-forest">
-                                {item.gainPoints}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
-                              {item.exemple}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
 
             {rapport.estHachou && (
               <div className="mt-3 flex items-start gap-2 rounded-xl border border-clay/40 bg-clay/10 p-3 text-xs font-bold text-clay">

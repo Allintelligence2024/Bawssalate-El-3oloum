@@ -94,8 +94,8 @@ function BoiteNoeud({
   const cliquable = etat === 'place' && Boolean(onClick);
   const decaleY = icone ? 10 : 0;
   const compact = w <= 165;
-  const tailleTitre = compact ? 12.2 : 13.5;
-  const tailleSous = compact ? 10 : 10.8;
+  const tailleTitre = compact ? 13 : 14.5;
+  const tailleSous = compact ? 11.2 : 12;
 
   return (
     <g
@@ -187,7 +187,7 @@ function BoiteNoeud({
             x={cx - 7}
             y={cy - 2 + decaleY}
             textAnchor="middle"
-            fontSize={compact ? 12 : 13}
+            fontSize={compact ? 13 : 14}
             fontWeight={800}
             fill={s.titreColor}
           >
@@ -195,12 +195,12 @@ function BoiteNoeud({
           </text>
           <text
             x={cx - 7}
-            y={cy + 14 + decaleY}
+            y={cy + 15 + decaleY}
             textAnchor="middle"
-            fontSize={10.2}
+            fontSize={11.2}
             fontWeight={700}
             fill={s.sousColor}
-            opacity={0.85}
+            opacity={0.9}
           >
             اختر من الأسفل
           </text>
@@ -210,7 +210,7 @@ function BoiteNoeud({
           x={cx - 7}
           y={cy + 5 + decaleY}
           textAnchor="middle"
-          fontSize={compact ? 12 : 13}
+          fontSize={compact ? 13 : 14}
           fontWeight={700}
           fill={s.titreColor}
         >

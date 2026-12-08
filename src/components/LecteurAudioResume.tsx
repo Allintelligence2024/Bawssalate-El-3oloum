@@ -23,7 +23,7 @@ import {
 } from '../utils/audioUrl';
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
 
-export const STATUT_AUDIO_RESUME = 'ملخّص صوتي قيد التجهيز';
+export const STATUT_AUDIO_RESUME = 'ملخّص صوتي — قيد مراجعة الأستاذ';
 export const STATUT_AUDIO_RESUME_VALIDE = 'ملخّص صوتي بصوت المستكشف';
 
 interface Props {

@@ -248,10 +248,10 @@ export default function ExamBlanc({
             <span className="block h-5 w-5">
               <IcoRetour />
             </span>
-            العودة إلى التدريبات
+            رجوع إلى الباك والمنهجية
           </button>
           <section className="card p-6">
-            <p className="eyebrow">وضيــفة شاملــة</p>
+            <p className="eyebrow">وظيفة شاملة</p>
             <h2 className="font-naskh mt-2 text-2xl font-bold">الامتحان التجريبي</h2>
             <p className="mt-3 text-sm leading-relaxed text-mute">
               امتحان على نمط بكالوريا علوم تجريبية يغطي البرنامج كله. لا نسبة مئوية ولا عدّ تنازلي:
@@ -285,7 +285,7 @@ export default function ExamBlanc({
                 <p className="font-bold">التمرين الثاني · استغلال وثيقتين</p>
                 <p className="mt-1 text-sm text-mute">
                   استقصاء موجَّه في {nb(enquete.etapes.length)} مراحل: سند ثم تحليل ثم ربط ثم
-                  استنتاج. تُرقَّع درجة البارم أمامك كلما تقدَّمت.
+                  استنتاج. تُرفَع درجة البارم أمامك كلما تقدَّمت.
                 </p>
               </div>
             </div>
@@ -535,7 +535,7 @@ export default function ExamBlanc({
               إعادة الامتحان
             </button>
             <button onClick={onFermer} className="btn btn-primary w-full">
-              العودة إلى التدريبات
+              رجوع إلى الباك والمنهجية
             </button>
           </div>
         </section>

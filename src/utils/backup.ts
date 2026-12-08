@@ -49,7 +49,7 @@ const drillRecord = z.union([
 const etatSchema = z.object({
   version: entier.optional(), progression: dictionnaire(progression),
   jalons: dictionnaire(z.object({ fait: z.boolean(), synthese: texte.optional(), ts: date.optional() })).optional(),
-  notes: liste(note).optional(), carnet: liste(faute).optional(), fautesMaitrisees: entier.optional(), journal: liste(date).optional(),
+  notes: liste(note).optional(), carnet: liste(faute).optional(), journal: liste(date).optional(),
   minutesTotales: nombre.optional(), revisions: entier.optional(), nom: court.optional(), dateBac: date.optional(),
   seancesJour: date.optional(), seancesComptees: entier.optional(), bonusJour: date.optional(),
   drills: dictionnaire(drillRecord).optional(), ateliers: dictionnaire(z.object({ fait: z.boolean(), ts: date })).optional(),

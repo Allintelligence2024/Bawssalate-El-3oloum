@@ -12,18 +12,17 @@ import {
   infographieMindmapDe,
   infographiesMindmapParUnite,
 } from '../data/mindmapInfographies';
-import { itemFait, leconsUniteFaites } from '../utils/moteur';
+import { itemFait, itemVerrouille, leconsUniteFaites } from '../utils/moteur';
 import { nb } from '../utils/dates';
 import { ACCENTS } from '../utils/accents';
 import CarteMindmapLecon from './CarteMindmapLecon';
-import { IcoCarte, IcoPont, IcoRetour, IcoVerifie } from './Icones';
+import { IcoCarte, IcoPont, IcoRetour, IcoVerifie, IcoVerrou } from './Icones';
 import MascotteKunz from './MascotteKunz';
 
 interface Props {
   etat: Etat;
   onFermer: () => void;
   onOuvrirItem: (item: ItemChemin) => void;
-  onBasculerFavori?: (lessonId: string) => void;
 }
 
 /** أيقونة ثقل البكالوريا — نقطتان حتى 5، بلا نسبة مئوية (قاعدة عدم التوتّر). */
@@ -49,26 +48,24 @@ function NoeudUnite({
   unite,
   etat,
   ouverte,
-  estActuelle,
   onBasculer,
   onOuvrirItem,
-  onBasculerFavori,
 }: {
   unite: Unite;
   etat: Etat;
   ouverte: boolean;
-  estActuelle: boolean;
   onBasculer: () => void;
   onOuvrirItem: (item: ItemChemin) => void;
-  onBasculerFavori?: (lessonId: string) => void;
 }) {
   const accent = ACCENTS[DOMAINES.find((d) => d.id === unite.domaineId)?.accent ?? 'forest'];
+  const faites = leconsUniteFaites(etat, unite.id);
   const jalonFait = itemFait(etat, { type: 'jalon', uniteId: unite.id });
-  const uniteActuelle = estActuelle;
+  const premierVerrouille = itemVerrouille(etat, { type: 'lecon', id: unite.lessonIds[0] });
+  const uniteActuelle = !premierVerrouille && faites < unite.lessonIds.length;
   const nbVisuels = infographiesMindmapParUnite(unite.id).length;
 
   return (
-    <li id={`mindmap-unite-${unite.id}`} className="relative">
+    <li className="relative">
       {/* وصلة الرسم الشجري */}
       <span aria-hidden className={`absolute top-6 right-0 h-px w-4 ${accent.dot}`} />
       <div
@@ -108,7 +105,6 @@ function NoeudUnite({
             </span>
             <span className="mt-0.5 block text-[11px] text-mute">
               {unite.fenetreAr} · {nb(unite.lessonIds.length)} دروس
-              {uniteActuelle ? ' · وحدتك الحالية' : ''}
             </span>
           </span>
           <PoidsBac poids={unite.poidsBac} />
@@ -125,10 +121,11 @@ function NoeudUnite({
             <p className="text-xs font-bold leading-relaxed text-forest-deep">{unite.questionAr}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-mute">{unite.competence}</p>
 
-            {/* دروس الوحدة — كل الدروس والبطاقات البصرية مفتوحة للمراجعة والوصول المباشر */}
+            {/* دروس الوحدة — المتطلبات القبلية + دروس المسار، تُعرض الدروس المصوّرة كبطاقة بصرية كاملة */}
             <ul className="mt-3 space-y-2.5">
               {[...(unite.prerequis ?? []), ...unite.lessonIds].map((id) => {
                 const item: ItemChemin = { type: 'lecon', id };
+                const verrouille = itemVerrouille(etat, item);
                 const fait = itemFait(etat, item);
                 const info = infographieMindmapDe(id);
 
@@ -138,9 +135,7 @@ function NoeudUnite({
                       <CarteMindmapLecon
                         info={info}
                         fait={fait}
-                        verrouille={false}
-                        favori={(etat.favoris ?? []).includes(id)}
-                        onBasculerFavori={onBasculerFavori ? () => onBasculerFavori(id) : undefined}
+                        verrouille={verrouille}
                         onOuvrirLecon={() => onOuvrirItem(item)}
                       />
                     </li>
@@ -151,21 +146,32 @@ function NoeudUnite({
                   <li key={id}>
                     <button
                       type="button"
+                      disabled={verrouille}
                       onClick={() => onOuvrirItem(item)}
                       className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-3 text-right text-xs transition-colors ${
-                        fait
-                          ? 'border-sage bg-sage-soft font-bold text-forest-deep hover:border-forest'
-                          : 'border-line bg-paper font-bold hover:border-forest'
+                        verrouille
+                          ? 'cursor-not-allowed border-line bg-cream/50 text-mute'
+                          : fait
+                            ? 'border-sage bg-sage-soft font-bold text-forest-deep hover:border-forest'
+                            : 'border-line bg-paper font-bold hover:border-forest'
                       }`}
                     >
                       <span
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
-                          fait ? 'bg-sage text-forest' : 'bg-sage-soft text-forest'
+                          fait
+                            ? 'bg-sage text-forest'
+                            : verrouille
+                              ? 'bg-line/70 text-mute'
+                              : 'bg-sage-soft text-forest'
                         }`}
                       >
                         {fait ? (
                           <span className="block h-4 w-4">
                             <IcoVerifie />
+                          </span>
+                        ) : verrouille ? (
+                          <span className="block h-3.5 w-3.5">
+                            <IcoVerrou />
                           </span>
                         ) : (
                           <span aria-hidden className="text-[11px] font-black">
@@ -184,12 +190,17 @@ function NoeudUnite({
                 );
               })}
 
-              {/* جسر الوحدة — مفتوح دائمًا للمراجعة السريعة */}
+              {/* جسر الوحدة */}
               <li>
                 <button
                   type="button"
+                  disabled={itemVerrouille(etat, { type: 'jalon', uniteId: unite.id })}
                   onClick={() => onOuvrirItem({ type: 'jalon', uniteId: unite.id })}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-gold-soft bg-gold-soft/50 px-3 py-3 text-right text-xs font-bold text-forest-deep transition-colors hover:border-gold"
+                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-3 text-right text-xs transition-colors ${
+                    itemVerrouille(etat, { type: 'jalon', uniteId: unite.id })
+                      ? 'cursor-not-allowed border-dashed border-line bg-cream/50 text-mute'
+                      : 'border-gold-soft bg-gold-soft/50 font-bold text-forest-deep hover:border-gold'
+                  }`}
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gold-soft text-honey-ink">
                     <span className="block h-4 w-4">
@@ -218,8 +229,6 @@ function NoeudUnite({
                       info={info}
                       fait={itemFait(etat, item)}
                       verrouille={false}
-                      favori={(etat.favoris ?? []).includes(id)}
-                      onBasculerFavori={onBasculerFavori ? () => onBasculerFavori(id) : undefined}
                       onOuvrirLecon={() => onOuvrirItem(item)}
                     />
                   </li>
@@ -233,32 +242,16 @@ function NoeudUnite({
   );
 }
 
-export default function Mindmap({ etat, onFermer, onOuvrirItem, onBasculerFavori }: Props) {
-  // الأولوية لوحدة التلميذ الحالية في الليسي، وإلا فأول وحدة غير مكتملة
-  const uniteDepart =
-    etat.onboarding?.uniteDepart && UNITE_PAR_ID[etat.onboarding.uniteDepart]
-      ? etat.onboarding.uniteDepart
-      : null;
-  const uniteCourante =
-    uniteDepart ??
-    DOMAINES.flatMap((d) => d.unites).find((uid) => {
-      const u = UNITE_PAR_ID[uid];
-      return leconsUniteFaites(etat, uid) < u.lessonIds.length;
-    }) ??
-    'u1';
-  const [ouverte, setOuverte] = useState<string | null>(uniteCourante);
+export default function Mindmap({ etat, onFermer, onOuvrirItem }: Props) {
+  // الوحدة الحالية مفتوحة افتراضيًا (أول وحدة غير مكتملة)
+  const uniteCourante = DOMAINES.flatMap((d) => d.unites).find((uid) => {
+    const u = UNITE_PAR_ID[uid];
+    const faites = leconsUniteFaites(etat, uid);
+    const verrouillee = itemVerrouille(etat, { type: 'lecon', id: u.lessonIds[0] });
+    return !verrouillee && faites < u.lessonIds.length;
+  });
+  const [ouverte, setOuverte] = useState<string | null>(uniteCourante ?? null);
   const [cibleScroll, setCibleScroll] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!uniteDepart || uniteDepart === 'u1') return;
-    const frame = requestAnimationFrame(() => {
-      const el = document.getElementById(`mindmap-unite-${uniteDepart}`);
-      if (el && typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'auto', block: 'start' });
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [uniteDepart]);
 
   useEffect(() => {
     if (!cibleScroll) return;
@@ -366,10 +359,8 @@ export default function Mindmap({ etat, onFermer, onOuvrirItem, onBasculerFavori
                         unite={u}
                         etat={etat}
                         ouverte={ouverte === uniteId}
-                        estActuelle={uniteId === uniteCourante}
                         onBasculer={() => setOuverte(ouverte === uniteId ? null : uniteId)}
                         onOuvrirItem={onOuvrirItem}
-                        onBasculerFavori={onBasculerFavori}
                       />
                     );
                   })}

@@ -12,12 +12,71 @@ import type { Etat } from '../types';
 export interface Piege {
   cle: string;
   enonce: string;
+  /** السياق/السؤال الأصلي حتى لا تظهر جمل تبدأ بـ «لأنّ...» بلا سياق */
+  question?: string;
   /** true = affirmation juste ; false = piège.
    *  Le nom `vrai` décrit l'énoncé, pas la réponse attendue. */
   vrai: boolean;
   explication: string;
   leconId: string;
   lecon: string;
+}
+
+export interface VerdictFakh {
+  bon: boolean;
+  xpGagne: number;
+  badge: string;
+  resumeVerite: string;
+  messageMascotte: string;
+}
+
+/**
+ * التقييم الدقيق لحكم التلميذ في «صيّاد الفخاخ»:
+ * - ditVrai = true  (التلميذ اختار «صحيح»)
+ * - ditVrai = false (التلميذ اختار «فخّ»)
+ * يكون الحكم صحيحًا فقط عندما يتطابق اختيار التلميذ مع حقيقة الجملة (`ditVrai === enonceVrai`).
+ */
+export function evaluerJugementFakh(ditVrai: boolean, enonceVrai: boolean): VerdictFakh {
+  const bon = ditVrai === enonceVrai;
+  const xpGagne = bon ? 2 : 0;
+
+  if (bon) {
+    return {
+      bon: true,
+      xpGagne,
+      badge: 'صيد ناجح · +2 XP',
+      resumeVerite: enonceVrai
+        ? 'أصبتَ! الجملة صحيحة علميًّا وليست فخًّا.'
+        : 'أصبتَ! هذه الجملة فخّ شائع في البكالوريا.',
+      messageMascotte: '',
+    };
+  }
+
+  if (enonceVrai) {
+    return {
+      bon: false,
+      xpGagne: 0,
+      badge: 'انتبه! ليست فخًّا',
+      resumeVerite: 'هذه الجملة صحيحة علميًّا — ماشي فخّ.',
+      messageMascotte:
+        'هذه الجملة صحيحة علميًّا وليست فخًّا — والغلط هنا ما ينقصش. اقرأ الشرح وتذكّرها يوم الامتحان!',
+    };
+  }
+
+  return {
+    bon: false,
+    xpGagne: 0,
+    badge: 'وقعتَ في الفخّ!',
+    resumeVerite: 'هذي فخّ: الجملة غالطة علميًّا.',
+    messageMascotte:
+      'هذا فخّ شائع في الباك — والغلط هنا ما ينقصش. سجّلناه، وترجع ليه وقت ما تحب.',
+  };
+}
+
+/** صيغة عربية سليمة للعدد والمعدود (3–10 جمع: «8 فخاخ مكشوفة»). */
+export function formaterCompteurFakh(trouves: number, total: number): string {
+  const nom = total >= 3 && total <= 10 ? 'فخاخ مكشوفة' : 'فخًّا مكشوفًا';
+  return `${trouves} من ${total} ${nom}`;
 }
 
 const TAILLE_SERIE = 8;
@@ -49,6 +108,7 @@ export function enoncesDeUnite(uniteId: string): Piege[] {
         sortie.push({
           cle: `fakh:${leconId}:${type}:${i}`,
           enonce,
+          question: qcm.question,
           vrai: i === 0,
           explication: qcm.explication,
           leconId,
@@ -84,6 +144,13 @@ export function piegesOfficiels(): { uniteId: string; unite: string; items: stri
     unite: u.titre,
     items: u.piegesAr ?? [],
   }));
+}
+
+/** مجموع الجمل التفاعلية والفخاخ الرسمية عبر كلّ الوحدات القابلة للعب. */
+export function compterFakhGlobal(): { totalPhrases: number; totalPiegesOfficiels: number } {
+  const totalPhrases = UNITES.reduce((acc, u) => acc + serieFakh(u.id).length, 0);
+  const totalPiegesOfficiels = piegesOfficiels().reduce((acc, o) => acc + o.items.length, 0);
+  return { totalPhrases, totalPiegesOfficiels };
 }
 
 /** Avancement dans une série d'unité. */

@@ -13,6 +13,9 @@ import { UNITE_PAR_ID, UNITES } from '../data/programme';
 import { nb } from '../utils/dates';
 import {
   avancementSerie,
+  compterFakhGlobal,
+  evaluerJugementFakh,
+  formaterCompteurFakh,
   piegesOfficiels,
   serieFakh,
   type Piege,
@@ -22,6 +25,7 @@ import { IcoRetour, IcoVerifie } from './Icones';
 import GuideIndice from './GuideIndice';
 import MascotteKunz from './MascotteKunz';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -47,6 +51,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
   const serie = uniteId ? serieFakh(uniteId) : [];
   const unite = uniteId ? UNITE_PAR_ID[uniteId] : undefined;
   const officiels = useMemo(() => piegesOfficiels(), []);
+  const globalFakh = useMemo(() => compterFakhGlobal(), []);
 
   const demarrer = (id: string) => {
     setUniteId(id);
@@ -54,14 +59,15 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     setJustes(0);
     setReponse(null);
     setPhase('jeu');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const juger = (ditVrai: boolean) => {
     if (reponse !== null) return;
     const p = serie[index];
-    const bon = ditVrai !== p.vrai;
+    const verdict = evaluerJugementFakh(ditVrai, p.vrai);
     setReponse(ditVrai);
-    if (bon) {
+    if (verdict.bon) {
       sonJuste();
       setJustes((j) => j + 1);
       onJugement(p.cle);
@@ -85,11 +91,13 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
   if (phase === 'choix') {
     return (
       <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6">
-        <div className="rangee rangee--entre mb-3">
+        <div className="rangee rangee--entre mb-3 flex-wrap gap-2">
           <button type="button" className="btn-mini" onClick={onFermer}>
             <span className="block h-3.5 w-3.5"><IcoRetour /></span> رجوع
           </button>
-          <span className="mention">{nb(officiels.reduce((s, o) => s + o.items.length, 0))} فخًّا رسميًّا</span>
+          <span className="mention">
+            {nb(globalFakh.totalPhrases)} جملة تفاعلية · {nb(globalFakh.totalPiegesOfficiels)} فخًّا وزاريًّا
+          </span>
         </div>
 
         <header className="mb-4">
@@ -109,9 +117,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
                 <span className="mention mention--vert tnum" aria-hidden="true">{nb(u.numero)}</span>
                 <div className="carte__texte mx-2 flex-1">
                   <p className="carte__titre">{u.titre}</p>
-                  <p className="petit doux">
-                    {nb(av.trouves)} من {nb(av.total)} فخًّا مكشوفًا
-                  </p>
+                  <p className="petit doux">{formaterCompteurFakh(av.trouves, av.total)}</p>
                 </div>
                 <button type="button" className="btn-mini" onClick={() => demarrer(u.id)}>
                   {av.finie ? 'عاود' : 'ابدأ'}
@@ -161,15 +167,21 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
         <section className="carte mt-4">
           <div className="rangee rangee--entre">
             <span className="oeil">الحصيلة</span>
-            <span className="mention mention--or">{nb(total)} جملة</span>
+            <span className="mention mention--or">{nb(total)} جمل</span>
           </div>
           <p className="carte__titre mt-2">
-            {nb(justes)} من {nb(total)} حكم صحيح
+            {nb(justes)} من {nb(total)} أحكام صحيحة
           </p>
-          <p className="petit doux mt-1">{nb(xp)} XP من الأحكام الصحيحة.</p>
+          <p className="petit doux mt-1">
+            <BdiLtr>{nb(xp)} XP</BdiLtr> من الأحكام الصحيحة.
+          </p>
           <p className="mention mention--vert mt-2">
             <span className="block h-3.5 w-3.5"><IcoVerifie /></span>
-            {justes === total ? 'سلسلة كاملة بلا غلطة · +4 XP' : 'كمّلت السلسلة · +4 XP'}
+            {justes === total ? (
+              <>سلسلة كاملة بلا غلطة · <BdiLtr>+4 XP</BdiLtr></>
+            ) : (
+              <>كمّلت السلسلة · <BdiLtr>+4 XP</BdiLtr></>
+            )}
           </p>
           {justes < total && (
             <p className="petit doux mt-2">
@@ -187,7 +199,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
               sousTitreAr:
                 justes === total
                   ? 'صِدتُ كلّ الفخاخ بلا غلطة!'
-                  : `كشفتُ ${nb(justes)} من ${nb(total)} فخّ علمي بنجاح`,
+                  : `أصبتُ في ${formaterCompteurFakh(justes, total)} بنجاح`,
               detailsAr: [`+${nb(xp + 4)} XP · تدريب ضدّ الفخاخ الرسمية`],
               accent: justes === total ? 'honey' : 'forest',
             }}
@@ -211,15 +223,16 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
   // ── jeu ──
   const p: Piege = serie[index];
   const aRepondu = reponse !== null;
-  const bon = aRepondu && reponse !== p.vrai;
+  const verdict = aRepondu ? evaluerJugementFakh(reponse, p.vrai) : null;
+  const bon = verdict?.bon ?? false;
 
   return (
-    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6">
+    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6" data-testid="fakh-jeu">
       <div className="rangee rangee--entre mb-3">
         <button type="button" className="btn-mini" onClick={() => setPhase('choix')}>
           <span className="block h-3.5 w-3.5"><IcoRetour /></span> رجوع
         </button>
-        <span className="mention">
+        <span className="mention tnum">
           {nb(index + 1)} من {nb(serie.length)}
         </span>
       </div>
@@ -232,9 +245,17 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
       </header>
 
       <section className="carte mb-3">
-        <span className="mention">تلميذ قال</span>
-        <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">«{p.enonce}»</p>
-        <p className="petit doux mt-2">من {p.lecon}</p>
+        {p.question && (
+          <div className="mb-3 rounded-xl border border-line bg-bg/75 px-3 py-2 text-xs leading-relaxed">
+            <span className="font-extrabold text-forest">السؤال: </span>
+            <span className="font-semibold text-ink">{p.question}</span>
+          </div>
+        )}
+        <span className="mention">تلميذ أجاب</span>
+        <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink" data-testid="fakh-enonce">
+          «{p.enonce}»
+        </p>
+        <p className="petit doux mt-2">من درس: {p.lecon}</p>
       </section>
 
       {!aRepondu && (
@@ -249,7 +270,14 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
       <div className="mt-3 flex gap-2">
         <button
           type="button"
-          className="btn btn--secondaire flex-1"
+          data-testid="btn-fakh-piege"
+          className={`btn flex-1 border-2 ${
+            aRepondu && reponse === false
+              ? bon
+                ? 'border-forest bg-sage-soft text-forest'
+                : 'border-clay bg-clay/12 text-clay'
+              : 'btn--secondaire'
+          }`}
           onClick={() => juger(false)}
           disabled={aRepondu}
         >
@@ -257,7 +285,14 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
         </button>
         <button
           type="button"
-          className="btn btn--secondaire flex-1"
+          data-testid="btn-fakh-vrai"
+          className={`btn flex-1 border-2 ${
+            aRepondu && reponse === true
+              ? bon
+                ? 'border-forest bg-sage-soft text-forest'
+                : 'border-clay bg-clay/12 text-clay'
+              : 'btn--secondaire'
+          }`}
           onClick={() => juger(true)}
           disabled={aRepondu}
         >
@@ -265,24 +300,42 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
         </button>
       </div>
 
-      {aRepondu && (
+      {aRepondu && verdict && (
         <>
-          <section className={`carte mt-3 ${bon ? 'border-primary/30 bg-primary-soft' : 'border-honey-line bg-honey-soft'}`}>
-            <div className="rangee rangee--galerie">
-              <span className={`mention ${bon ? 'mention--vert' : 'mention--or'}`}>
-                {bon ? 'صيد ناجح' : 'موش مشكل'}
+          <section
+            role="status"
+            data-testid="fakh-feedback"
+            data-result={bon ? 'correct' : 'wrong'}
+            className={`carte mt-3 border-2 ${
+              bon
+                ? 'border-forest/45 bg-sage-soft/60'
+                : 'border-clay/50 bg-clay/10'
+            }`}
+          >
+            <div className="rangee rangee--galerie flex-wrap gap-2">
+              <span
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black ${
+                  bon ? 'bg-forest text-on-primary' : 'bg-clay text-on-primary'
+                }`}
+              >
+                {verdict.xpGagne > 0 ? (
+                  <>
+                    <span>صيد ناجح ·</span>
+                    <BdiLtr>+{nb(verdict.xpGagne)} XP</BdiLtr>
+                  </>
+                ) : (
+                  verdict.badge
+                )}
               </span>
-              <span className="petit text-ink">
-                {p.vrai ? 'الجملة صحيحة علميًّا — ماشي فخّ.' : 'هذي فخّ: الجملة غالطة.'}
-              </span>
+              <span className="petit font-bold text-ink">{verdict.resumeVerite}</span>
             </div>
             <p className="petit mt-2 text-ink-soft">{p.explication}</p>
-            {!bon && (
+            {!bon && verdict.messageMascotte && (
               <div className="mt-3">
                 <MascotteKunz
                   compact
                   humeur="encouragement"
-                  message="هذا فخّ — والغلط هنا ما ينقصش. سجّلناه، وترجع ليه وقت ما تحب."
+                  message={verdict.messageMascotte}
                 />
               </div>
             )}

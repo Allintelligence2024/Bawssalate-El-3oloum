@@ -180,7 +180,7 @@ describe('restauration dans l’interface', () => {
     suspendreEcritureStats();
     try {
       await cliquer('تصدير نسختي');
-      expect(zone.textContent).toContain('تعذّرت قراءة الإحصاءات');
+      expect(zone.textContent).toContain('تعذّرت قراءة الإحصاءات المحفوظة');
       expect(zone.textContent).toContain('لم نصدّر نسخة ناقصة');
     } finally {
       await act(async () => appliquerStats(avant));

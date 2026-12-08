@@ -114,7 +114,7 @@ export default function AtelierConclusionRelation({
       {/* الترويسة ومبدّل التبويبين الداخليين */}
       <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>منهجية التحليل والاستنتاج · ص 46–47 من كتاب أ. كتفي</span>
+          <span>منهجية التحليل والاستنتاج · التمرين 2 و 3</span>
           <bdi dir="ltr" style={LTR_ISOLATE} className="tnum inline-block font-extrabold text-forest">
             {nb(clausesReussies.length + conclusionsReussies.length)} /{' '}
             {nb(PHRASES_ANALYSE_RELATION_EXPLICATION.length + CAS_USINE_CONCLUSION.length)}
@@ -127,6 +127,9 @@ export default function AtelierConclusionRelation({
         <p className="mt-1 text-xs font-semibold leading-relaxed text-ink-soft sm:text-sm">
           أكبر فخّين يُفقدان النقاط في التمرين 2 و3: كتابة «هذا يدلّ على» داخل التحليل، وإعادة وصف
           الأرقام مكان الاستنتاج.
+        </p>
+        <p className="mt-2 rounded-xl border border-forest/20 bg-paper/80 px-3 py-2 text-[11.5px] font-bold leading-relaxed text-forest">
+          تنبيه مهم: المقصود هنا «العلاقة البيانية» داخل فعل «حلّل» (طردية/عكسية بلا «لأنّ»)؛ أمّا إذا جاءت تعليمة مستقلّة بصيغة «حدّد العلاقة بين الشرط والنتيجة» فتتطلّب ربطًا سببيًا.
         </p>
 
         {/* تبويبان داخليان نظيفان */}
@@ -200,7 +203,11 @@ export default function AtelierConclusionRelation({
                 {nb(idxClause + 1)} / {nb(PHRASES_ANALYSE_RELATION_EXPLICATION.length)}
               </bdi>
             </p>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="اختيار الجملة">
+            <div
+              className="grid w-full grid-cols-5 gap-1.5 sm:flex sm:w-auto sm:flex-wrap"
+              role="group"
+              aria-label="اختيار الجملة"
+            >
               {PHRASES_ANALYSE_RELATION_EXPLICATION.map((p, i) => {
                 const fait = clausesReussies.includes(p.id);
                 const actif = i === idxClause;

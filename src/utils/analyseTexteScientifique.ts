@@ -45,6 +45,7 @@ export interface RapportAnalyseTexte {
   structure: VerificationStructure;
   structureComplete: boolean;
   estHachou: boolean;
+  estGabaritNonComplete: boolean;
   noteEstimeeSur5: number;
   verdictAr: string;
   conseilsAr: string[];
@@ -67,6 +68,25 @@ const MARQUEURS_PROBLEME = [
   'كيفاش',
 ];
 
+const CONNECTEURS_LOGIQUES = [
+  'لأنّ',
+  'بسبب',
+  'ممّا يؤدّي',
+  'وبالتالي',
+  'إذن',
+  'بفضل',
+  'عبر',
+  'بواسطة',
+  'حيث',
+  'فينتج',
+  'فيؤدّي',
+  'وعليه',
+  'من أجل',
+  'بينما',
+  'عكس',
+  'نتيجة',
+];
+
 const MARQUEURS_CONCLUSION = [
   'خلاصة',
   'خلاصه',
@@ -84,8 +104,61 @@ const MARQUEURS_CONCLUSION = [
   'بالتالي',
 ];
 
+const LIGNES_GABARIT_VIDE_RE = [
+  /^أوّلًا[،,]?\s*(…|\.{2,})?\s*لأنّ\s*(…|\.{2,})?$/,
+  /^ثانيًا[،,]?\s*(…|\.{2,})?\s*ممّا يؤدّي إلى\s*(…|\.{2,})?$/,
+  /^بفضل\s*(…|\.{2,})?\s*وبالتالي\s*(…|\.{2,})?$/,
+  /^خلاصة\s*:\s*ومنه نستنتج أنّ\s*(…|\.{2,})?$/,
+  /^المقدّمة\s*:\s*\(تمهيد/,
+  /^المشكل العلمي\s*:\s*كيف\s*(\.{2,}|…)\s*؟?$/,
+];
+
 function arrondirQuart(n: number): number {
   return Math.round(n * 4) / 4;
+}
+
+function nettoyerGabaritTexte(
+  texteBrut: string,
+  gabaritReference?: string,
+): { texteEleve: string; contientGabarit: boolean } {
+  const lignesRef = new Set(
+    (gabaritReference ?? '')
+      .split('\n')
+      .map((l) => normalizeAr(l.trim()))
+      .filter(Boolean),
+  );
+
+  let contientGabarit = false;
+  const retenues: string[] = [];
+
+  for (const ligneBrute of (texteBrut || '').split('\n')) {
+    const trimmed = ligneBrute.trim();
+    if (!trimmed) continue;
+    const normL = normalizeAr(trimmed);
+
+    if (lignesRef.has(normL)) {
+      contientGabarit = true;
+      continue;
+    }
+    if (LIGNES_GABARIT_VIDE_RE.some((re) => re.test(trimmed))) {
+      contientGabarit = true;
+      continue;
+    }
+    // سطر يحتوي نقاط حذف فارغة (...) بدون محتوى حقيقي كافٍ
+    if (/(…|\.{3,})/.test(trimmed)) {
+      contientGabarit = true;
+      const sansPoints = trimmed
+        .replace(/أوّلًا|ثانيًا|لأنّ|ممّا يؤدّي إلى|بفضل|وبالتالي|خلاصة\s*:|ومنه نستنتج أنّ/g, ' ')
+        .replace(/\.{2,}|…|[،,:؛؟?!]/g, ' ')
+        .trim();
+      if (tokenizeAr(sansPoints, false).length < 4) {
+        continue;
+      }
+    }
+    retenues.push(trimmed);
+  }
+
+  return { texteEleve: retenues.join('\n').trim(), contientGabarit };
 }
 
 function conceptEstPresent(texteBrut: string, texteNorm: string, concept: ConceptScientifique): string | undefined {
@@ -125,32 +198,6 @@ function conceptEstPresent(texteBrut: string, texteNorm: string, concept: Concep
   return undefined;
 }
 
-const REGEX_CONNECTEURS: Array<{ label: string; regex: RegExp }> = [
-  { label: 'لأنّ', regex: /(?:^|\s)[وف]?لان(?:ه|ها|هم|هن|نا|ك|كم)?(?=\s|$)/ },
-  { label: 'بسبب', regex: /(?:^|\s)[وف]?بسبب(?=\s|$)/ },
-  { label: 'ممّا يؤدّي', regex: /(?:^|\s)[وف]?مما\s+يودي(?=\s|$)/ },
-  { label: 'وبالتالي', regex: /(?:^|\s)[وف]?بالتالي(?=\s|$)/ },
-  { label: 'إذن', regex: /(?:^|\s)[وف]?اذن(?=\s|$)/ },
-  { label: 'بفضل', regex: /(?:^|\s)[وف]?بفضل(?=\s|$)/ },
-  { label: 'عبر', regex: /(?:^|\s)[وف]?عبر(?=\s|$)/ },
-  { label: 'بواسطة', regex: /(?:^|\s)[وف]?بواسطه(?=\s|$)/ },
-  { label: 'حيث', regex: /(?:^|\s)[وف]?حيث(?=\s|$)/ },
-  { label: 'فينتج', regex: /(?:^|\s)[وف]?ينتج(?=\s|$)/ },
-  { label: 'فيؤدّي', regex: /(?:^|\s)[وف]?يودي(?=\s|$)/ },
-  { label: 'وعليه', regex: /(?:^|\s)[وف]?عليه(?=\s|$)/ },
-  { label: 'من أجل', regex: /(?:^|\s)[وف]?من\s+اجل(?=\s|$)/ },
-  { label: 'بينما', regex: /(?:^|\s)[وف]?بينما(?=\s|$)/ },
-  { label: 'عكس', regex: /(?:^|\s)[وف]?ب?عكس(?=\s|$)/ },
-  { label: 'نتيجة', regex: /(?:^|\s)[وف]?نتيجه(?=\s|$)/ },
-];
-
-function marqueurMotPresent(norm: string, marqueur: string): boolean {
-  const mNorm = normalizeAr(marqueur);
-  if (!mNorm) return false;
-  const escaped = mNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-  return new RegExp(`(?:^|\\s)[وف]?${escaped}(?=\\s|$)`).test(norm);
-}
-
 export function verifierStructureTexte(
   texteBrut: string,
   presents: number,
@@ -162,10 +209,10 @@ export function verifierStructureTexte(
 
   // 1. طرح المشكل العلمي: علامة استفهام أو أداة استفهام علمية
   const aPointInterrogation = /[؟?]/.test(propre);
-  const aMarqueurInterro = MARQUEURS_PROBLEME.some((m) => marqueurMotPresent(norm, m));
-  const probleme = aPointInterrogation || (aMarqueurInterro && mots.length >= 14);
+  const aMarqueurInterro = MARQUEURS_PROBLEME.some((m) => norm.includes(normalizeAr(m)));
+  const probleme = (aPointInterrogation && mots.length >= 5) || (aMarqueurInterro && mots.length >= 14);
 
-  // 2. المقدمة: وجود تمهيد قبل طرح المشكل أو فقرة أولى لا تقل عن 8 كلمات
+  // 2. المقدمة: وجود تمهيد قبل طرح المشكل أو فقرة أولى لا تقل عن 6 كلمات
   const idxQ = propre.search(/[؟?]/);
   let introduction = false;
   if (idxQ > 0) {
@@ -176,11 +223,12 @@ export function verifierStructureTexte(
     introduction = paragraphes.length >= 2 ? tokenizeAr(paragraphes[0], false).length >= 6 : mots.length >= 18;
   }
 
-  // 3. الروابط السببية والمنطقية — مطابقة بحدود الكلمات لمنع الأخطاء مثل «لان» داخل «الانزيم»
+  // 3. الروابط السببية والمنطقية
   const connecteursTrouves: string[] = [];
-  for (const { label, regex } of REGEX_CONNECTEURS) {
-    if (regex.test(norm) && !connecteursTrouves.includes(label)) {
-      connecteursTrouves.push(label);
+  for (const c of CONNECTEURS_LOGIQUES) {
+    const cNorm = normalizeAr(c);
+    if (norm.includes(cNorm) && !connecteursTrouves.includes(c)) {
+      connecteursTrouves.push(c);
     }
   }
 
@@ -188,12 +236,23 @@ export function verifierStructureTexte(
   const seuilConcepts = Math.max(1, Math.min(2, totalConcepts));
   const corps = mots.length >= 18 && presents >= seuilConcepts;
 
-  // 5. الخاتمة: مؤشر ختامي بحدود الكلمات في النصف الأخير من النص
+  // 5. الخاتمة: مؤشر ختامي في الثلث الأخير من النص مع جملة خاتمة حقيقية (≥ 4 كلمات بعد المؤشر)
   const dernierTiers = propre.slice(Math.floor(propre.length * 0.55));
   const dernierTiersNorm = normalizeAr(dernierTiers);
-  const conclusion =
-    mots.length >= 20 &&
-    MARQUEURS_CONCLUSION.some((m) => marqueurMotPresent(dernierTiersNorm, m));
+  let conclusion = false;
+  if (mots.length >= 20) {
+    for (const m of MARQUEURS_CONCLUSION) {
+      const mNorm = normalizeAr(m);
+      const pos = dernierTiersNorm.indexOf(mNorm);
+      if (pos !== -1) {
+        const apres = dernierTiersNorm.slice(pos + mNorm.length).trim();
+        if (tokenizeAr(apres, false).length >= 3) {
+          conclusion = true;
+          break;
+        }
+      }
+    }
+  }
 
   return {
     introduction,
@@ -208,21 +267,27 @@ export function verifierStructureTexte(
  * تحليل نصّ علمي أو تركيب حرّ 100% محليًا، وإرجاع:
  * - الكلمات المفتاحية الموجودة والناقصة
  * - فحص بنية النص العلمي (مقدّمة · مشكل · عرض · خاتمة)
- * - كشف الحشو
+ * - كشف الحشو والقالب الفارغ غير المُكمَل
  * - تقدير صادق على 5 نقاط (بسلّم 0.25)
  */
 export function analyserTexteScientifique(
   texte: string,
   concepts: ConceptScientifique[],
-  options?: { exigerStructureComplete?: boolean },
+  options?: { exigerStructureComplete?: boolean; gabaritReference?: string },
 ): RapportAnalyseTexte {
   const propre = (texte || '').trim();
-  const norm = normalizeAr(propre);
-  const mots = tokenizeAr(propre, false);
-  const estHachou = detecterStuffing(propre);
+  const { texteEleve, contientGabarit } = nettoyerGabaritTexte(propre, options?.gabaritReference);
+  const motsEleve = tokenizeAr(texteEleve, false);
+  const estGabaritNonComplete = propre.length > 0 && contientGabarit && motsEleve.length < 5;
+
+  // نُقيّم الكلمات المفتاحية على النصّ المُحرَّر فعليًا من التلميذ (وليس القالب المنسوخ فقط)
+  const cibleEvaluation = estGabaritNonComplete ? '' : texteEleve;
+  const norm = normalizeAr(cibleEvaluation);
+  const mots = tokenizeAr(cibleEvaluation, false);
+  const estHachou = !estGabaritNonComplete && detecterStuffing(cibleEvaluation);
 
   const resultats: ResultatConcept[] = concepts.map((c) => {
-    const trouve = conceptEstPresent(propre, norm, c);
+    const trouve = cibleEvaluation ? conceptEstPresent(cibleEvaluation, norm, c) : undefined;
     return {
       id: c.id,
       labelAr: c.labelAr,
@@ -233,7 +298,24 @@ export function analyserTexteScientifique(
 
   const presents = resultats.filter((r) => r.present).length;
   const manquants = resultats.filter((r) => !r.present);
-  const structure = verifierStructureTexte(propre, presents, concepts.length);
+  const structure = estGabaritNonComplete
+    ? {
+        introduction: false,
+        probleme: false,
+        corps: false,
+        conclusion: false,
+        connecteursTrouves: [],
+      }
+    : verifierStructureTexte(propre, presents, concepts.length);
+
+  // إذا أُدرج القالب الجاهز ولم يكتب التلميذ محتوى العرض/الخاتمة بعد، لا نعتبر العرض أو الخاتمة منجزين
+  if (!estGabaritNonComplete && contientGabarit) {
+    if (motsEleve.length < 10) {
+      structure.corps = false;
+      structure.conclusion = false;
+    }
+  }
+
   const structureComplete =
     structure.introduction && structure.probleme && structure.corps && structure.conclusion;
 
@@ -241,7 +323,7 @@ export function analyserTexteScientifique(
   const exigerStructure = options?.exigerStructureComplete ?? true;
   let score = 0;
 
-  if (mots.length >= 5) {
+  if (!estGabaritNonComplete && mots.length >= 5) {
     const poidsTotal = concepts.reduce((acc, c) => acc + (c.poids ?? 1), 0) || 1;
     const poidsAtteint = concepts.reduce(
       (acc, c, idx) => acc + (resultats[idx]?.present ? (c.poids ?? 1) : 0),
@@ -250,23 +332,14 @@ export function analyserTexteScientifique(
     const ratioConcepts = poidsAtteint / poidsTotal;
 
     if (exigerStructure) {
-      // 3.50 للمعارف والكلمات المفتاحية + 1.00 لهيكلة النص العلمي + 0.50 للروابط المنطقية
-      score += ratioConcepts * 3.5;
-      let bonusForme = 0;
-      if (structure.introduction) bonusForme += 0.25;
-      if (structure.probleme) bonusForme += 0.25;
-      if (structure.corps) bonusForme += 0.25;
-      if (structure.conclusion) bonusForme += 0.25;
-      if (structure.connecteursTrouves.length >= 2) bonusForme += 0.5;
-      else if (structure.connecteursTrouves.length === 1) bonusForme += 0.25;
-      // لا يُمنح كامل تنقيط الشكل إذا كان المضمون العلمي ناقصًا جدًّا
-      const facteurContenu = Math.min(1, ratioConcepts + 0.35);
-      score += bonusForme * facteurContenu;
-
-      // سقف واقعي للنصوص القصيرة جدًّا مقارنةً بمتطلّبات التمرين الأوّل (5 نقاط)
-      if (mots.length < 35) score = Math.min(score, 2.0);
-      else if (mots.length < 55) score = Math.min(score, 2.75);
-      else if (mots.length < 70) score = Math.min(score, 3.5);
+      // 3.25 للمعارف والكلمات المفتاحية + 1.25 لهيكلة النص العلمي + 0.5 للروابط المنطقية
+      score += ratioConcepts * 3.25;
+      if (structure.introduction) score += 0.25;
+      if (structure.probleme) score += 0.5;
+      if (structure.corps) score += 0.25;
+      if (structure.conclusion) score += 0.25;
+      if (structure.connecteursTrouves.length >= 2) score += 0.5;
+      else if (structure.connecteursTrouves.length === 1) score += 0.25;
     } else {
       // للتركيب الحرّ القصير (لا يشترط مقدمة ومشكل علمي بالضرورة)
       score += ratioConcepts * 4.0;
@@ -282,31 +355,34 @@ export function analyserTexteScientifique(
   const noteEstimeeSur5 = Math.max(0, Math.min(5, arrondirQuart(score)));
 
   const conseilsAr: string[] = [];
-  if (estHachou) {
-    conseilsAr.push('تنبيه حشو: تجنّب سرد المصطلحات بفواصل متتالية — اربطها في جمل سببية متماسكة.');
-  }
-  if (exigerStructure && !structure.probleme) {
-    conseilsAr.push('أضف «طرح المشكل العلمي» في نهاية المقدّمة بصيغة تساؤل واضح (؟) — عليه 0.5 ن مضمونة.');
-  }
-  if (exigerStructure && !structure.conclusion) {
-    conseilsAr.push('اختم النص بجملة مركّزة تبدأ بـ «خلاصة / ومنه نستنتج…» تجيب مباشرة عن المشكل.');
-  }
-  if (structure.connecteursTrouves.length === 0 && mots.length >= 8) {
-    conseilsAr.push('استعمل روابط سببية دقيقة (لأنّ، ممّا يؤدّي إلى، وبالتالي، بفضل) لربط الآليات.');
-  }
-  if (exigerStructure && mots.length >= 15 && mots.length < 70) {
-    conseilsAr.push('النصّ قصير نسبيًّا لتمرين 5 نقاط — فصّل الآليات الجزيئية والأسباب والنتائج (نحو 90–140 كلمة).');
-  }
-  if (manquants.length > 0) {
-    const apercu = manquants
-      .slice(0, 3)
-      .map((m) => m.labelAr)
-      .join(' · ');
-    conseilsAr.push(`كلمات مفتاحية غائبة قد تنقص من تنقيطك: ${apercu}.`);
+  if (estGabaritNonComplete) {
+    conseilsAr.push('قالب مُدرج — استبدل الفراغات (…) بإجابتك العلمية (5 كلمات على الأقل) لتبدأ التقييم الحقيقي.');
+  } else {
+    if (estHachou) {
+      conseilsAr.push('تنبيه حشو: تجنّب سرد المصطلحات بفواصل متتالية — اربطها في جمل سببية متماسكة.');
+    }
+    if (exigerStructure && !structure.probleme) {
+      conseilsAr.push('أضف «طرح المشكل العلمي» في نهاية المقدّمة بصيغة تساؤل واضح (؟) — عليه 0.5 ن مضمونة.');
+    }
+    if (exigerStructure && !structure.conclusion) {
+      conseilsAr.push('اختم النص بجملة مركّزة تبدأ بـ «خلاصة / ومنه نستنتج…» تجيب مباشرة عن المشكل.');
+    }
+    if (structure.connecteursTrouves.length === 0 && mots.length >= 8) {
+      conseilsAr.push('استعمل روابط سببية دقيقة (لأنّ، ممّا يؤدّي إلى، وبالتالي، بفضل) لربط الآليات.');
+    }
+    if (manquants.length > 0) {
+      const apercu = manquants
+        .slice(0, 3)
+        .map((m) => m.labelAr)
+        .join(' · ');
+      conseilsAr.push(`كلمات مفتاحية غائبة قد تنقص من تنقيطك: ${apercu}.`);
+    }
   }
 
   let verdictAr = 'ابدأ بكتابة فقرتك العلمية لتظهر لك الكلمات المفتاحية والهيكلة فورًا.';
-  if (mots.length >= 5) {
+  if (estGabaritNonComplete) {
+    verdictAr = 'قالب مُدرج — أكمل الفراغات بأفكارك ومصطلحاتك العلمية ليتفعّل فحص الهيكلة والنقطة.';
+  } else if (mots.length >= 5) {
     if (estHachou) {
       verdictAr = 'حشو مصطلحات — أعد صياغة الأفكار في جمل علمية مترابطة.';
     } else if (noteEstimeeSur5 >= 4.25) {
@@ -329,6 +405,7 @@ export function analyserTexteScientifique(
     structure,
     structureComplete,
     estHachou,
+    estGabaritNonComplete,
     noteEstimeeSur5,
     verdictAr,
     conseilsAr,
@@ -372,7 +449,7 @@ export interface CasAnalyseDocument {
   uniteNumero: number;
   typeExercice: 'analyse' | 'hypothese';
   titre: string;
-  schemaId: 'enzyme-vmax' | 'enzyme-cinetique' | 'synapse-traces' | 'immunite-lyse' | 'photo-courbes';
+  schemaId: 'enzyme-cinetique' | 'synapse-traces' | 'immunite-lyse' | 'photo-courbes';
   consigne: string;
   amorceAr: string;
   concepts: ConceptScientifique[];
@@ -399,7 +476,7 @@ export const CAS_ANALYSE_DOCUMENT: CasAnalyseDocument[] = [
     uniteNumero: 3,
     typeExercice: 'analyse',
     titre: 'تحليل مقارن لمنحنى سرعة التفاعل الإنزيمي مع المادّة X ودونها',
-    schemaId: 'enzyme-vmax',
+    schemaId: 'enzyme-cinetique',
     consigne:
       'حلِّل نتائج الوثيقة المقابلة مبرزًا تأثير المادّة X على سرعة التفاعل الإنزيمي، ثمّ استنتج نوع التثبيط.',
     amorceAr: 'تمثّل الوثيقة تغيّرات سرعة التفاعل الإنزيمي بدلالة تركيز الركيزة… حيث نلاحظ في غياب المادّة X (الشاهد)… بينما في وجود المادّة X… ومنه نستنتج أنّ…',

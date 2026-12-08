@@ -222,6 +222,8 @@ export function evaluerRedactionZeroPiege(
   texte: string,
 ): ResultatRedactionZeroPiege {
   const norm = normaliserArabe(texte);
+  const normInitial = normaliserArabe(cas.brouillonPiegeInitial);
+  const estNonModifie = norm === normInitial;
   const alertes: AlertePiegeProf[] = [...scannerPiegesRedaction(texte, cas.typeDoc)];
 
   if (cas.porteeAttendue) {
@@ -230,17 +232,19 @@ export function evaluerRedactionZeroPiege(
   }
 
   const aChiffreOuTemoin =
-    !cas.exigeChiffreOuTemoin ||
-    /(\d|شاهد|مرجع|غياب)/.test(norm);
+    !estNonModifie &&
+    (!cas.exigeChiffreOuTemoin || /(\d|شاهد|مرجع|غياب)/.test(norm));
 
   const motsTrouves = cas.motsScientifiques.filter((m) => norm.includes(normaliserArabe(m))).length;
-  const aTermesScientifiques = motsTrouves >= 2 && norm.length >= 45;
+  const aTermesScientifiques = !estNonModifie && motsTrouves >= 2 && norm.length >= 45;
 
-  const aStructureConclusionOuEquilibre = cas.exigeEquilibreNormalAnormal
-    ? verifierEquilibreNormalAnormal(texte).equilibreOk
-    : /(نستنتج|ومنه|اذن|الاستنتاج|مقارن|بينما)/.test(norm);
+  const aStructureConclusionOuEquilibre =
+    !estNonModifie &&
+    (cas.exigeEquilibreNormalAnormal
+      ? verifierEquilibreNormalAnormal(texte).equilibreOk
+      : /(نستنتج|ومنه|اذن|الاستنتاج|مقارن|بينما)/.test(norm));
 
-  const sansPiege = alertes.length === 0 && norm.length >= 25;
+  const sansPiege = !estNonModifie && alertes.length === 0 && norm.length >= 25;
 
   const criteres: CritereSilencieux[] = [
     {
@@ -271,7 +275,12 @@ export function evaluerRedactionZeroPiege(
   const estValide20 = scoreSur4 === 4;
 
   let conseilPrincipal: string;
-  if (alertes.length > 0) {
+  if (estNonModifie) {
+    conseilPrincipal =
+      alertes.length > 0
+        ? `هذه مسوّدة فخّ قبل التعديل (${alertes[0].titre}) — عدّل النصّ بيدك أو اضغط لبِنات الإصلاح أسفله لتضيء المؤشّرات.`
+        : 'هذه المسوّدة تحتاج إلى تعديلك أولًا — أضف الحالة المرجعية أو اضغط لبِنات الإصلاح أسفله.';
+  } else if (alertes.length > 0) {
     conseilPrincipal = `${alertes[0].titre} — ${alertes[0].correction}`;
   } else if (cas.exigeEquilibreNormalAnormal && !aStructureConclusionOuEquilibre) {
     conseilPrincipal = verifierEquilibreNormalAnormal(texte).message;

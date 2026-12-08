@@ -3,7 +3,6 @@ import { LISTE_ATELIERS_CARTES } from '../data/ateliersCartes';
 import { TOTAL_DEFS, TOTAL_QCM } from '../data/drills/axes';
 import { EXERCICES_ULTIMES } from '../data/exercicesUltimes';
 import { EXPERIENCES_LABO } from '../data/laboratoireCuriosite';
-import { SCHEMAS } from '../data/schemas';
 import type { Etat } from '../types';
 import { nb } from './dates';
 import { competenceDue } from './moteur';
@@ -31,6 +30,8 @@ export interface ResumeRevisionErreurs {
   cible: 'fakh' | 'methodo';
 }
 
+const TOTAL_SCHEMAS = 6;
+
 export function compteursTadarobati(etat: Etat): CompteursTadarobati {
   const faitsDrills = etat.drills ?? {};
   const ultimesIds = new Set(EXERCICES_ULTIMES.map((e) => e.id));
@@ -48,7 +49,7 @@ export function compteursTadarobati(etat: Etat): CompteursTadarobati {
     drillsFaits,
     drillsTotal: TOTAL_QCM + TOTAL_DEFS,
     schemasFaits,
-    schemasTotal: SCHEMAS.length,
+    schemasTotal: TOTAL_SCHEMAS,
     fakhFaits,
     flashcardsVues,
     ateliersFaits,

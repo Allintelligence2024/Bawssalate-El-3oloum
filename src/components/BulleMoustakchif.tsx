@@ -44,7 +44,7 @@ export default function BulleMoustakchif({
   return (
     <div
       dir="rtl"
-      className="sans-impression fixed bottom-20 left-4 z-40 flex flex-col items-end gap-2.5 lg:bottom-6"
+      className="sans-impression fixed top-16 left-3 z-50 flex flex-col items-end gap-2.5 md:top-auto md:bottom-20 md:left-4 lg:bottom-6"
     >
       {/* 1) النافذة المنبثقة عند النقر فقط */}
       {glossaireOuvert && (
@@ -106,14 +106,14 @@ export default function BulleMoustakchif({
         </div>
       )}
 
-      {/* 4) الزرّ العائم الهادئ للمساعد وقاموس المصطلحات */}
+      {/* 4) الزرّ العائم على الشاشات المتوسطة والكبيرة فقط — على الهاتف ننقله للشريط العلوي حتى لا يغطي الأزرار */}
       <button
         type="button"
         data-testid="bulle-moustakchif-fab"
         onClick={() => onBasculerGlossaire(!glossaireOuvert)}
         aria-expanded={glossaireOuvert}
         aria-label={glossaireOuvert ? 'إغلاق القاموس والمساعد' : 'افتح قاموس المصطلحات والمساعد'}
-        className={`group relative flex h-12 w-12 items-center justify-center rounded-2xl border shadow-md transition-transform hover:scale-105 active:scale-95 ${
+        className={`group relative hidden h-12 w-12 items-center justify-center rounded-2xl border shadow-md transition-transform hover:scale-105 active:scale-95 md:flex ${
           glossaireOuvert
             ? 'border-forest bg-forest text-paper'
             : 'border-forest/35 bg-paper text-forest hover:border-forest'

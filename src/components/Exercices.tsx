@@ -21,6 +21,7 @@ import {
   type EtatAdaptatif,
   type Evenement,
 } from '../utils/adaptatif';
+import { BdiLtr } from './BdiLtr';
 import { ChoixUnique } from './Communs';
 import { IcoRetour } from './Icones';
 
@@ -288,7 +289,7 @@ export default function Exercices({
             ))}
           </div>
           <p className="tnum text-xs font-bold text-mute">
-            عرض {nb(filtres.length)} {filtres.length === 1 ? 'ورشة' : 'ورشات'}
+            عرض {nb(filtres.length)} {filtres.length >= 3 && filtres.length <= 10 ? 'ورشات' : 'ورشة'}
           </p>
         </div>
 
@@ -318,9 +319,9 @@ export default function Exercices({
                     <h2 className="font-naskh text-base font-extrabold text-ink">
                       الوحدة {nb(groupe.numero)} · {groupe.titreUnite}
                     </h2>
-                    <span className="tnum shrink-0 text-xs font-bold text-mute">
+                    <BdiLtr className="tnum shrink-0 text-xs font-bold text-mute">
                       {nb(faitsUnite)} / {nb(groupe.items.length)}
-                    </span>
+                    </BdiLtr>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">

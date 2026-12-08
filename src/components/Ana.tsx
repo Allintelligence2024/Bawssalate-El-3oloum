@@ -36,7 +36,6 @@ interface Props {
   etat: Etat;
   carnet?: FauteCarnet[];
   onEffacerCarnet: () => void;
-  onMarquerFauteMaitrisee?: (id: string) => void;
   onNom: (nom: string) => void;
   onDateBac: (iso: string) => void;
   onSupprimerNote: (id: string) => void;
@@ -59,8 +58,6 @@ interface Props {
   evaluationsEntraineur?: Record<string, Record<string, 0 | 1 | 2>>;
   onOuvrirEntraineur: () => void;
   onOuvrirReadiness?: () => void;
-  onOuvrirBaniTexte?: (uniteId?: string) => void;
-  onOuvrirMethodologie?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
 }
 
@@ -120,7 +117,6 @@ export default function Ana({
   etat,
   carnet = [],
   onEffacerCarnet,
-  onMarquerFauteMaitrisee,
   onNom,
   onDateBac,
   onSupprimerNote,
@@ -143,8 +139,6 @@ export default function Ana({
   evaluationsEntraineur,
   onOuvrirEntraineur,
   onOuvrirReadiness,
-  onOuvrirBaniTexte,
-  onOuvrirMethodologie,
   onChangerUniteDepart,
 }: Props) {
   const [volet, setVolet] = useState<'analyse' | 'reglages'>('analyse');
@@ -252,15 +246,15 @@ export default function Ana({
 
       {/* ═══ القسم 1: شجرة تحليل الأداء الموحّدة ═══ */}
       <div hidden={volet !== 'analyse'} className="space-y-4">
-        {/* بطاقة جاهزية الباك (/20) — زر واحد واضح دون تكرار مواضيع الباك */}
+        {/* بطاقة جاهزية الباك (/20) + مواضيع الباك الـ 30 */}
         {(() => {
           const tendance = calculerTendanceReadiness(etat.examensReadiness);
           return (
             <section className="card border-forest/30 bg-sage-soft/25 p-4" aria-label="جاهزية الباك">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
                   <p className="eyebrow">دليل تقدّمك الحقيقي · سلّم 5 / 7 / 8</p>
-                  <p className="font-naskh tnum mt-0.5 text-lg font-black text-ink">
+                  <p className="font-naskh mt-0.5 text-lg font-black text-ink">
                     {tendance.derniereNote !== null
                       ? `آخر جاهزية: ${tendance.derniereNote.toFixed(2)} / 20`
                       : 'قس مستواك الحقيقي على 20 (اختياري)'}
@@ -270,18 +264,27 @@ export default function Ana({
                       ? `تطوّرك من أول اختبار (${tendance.premiereNote?.toFixed(2)}) إلى اليوم: ${
                           tendance.delta >= 0 ? `+${tendance.delta.toFixed(2)}` : tendance.delta.toFixed(2)
                         } ن`
-                      : 'أول نقطة هي فقط نقطة انطلاق — المهم هو المنحنى الطالع وكشف أين تضيع نقاطك.'}
+                      : 'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'}
                   </p>
                 </div>
-                {onOuvrirReadiness && (
+                <div className="flex flex-wrap gap-2">
+                  {onOuvrirReadiness && (
+                    <button
+                      type="button"
+                      onClick={onOuvrirReadiness}
+                      className="btn btn-primary min-h-[42px] px-3.5 text-xs"
+                    >
+                      اختبار الجاهزية (/20)
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={onOuvrirReadiness}
-                    className="btn btn-primary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs font-extrabold"
+                    onClick={onOuvrirEntraineur}
+                    className="btn btn-secondary min-h-[42px] px-3.5 text-xs"
                   >
-                    اختبار الجاهزية (/20)
+                    مواضيع الباك (30)
                   </button>
-                )}
+                </div>
               </div>
             </section>
           );
@@ -299,11 +302,6 @@ export default function Ana({
           onBasculerFavori={onBasculerFavori}
           onSupprimerNote={onSupprimerNote}
           onEffacerCarnet={onEffacerCarnet}
-          onMarquerFauteMaitrisee={onMarquerFauteMaitrisee}
-          fautesMaitrisees={etat.fautesMaitrisees ?? 0}
-          onOuvrirBaniTexte={onOuvrirBaniTexte}
-          onOuvrirMethodologie={onOuvrirMethodologie}
-          onOuvrirSujetsBac={onOuvrirEntraineur}
           onExporterCarnet={() => {
             setNoteExport(null);
             exporterCarnet(carnet)
@@ -314,341 +312,317 @@ export default function Ana({
         />
       </div>
 
-      {/* ═══ القسم 2: إعداداتي — 3 أقسام واضحة وبسيطة (تبقى في الـ DOM لحماية الاستعادة والمزامنة) ═══ */}
-      <div hidden={volet !== 'reglages'} className="space-y-6">
-        {/* 1. مساري: الهوية، تاريخ الباك، وحدتي في الليسي، وتفضيلات الدراسة */}
-        <section className="space-y-3" aria-label="مساري" data-testid="settings-section-parcours">
-          <div className="px-1">
-            <p className="text-xs font-extrabold text-forest">1. مساري</p>
-            <h2 className="font-naskh text-base font-black text-ink">الهوية والهدف ووحدة الليسي</h2>
-          </div>
-
-          <div className="card p-5">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-bold text-ink-soft" htmlFor="nom">
-                  اسمي
-                </label>
-                <input
-                  id="nom"
-                  type="text"
-                  dir="rtl"
-                  value={etat.nom}
-                  onChange={(e) => onNom(e.target.value)}
-                  placeholder="اكتب اسمك..."
-                  className="field mt-1.5 disabled:opacity-50"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-ink-soft" htmlFor="datebac">
-                  تاريخ امتحاني
-                </label>
-                <input
-                  id="datebac"
-                  type="date"
-                  value={etat.dateBac ?? ''}
-                  onChange={(e) => e.target.value && onDateBac(e.target.value)}
-                  className="field mt-1.5 disabled:opacity-50"
-                />
-              </div>
+      {/* ═══ القسم 2: إعداداتي (تبقى في الـ DOM مطويّة بـ hidden لحماية الاستعادة والمزامنة) ═══ */}
+      <div hidden={volet !== 'reglages'} className="space-y-4">
+        {/* الهوية وتاريخ الباك */}
+        <section className="card p-5">
+          <p className="eyebrow">هويتي وتاريخ الباك</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-ink-soft" htmlFor="nom">
+                اسمي
+              </label>
+              <input
+                id="nom"
+                type="text"
+                dir="rtl"
+                value={etat.nom}
+                onChange={(e) => onNom(e.target.value)}
+                placeholder="اكتب اسمك..."
+                className="field mt-1.5 disabled:opacity-50"
+              />
             </div>
-            {etat.dateBac && (
-              <p className="mt-2 text-[11px] text-mute tnum">
-                متبقّيًا {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على
-                امتحانك — خُطّط بهدوء، يومًا بيوم.
-              </p>
-            )}
-            {onChangerUniteDepart && (
-              <div className="mt-3 border-t border-line pt-3">
-                <label htmlFor="ana-unit-depart" className="block text-xs font-bold text-ink-soft">
-                  وحدتي الحالية في الليسي
-                </label>
-                <select
-                  id="ana-unit-depart"
-                  value={etat.onboarding?.uniteDepart ?? 'u1'}
-                  onChange={(e) => onChangerUniteDepart(e.target.value)}
-                  className="field mt-1.5 min-h-[44px] w-full text-sm font-bold"
-                >
-                  {UNITES.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      الوحدة {nb(u.numero)} · {u.titre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div>
+              <label className="block text-xs font-bold text-ink-soft" htmlFor="datebac">
+                تاريخ امتحاني
+              </label>
+              <input
+                id="datebac"
+                type="date"
+                value={etat.dateBac ?? ''}
+                onChange={(e) => e.target.value && onDateBac(e.target.value)}
+                className="field mt-1.5 disabled:opacity-50"
+              />
+            </div>
           </div>
-
-          <ReglagesParcours
-            etat={etat}
-            onObjectif={onObjectif}
-            onModeIntensif={onModeIntensif}
-            onTailleTexte={onTailleTexte}
-          />
-        </section>
-
-        {/* 2. الهاتف والإنترنت: التذكير اليومي + العمل دون إنترنت ووضع 4G */}
-        <section className="space-y-3" aria-label="الهاتف والإنترنت" data-testid="settings-section-appareil">
-          <div className="px-1">
-            <p className="text-xs font-extrabold text-forest">2. الهاتف والإنترنت</p>
-            <h2 className="font-naskh text-base font-black text-ink">وضع 4G، دون إنترنت، والتذكير</h2>
-          </div>
-          <CarteHorsLigne />
-          <ReglageRappel etat={etat} onChanger={onRappel} />
-        </section>
-
-        {/* 3. حسابي وخيارات متقدّمة: الحساب الاختياري + المزامنة + طيّ النسخة والخصوصية وإعادة الضبط */}
-        <section className="space-y-3" aria-label="حسابي وخيارات متقدّمة" data-testid="settings-section-compte">
-          <div className="px-1">
-            <p className="text-xs font-extrabold text-forest">3. حسابي وخيارات متقدّمة</p>
-            <h2 className="font-naskh text-base font-black text-ink">الحفظ بين الأجهزة والخصوصية</h2>
-          </div>
-
-          {!etat.compte && onCreerCompte && (
-            <div className="card p-5">
-              <p className="text-sm font-bold text-ink">أنت في وضع الزائر</p>
-              <p className="mt-1 text-xs leading-relaxed text-mute">
-                كل تقدّمك محفوظ على هذا الجهاز. أنشئ حسابًا اختياريًّا إذا أردت نقله لهاتف آخر.
-              </p>
-              <button type="button" onClick={onCreerCompte} className="btn btn-primary mt-3 min-h-[44px] w-full text-sm">
-                أنشئ حسابًا
-              </button>
+          {etat.dateBac && (
+            <p className="mt-2 text-[11px] text-mute tnum">
+              متبقّيًا {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على
+              امتحانك — خُطّط بهدوء، يومًا بيوم.
+            </p>
+          )}
+          {onChangerUniteDepart && (
+            <div className="mt-3 border-t border-line pt-3">
+              <label htmlFor="ana-unit-depart" className="block text-xs font-bold text-ink-soft">
+                وحدتي الحالية في الليسي (توجيه مساري وخطة 30 يومًا)
+              </label>
+              <select
+                id="ana-unit-depart"
+                value={etat.onboarding?.uniteDepart ?? 'u1'}
+                onChange={(e) => onChangerUniteDepart(e.target.value)}
+                className="field mt-1.5 min-h-[44px] w-full text-sm font-bold"
+              >
+                {UNITES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    الوحدة {nb(u.numero)} · {u.titre}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
+        </section>
 
-          {etat.compte && (
-            <div className="card p-5">
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-forest text-lg font-black text-paper">
-                  {etat.compte.email.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold" dir="ltr">
-                    {etat.compte.email}
-                  </p>
-                  <p className="mt-0.5 text-xs text-mute">
-                    {wilaya ? `${wilaya.nom} — ${etat.compte.daira}` : 'ولايتك غير محدّدة'} · عضو منذ{' '}
-                    {formatJourAr(etat.compte.creeLe.slice(0, 10))}
-                  </p>
-                </div>
+        {/* تفضيلات المراجعة والتذكير */}
+        <ReglagesParcours
+          etat={etat}
+          onObjectif={onObjectif}
+          onModeIntensif={onModeIntensif}
+          onTailleTexte={onTailleTexte}
+        />
+        <ReglageRappel etat={etat} onChanger={onRappel} />
+
+        {/* العمل دون إنترنت ووضع 4G وتثبيت التطبيق */}
+        <CarteHorsLigne />
+
+        {/* الحساب والمزامنة */}
+        {!etat.compte && onCreerCompte && (
+          <section className="card p-5">
+            <p className="eyebrow">حسابي</p>
+            <p className="mt-2 text-sm font-bold">أنت في وضع الزائر</p>
+            <p className="mt-1 text-xs leading-relaxed text-mute">
+              كل تقدّمك ومسوّداتك محفوظة على هذا الجهاز فقط، بلا بريد ولا كلمة مرور. الحساب اختياري:
+              يضيف نقل تقدّمك إلى هاتف آخر، ولا يُرسل شيئًا دون موافقتك.
+            </p>
+            <button type="button" onClick={onCreerCompte} className="btn btn-primary mt-4 min-h-[44px] w-full text-sm">
+              أنشئ حسابًا
+            </button>
+          </section>
+        )}
+
+        {etat.compte && (
+          <section className="card p-5">
+            <p className="eyebrow">حسابي</p>
+            <div className="mt-3 flex items-start gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-forest text-lg font-black text-paper">
+                {etat.compte.email.charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold" dir="ltr">
+                  {etat.compte.email}
+                </p>
+                <p className="mt-1 text-xs text-mute">
+                  {wilaya ? `${wilaya.nom} — ${etat.compte.daira}` : 'ولايتك غير محدّدة'}
+                </p>
+                <p className="mt-1 text-[11px] text-mute">
+                  عضو منذ {formatJourAr(etat.compte.creeLe.slice(0, 10))}
+                </p>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-soft">
-                <span>{niveau.nom}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tnum">{xpTexte(xp)}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 text-honey-ink tnum">
-                  <span className="h-3.5 w-3.5" aria-hidden="true"><IcoFlamme /></span>
-                  {joursNb(jours)}
-                </span>
-              </div>
-              {onDeconnexion && (
-                <button type="button" onClick={onDeconnexion} className="btn btn-ghost mt-3 min-h-[44px] w-full text-sm">
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-soft">
+              <span>{niveau.nom}</span>
+              <span aria-hidden="true">·</span>
+              <span className="tnum">{xpTexte(xp)}</span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 text-honey-ink tnum">
+                <span className="h-3.5 w-3.5" aria-hidden="true"><IcoFlamme /></span>
+                {joursNb(jours)}
+              </span>
+            </div>
+            {onDeconnexion && (
+              <>
+                <button type="button" onClick={onDeconnexion} className="btn btn-ghost mt-4 min-h-[44px] w-full text-sm">
                   تسجيل الخروج
                 </button>
-              )}
+                <p className="mt-2 text-xs leading-relaxed text-mute">
+                  تسجيل الخروج لا يمسح المسوّدات. دفتر البوصلة مشترك بين مستخدمي هذا المتصفّح وغير مرتبط بالحساب؛ امسحه قبل تسليم جهاز مشترك.
+                </p>
+              </>
+            )}
+          </section>
+        )}
+
+        <ReglageSync etat={etat} onChoix={onConsentementSync} />
+
+        <button
+          type="button"
+          onClick={onOuvrirConfidentialite}
+          className="card w-full p-5 text-start transition-colors hover:border-forest"
+        >
+          <p className="eyebrow">الخصوصية · الأسئلة الشائعة · عن التطبيق</p>
+          <p className="mt-1 text-sm font-bold">ما يحدث لبياناتك بالضبط، حقوقك، وحذف سجلّك من الخادم ←</p>
+        </button>
+
+        {/* النسخة الاحتياطية */}
+        <section className="card p-5">
+          <p className="eyebrow">النسخة الاحتياطية</p>
+          <p className="mt-2 text-xs leading-relaxed text-mute">
+            صدّر مسارك وإحصاءاتك ومسوّدات مختبر البوصلة في ملف واحد، واستعده في أي جهاز.
+            يحتوي الملف ملاحظاتك ومسوّداتك وتقدّمك بنص واضح؛ احفظه في مكان آمن. لا ينقل حسابك أو رمز المزامنة أو موافقتك، ولا يشمل دفاتر إصدارات المختبر الأقدم. إذا تعذّرت قراءة التقدّم المحفوظ أو دفتر البوصلة أو الإحصاءات فلن نصدّر نسخة ناقصة.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setNoteExport(null);
+                exporterEtatComplet(etat)
+                  .then((texte) => setNoteExport({ ou: 'sauvegarde', texte }))
+                  .catch((erreur: unknown) => setNoteExport({
+                    ou: 'sauvegarde',
+                    texte: erreur instanceof CarnetBoussoleIllisible
+                      ? 'تعذّرت قراءة دفتر البوصلة؛ لم نصدّر نسخة ناقصة. تحقّق من التخزين دون مسح البيانات.'
+                      : erreur instanceof RestaurationEnAttente
+                        ? 'تغيّرت البيانات أو توجد استعادة غير مكتملة؛ لم نصدّر بيانات مختلطة. احفظ نصوصك المؤقّتة وأعد فتح التطبيق.'
+                        : erreur instanceof StatsIllisibles
+                          ? 'تعذّرت قراءة الإحصاءات المحفوظة؛ لم نصدّر نسخة ناقصة. تحقّق من التخزين دون مسح البيانات.'
+                          : erreur instanceof EtatIllisible
+                            ? 'تعذّرت قراءة التقدّم المحفوظ؛ لم نصدّر نسخة ناقصة. تحقّق من التخزين دون مسح البيانات.'
+                            : erreur instanceof SauvegardeTropVolumineuse
+                              ? 'النسخة أكبر من ٥ ميغابايت، ولا يمكن استيرادها بهذا الحجم. قلّل البيانات بعد حفظ نسخة منها.'
+                              : erreur instanceof SauvegardeNonRestaurable
+                                ? 'تعذّر إنشاء نسخة قابلة للاستيراد بسبب صيغة البيانات أو طولها. انسخ ملاحظاتك قبل تعديلها.'
+                                : 'تعذّر التصدير — جرّب من جديد.',
+                  }));
+              }}
+              className="btn btn-primary min-h-[44px] flex-1 text-sm"
+            >
+              تصدير نسختي
+            </button>
+            <button
+              type="button"
+              ref={boutonImport}
+              onClick={() => entreeFichier.current?.click()}
+              className="btn btn-ghost min-h-[44px] flex-1 text-sm"
+            >
+              استيراد نسخة
+            </button>
+            <input
+              ref={entreeFichier}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={importerFichier}
+            />
+          </div>
+          {importEnAttente && (
+            <div
+              role="group"
+              aria-labelledby="confirmation-import-titre"
+              aria-describedby="confirmation-import-detail"
+              className="mt-3 rounded-2xl border border-gold-soft bg-gold-soft/40 p-3"
+            >
+              <h2
+                id="confirmation-import-titre"
+                ref={titreImport}
+                tabIndex={-1}
+                aria-describedby="confirmation-import-detail"
+                className="text-sm font-bold text-forest-deep"
+              >
+                تأكيد استيراد النسخة
+              </h2>
+              <p id="confirmation-import-detail" className="mt-2 text-sm leading-relaxed text-ink-soft">
+                ستُستبدل بيانات تقدّمك الحالية. {importEnAttente.avertissementCarnet} {importEnAttente.avertissementStats} سيبقى الحساب والموافقة على هذا الجهاز كما هما. أغلق التبويبات الأخرى قبل الاستيراد حتى لا تعيد كتابة بيانات أقدم.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary min-h-[44px] flex-1 text-sm"
+                  onClick={() => {
+                    const selection = importEnAttente;
+                    setImportEnAttente(null);
+                    boutonImport.current?.focus();
+                    onRestaurer(selection.etat, selection.stats, selection.carnetBoussole, selection.carnetAvantConfirmation);
+                  }}
+                >
+                  نعم، استورد النسخة
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost min-h-[44px] flex-1 text-sm"
+                  onClick={() => {
+                    setImportEnAttente(null);
+                    boutonImport.current?.focus();
+                  }}
+                >
+                  إلغاء الاستيراد
+                </button>
+              </div>
             </div>
           )}
+          {noteExport?.ou === 'sauvegarde' && (
+            <p
+              role="status"
+              className="mt-3 rounded-xl border border-forest bg-sage px-3 py-2 text-sm font-bold text-forest-deep"
+            >
+              {noteExport.texte}
+            </p>
+          )}
+          {erreurImport && (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl border border-clay-soft bg-clay-soft/60 px-3 py-2 text-sm font-bold text-clay"
+            >
+              {erreurImport}
+            </p>
+          )}
+        </section>
 
-          <ReglageSync etat={etat} onChoix={onConsentementSync} />
-
-          {/* خيارات متقدّمة مطويّة بهدوء: النسخة الاحتياطية · الخصوصية · إعادة الضبط */}
-          <details
-            className="card p-4"
-            data-testid="settings-advanced-details"
-            open={Boolean(importEnAttente || confirme || erreurImport || erreurReinitialisation || noteExport?.ou === 'sauvegarde')}
+        {/* إعادة الضبط */}
+        <section className="card border-clay-soft p-5">
+          <p className="eyebrow text-clay">إعادة الضبط</p>
+          <p className="mt-2 text-xs leading-relaxed text-mute">
+            تحذف الحساب المحلي والتقدّم والملاحظات والإحصاءات ومسوّدات المختبر الحالي من هذا المتصفّح. لا تحذف دفاتر إصدارات المختبر الأقدم، أو الملفات المنزّلة، أو بيانات الخادم. لمحو بيانات الموقع القديمة، احفظ ما تحتاجه ثم امسح بيانات الموقع من إعدادات المتصفّح. أغلق التبويبات الأخرى قبل المسح حتى لا تعيد حفظ بيانات مفتوحة. لا يمكن التراجع.
+          </p>
+          {erreurReinitialisation && (
+            <p role="alert" className="mt-3 text-sm font-bold text-clay">
+              لم يُؤكّد مسح جميع البيانات؛ ربما مُسح بعضها فقط. تحقّق من التخزين وأعد المحاولة قبل تسليم الجهاز.
+            </p>
+          )}
+          <button
+            type="button"
+            ref={boutonEffacement}
+            aria-expanded={confirme}
+            onClick={() => {
+              if (confirme) { setConfirme(false); return; }
+              try {
+                carnetAvantEffacement.current = localStorage.getItem(CLE_CARNET_BOUSSOLE);
+                setErreurReinitialisation(false);
+                setConfirme(true);
+              } catch {
+                setErreurReinitialisation(true);
+              }
+            }}
+            className="btn btn-ghost mt-3 min-h-[44px] w-full text-sm text-clay"
           >
-            <summary className="flex min-h-[38px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold text-ink">
-              <span>خيارات متقدّمة (النسخة الاحتياطية · الخصوصية · إعادة الضبط)</span>
-              <span className="shrink-0 text-xs font-bold text-forest">فتح ▾</span>
-            </summary>
-
-            <div className="mt-4 space-y-4 border-t border-line pt-4">
-              {/* النسخة الاحتياطية */}
-              <div>
-                <p className="text-xs font-extrabold text-ink">النسخة الاحتياطية (JSON)</p>
-                <p className="mt-1 text-xs leading-relaxed text-mute">
-                  احفظ تقدّمك ومسوّداتك في ملف واحد أو استعدها على جهاز آخر.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNoteExport(null);
-                      exporterEtatComplet(etat)
-                        .then((texte) => setNoteExport({ ou: 'sauvegarde', texte }))
-                        .catch((erreur: unknown) => setNoteExport({
-                          ou: 'sauvegarde',
-                          texte: erreur instanceof CarnetBoussoleIllisible
-                            ? 'تعذّرت قراءة دفتر البوصلة؛ لم نصدّر نسخة ناقصة.'
-                            : erreur instanceof RestaurationEnAttente
-                              ? 'توجد استعادة غير مكتملة؛ أعد فتح التطبيق قبل التصدير.'
-                              : erreur instanceof StatsIllisibles
-                                ? 'تعذّرت قراءة الإحصاءات؛ لم نصدّر نسخة ناقصة.'
-                                : erreur instanceof EtatIllisible
-                                  ? 'تعذّرت قراءة التقدّم المحفوظ؛ لم نصدّر نسخة ناقصة.'
-                                  : erreur instanceof SauvegardeTropVolumineuse
-                                    ? 'النسخة أكبر من ٥ ميغابايت ولا يمكن استيرادها بهذا الحجم.'
-                                    : erreur instanceof SauvegardeNonRestaurable
-                                      ? 'تعذّر إنشاء نسخة قابلة للاستيراد.'
-                                      : 'تعذّر التصدير — جرّب من جديد.',
-                        }));
-                    }}
-                    className="btn btn-primary min-h-[44px] flex-1 text-xs font-extrabold"
-                  >
-                    تصدير نسختي
-                  </button>
-                  <button
-                    type="button"
-                    ref={boutonImport}
-                    onClick={() => entreeFichier.current?.click()}
-                    className="btn btn-ghost min-h-[44px] flex-1 text-xs font-extrabold"
-                  >
-                    استيراد نسخة
-                  </button>
-                  <input
-                    ref={entreeFichier}
-                    type="file"
-                    accept="application/json,.json"
-                    className="hidden"
-                    onChange={importerFichier}
-                  />
-                </div>
-                {importEnAttente && (
-                  <div
-                    role="group"
-                    aria-labelledby="confirmation-import-titre"
-                    aria-describedby="confirmation-import-detail"
-                    className="mt-3 rounded-2xl border border-gold-soft bg-gold-soft/40 p-3"
-                  >
-                    <h2
-                      id="confirmation-import-titre"
-                      ref={titreImport}
-                      tabIndex={-1}
-                      aria-describedby="confirmation-import-detail"
-                      className="text-sm font-bold text-forest-deep"
-                    >
-                      تأكيد استيراد النسخة
-                    </h2>
-                    <p id="confirmation-import-detail" className="mt-2 text-xs leading-relaxed text-ink-soft">
-                      ستُستبدل بيانات تقدّمك الحالية. {importEnAttente.avertissementCarnet} {importEnAttente.avertissementStats}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        className="btn btn-primary min-h-[44px] flex-1 text-xs"
-                        onClick={() => {
-                          const selection = importEnAttente;
-                          setImportEnAttente(null);
-                          boutonImport.current?.focus();
-                          onRestaurer(selection.etat, selection.stats, selection.carnetBoussole, selection.carnetAvantConfirmation);
-                        }}
-                      >
-                        نعم، استورد النسخة
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost min-h-[44px] flex-1 text-xs"
-                        onClick={() => {
-                          setImportEnAttente(null);
-                          boutonImport.current?.focus();
-                        }}
-                      >
-                        إلغاء الاستيراد
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {noteExport?.ou === 'sauvegarde' && (
-                  <p
-                    role="status"
-                    className="mt-3 rounded-xl border border-forest bg-sage px-3 py-2 text-xs font-bold text-forest-deep"
-                  >
-                    {noteExport.texte}
-                  </p>
-                )}
-                {erreurImport && (
-                  <p
-                    role="alert"
-                    className="mt-3 rounded-xl border border-clay-soft bg-clay-soft/60 px-3 py-2 text-xs font-bold text-clay"
-                  >
-                    {erreurImport}
-                  </p>
-                )}
-              </div>
-
-              {/* الخصوصية والأسئلة الشائعة */}
-              <div className="border-t border-line pt-4">
+            مسح كل بياناتي
+          </button>
+          {confirme && (
+            <div role="group" aria-labelledby="confirmation-effacement-titre" className="mt-3 rounded-2xl border border-clay-soft p-3">
+              <h2 id="confirmation-effacement-titre" ref={titreEffacement} tabIndex={-1} className="text-sm font-bold">
+                تأكيد مسح بيانات هذا المتصفّح
+              </h2>
+              <p className="mt-2 text-sm">لا يمكن التراجع. أغلق التبويبات الأخرى واحفظ ما تحتاجه أولًا.</p>
+              <div className="mt-3 flex gap-3">
                 <button
                   type="button"
-                  onClick={onOuvrirConfidentialite}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-start text-xs font-extrabold text-ink transition-colors hover:border-forest"
-                >
-                  <span>الخصوصية · الأسئلة الشائعة · عن التطبيق</span>
-                  <span className="shrink-0 text-forest">←</span>
-                </button>
-              </div>
-
-              {/* إعادة الضبط */}
-              <div className="border-t border-line pt-4">
-                <p className="text-xs font-extrabold text-clay">إعادة الضبط</p>
-                <p className="mt-1 text-xs leading-relaxed text-mute">
-                  تحذف التقدّم والملاحظات والحساب المحلي من هذا المتصفّح فقط ولا يمكن التراجع.
-                </p>
-                {erreurReinitialisation && (
-                  <p role="alert" className="mt-2 text-xs font-bold text-clay">
-                    لم يُؤكّد مسح جميع البيانات؛ تحقّق من التخزين وأعد المحاولة.
-                  </p>
-                )}
-                <button
-                  type="button"
-                  ref={boutonEffacement}
-                  aria-expanded={confirme}
                   onClick={() => {
-                    if (confirme) { setConfirme(false); return; }
-                    try {
-                      carnetAvantEffacement.current = localStorage.getItem(CLE_CARNET_BOUSSOLE);
-                      setErreurReinitialisation(false);
-                      setConfirme(true);
-                    } catch {
-                      setErreurReinitialisation(true);
-                    }
+                    setConfirme(false);
+                    boutonEffacement.current?.focus();
+                    setErreurReinitialisation(onReinitialiser(carnetAvantEffacement.current) === false);
                   }}
-                  className="btn btn-ghost mt-2.5 min-h-[44px] w-full text-xs font-extrabold text-clay"
+                  className="btn min-h-[44px] flex-1 bg-clay text-paper"
                 >
-                  مسح كل بياناتي
+                  نعم، امسح كل شيء
                 </button>
-                {confirme && (
-                  <div role="group" aria-labelledby="confirmation-effacement-titre" className="mt-3 rounded-2xl border border-clay-soft p-3">
-                    <h2 id="confirmation-effacement-titre" ref={titreEffacement} tabIndex={-1} className="text-sm font-bold">
-                      تأكيد مسح بيانات هذا المتصفّح
-                    </h2>
-                    <p className="mt-1.5 text-xs text-ink-soft">لا يمكن التراجع. احفظ نسختك أولًا إن أردت.</p>
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirme(false);
-                          boutonEffacement.current?.focus();
-                          setErreurReinitialisation(onReinitialiser(carnetAvantEffacement.current) === false);
-                        }}
-                        className="btn min-h-[44px] flex-1 bg-clay text-xs text-paper"
-                      >
-                        نعم، امسح كل شيء
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setConfirme(false); boutonEffacement.current?.focus(); }}
-                        className="btn btn-ghost min-h-[44px] flex-1 text-xs"
-                      >
-                        تراجع
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => { setConfirme(false); boutonEffacement.current?.focus(); }}
+                  className="btn btn-ghost min-h-[44px] flex-1"
+                >
+                  تراجع
+                </button>
               </div>
             </div>
-          </details>
+          )}
         </section>
       </div>
     </div>

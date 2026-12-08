@@ -198,7 +198,7 @@ export default function ComparateurSchemas3({
       {/* الترويسة ومبدّل الوضعين */}
       <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>منهجية التمثيل التخطيطي والجزء III · ص 39 و80 و111 و125</span>
+          <span>منهجية التمثيل التخطيطي والجزء III</span>
           <RatioLtr
             a={schemasQuizReussis.length + plansDoublesReussis.length}
             b={QUIZ_SCHEMAS_3.length + CAS_PLAN_DOUBLE_P3.length}
@@ -329,23 +329,23 @@ export default function ComparateurSchemas3({
         <article className="carte space-y-4 p-5 sm:p-6" data-testid="builder-plan-double-p3">
           <div>
             <p className="text-xs font-bold text-mute">
-              {casPlan.uniteLabel} · {casPlan.sourceLivre}
+              {casPlan.uniteLabel} · {casPlan.sourceLivre.replace(/\s*\(?ص\s*[\d–—\-،و\s]+\)?/g, '').trim()}
             </p>
             <h3 className="font-naskh mt-1 text-base font-black text-ink sm:text-lg">
               {casPlan.titre}
             </h3>
-            <p className="mt-2 rounded-2xl border border-forest/25 bg-sage-soft/30 p-3.5 text-xs font-bold leading-relaxed text-ink sm:text-sm">
+            <p className="mt-2 rounded-2xl border border-forest/25 bg-sage-soft/30 p-3 text-xs font-bold leading-relaxed text-ink sm:text-sm">
               التعليمة: «{casPlan.consigne}»
             </p>
           </div>
 
-          {/* معاينة حيّة فورية تتشكّل أمام التلميذ كلّما وزّع بطاقة! */}
+          {/* معاينة حيّة مدمجة وثابتة أثناء الفرز حتى يرى التلميذ بطاقاته تسقط فورًا دون تمرير صعودًا ونزولًا */}
           <div
-            className="rounded-2xl border-2 border-ink/75 bg-paper p-4 sm:p-5"
+            className="sticky top-[106px] z-10 max-h-[34vh] overflow-y-auto rounded-2xl border-2 border-ink/75 bg-paper/98 p-3 shadow-md backdrop-blur sm:p-4"
             data-testid="plan-double-live-canvas"
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold text-mute">
-              <span>لوح الرسم الحيّ للجزء III (يتشكّل فورًا مع كلّ بطاقة توزّعها):</span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold text-mute">
+              <span>لوح الرسم الحيّ للجزء III:</span>
               <span className="text-forest">
                 تمّ التوزيع:{' '}
                 <RatioLtr
@@ -355,7 +355,7 @@ export default function ComparateurSchemas3({
               </span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               {/* عمود الحالة الطبيعية الحيّ */}
               <div className="rounded-xl border border-forest/35 bg-sage-soft/25 p-3">
                 <h4 className="mb-2.5 rounded-lg bg-forest px-2.5 py-1.5 text-center text-xs font-black text-on-primary">

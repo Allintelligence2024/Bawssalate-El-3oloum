@@ -101,7 +101,7 @@ export default function AtelierValidationProgressive({
       {/* الترويسة واختيار التحقيق العلمي */}
       <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>منهجية الجزء II من المسعى العلمي · ص 68–73</span>
+          <span>منهجية الجزء II من المسعى العلمي</span>
           <span dir="ltr" className="tnum inline-block font-extrabold text-forest">
             {nb(reussis.length)} / {nb(CAS_VALIDATION_PROGRESSIVE.length)}
           </span>
@@ -195,6 +195,40 @@ export default function AtelierValidationProgressive({
           <p className="mt-1.5 text-xs font-semibold leading-relaxed text-ink sm:text-sm">
             {etape.resumeResultats}
           </p>
+          {etape.tableauResultats && (
+            <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-paper">
+              <table className="w-full border-collapse text-right text-xs">
+                <thead>
+                  <tr className="border-b border-line bg-sage-soft/45 text-[11px] font-black text-forest">
+                    <th className="px-2.5 py-2">{etape.tableauResultats.entetes[0]}</th>
+                    <th className="px-2.5 py-2">{etape.tableauResultats.entetes[1]}</th>
+                    <th className="px-2.5 py-2">{etape.tableauResultats.entetes[2]}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {etape.tableauResultats.lignes.map((ligne, rIdx) => (
+                    <tr key={rIdx}>
+                      <td className="px-2.5 py-2 font-black text-ink whitespace-nowrap">{ligne.col1}</td>
+                      <td className="px-2.5 py-2 font-semibold text-ink-soft">{ligne.col2}</td>
+                      <td className="px-2.5 py-2 font-bold text-ink">
+                        <span className="block">{ligne.col3}</span>
+                        {ligne.niveau !== undefined && (
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-bg" aria-hidden="true">
+                            <div
+                              className={`h-full rounded-full ${
+                                ligne.niveau >= 50 ? 'bg-forest' : 'bg-clay'
+                              }`}
+                              style={{ width: `${ligne.niveau}%` }}
+                            />
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* لوحة الفرضيات + أضواء الحكم الثلاثة */}
@@ -358,7 +392,7 @@ export default function AtelierValidationProgressive({
 
             <aside className="rounded-xl border border-honey-line bg-honey-soft/45 px-3.5 py-2.5 text-xs leading-relaxed">
               <strong className="text-honey-ink">
-                علّمتني SNV ({capsule.concept}) · {capsule.pageLivre}:{' '}
+                علّمتني العلوم الطبيعية ({capsule.concept}):{' '}
               </strong>
               <span className="font-semibold text-ink">{capsule.citation}</span>
             </aside>

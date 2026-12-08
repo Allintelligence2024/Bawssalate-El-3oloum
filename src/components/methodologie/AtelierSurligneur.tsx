@@ -269,21 +269,28 @@ export default function AtelierSurligneur({
                 const estSelectionne = dernierSeg?.id === seg.id;
 
                 return (
-                  <button
+                  <span
                     key={seg.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => cliquerSegment(seg)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        cliquerSegment(seg);
+                      }
+                    }}
                     aria-pressed={estTrouve}
-                    className={`inline cursor-pointer rounded-md px-1 py-0.5 text-right transition ${
+                    className={`inline cursor-pointer rounded transition-colors ${
                       estTrouve
-                        ? 'bg-honey-soft font-extrabold text-honey-ink ring-1 ring-honey-line'
+                        ? 'bg-honey-soft px-0.5 font-extrabold text-honey-ink ring-1 ring-honey-line'
                         : estSelectionne && !seg.estMotCle
                           ? 'bg-clay/15 text-ink underline decoration-clay/60 decoration-wavy'
-                          : 'hover:bg-sage-soft/65'
+                          : 'hover:bg-sage-soft/55'
                     }`}
                   >
                     {seg.texte}
-                  </button>
+                  </span>
                 );
               })}
             </p>

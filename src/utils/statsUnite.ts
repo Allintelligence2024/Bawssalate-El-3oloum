@@ -16,32 +16,15 @@ export interface StatUnite {
   fragiles: string[];
   drillsFaits: number;
   drillsTotal: number;
-  /** أنشطة الباك الموحّدة في هذه الوحدة (نصوص علمية + اختبارات يوتيوب + جاهزية الباك) */
-  activitesBac: number;
   /** 0..1 — داخلي */
   couverture: number;
   diagnostic: 'force' | 'moyen' | 'fragile' | null;
-  /** هل بدأ التلميذ الوحدة فعلًا؟ (درس مُنهى، تدريب مُجاب، نص علمي، اختبار يوتيوب أو جاهزية) */
+  /** هل بدأ التلميذ الوحدة فعلًا؟ (درس مُنهى أو تدريب مُجاب) */
   commencee: boolean;
 }
 
 function idsLecons(u: Unite): string[] {
   return [...(u.prerequis ?? []), ...u.lessonIds];
-}
-
-function activitesBacParUnite(etat: Etat, uniteId: string): number {
-  let n = 0;
-  for (const id of Object.keys(etat.textesScientifiques ?? {})) {
-    const m = /^ts-(u\d+)-/.exec(id);
-    if (m?.[1] === uniteId) n++;
-  }
-  for (const yc of etat.youtubeChecks ?? []) {
-    if (yc.uniteId === uniteId) n++;
-  }
-  for (const ex of etat.examensReadiness ?? []) {
-    if (ex.uniteId === uniteId) n++;
-  }
-  return n;
 }
 
 export function statsParUnite(etat: Etat): StatUnite[] {
@@ -53,7 +36,6 @@ export function statsParUnite(etat: Etat): StatUnite[] {
     const axes = AXES.filter((a) => a.u === u.numero);
     const drillsTotal = axes.reduce((n, a) => n + a.ids.length, 0);
     const drillsFaits = axes.reduce((n, a) => n + a.ids.filter((id) => faits[id]).length, 0);
-    const activitesBac = activitesBacParUnite(etat, u.id);
     const d = etat.diagnostic?.parUnite[u.id];
     return {
       uniteId: u.id,
@@ -64,10 +46,9 @@ export function statsParUnite(etat: Etat): StatUnite[] {
       fragiles,
       drillsFaits,
       drillsTotal,
-      activitesBac,
       couverture: drillsTotal ? drillsFaits / drillsTotal : 0,
       diagnostic: d ? niveauUnite(d) : null,
-      commencee: terminees > 0 || drillsFaits > 0 || activitesBac > 0,
+      commencee: terminees > 0 || drillsFaits > 0,
     };
   });
 }

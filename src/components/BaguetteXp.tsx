@@ -10,23 +10,34 @@ import { etapesFaites } from '../utils/bacPasAPas';
 // Icônes SVG au lieu des symboles textuels (⚡ 🔥 ▲ ▼) : ces caractères manquent
 // dans la police arabe et sortaient en carrés vides sur certains appareils.
 import { IcoChevron, IcoEclair, IcoFlamme } from './Icones';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
   onDeconnexion?: () => void;
   /** Mode invité : ouvrir la création de compte, sans rien perdre. */
   onCreerCompte?: () => void;
+  /** Clef de vue courante : efface immédiatement le toast XP lors d'un changement d'écran. */
+  resetKey?: string;
 }
 
 // آخر قيمة XP عُرضت (في مستوى الوحدة — تبقى بعد إخفاء الشارة أو إعادة تركيبها)
 let dernierXpVu: number | null = null;
 
-export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props) {
+export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKey }: Props) {
   const [ouvert, setOuvert] = useState(false);
   const [gain, setGain] = useState<string | null>(null);
   const xp = xpDe(etat);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const conteneurRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setGain(null);
+    if (minuteur.current) {
+      clearTimeout(minuteur.current);
+      minuteur.current = null;
+    }
+  }, [resetKey]);
 
   useEffect(() => {
     if (!ouvert) return;
@@ -46,15 +57,14 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
     };
   }, [ouvert]);
 
-  // وميض خفيف عند ربح نقاط — بلا ضغط ولا صوت.
-  // القيمة تبقى في مستوى الوحدة حتى لو اختفت الشارة داخل وضع كامل الشاشة.
+  // وميض خفيف عند ربح نقاط — يختفي بعد 2.5 ثانية أو فور تبديل الصفحة.
   useEffect(() => {
     const av = dernierXpVu;
     dernierXpVu = xp;
     if (av === null || xp <= av) return;
-    setGain(`+ ${xpTexte(xp - av)}`);
+    setGain(`+${xpTexte(xp - av)}`);
     if (minuteur.current) clearTimeout(minuteur.current);
-    minuteur.current = setTimeout(() => setGain(null), 2800);
+    minuteur.current = setTimeout(() => setGain(null), 2500);
     return () => {
       if (minuteur.current) clearTimeout(minuteur.current);
     };
@@ -97,19 +107,19 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
         onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert}
         aria-label="نقاط الخبرة وأيام النشاط"
-        className="flex items-center gap-2 rounded-xl border border-line bg-surface px-2.5 py-1.5 text-start shadow-sm transition hover:border-gold/45 active:scale-[0.97]"
+        className="flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-start shadow-sm transition hover:border-gold/45 active:scale-[0.97] sm:h-auto sm:gap-2 sm:px-2.5 sm:py-1.5"
       >
         <span
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-[9px] border border-honey-line bg-gold-soft text-honey-ink"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] border border-honey-line bg-gold-soft text-honey-ink sm:h-7 sm:w-7 sm:rounded-[9px]"
           aria-hidden="true"
         >
           <IcoEclair className="h-3.5 w-3.5" />
         </span>
         <span className="leading-tight">
-          <span className="tnum block max-w-[6.5rem] text-[12px] font-black text-forest-deep">
-            {xpTexte(xp)}
+          <span className="tnum block whitespace-nowrap text-[11.5px] font-black text-forest-deep sm:text-[12px]">
+            <BdiLtr>{xpTexte(xp)}</BdiLtr>
           </span>
-          <span className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-mute">
+          <span className="mt-0.5 hidden items-center gap-1 whitespace-nowrap text-[10px] font-bold text-mute sm:flex">
             <span className="flex items-center gap-1">
               <span className={jours > 0 ? 'h-3 w-3 text-honey-ink' : 'h-3 w-3 text-mute'} aria-hidden="true">
                 <IcoFlamme />
@@ -125,7 +135,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
 
       {gain && (
         <span className="animate-pop-in pointer-events-none absolute left-0 top-full mt-1.5 rounded-full border border-gold/50 bg-gold-soft px-2.5 py-1 text-[11px] font-black text-forest-deep shadow-lg">
-          {gain}
+          <BdiLtr>{gain}</BdiLtr>
         </span>
       )}
 
@@ -155,7 +165,9 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte }: Props
               {joursNb(jours)}
             </span>
             <span className="text-mute" aria-hidden="true">·</span>
-            <span className="tnum">{xpTexte(xp)}</span>
+            <span className="tnum">
+              <BdiLtr>{xpTexte(xp)}</BdiLtr>
+            </span>
           </div>
 
           <p className="eyebrow mt-4">من أين تأتي نقاطك</p>

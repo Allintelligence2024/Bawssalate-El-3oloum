@@ -258,7 +258,11 @@ export default function LecteurAudioMourchid({
       </div>
 
       {url ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-cream/70 px-3 py-2">
+        <div
+          dir="ltr"
+          data-testid="audio-transport-bar"
+          className="mt-3 space-y-2 rounded-xl border border-line bg-cream/70 px-3 py-2.5"
+        >
           <audio
             ref={audioRef}
             src={url}
@@ -288,27 +292,12 @@ export default function LecteurAudioMourchid({
               setErreurReseau(true);
             }}
           />
-          <button
-            type="button"
-            onClick={basculerLecture}
-            disabled={indisponible}
-            aria-label={enLecture ? 'إيقاف مؤقّت لصوت المستكشف' : 'تشغيل صوت المستكشف'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest text-paper transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-cream disabled:text-mute"
-          >
-            {enLecture ? <IcoPause /> : <IcoLecture />}
-          </button>
-          <button
-            type="button"
-            onClick={reculer10Secondes}
-            disabled={indisponible}
-            aria-label="رجوع عشر ثوانٍ"
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2 py-1 text-[11px] font-bold text-ink-soft hover:border-forest disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <IcoRecul10 />
-            <span dir="ltr">−10s</span>
-          </button>
-          <div className="flex min-w-[130px] flex-1 items-center gap-2" dir="ltr">
-            <span className="w-9 text-[11px] font-bold tabular-nums text-mute">{formatDureeAudio(position)}</span>
+
+          {/* الصف 1: شريط التقدّم والوقت بوضوح تام دون تداخل */}
+          <div className="flex items-center gap-2.5">
+            <span className="w-10 shrink-0 text-start text-[11px] font-bold tabular-nums text-mute">
+              {formatDureeAudio(position)}
+            </span>
             <input
               type="range"
               min={0}
@@ -319,20 +308,46 @@ export default function LecteurAudioMourchid({
               onChange={(e) => deplacerCurseur(Number(e.target.value))}
               aria-label="تقدّم التسجيل الصوتي"
               aria-valuetext={`${formatDureeAudio(position)} من ${formatDureeAudio(dureeTotale)}`}
-              className="h-1.5 flex-1 cursor-pointer accent-forest disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-forest disabled:cursor-not-allowed disabled:opacity-50"
             />
-            <span className="w-9 text-end text-[11px] tabular-nums text-mute">{formatDureeAudio(dureeTotale)}</span>
+            <span className="w-10 shrink-0 text-end text-[11px] font-bold tabular-nums text-mute">
+              {formatDureeAudio(dureeTotale)}
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={changerVitesse}
-            disabled={indisponible}
-            aria-label={`سرعة التشغيل الحالية ${vitesse}`}
-            className="rounded-lg border border-line bg-paper px-2 py-1 text-[11px] font-bold text-forest hover:border-forest disabled:cursor-not-allowed disabled:opacity-50"
-            dir="ltr"
-          >
-            {vitesse}×
-          </button>
+
+          {/* الصف 2: أزرار التحكّم متوسّطة ومريحة للمس */}
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={reculer10Secondes}
+              disabled={indisponible}
+              aria-label="رجوع عشر ثوانٍ"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-ink-soft hover:border-forest disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <IcoRecul10 />
+              <span>−10s</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={basculerLecture}
+              disabled={indisponible}
+              aria-label={enLecture ? 'إيقاف مؤقّت لصوت المستكشف' : 'تشغيل صوت المستكشف'}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-paper shadow-sm transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-cream disabled:text-mute"
+            >
+              {enLecture ? <IcoPause /> : <IcoLecture />}
+            </button>
+
+            <button
+              type="button"
+              onClick={changerVitesse}
+              disabled={indisponible}
+              aria-label={`سرعة التشغيل الحالية ${vitesse}`}
+              className="min-h-[34px] min-w-[44px] rounded-lg border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-forest hover:border-forest disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {vitesse}×
+            </button>
+          </div>
         </div>
       ) : (
         <p className="mt-2.5 rounded-xl border border-line bg-cream/60 px-3 py-2 text-xs leading-relaxed text-mute">

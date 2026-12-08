@@ -30,6 +30,7 @@ import BoutonPartagerCarte from './BoutonPartagerCarte';
 import FigureSujet from './FigureSujet';
 import { IcoRetour } from './Icones';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
+import { BdiLtr, ScientificText } from './BdiLtr';
 
 const FIGURE_PAR_CLE: Record<string, Figure> = Object.fromEntries(
   Object.values(FIGURES_SUJETS)
@@ -115,7 +116,7 @@ export default function ExamenReadiness({
 }: Props) {
   const [portee, setPortee] = useState<'unite' | 'trimestre' | 'global'>('unite');
   const [uniteChoisie, setUniteChoisie] = useState<string>(
-    uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u3',
+    uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u1',
   );
   const [chronoActif, setChronoActif] = useState<boolean>(true);
   const [secondes, setSecondes] = useState<number>(0);
@@ -227,11 +228,11 @@ export default function ExamenReadiness({
               )}
               {!q.schemaId && fig && (
                 <div className="mt-2.5" data-testid="readiness-visual-doc">
-                  <FigureSujet figure={fig} masquerLegende={phase !== 'bilan'} />
+                  <FigureSujet figure={fig} />
                 </div>
               )}
               <h3 className="font-naskh mt-2.5 text-base font-extrabold leading-snug text-ink">
-                {q.question}
+                <ScientificText text={q.question} />
               </h3>
               <div className="mt-3 space-y-2" role="radiogroup" aria-label={q.question}>
                 {ordre.map((origIdx) => {
@@ -249,7 +250,7 @@ export default function ExamenReadiness({
                           : 'border-line bg-paper text-ink hover:border-forest/40'
                       }`}
                     >
-                      {q.options[origIdx]}
+                      <ScientificText text={q.options[origIdx]} />
                     </button>
                   );
                 })}
@@ -268,9 +269,9 @@ export default function ExamenReadiness({
       className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
       data-testid="examen-readiness"
     >
-      <div className="mx-auto max-w-3xl px-4 pb-20 pt-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <button type="button" onClick={onFermer} className="btn-mini min-h-[44px] px-3">
+      <div className="mx-auto max-w-3xl px-4 pb-16 pt-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <button type="button" onClick={onFermer} className="btn-mini min-h-[40px] px-3">
             <span className="block h-4 w-4">
               <IcoRetour />
             </span>
@@ -284,20 +285,22 @@ export default function ExamenReadiness({
           )}
         </div>
 
-        {/* ═══════════════ شاشة الإعداد ═══════════════ */}
+        {/* ═══════════════ شاشة الإعداد (مضغوطة ليظهر زر البدء فوق الطيّ على 390×844) ═══════════════ */}
         {phase === 'setup' && (
-          <section className="space-y-4">
+          <section className="space-y-3">
             <header>
-              <p className="oeil">قياس حقيقي اختياري · سلّم 5 / 7 / 8 الرسمي</p>
-              <h1 className="titre-1 mt-0.5">اختبار جاهزية الباك (/20)</h1>
-              <p className="petit doux mt-1">
-                تريد دليلًا ملموسًا أنّ مستواك ارتفع فعلًا من 7/20؟ هذا الاختبار الاختياري يقيّمك
-                على 20 بسلّم البكالوريا (0.25 ن)، ويبقى خاصًّا بك لرسم منحنى تقدّمك «قبل ← بعد».
+              <p className="oeil">قياس حقيقي اختياري · سلّم 5 · 7 · 8 الرسمي</p>
+              <h1 className="font-naskh mt-0.5 text-xl font-black text-ink sm:text-2xl">
+                اختبار جاهزية الباك <BdiLtr>(/20)</BdiLtr>
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                تريد دليلًا ملموسًا أنّ مستواك ارتفع فعلًا من <BdiLtr>7/20</BdiLtr>؟ هذا الاختبار
+                يقيّمك على 20 بسلّم البكالوريا ويرسم منحنى تقدّمك «قبل ← بعد».
               </p>
             </header>
 
             {tendance.total > 0 && (
-              <div className="carte border-forest/30 bg-sage-soft/30 p-4">
+              <div className="carte border-forest/30 bg-sage-soft/30 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
                     <TrendingUp className="h-4 w-4" aria-hidden="true" />
@@ -317,22 +320,26 @@ export default function ExamenReadiness({
                 </div>
                 <p className="mt-1 text-xs text-ink-soft">
                   آخر نقطة:{' '}
-                  <strong className="tnum text-ink">{tendance.derniereNote?.toFixed(2)} / 20</strong>
+                  <strong className="tnum text-ink">
+                    <BdiLtr>{tendance.derniereNote?.toFixed(2)} / 20</BdiLtr>
+                  </strong>
                   {' · '}أفضل نقطة:{' '}
-                  <strong className="tnum text-forest">{tendance.meilleureNote?.toFixed(2)} / 20</strong>
+                  <strong className="tnum text-forest">
+                    <BdiLtr>{tendance.meilleureNote?.toFixed(2)} / 20</BdiLtr>
+                  </strong>
                 </p>
                 <SparklineReadiness records={historique} />
               </div>
             )}
 
-            <div className="carte p-4 sm:p-5">
+            <div className="carte p-3.5 sm:p-5">
               <p className="text-xs font-extrabold text-ink">1. اختر نطاق الاختبار</p>
-              <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+              <div className="mt-2 grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    ['unite', 'وحدة محدّدة', 'للتحضير للفرض أو اختبار وحدة'],
-                    ['trimestre', 'الفصل الأول', 'البروتينات + الإنزيمات'],
-                    ['global', 'جاهزية شاملة', 'مزيج وحدات البكالوريا'],
+                    ['unite', 'وحدة محدّدة', 'فرض أو وحدة'],
+                    ['trimestre', 'الفصل الأول', 'بروتينات وإنزيمات'],
+                    ['global', 'شامل', 'مزيج الباك'],
                   ] as const
                 ).map(([id, titre, sous]) => (
                   <button
@@ -343,28 +350,28 @@ export default function ExamenReadiness({
                       sonClic();
                       setPortee(id);
                     }}
-                    className={`min-h-[60px] rounded-xl border p-3 text-right transition-colors ${
+                    className={`min-h-[52px] rounded-xl border px-2 py-2 text-center transition-colors ${
                       portee === id
                         ? 'border-forest bg-sage-soft/50 text-forest-deep'
                         : 'border-line bg-paper text-ink hover:border-forest/40'
                     }`}
                   >
                     <span className="block text-xs font-extrabold">{titre}</span>
-                    <span className="mt-0.5 block text-[11px] text-mute">{sous}</span>
+                    <span className="mt-0.5 block text-[10.5px] text-mute">{sous}</span>
                   </button>
                 ))}
               </div>
 
               {portee === 'unite' && (
-                <div className="mt-4">
+                <div className="mt-3">
                   <label htmlFor="readiness-unit" className="block text-xs font-extrabold text-ink">
-                    اختر الوحدة المستهدفة
+                    الوحدة المستهدفة
                   </label>
                   <select
                     id="readiness-unit"
                     value={uniteChoisie}
                     onChange={(e) => setUniteChoisie(e.target.value)}
-                    className="field mt-1.5 min-h-[44px] w-full text-sm font-bold"
+                    className="field mt-1 min-h-[42px] w-full text-sm font-bold"
                   >
                     {UNITES.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -375,38 +382,40 @@ export default function ExamenReadiness({
                 </div>
               )}
 
-              <div className="mt-4 grid gap-2 border-t border-line pt-4 text-xs sm:grid-cols-3">
-                <div className="rounded-xl bg-bg p-3">
-                  <p className="font-extrabold text-forest">التمرين 1 · 5 ن</p>
-                  <p className="mt-0.5 text-ink-soft">3 أسئلة معارف (1.5 ن) + فقرة نص علمي محلي (3.5 ن)</p>
+              <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-line pt-3 text-center text-[11px]">
+                <div className="rounded-xl bg-bg px-2 py-2">
+                  <p className="font-extrabold text-forest">تمرين 1 · 5 ن</p>
+                  <p className="mt-0.5 text-ink-soft">معارف + نص علمي</p>
                 </div>
-                <div className="rounded-xl bg-bg p-3">
-                  <p className="font-extrabold text-forest">التمرين 2 · 7 ن</p>
-                  <p className="mt-0.5 text-ink-soft">7 أسئلة منهجية ووثائق مرسومة متجدّدة (1 ن لكل سؤال)</p>
+                <div className="rounded-xl bg-bg px-2 py-2">
+                  <p className="font-extrabold text-forest">تمرين 2 · 7 ن</p>
+                  <p className="mt-0.5 text-ink-soft">منهجية ووثائق</p>
                 </div>
-                <div className="rounded-xl bg-bg p-3">
-                  <p className="font-extrabold text-forest">التمرين 3 · 8 ن</p>
-                  <p className="mt-0.5 text-ink-soft">4 حالات استدلال بوثائق خاصة بالوحدة المختارة (2 ن لكل حالة)</p>
+                <div className="rounded-xl bg-bg px-2 py-2">
+                  <p className="font-extrabold text-forest">تمرين 3 · 8 ن</p>
+                  <p className="mt-0.5 text-ink-soft">استدلال علمي</p>
                 </div>
               </div>
 
-              <label className="mt-4 flex items-center gap-2.5 text-xs font-bold text-ink-soft">
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-bold text-ink-soft">
                 <input
                   type="checkbox"
                   checked={chronoActif}
                   onChange={(e) => setChronoActif(e.target.checked)}
                   className="h-4 w-4 rounded border-line"
                 />
-                <span>تفعيل مؤقّت هادئ لقياس سرعتي (لا يغلق الاختبار أبدًا)</span>
+                <span>تفعيل مؤقّت هادئ لقياس سرعتي (اختياري)</span>
               </label>
 
               <button
                 type="button"
                 data-testid="readiness-start-btn"
                 onClick={demarrer}
-                className="btn btn-primary mt-5 min-h-[48px] w-full text-sm"
+                className="btn btn-primary mt-3.5 min-h-[46px] w-full text-sm"
               >
-                ابدأ اختبار الجاهزية (/20) ←
+                <span>
+                  ابدأ اختبار الجاهزية <BdiLtr>(/20)</BdiLtr> ←
+                </span>
               </button>
             </div>
           </section>
@@ -726,12 +735,14 @@ export default function ExamenReadiness({
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="font-extrabold text-ink">
-                            {nb(idx + 1)}. {q.question}
+                            {nb(idx + 1)}. <ScientificText text={q.question} />
                           </p>
                           <p className="mt-1 font-bold text-forest">
-                            الصواب: {q.options[q.correctIndex]}
+                            الصواب: <ScientificText text={q.options[q.correctIndex]} />
                           </p>
-                          <p className="mt-0.5 text-ink-soft">{q.explication}</p>
+                          <p className="mt-0.5 text-ink-soft">
+                            <ScientificText text={q.explication} />
+                          </p>
                         </div>
                       </div>
                     </div>

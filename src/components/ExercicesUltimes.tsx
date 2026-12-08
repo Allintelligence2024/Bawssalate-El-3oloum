@@ -9,6 +9,7 @@ import { nb } from '../utils/dates';
 import { sonFaux, sonJuste } from '../utils/son';
 import { IcoChevron, IcoCible, IcoRetour, IcoVerifie } from './Icones';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
+import { ScientificText } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -214,9 +215,11 @@ function AtelierExerciceUltime({
             </span>
           </div>
           <h1 className="font-naskh mt-1.5 text-xl font-black leading-snug text-ink sm:text-2xl">
-            {exo.titre}
+            <ScientificText text={exo.titre} />
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">{exo.contexte}</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            <ScientificText text={exo.contexte} />
+          </p>
         </section>
 
         {/* الوثائق الأصلية (SVG) — على الشاشات الواسعة جنبًا إلى جنب، وعلى الهاتف بتبديل سلس */}
@@ -231,7 +234,7 @@ function AtelierExerciceUltime({
                   role="tab"
                   aria-selected={docActif === idx}
                   onClick={() => setDocActif(idx as 0 | 1)}
-                  className={`min-h-[38px] rounded-lg px-3 text-xs font-extrabold transition-colors ${
+                  className={`min-h-[38px] rounded-lg px-3 text-xs font-extrabold whitespace-nowrap transition-colors ${
                     docActif === idx ? 'bg-forest text-paper' : 'text-ink-soft'
                   }`}
                 >
@@ -248,12 +251,16 @@ function AtelierExerciceUltime({
                 className={`space-y-2 ${idx === docActif ? 'block' : 'hidden lg:block'}`}
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-extrabold text-forest">{doc.numero}</span>
-                  <span className="text-xs font-bold text-ink">{doc.titre}</span>
+                  <span className="shrink-0 whitespace-nowrap text-xs font-extrabold text-forest">
+                    {doc.numero}
+                  </span>
+                  <span className="text-xs font-bold text-ink">
+                    <ScientificText text={doc.titre} />
+                  </span>
                 </div>
                 <SchemasUltimesSvg id={doc.id} />
                 <figcaption className="text-[11px] leading-relaxed text-mute">
-                  {doc.legende}
+                  <ScientificText text={doc.legende} />
                 </figcaption>
               </figure>
             ))}
@@ -274,7 +281,7 @@ function AtelierExerciceUltime({
             </div>
 
             <h2 className="font-naskh mt-2.5 text-lg font-extrabold leading-snug text-ink">
-              {etape.question}
+              <ScientificText text={etape.question} />
             </h2>
 
             {/* شريط منهجية البوصلة لهذه الخطوة */}
@@ -358,7 +365,9 @@ function AtelierExerciceUltime({
                     <span className="tnum mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-extrabold">
                       {nb(idx + 1)}
                     </span>
-                    <span className="flex-1">{opt}</span>
+                    <span className="flex-1">
+                      <ScientificText text={opt} />
+                    </span>
                   </button>
                 );
               })}
@@ -376,7 +385,9 @@ function AtelierExerciceUltime({
             {valide && (
               <div className="mt-4 rounded-2xl border border-forest/30 bg-sage-soft/60 p-4">
                 <p className="text-xs font-extrabold text-forest-deep">إجابة دقيقة ✓</p>
-                <p className="mt-1 text-sm leading-relaxed text-ink">{etape.explication}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink">
+                  <ScientificText text={etape.explication} />
+                </p>
               </div>
             )}
 
@@ -420,14 +431,16 @@ function AtelierExerciceUltime({
             <div className="mt-4 space-y-2.5 rounded-2xl border border-line bg-bg p-4">
               {exo.modeleComplet.map((ligne, i) => (
                 <p key={i} className="text-sm leading-relaxed text-ink">
-                  {ligne}
+                  <ScientificText text={ligne} />
                 </p>
               ))}
             </div>
 
             <div className="mt-4 rounded-2xl border border-gold-soft bg-gold-soft/45 p-4">
               <p className="text-xs font-extrabold text-forest-deep">القاعدة الذهبية للحفظ</p>
-              <p className="mt-1 text-sm font-bold leading-relaxed text-ink">{exo.regleOr}</p>
+              <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
+                <ScientificText text={exo.regleOr} />
+              </p>
             </div>
 
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2">

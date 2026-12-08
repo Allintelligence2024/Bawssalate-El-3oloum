@@ -67,9 +67,7 @@ describe('synchronisation et stockage illisible', () => {
 
     vi.useRealTimers();
     await act(async () => { await import('../components/Ana'); });
-    await cliquer('مستواي');
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-    await cliquer('إعداداتي');
+    await cliquer('أنا');
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     await cliquer('إيقاف المزامنة');
     expect(JSON.parse(localStorage.getItem('murajih_svt_v1')!).consentementSync).toBe(false);

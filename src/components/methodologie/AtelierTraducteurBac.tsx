@@ -2,6 +2,7 @@
 // يعالج أكثر الأخطاء اللغوية-العلمية التي تنبّه إليها أ. كتفي شريف زينة في تصحيح أوراق البكالوريا.
 
 import { useMemo, useState } from 'react';
+import { BdiLtr, ScientificText } from '../BdiLtr';
 import {
   DEFIS_TRADUCTEUR_BAC,
   type DefiTraducteurBac,
@@ -10,6 +11,10 @@ import {
 import { evaluerReecritureMinisterielle } from '../../data/methodologie/analyseProf';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
+
+function enleverGuillemets(texte: string): string {
+  return texte.trim().replace(/^«+\s*/, '').replace(/\s*»+$/, '');
+}
 
 const LTR_FLEX = { direction: 'ltr' } as const;
 
@@ -222,7 +227,11 @@ export default function AtelierTraducteurBac({ reussis, onReussi }: Props) {
         </div>
 
         {/* أرقام التحدّيات */}
-        <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="اختيار التحدّي">
+        <div
+          className="mt-2.5 grid grid-cols-6 gap-1.5 sm:flex sm:flex-wrap"
+          role="group"
+          aria-label="اختيار التحدّي"
+        >
           {liste.map((item, i) => {
             const fait = reussis.includes(item.id);
             const actif = i === indexValide;
@@ -263,11 +272,11 @@ export default function AtelierTraducteurBac({ reussis, onReussi }: Props) {
         <div className="mt-4 rounded-2xl border border-clay/35 bg-clay/10 p-4">
           <p className="text-[11px] font-black text-clay">✕ عبارة شائعة تضيع بها العلامة (مشطوبة):</p>
           <p className="font-naskh mt-1.5 text-base font-black leading-relaxed text-ink line-through decoration-clay/80 sm:text-lg">
-            «{defi.phraseEleve}»
+            «<ScientificText text={enleverGuillemets(defi.phraseEleve)} />»
           </p>
           <p className="mt-2 text-xs font-semibold leading-relaxed text-ink-soft">
             <strong className="text-clay">لماذا يرفضها المصحّح؟ </strong>
-            {defi.pourquoiZero}
+            <ScientificText text={defi.pourquoiZero} />
           </p>
         </div>
 
@@ -353,14 +362,18 @@ export default function AtelierTraducteurBac({ reussis, onReussi }: Props) {
                 onClick={() => majBrouillon(optionModele.texte)}
                 className="min-h-[34px] rounded-lg border border-forest/35 bg-paper px-3 text-xs font-extrabold text-forest hover:bg-sage-soft"
               >
-                املأ بالصياغة الوزارية 20/20
+                املأ بالصياغة الوزارية <BdiLtr>20/20</BdiLtr>
               </button>
             </div>
 
             {(afficherModele || evalReecriture.ok) && (
               <div className="rounded-xl border border-forest/30 bg-sage-soft/40 p-3.5 text-xs leading-relaxed sm:text-sm">
-                <p className="font-black text-forest">✓ الصياغة الوزارية المعتمدة (20/20):</p>
-                <p className="font-naskh mt-1 font-bold text-ink">«{optionModele.texte}»</p>
+                <p className="font-black text-forest">
+                  ✓ الصياغة الوزارية المعتمدة (<BdiLtr>20/20</BdiLtr>):
+                </p>
+                <p className="font-naskh mt-1 font-bold text-ink">
+                  «{enleverGuillemets(optionModele.texte)}»
+                </p>
               </div>
             )}
           </div>

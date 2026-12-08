@@ -29,19 +29,34 @@ export interface AllocationExercice {
  * temps à 5 points qu'à 8, et pousse l'élève à bâcler le dernier exercice.
  * On réserve 15 min de relecture avant de répartir — comme le fait un correcteur.
  */
-export const MINUTES_RELECTURE = 15;
+export const MINUTES_CHOIX = 20;
+export const MINUTES_REVISION_FINALE = 25;
+/** إجمالي الدقائق المحجوزة خارج التحرير: 20 د لاختيار الموضوع + 25 د للمراجعة النهائية = 45 د. */
+export const MINUTES_RELECTURE = MINUTES_CHOIX + MINUTES_REVISION_FINALE;
 
 export function allouerTemps(sujet: Pick<SujetOfficiel, 'exercices'>, dureeMin = DUREE_BAC_MIN): AllocationExercice[] {
   const baremeTotal = sujet.exercices.reduce((n, e) => n + e.bareme, 0);
   const aRepartir = Math.max(0, Math.round(dureeMin - MINUTES_RELECTURE));
   if (baremeTotal <= 0) return [];
+
+  // في موضوع الباك الرسمي القياسي (5 / 7 / 8 ن): نعتمد الأوزان الواقعية (45 د · 75 د · 105 د = 225 د)
+  // بدل القسمة الخطّية التي تُغرق التمرين الأوّل بـ 64 د على حساب التمرين الثالث.
+  const estStandard578 =
+    sujet.exercices.length === 3 &&
+    sujet.exercices[0].bareme === 5 &&
+    sujet.exercices[1].bareme === 7 &&
+    sujet.exercices[2].bareme === 8;
+  const poidsStandard = [45, 75, 105];
+  const sommePoids = estStandard578 ? 225 : baremeTotal;
+
   // Méthode des plus forts restes : la somme des minutes allouées vaut toujours exactement `aRepartir`.
   const exacts = sujet.exercices.map((e, index) => {
-    const brut = (e.bareme / baremeTotal) * aRepartir;
+    const poids = estStandard578 ? poidsStandard[index] : e.bareme;
+    const brut = (poids / sommePoids) * aRepartir;
     const plancher = Math.floor(brut);
     return { index, numero: e.numero, bareme: e.bareme, minutes: plancher, reste: brut - plancher };
   });
-  let restant = aRepartir - exacts.reduce((s, x) => s + x.minutes, 0);
+  const restant = aRepartir - exacts.reduce((s, x) => s + x.minutes, 0);
   const parReste = [...exacts].sort((a, b) => (b.reste - a.reste) || (b.bareme - a.bareme) || (a.index - b.index));
   for (let i = 0; i < restant && i < parReste.length; i++) {
     parReste[i].minutes += 1;

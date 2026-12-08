@@ -2,11 +2,9 @@
 // بصيغة WebP ومقارنة بصرية و٣ نقاط مركّزة للحفظ وفخّ البكالوريا، مع نافذة تكبير ميسّرة الوصول.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bookmark, Check, Download } from 'lucide-react';
 import type { InfographieMindmap } from '../data/mindmapInfographies';
 import { titreLecon } from '../data/programme';
 import { urlMindmapInfographie } from '../utils/illustrations';
-import { sauvegarderImageLocale } from '../utils/exportCarteImage';
 import { nb } from '../utils/dates';
 import { IcoRecherche, IcoVerifie, IcoVerrou } from './Icones';
 
@@ -14,8 +12,6 @@ interface Props {
   info: InfographieMindmap;
   fait: boolean;
   verrouille: boolean;
-  favori?: boolean;
-  onBasculerFavori?: () => void;
   onOuvrirLecon: () => void;
 }
 
@@ -23,12 +19,9 @@ export default function CarteMindmapLecon({
   info,
   fait,
   verrouille,
-  favori = false,
-  onBasculerFavori,
   onOuvrirLecon,
 }: Props) {
   const [zoom, setZoom] = useState(false);
-  const [statutImage, setStatutImage] = useState<'idle' | 'ok'>('idle');
   const boutonFermer = useRef<HTMLButtonElement>(null);
   const declencheur = useRef<HTMLButtonElement | null>(null);
   const dialogue = useRef<HTMLDivElement>(null);
@@ -223,70 +216,27 @@ export default function CarteMindmapLecon({
             </button>
           )}
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {onBasculerFavori && (
-              <button
-                type="button"
-                data-testid={`mindmap-bookmark-${info.lessonId}`}
-                aria-pressed={favori}
-                aria-label={favori ? `إزالة من المفضّلة: ${titreOfficiel}` : `حفظ للمراجعة: ${titreOfficiel}`}
-                onClick={onBasculerFavori}
-                className={`btn-mini ${
-                  favori ? 'border-honey-line bg-honey-soft/65 text-honey-ink' : ''
-                }`}
-              >
-                <span className="block h-3.5 w-3.5 shrink-0">
-                  <Bookmark
-                    className={`h-full w-full ${favori ? 'fill-current' : ''}`}
-                    aria-hidden="true"
-                  />
-                </span>
-                <span>{favori ? 'محفوظة للمراجعة' : 'حفظ للمراجعة'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              data-testid={`mindmap-save-img-${info.lessonId}`}
-              aria-label={`حفظ صورة بطاقة: ${titreOfficiel}`}
-              onClick={async () => {
-                const res = await sauvegarderImageLocale(
-                  urlImage,
-                  `bousala-${info.id}.webp`,
-                );
-                if (res === 'downloaded') {
-                  setStatutImage('ok');
-                  window.setTimeout(() => setStatutImage('idle'), 2800);
-                }
-              }}
-              className="btn-mini"
-            >
-              <span className="block h-3.5 w-3.5 shrink-0 text-forest">
-                {statutImage === 'ok' ? (
-                  <Check className="h-full w-full" aria-hidden="true" />
-                ) : (
-                  <Download className="h-full w-full" aria-hidden="true" />
-                )}
-              </span>
-              <span>{statutImage === 'ok' ? 'تمّ الحفظ ✓' : 'حفظ كصورة'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                declencheur.current = e.currentTarget;
-                setZoom(true);
-              }}
-              aria-label={`عرض مكبّر لبطاقة: ${titreOfficiel}`}
-              className="btn-mini"
-            >
-              <span className="block h-3.5 w-3.5 shrink-0 text-forest">
-                <IcoRecherche />
-              </span>
-              تكبير البطاقة
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              declencheur.current = e.currentTarget;
+              setZoom(true);
+            }}
+            aria-label={`عرض مكبّر لبطاقة: ${titreOfficiel}`}
+            className="btn-mini"
+          >
+            <span className="block h-3.5 w-3.5 shrink-0 text-forest">
+              <IcoRecherche />
+            </span>
+            تكبير البطاقة
+          </button>
         </div>
+
+        {info.statut === 'a_valider_enseignant' && (
+          <p className="text-[10px] font-semibold text-mute">
+            نموذج بطاقة بصرية — في انتظار مراجعة أستاذ · لا يُعتمد كمرجع رسمي نهائي.
+          </p>
+        )}
       </div>
 
       {/* نافذة التكبير الميسّرة الوصول */}

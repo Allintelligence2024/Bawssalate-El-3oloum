@@ -61,7 +61,7 @@ export const CLE_STOCKAGE_SPRINT = 'boussole_sprint_methodo_v1';
 
 const LABELS_CLAUSES: Record<TypeClauseAnalyse, string> = {
   deconstruction: 'تفكيك معطيات (وصف رقمي/وصفي محايد)',
-  relation: 'علاقة (كلّما… طردية/عكسية)',
+  relation: 'علاقة بيانية داخل التحليل (كلّما… طردية/عكسية بلا «لأنّ»)',
   explication: 'تفسير (لأنّ / راجع إلى / هذا يدلّ على)',
 };
 

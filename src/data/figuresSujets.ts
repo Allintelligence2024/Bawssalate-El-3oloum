@@ -10,8 +10,6 @@
 // التجريد مقصود: الخطوط والأعمدة تعرض الاتّجاه والرتبة، لا كلّ نقطة قياس. النصّ المرافق
 // في `legende` يقول ذلك للتلميذ صراحةً حتى لا يظنّ أنّ الرقم الدقيق وارد.
 
-import { FIGURES_SUJETS_2019_2023 } from './figuresSujetsRecents';
-
 export type TypeFigure = 'courbe' | 'colonnes' | 'schema';
 
 export interface SerieFigure {
@@ -190,6 +188,16 @@ const FIGURES_2026_1: Figure[] = [
 ];
 
 const FIGURES_2026_2: Figure[] = [
+  {
+    cle: '2026-2-e1-thylakoide',
+    type: 'schema',
+    titre: 'وثيقة التمرين 1 — نموذج لجزء من غشاء التيلاكويد والوسطين (أ) و(ب) وموضع تأثير مبيد الأوكسيفلورفين',
+    legende:
+      'الوسط (أ): الحشوة (الستروما) حيث يتمّ إرجاع NADP⁺ إلى NADPH,H⁺ وفسفرة ADP+Pi إلى ATP؛ ' +
+      'والوسط (ب): تجويف التيلاكويد حيث يحدث التحلّل الضوئي للماء (2H₂O → O₂ + 4H⁺) ويتراكم تركيز البروتونات H⁺. ' +
+      'يضمّ غشاء التيلاكويد النظامين الضوئيين PSII وPSI، نواقل الإلكترونات (T1، T2، T3)، والكرية المذنّبة (ATP سينتاز)، مع موضع تثبيط مبيد الأوكسيفلورفين.',
+    schema: 'thylakoide-2026-2',
+  },
   {
     cle: '2026-2-e2-doc1a',
     type: 'colonnes',
@@ -443,7 +451,6 @@ export const FIGURES_SUJETS: Record<string, Figure[]> = {
   '2024-1': FIGURES_2024_1,
   '2024-2': FIGURES_2024_2,
   '2023-1': FIGURES_2023_1,
-  ...FIGURES_SUJETS_2019_2023,
 };
 
 export function figuresDe(sujetId: string): Figure[] {

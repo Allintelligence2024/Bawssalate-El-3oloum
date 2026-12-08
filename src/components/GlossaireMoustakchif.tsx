@@ -97,7 +97,7 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
     <div
       dir="rtl"
       role="dialog"
-      aria-label="المعجم السقراطي السريع للمستكشف"
+      aria-label="القاموس السريع للمستكشف"
       className="carte w-[min(370px,calc(100vw-2rem))] max-h-[75vh] overflow-y-auto border-forest/35 bg-paper p-4 shadow-2xl"
     >
       {/* الرأس */}
@@ -109,16 +109,16 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
             </span>
           </span>
           <div>
-            <h2 className="font-naskh text-sm font-black text-ink">المعجم السقراطي السريع</h2>
+            <h2 className="font-naskh text-sm font-black text-ink">القاموس السريع</h2>
             <p className="text-[10.5px] font-bold text-mute">
-              مصطلحات المقرّر · الأفعال العلمية الـ 10 · عربي/فرنسي
+              مصطلحات المقرّر · 26 فعلًا أدائيًا · عربي/فرنسي
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onFermer}
-          aria-label="إغلاق المعجم السريع"
+          aria-label="إغلاق القاموس السريع"
           className="flex h-8 w-8 items-center justify-center rounded-lg text-mute transition-colors hover:bg-bg hover:text-ink"
         >
           <span className="block h-4 w-4">
@@ -139,9 +139,9 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
           type="search"
           value={requete}
           onChange={(e) => setRequete(e.target.value)}
-          placeholder="اكتب مصطلحًا أو فعلًا (مثال: استنتج، الاستنساخ، transcription)…"
+          placeholder="ابحث عن مصطلح أو فعل (حلّل، الاستنساخ)…"
           className="field min-w-0 flex-1 py-2 text-xs"
-          aria-label="ابحث في المعجم السريع"
+          aria-label="ابحث في القاموس السريع"
         />
         <button
           type="submit"
@@ -177,7 +177,7 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
       {introuvable && !entree && (
         <div className="mt-3 rounded-xl border border-line bg-bg p-3 text-xs">
           <p className="font-bold text-ink">
-            لم أجد «{introuvable}» في المعجم السريع مباشرة.
+            لم أجد «{introuvable}» في القاموس السريع مباشرة.
           </p>
           <p className="mt-1 text-ink-soft">
             يمكنك طرح السؤال الكامل في المحادثة الذكية لـ «المستكشف» للبحث في جميع الدروس والمنهجية.

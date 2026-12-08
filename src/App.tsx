@@ -53,8 +53,6 @@ import {
   planRetourAccueilHero,
   remonterEnHaut,
 } from './utils/navigationHelpers';
-import { construireVictoireBac, type VictoireBac } from './utils/pointsBacProteges';
-import { UNITE_PAR_ID } from './data/programme';
 import Principal from './components/Principal';
 const Masari = lazy(() => import('./components/Masari'));
 const Exercices = lazy(() => import('./components/Exercices'));
@@ -357,8 +355,6 @@ export default function App() {
   blocageRef.current = blocageRestauration;
   const [repriseVisible, setRepriseVisible] = useState(true);
   const [onglet, setOnglet] = useState<Onglet>('principal');
-  const [ongletTadarobati, setOngletTadarobati] = useState<'quotidien' | 'ultimes' | 'labo'>('ultimes');
-  const [derniereVictoire, setDerniereVictoire] = useState<VictoireBac | null>(null);
   // Les تدريبات sont un sous-écran : la barre de retour renvoie à la porte d'origine.
   const [origineExercices, setOrigineExercices] = useState<'principal' | 'tadarobati' | 'ana'>('tadarobati');
   const [vueExercices, setVueExercices] = useState<'liste' | 'ateliers'>('liste');
@@ -504,13 +500,6 @@ export default function App() {
 
   function onEnregistrerReadiness(record: ExamenReadinessRecord): void {
     coach.signalerTravailEffectue();
-    setDerniereVictoire(
-      construireVictoireBac({
-        type: 'readiness',
-        noteSur20: record.noteSur20,
-        labelPortee: record.labelPortee,
-      }),
-    );
     setEtat((prev) => {
       const auj = aujourdhui();
       const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -524,15 +513,6 @@ export default function App() {
 
   function onEnregistrerTexteScientifique(sujetId: string, progres: TexteScientifiqueProgres): void {
     coach.signalerTravailEffectue();
-    setDerniereVictoire(
-      construireVictoireBac({
-        type: 'texte',
-        noteSur5: progres.meilleurScore5,
-        structureOk: progres.structureOk,
-        presents: progres.motsClesDetectes,
-        total: progres.totalMotsCles,
-      }),
-    );
     setEtat((prev) => {
       const auj = aujourdhui();
       const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -549,14 +529,6 @@ export default function App() {
 
   function onEnregistrerYoutubeCheck(record: YoutubeCheckRecord): void {
     coach.signalerTravailEffectue();
-    setDerniereVictoire(
-      construireVictoireBac({
-        type: 'youtube',
-        score: record.score,
-        total: record.total,
-        uniteTitre: UNITE_PAR_ID[record.uniteId]?.titre,
-      }),
-    );
     setEtat((prev) => {
       const auj = aujourdhui();
       const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -1041,18 +1013,6 @@ export default function App() {
     setEtat((prev) => ({ ...prev, carnet: [] }));
   }
 
-  function onMarquerFauteMaitrisee(id: string): void {
-    setEtat((prev) => {
-      const existantes = prev.carnet ?? [];
-      if (!existantes.some((f) => f.id === id)) return prev;
-      return {
-        ...prev,
-        carnet: existantes.filter((f) => f.id !== id),
-        fautesMaitrisees: (prev.fautesMaitrisees ?? 0) + 1,
-      };
-    });
-  }
-
   // ───────────── موافقة المزامنة ─────────────
 
   // المفضّلة (P3.3)
@@ -1165,6 +1125,14 @@ export default function App() {
             onBoussoleEvent={onBoussoleEvent}
             onOuvrirBriques={() => setMode({ type: 'briques', uniteId: 'u1' })}
             onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+            onOuvrirSujetBacCible={(sujetId, exoNum) => {
+              try {
+                sessionStorage.setItem('kunz_sujets_nav_v1', JSON.stringify({ sujetId, exoNum }));
+              } catch {
+                // تجاهل
+              }
+              setMode({ type: 'sujetsBac' });
+            }}
           />
         </Suspense>
       );
@@ -1318,7 +1286,6 @@ export default function App() {
           etat={etat}
           onFermer={() => setMode(null)}
           onOuvrirItem={ouvrirDepuisMindmap}
-          onBasculerFavori={basculerFavori}
         />
       );
     }
@@ -1524,8 +1491,7 @@ export default function App() {
           modeZenInitial={Boolean(mode.zen)}
           onItemReussi={onItemReussi}
           onFermer={() => setMode(null)}
-          onTermine={() => {
-            setDerniereVictoire(construireVictoireBac({ type: 'sprint3min' }));
+          onTermine={() =>
             setEtat((prev) => {
               const auj = aujourdhui();
               const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -1534,8 +1500,8 @@ export default function App() {
                 journal,
                 sprints3Min: [...(prev.sprints3Min ?? []), new Date().toISOString()].slice(-60),
               };
-            });
-          }}
+            })
+          }
         />
       );
     }
@@ -1671,7 +1637,6 @@ export default function App() {
           etat={etat}
           uniteInitiale={mode.uniteId}
           onEnregistrerProgres={onEnregistrerTexteScientifique}
-          onOuvrirSyntheses={() => setMode({ type: 'choixSynthese' })}
           onFermer={() => setMode(null)}
         />
       );
@@ -1725,12 +1690,6 @@ export default function App() {
           etat={etat}
           uniteInitiale={mode.uniteId}
           onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
-          onSessionTerminee={(pourcent, titreAr) => {
-            coach.signalerTravailEffectue();
-            setDerniereVictoire(
-              construireVictoireBac({ type: 'examenDemain', pourcent, titreAr }),
-            );
-          }}
           onFermer={() => setMode(null)}
         />
       );
@@ -1760,13 +1719,13 @@ export default function App() {
       <>
           {/* الشريط العلوي المبسّط — اسم التطبيق، السمة، المستخدم (ارتفاع مدمج) */}
           <header className="fixed top-0 left-0 right-0 z-40 h-14 border-b border-line bg-surface">
-            <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+            <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
               <button
                 type="button"
                 data-testid="brand-home-btn"
                 onClick={allerAccueilHaut}
                 aria-label="بوصلة العلوم — العودة إلى أعلى الرئيسية"
-                className="flex min-h-[40px] min-w-0 items-center gap-2.5 rounded-xl py-1 pe-2 ps-1 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
+                className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl py-1 pe-1.5 ps-0.5 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
               >
                 <img
                   src="/icons/icon-192.webp"
@@ -1775,34 +1734,57 @@ export default function App() {
                   height={32}
                   className="h-8 w-8 shrink-0 rounded-[10px] border border-forest-deep/20 object-cover"
                 />
-                <span className="app-brand truncate text-base font-black tracking-tight leading-none whitespace-nowrap">
+                <span className="app-brand truncate text-[15px] font-black tracking-tight leading-none whitespace-nowrap sm:text-base">
                   بوصلة العلوم
                 </span>
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 {/* شارة XP — مصدر وحيد للمستوى (popup منسدل، لا يغطي المحتوى) */}
                 {pret && (
                   <BaguetteXp
                     etat={etat}
+                    resetKey={onglet}
                     onDeconnexion={etat.compte ? onDeconnexion : undefined}
                     onCreerCompte={etat.compte ? undefined : demanderCreationCompte}
                   />
                 )}
+                {/* زر القاموس والمساعد المدمج على الهاتف (بدل الفقاعة العائمة التي تغطي الأزرار) */}
+                {pret && !enSessionActiveCoach && (
+                  <button
+                    type="button"
+                    data-testid="header-moustakchif-btn"
+                    onClick={() => setGlossaireOuvert((o) => !o)}
+                    aria-expanded={glossaireOuvert}
+                    aria-label={glossaireOuvert ? 'إغلاق القاموس والمساعد' : 'افتح قاموس المصطلحات والمساعد'}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors md:hidden ${
+                      glossaireOuvert
+                        ? 'border-forest bg-forest text-paper'
+                        : 'border-line bg-surface text-forest hover:border-forest/50'
+                    }`}
+                  >
+                    <img
+                      src="/mascotte.webp"
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="h-5.5 w-5.5 object-contain"
+                    />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={basculerTheme}
-                  className="h-10 w-10 shrink-0 rounded-xl border border-line bg-surface flex items-center justify-center text-ink-soft hover:bg-primary/5 hover:text-primary transition-colors"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-soft transition-colors hover:bg-primary/5 hover:text-primary sm:h-10 sm:w-10"
                   aria-label={theme === 'light' ? 'الوضع الليلي' : 'الوضع النهاري'}
                 >
                   {theme === 'light' ? (
-                    /* soleil (mode clair) — le path « lune pleine » en stroke donnait un glyphe déformé */
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                      <circle cx="12" cy="12" r="4.5" />
-                      <path d="M12 1.5v2.5m0 16v2.5M4.57 4.57l1.77 1.77m11.32 11.32l1.77 1.77M1.5 12h2.5m16 0h2.5M4.57 19.43l1.77-1.77M17.66 6.34l1.77-1.77" />
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M21 12.79A9 9 0 0111.21 3 7 7 0 003 11.79a9 9 0 019 9c2.22 0 4.31-.69 6.02-1.79z" />
                     </svg>
                   ) : (
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 12.79A9 9 0 0111.21 3 7 7 0 003 11.79a9 9 0 019 9c2.22 0 4.31-.69 6.02-1.79z" />
+                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="4.5" />
+                      <path d="M12 1.5v2.5m0 16v2.5M4.57 4.57l1.77 1.77m11.32 11.32l1.77 1.77M1.5 12h2.5m16 0h2.5M4.57 19.43l1.77-1.77M17.66 6.34l1.77-1.77" />
                     </svg>
                   )}
                 </button>
@@ -1896,9 +1878,6 @@ export default function App() {
           onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
           onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
           onRelancerOnboarding={() => setOnboardingActif(true)}
-          onChangerUniteDepart={changerUniteDepart}
-          derniereVictoire={derniereVictoire}
-          onFermerVictoire={() => setDerniereVictoire(null)}
           onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => setMode({ type: 'sprint3min', zen })}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
@@ -1934,8 +1913,6 @@ export default function App() {
         <Suspense fallback={<ChargementEcran />}>
           <Tadarobati
             etat={etat}
-            ongletInitial={ongletTadarobati}
-            onChangerOnglet={setOngletTadarobati}
             ouvertRappel3q={rappel3qOuvert}
             onTravailEffectue={() => {
               setRappel3qOuvert(false);
@@ -1972,12 +1949,6 @@ export default function App() {
       )}
       {pret && onglet === 'manhajia' && (
         <Suspense fallback={<ChargementEcran />}>
-          {!sprintDirectMethodo && (
-            <BarreRetour
-              texte="رجوع إلى الباك والمنهجية"
-              onRetour={() => setOnglet('tadarobati')}
-            />
-          )}
           <Methodologie
             modeInitial="niveaux"
             enPagePrincipale
@@ -1988,6 +1959,14 @@ export default function App() {
             onCarnetFaute={onCarnetFaute}
             onBoussoleEvent={onBoussoleEvent}
             onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+            onOuvrirSujetBacCible={(sujetId, exoNum) => {
+              try {
+                sessionStorage.setItem('kunz_sujets_nav_v1', JSON.stringify({ sujetId, exoNum }));
+              } catch {
+                // تجاهل
+              }
+              setMode({ type: 'sujetsBac' });
+            }}
           />
         </Suspense>
       )}
@@ -2029,6 +2008,14 @@ export default function App() {
             onBoussoleEvent={onBoussoleEvent}
             onOuvrirBriques={() => setMode({ type: 'briques', uniteId: 'u1' })}
             onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+            onOuvrirSujetBacCible={(sujetId, exoNum) => {
+              try {
+                sessionStorage.setItem('kunz_sujets_nav_v1', JSON.stringify({ sujetId, exoNum }));
+              } catch {
+                // تجاهل
+              }
+              setMode({ type: 'sujetsBac' });
+            }}
           />
         </Suspense>
       )}
@@ -2038,7 +2025,6 @@ export default function App() {
           etat={etat}
           carnet={etat.carnet ?? []}
           onEffacerCarnet={onEffacerCarnet}
-          onMarquerFauteMaitrisee={onMarquerFauteMaitrisee}
           onNom={(nom) => setEtat((prev) => ({ ...prev, nom }))}
           onDateBac={(iso) => setEtat((prev) => ({ ...prev, dateBac: iso }))}
           onSupprimerNote={onSupprimerNote}
@@ -2066,8 +2052,6 @@ export default function App() {
           evaluationsEntraineur={etat.maitriseSujets}
           onOuvrirEntraineur={() => setMode({ type: 'sujetsBac' })}
           onOuvrirReadiness={() => setMode({ type: 'readiness' })}
-          onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
-          onOuvrirMethodologie={() => setOnglet('manhajia')}
           onChangerUniteDepart={changerUniteDepart}
         />
         </Suspense>

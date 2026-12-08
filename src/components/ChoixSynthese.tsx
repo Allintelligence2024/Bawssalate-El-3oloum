@@ -28,7 +28,8 @@ export default function ChoixSynthese({ etat, onChoisir, onFermer }: Props) {
       <main className="flex-1 px-4 pb-16 pt-4">
         <div className="mx-auto max-w-3xl">
           <p className="text-sm leading-relaxed text-mute">
-            وضعية لكلّ وحدة (ووضعية ثانية للوحدات الأكثر ورودًا في البكالوريا): تقرأ السند، تكتب بنفسك، ثمّ تقارن بعناصر الإجابة. لا علامة، لا نسبة — الهدف أن تُنتج الجملة لا أن تتعرّف عليها.
+            {nb(SITUATIONS_SYNTHESE.length)} وضعية تغطّي كلّ الوحدات: تقرأ السند، تكتب بنفسك، ثمّ
+            تقارن بعناصر الإجابة الرسمية. يُستحسن مراجعة درس الوحدة أوّلًا قبل التحرير.
           </p>
           <ul className="mt-4 grid gap-2">
             {SITUATIONS_SYNTHESE.map((s) => {
@@ -42,7 +43,11 @@ export default function ChoixSynthese({ etat, onChoisir, onFermer }: Props) {
                       <p className="eyebrow">الوحدة {nb(u?.numero ?? 0)}</p>
                       <p className="mt-0.5 truncate text-sm font-bold">{u?.titre}{s.titre ? ` · ${s.titre}` : ''}</p>
                       <p className="mt-1 text-xs text-mute">
-                        {carte ? `كُتبت · مراجعة ${carte.prochaineRevision ?? ''}` : terminee ? 'جاهزة — أنهيت درسًا من هذه الوحدة' : 'يُستحسن إنهاء درس من الوحدة أولًا'}
+                        {carte
+                          ? `كُتبت · مراجعة ${carte.prochaineRevision ?? ''}`
+                          : terminee
+                            ? 'جاهزة — أنهيت درسًا من هذه الوحدة'
+                            : 'وضعية مفتوحة للتدريب'}
                       </p>
                     </span>
                     <span className="shrink-0 text-mute">←</span>
@@ -51,7 +56,6 @@ export default function ChoixSynthese({ etat, onChoisir, onFermer }: Props) {
               );
             })}
           </ul>
-          <p className="mt-4 text-[11px] leading-relaxed text-mute">الوضعيات وعناصر الإجابة قيد المراجعة من طرف الأساتذة.</p>
         </div>
       </main>
     </div>

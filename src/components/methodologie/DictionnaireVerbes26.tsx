@@ -502,7 +502,7 @@ export default function DictionnaireVerbes26({
       {onglet === 'duos' && (
         <article className="carte space-y-4 p-5 sm:p-6" data-testid="duos-verbes-pieges">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-            <span>الكتاب {duoActuel.pageLivre} · لا تخلط بينهما يوم البكالوريا</span>
+            <span>ثنائية متقاربة · لا تخلط بينهما يوم البكالوريا</span>
             <span className="font-extrabold text-forest">
               الثنائية <RatioLtr a={idxDuo + 1} b={DUOS_VERBES_PIEGES.length} />
               {duosReussis.includes(duoActuel.id) ? ' · ✓ متقَنة' : ''}

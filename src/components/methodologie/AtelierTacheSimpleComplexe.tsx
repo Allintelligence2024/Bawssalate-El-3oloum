@@ -94,7 +94,7 @@ export default function AtelierTacheSimpleComplexe({
       {/* الترويسة ومبدّل التبويبين */}
       <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>منهجية البكالوريا الحديثة · ص 53–54 و67 و75</span>
+          <span>منهجية البكالوريا الحديثة · تفكيك التعليمة</span>
           <bdi dir="ltr" style={LTR_ISOLATE} className="tnum inline-block font-extrabold text-forest">
             {nb(tachesReussies.length + cameleonsReussis.length)} /{' '}
             {nb(DEFIS_TACHES_METHODO.length + DEFIS_VERBES_CAMELEONS.length)}
@@ -166,7 +166,11 @@ export default function AtelierTacheSimpleComplexe({
 
         {/* شريط التنقّل السريع للتبويب النشط */}
         {onglet === 'taches' ? (
-          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="اختيار التعليمة">
+          <div
+            className="mt-3 grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap"
+            role="group"
+            aria-label="اختيار التعليمة"
+          >
             {DEFIS_TACHES_METHODO.map((d, i) => {
               const fait = tachesReussies.includes(d.id);
               const actif = i === index;
@@ -244,7 +248,7 @@ export default function AtelierTacheSimpleComplexe({
               >
                 <span className="text-sm font-black text-ink">مهمة بسيطة (تعليمة مغلقة)</span>
                 <span className="mt-1 text-xs font-semibold text-mute">
-                  إجراء واحد مباشر ومحدّد بدقة دون خطوات ضمنية مخفية
+                  إجراء أو إجراءات صريحة ومحدّدة مباشرة (بلا خطوات مخفية)
                 </span>
               </button>
 

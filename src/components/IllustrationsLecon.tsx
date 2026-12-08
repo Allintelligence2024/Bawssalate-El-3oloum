@@ -16,6 +16,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   aDesAnnotations,
+  typeVisuelDe,
   type IllustrationLecon,
 } from '../data/illustrationsTypes';
 import { analyserLegendeAr, type NoeudLegende } from '../utils/illustrations';
@@ -184,6 +185,7 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
 
   const legende = (illustration: IllustrationLecon) =>
     rendreNoeudsLegende(analyserLegendeAr(illustration.legendeAr ?? illustration.titreAr));
+  const contientSchemaCree = illustrations.some((i) => typeVisuelDe(i) !== 'webp_legacy');
 
   return (
     <section
@@ -193,8 +195,13 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
     >
       <p className="eyebrow">وثائق الدرس ومخططاته</p>
       <p className="mt-1 text-[11px] leading-relaxed text-mute">
-        اضغط على أيّ وثيقة لتكبيرها وقراءة تفاصيلها بوضوح.
+        صور محوّلة إلى WebP، محمّلة عند الحاجة فقط — اضغط على الصورة لتكبيرها (Esc للإغلاق) — في انتظار مراجعة أستاذ.
       </p>
+      {contientSchemaCree && (
+        <p className="mt-1 text-[11px] leading-relaxed text-mute">
+          المخططات المُعادة الرسم: كل الأرقام والوحدات والعناوين مكتوبة داخل التطبيق باتجاه عربي سليم، ولا يوجد أي نص مولّد داخل الصورة.
+        </p>
+      )}
       {etat === 'erreur' && (
         <p role="status" className="mt-2 rounded-xl border border-line bg-cream/60 px-3 py-2 text-xs leading-relaxed text-mute">
           {MESSAGE_HORS_LIGNE_SCHEMAS}
@@ -245,6 +252,11 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
                 </button>
               </div>
             </figcaption>
+            {illustration.statut === 'a_valider_enseignant' && (
+              <p className="border-t border-line bg-sage-soft px-3 py-1.5 text-[10px] font-bold text-forest">
+                في انتظار مراجعة أستاذ · لم يُعتمد بعد
+              </p>
+            )}
           </figure>
         ))}
       </div>

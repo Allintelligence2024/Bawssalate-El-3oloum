@@ -82,18 +82,12 @@ describe('B1 — mode invité', () => {
 });
 
 describe('B1 — un invité entre vraiment dans l’application', () => {
-  it('sans compte ni session, l’accueil s’ouvre sur la séance du jour sans bloquer par un compte', async () => {
+  it('sans compte ni session, l’accueil s’ouvre sur la mission du jour', async () => {
     localStorage.setItem(
       'murajih_svt_v1',
       JSON.stringify({
         version: 3,
         modeInvite: true,
-        onboarding: {
-          termine: true,
-          uniteDepart: 'u3',
-          obstaclePrincipal: 'methodologie',
-          dateConfig: '2026-12-06T00:00:00.000Z',
-        },
         progression: {},
         jalons: {},
         notes: [],
@@ -116,14 +110,14 @@ describe('B1 — un invité entre vraiment dans l’application', () => {
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’invité').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('حصّة اليوم');
+    expect(texte).toContain('مهمّة اليوم');
     localStorage.clear();
     sessionStorage.clear();
   });
 });
 
 describe('B2 — une seule action principale sur l’accueil', () => {
-  it('حصّة اليوم passe en priorité sur الرئيسية avec un seul bouton principal ابدأ', async () => {
+  it('la mission du jour passe en premier sur الرئيسية et une seule entrée commence par « ابدأ »', async () => {
     const etat = migrerEtat({});
     await monter(
       <Principal
@@ -135,15 +129,15 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte.indexOf('حصّة اليوم'), 'carte séance du jour absente').toBeGreaterThan(-1);
-    expect(texte, 'le quiz vit sur la porte الباك والمنهجية').not.toContain('كويست اليوم');
+    expect(texte.indexOf('مهمّة اليوم'), 'carte mission absente').toBeGreaterThan(-1);
+    expect(texte, 'le quiz vit sur la porte تدريباتي').not.toContain('كويست اليوم');
 
     const demarrages = boutons().filter((b) => (b.textContent ?? '').trim().startsWith('ابدأ'));
     expect(demarrages).toHaveLength(1);
     expect(demarrages[0].textContent).toMatch(/ابدأ \d+ دقائق/);
   });
 
-  it('الباك والمنهجية regroupe les outils par 3 onglets nets, sans doublon امتحان تجريبي سريع', async () => {
+  it('le quiz du jour et les التمارين القصوى vivent ensemble sur تدريباتي, sans امتحان تجريبي', async () => {
     const etat = migrerEtat({});
     await monter(
       <Tadarobati
@@ -159,15 +153,14 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte).toContain('الباك والورقة');
-    expect(texte).toContain('المنهجية والمختبر');
-    expect(texte).toContain('تثبيت 3 د');
-    expect(texte, 'doublon امتحان تجريبي سريع doit être retiré').not.toContain('امتحان تجريبي سريع');
+    expect(texte.indexOf('كويست اليوم'), 'carte kouest absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('التمارين القصوى'), 'section التمارين القصوى absente').toBeGreaterThan(-1);
+    expect(texte, 'امتحان تجريبي doit être retiré').not.toContain('امتحان تجريبي');
   });
 });
 
 describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire', () => {
-  it('une installation neuve ouvre l’application sans péage de compte', async () => {
+  it('une installation neuve ouvre الرئيسية avec la carte du guide, sans péage', async () => {
     localStorage.clear();
     sessionStorage.clear();
     const { readFileSync } = await import('node:fs');
@@ -180,8 +173,8 @@ describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire'
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’entrée').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('حصّة اليوم');
-    expect(texte).toContain('واش راك دير درك؟');
+    expect(texte).toContain('المستكشف يفتح الحصة');
+    expect(texte).toContain('مهمّة اليوم');
     localStorage.clear();
     sessionStorage.clear();
   });

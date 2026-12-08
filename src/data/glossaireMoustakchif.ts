@@ -8,6 +8,7 @@
 
 import { GLOSSAIRE } from './glossaire';
 import { LESSON_GOLD_SUMMARIES, type LessonGoldSummary } from './lessonGoldSummaries';
+import { VERBES_ADAIYA_26 } from './methodologie/kitfiMethodo';
 import { titreLecon, uniteDeLecon } from './programme';
 import {
   detecterStuffing,
@@ -59,9 +60,9 @@ export const CONTRATS_VERBES: ContratVerbeBac[] = [
     verbeAr: 'حلّل',
     alias: ['حلل', 'التحليل', 'تحليل', 'analyser', 'analyse'],
     questionSocratiqueAr: 'قبل أن أكشف العقد: هل يطلب الفعل «حلّل» ذكر السبب العلمي، أم قراءة معطيات الوثيقة وربطها؟',
-    exigeAr: 'تقديم عنوان الوثيقة وشروطها، قراءة التغيّرات بدقّة بالأرقام والوحدات، وربط المعطيات للخروج بدلالة مباشرة.',
-    interditAr: 'يُمنع القفز إلى التفسير بآليات الدرس أو اختلاق أسباب غير ظاهرة في الوثيقة.',
-    motsClesAttendus: ['وثيقه', 'معطيات', 'ارقام', 'قراءه', 'تغير', 'وصف', 'علاقه', 'دلاله'],
+    exigeAr: 'تعريف الوثيقة، تفكيك التغيّرات بدقّة بالأرقام والوحدات، ثم الخروج بعلاقة واستنتاج موجز.',
+    interditAr: 'يُمنع القفز إلى التفسير بآليات الدرس أو كتابة «لأنّ» أو «يدلّ على» داخل التحليل.',
+    motsClesAttendus: ['وثيقه', 'معطيات', 'ارقام', 'قراءه', 'تغير', 'وصف', 'علاقه', 'استنتاج'],
   },
   {
     id: 'v_interpreter',
@@ -260,7 +261,7 @@ export function chercherMotGlossaire(requeteBrute: string): EntreeGlossaireMoust
   const redirige = ALIAS_COURANTS[norm] ?? brut;
   const normEff = normalizeAr(redirige);
 
-  // 1) عقود الأفعال العلمية العشرة
+  // 1) عقود الأفعال العلمية المرجعية + باقي الأفعال الأدائية الـ 26 الموحّدة
   for (const v of CONTRATS_VERBES) {
     const cibles = [v.verbeAr, ...v.alias].map(normalizeAr);
     if (cibles.some((c) => c === normEff || normEff.includes(c) || c.includes(normEff))) {
@@ -273,6 +274,29 @@ export function chercherMotGlossaire(requeteBrute: string): EntreeGlossaireMoust
         definitionAr: `يُطلب منك: ${v.exigeAr}`,
         exigeAr: v.exigeAr,
         interditAr: v.interditAr,
+      };
+    }
+  }
+
+  for (const v26 of VERBES_ADAIYA_26) {
+    const formes = [
+      v26.verbe,
+      ...v26.verbe.split('/').map((s) => s.trim()),
+    ].map(normalizeAr).filter((s) => s.length >= 2);
+    if (
+      formes.some(
+        (f) => f === normEff || (normEff.length >= 2 && (f.includes(normEff) || normEff.includes(f))),
+      )
+    ) {
+      return {
+        id: `v26_${v26.id}`,
+        type: 'verbe',
+        termeAr: v26.verbe,
+        questionSocratiqueAr: `قبل كشف العقد: ما المطلوب بدقّة عند ورود الفعل «${v26.verbe}» في تعليمة البكالوريا؟`,
+        motsClesAttendus: tokenizeAr(v26.roleExact, true).slice(0, 8),
+        definitionAr: `يُطلب منك: ${v26.roleExact}`,
+        exigeAr: v26.roleExact,
+        interditAr: `تجنّب الصياغة المرفوضة: ${v26.formuleInterdite}`,
       };
     }
   }

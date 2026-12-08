@@ -29,34 +29,65 @@ interface RegleDetectionVerbe {
   motifs: RegExp[];
 }
 
-// مطابقة الصيغ الصرفية الجزائرية الشائعة لكل فعل من الـ 26 فعلًا بعد normaliserArabe
+// أفعال إجرائية إضافية متكرّرة في مواضيع الباك الرسمية (مثِّل، تعرَّف) دون المساس بعدد قائمة الـ 26
+const VERBES_COMPLEMENTAIRES_BAC: VerbeAdaiya[] = [
+  {
+    id: 'v27',
+    verbe: 'مثِّل',
+    famille: 'synthese',
+    typeTache: 'simple',
+    roleExact: 'كتابة أو رسم الصيغة الكيميائية أو البنية المطلوبة بدقّة كاملة مع الرموز والروابط والبيانات.',
+    formuleInterdite: 'وصف الصيغة بالكلام فقط دون كتابة الرموز والوظائف الكيميائية (NH₂، COOH، الجذر R)',
+    formuleGarantie: 'كتابة الصيغة الكيميائية أو البنية المطلوبة بوضوح تام مع تعيين المجموعات الوظيفية والشحنات بدقّة',
+    exempleBac: 'مثِّل الصيغة العامة للأحماض الأمينية واذكر الروابط التي تسمح بالانتقال من مستوى بنيوي إلى آخر.',
+  },
+  {
+    id: 'v28',
+    verbe: 'تعرَّف',
+    famille: 'observation',
+    typeTache: 'simple',
+    roleExact: 'التعرّف على العناصر أو الأوساط المرموز لها في الوثيقة (أ، ب، 1، 2...) وتسميتها علميًا بدقّة انطلاقًا من قرائن الوثيقة.',
+    formuleInterdite: 'تسمية الوسط أو العنصر بشكل وصفي غامض دون المصطلح العلمي الدقيق (مثل «المكان العلوي» بدل الحشوة/الستروما)',
+    formuleGarantie: '«الوسط (أ): الحشوة (الستروما) · الوسط (ب): تجويف التيلاكويد» (مطابقة مباشرة لكل رمز مع اسمه العلمي)',
+    exempleBac: 'اذكر مختلف مكوّنات غشاء التيلاكويد وتعرَّف على الوسطين (أ) و(ب).',
+  },
+];
+
+const TOUS_LES_VERBES_DETECTION: VerbeAdaiya[] = [
+  ...VERBES_ADAIYA_26,
+  ...VERBES_COMPLEMENTAIRES_BAC,
+];
+
+// مطابقة الصيغ الصرفية الجزائرية الشائعة لكل فعل بعد normaliserArabe (مع دعم واو/فاء العطف «واذكر، وتعرّف»)
 const REGLES_DETECTION_VERBES: RegleDetectionVerbe[] = [
   { verbeId: 'v08', motifs: [/حلل\s+تحليلا\s+مقارنا/, /تحليلا\s+مقارنا/, /تحليل\s+مقارن/] },
-  { verbeId: 'v23', motifs: [/رسما?\s+تخطيطيا?\s+وظيفيا?/, /رسم\s+تخطيطي\s+وظيفي/] },
+  { verbeId: 'v23', motifs: [/رسما?\s+تخطيطيا?\s+وظيفيا?/, /رسم\s+تخطيطي\s+وظيفي/, /مخططا?\s+وظيفيا?/] },
   { verbeId: 'v24', motifs: [/رسما?\s+تخطيطيا?\s+تفسيريا?/, /رسم\s+تخطيطي\s+تفسيري/] },
-  { verbeId: 'v25', motifs: [/مخططا?\s+تحصيليا?/, /مخطط\s+تحصيلي/, /مخطط\s+تركيبي/] },
+  { verbeId: 'v25', motifs: [/مخططا?\s+تحصيليا?/, /مخطط\s+تحصيلي/, /مخطط\s+تركيبي/, /(^|\s)في\s+مخطط(\s|$)/] },
   { verbeId: 'v22', motifs: [/نصا?\s+علميا?/, /نص\s+علمي/] },
-  { verbeId: 'v20', motifs: [/صادق/, /مصادقا/, /ناقش\s+صحه/, /تحقق\s+من\s+(صحه|الفرض)/] },
+  { verbeId: 'v20', motifs: [/(^|\s)[وف]?صادق/, /مصادقا/, /ناقش\s+صحه/, /تحقق\s+من\s+(صحه|الفرض)/, /تاكد\s+من\s+صحه/] },
   { verbeId: 'v19', motifs: [/فرضيه/, /فرضيتين/, /فرضيات/] },
   { verbeId: 'v18', motifs: [/مشكلا?\s+علميا?/, /المشكل\s+العلمي/, /اشكاليه/] },
   { verbeId: 'v21', motifs: [/بروتوكولا?/, /تجربه\s+تثبت/, /حلا?\s+علاجيا?/, /مبدا\s+علاجيا?/] },
-  { verbeId: 'v01', motifs: [/(^|\s)سم(\s|$)/, /سمي/, /اعط\s+عنوانا/, /عنون/, /البيانات\s+المرقمه/] },
-  { verbeId: 'v02', motifs: [/(^|\s)حدد(\s|$)/, /(^|\s)عين(\s|$)/] },
-  { verbeId: 'v03', motifs: [/استخرج/] },
-  { verbeId: 'v04', motifs: [/(^|\s)صف(\s|$)/, /قدم\s+وصفا/] },
-  { verbeId: 'v05', motifs: [/اذكر/, /عدد/, /احص/] },
-  { verbeId: 'v06', motifs: [/(^|\s)حلل(\s|$)/, /قدم\s+تحليلا/] },
-  { verbeId: 'v07', motifs: [/(^|\s)قارن(\s|$)/] },
-  { verbeId: 'v09', motifs: [/(^|\s)ميز(\s|$)/, /فرق\s+بين/] },
-  { verbeId: 'v10', motifs: [/(^|\s)صنف(\s|$)/] },
-  { verbeId: 'v11', motifs: [/(^|\s)رتب(\s|$)/] },
-  { verbeId: 'v12', motifs: [/(^|\s)فسر(\s|$)/, /لتفسير/] },
-  { verbeId: 'v13', motifs: [/(^|\s)علل(\s|$)/, /(^|\s)برر(\s|$)/] },
-  { verbeId: 'v14', motifs: [/استنتج/, /استخلص/, /ماذا\s+تستنتج/] },
-  { verbeId: 'v15', motifs: [/استدل/, /برهن/, /اثبت/] },
-  { verbeId: 'v16', motifs: [/اشرح/] },
-  { verbeId: 'v17', motifs: [/وضح/, /(^|\s)بين(\s|$)/, /مبينا/] },
-  { verbeId: 'v26', motifs: [/لخص/, /حوصل/, /(^|\s)ركب(\s|$)/] },
+  { verbeId: 'v27', motifs: [/(^|\s)[وف]?مثل(\s|$)(?!\s*ما\b)/] },
+  { verbeId: 'v28', motifs: [/(^|\s)[وف]?تعرف\s+علي/, /(^|\s)[وف]?تعرف(\s|$)/] },
+  { verbeId: 'v01', motifs: [/(^|\s)[وف]?سم(\s|$)/, /(^|\s)[وف]?سمي(\s|$)/, /اعط\s+عنوانا/, /عنون/, /البيانات\s+المرقمه/] },
+  { verbeId: 'v02', motifs: [/(^|\s)[وف]?حدد(\s|$)/, /(^|\s)[وف]?عين(\s|$)/] },
+  { verbeId: 'v03', motifs: [/(^|\s)[وف]?استخرج/] },
+  { verbeId: 'v04', motifs: [/(^|\s)[وف]?صف(\s|$)/, /قدم\s+وصفا/] },
+  { verbeId: 'v05', motifs: [/(^|\s)[وف]?اذكر/, /(^|\s)[وف]?عدد(\s|$)/, /(^|\s)[وف]?احص(\s|$)/] },
+  { verbeId: 'v06', motifs: [/(^|\s)[وف]?حلل(\s|$)/, /قدم\s+تحليلا/] },
+  { verbeId: 'v07', motifs: [/(^|\s)[وف]?قارن(\s|$)/] },
+  { verbeId: 'v09', motifs: [/(^|\s)[وف]?ميز(\s|$)/, /فرق\s+بين/] },
+  { verbeId: 'v10', motifs: [/(^|\s)[وف]?صنف(\s|$)/] },
+  { verbeId: 'v11', motifs: [/(^|\s)[وف]?رتب(\s|$)/] },
+  { verbeId: 'v12', motifs: [/(^|\s)[وف]?فسر(\s|$)/, /لتفسير/] },
+  { verbeId: 'v13', motifs: [/(^|\s)[وف]?علل(\s|$)/, /(^|\s)[وف]?برر(\s|$)/] },
+  { verbeId: 'v14', motifs: [/(^|\s)[وف]?استنتج/, /(^|\s)[وف]?استخلص/, /ماذا\s+تستنتج/] },
+  { verbeId: 'v15', motifs: [/(^|\s)[وف]?استدل/, /(^|\s)[وف]?برهن/, /(^|\s)[وف]?اثبت/] },
+  { verbeId: 'v16', motifs: [/(^|\s)[وف]?اشرح/] },
+  { verbeId: 'v17', motifs: [/(^|\s)[وف]?وضح/, /(^|\s)[وف]?بين(\s|$)/, /مبينا/, /(^|\s)[وف]?ابرز(\s|$)/] },
+  { verbeId: 'v26', motifs: [/(^|\s)[وف]?لخص/, /(^|\s)[وف]?حوصل/, /(^|\s)[وف]?ركب(\s|$)/] },
 ];
 
 const MOTIFS_EXPLOITATION_DOC =
@@ -131,20 +162,39 @@ export function analyserConsigneBac(consigne: string): AnalyseConsigneXray {
     };
   }
 
-  // 1) اكتشاف الأفعال المطابقة (مع تجنّب تكرار v06 إذا وُجد v08 «تحليل مقارن»)
-  const idsTrouves: string[] = [];
+  // 1) اكتشاف الأفعال المطابقة وترتيبها حسب موضع ظهورها في التعليمة
+  //    مع تجنّب تكرار v06/v07 إذا وُجد v08 «تحليل مقارن»، وتجنّب تكرار v16/v17 مع «نصّ علمي» (v22)
+  const trouvesAvecPos: { id: string; pos: number }[] = [];
   for (const regle of REGLES_DETECTION_VERBES) {
-    if (regle.motifs.some((m) => m.test(norm))) {
-      if (regle.verbeId === 'v06' && idsTrouves.includes('v08')) continue;
-      if (regle.verbeId === 'v07' && idsTrouves.includes('v08')) continue;
-      if (!idsTrouves.includes(regle.verbeId)) {
-        idsTrouves.push(regle.verbeId);
+    let meilleurPos = -1;
+    for (const m of regle.motifs) {
+      const match = m.exec(norm);
+      if (match && (meilleurPos === -1 || match.index < meilleurPos)) {
+        meilleurPos = match.index;
       }
+    }
+    if (meilleurPos === -1) continue;
+    const idsDeja = trouvesAvecPos.map((x) => x.id);
+    if ((regle.verbeId === 'v06' || regle.verbeId === 'v07') && idsDeja.includes('v08')) continue;
+    if ((regle.verbeId === 'v23' || regle.verbeId === 'v24' || regle.verbeId === 'v25') && regle.verbeId === 'v25' && idsDeja.includes('v23')) continue;
+    if (!idsDeja.includes(regle.verbeId)) {
+      trouvesAvecPos.push({ id: regle.verbeId, pos: meilleurPos });
     }
   }
 
+  trouvesAvecPos.sort((a, b) => a.pos - b.pos);
+  // إذا احتوت التعليمة على «نصّ علمي» (v22) أو «مخطّط» (v23/v25)، نقدّم نوع الإنجاز المطلوب كفعل رئيسي أوّل
+  const prioritaire = trouvesAvecPos.findIndex((x) =>
+    x.id === 'v22' || x.id === 'v23' || x.id === 'v24' || x.id === 'v25' || x.id === 'v20'
+  );
+  if (prioritaire > 0) {
+    const [p] = trouvesAvecPos.splice(prioritaire, 1);
+    trouvesAvecPos.unshift(p);
+  }
+  const idsTrouves = trouvesAvecPos.map((x) => x.id);
+
   const verbesDetectes = idsTrouves
-    .map((id) => VERBES_ADAIYA_26.find((v) => v.id === id))
+    .map((id) => TOUS_LES_VERBES_DETECTION.find((v) => v.id === id))
     .filter((v): v is VerbeAdaiya => Boolean(v));
 
   const aExploitationDoc = MOTIFS_EXPLOITATION_DOC.test(norm);

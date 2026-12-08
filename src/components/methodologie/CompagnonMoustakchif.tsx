@@ -69,36 +69,55 @@ export default function CompagnonMoustakchif({
 }: Props) {
   const [indiceOuvert, setIndiceOuvert] = useState(false);
 
-  // إغلاق التلميح تلقائيًا عند تغيّر الخطوة أو الحالة حتى لا يبقى قديمًا
+  const [alerteOuverteEnSilencieux, setAlerteOuverteEnSilencieux] = useState(false);
+
+  // إغلاق التلميح وأي تنبيه مفتوح تلقائيًا عند تغيّر الخطوة أو الحالة
   useEffect(() => {
     setIndiceOuvert(false);
+    setAlerteOuverteEnSilencieux(false);
   }, [message, etat]);
 
   const style = STYLES_ETAT[etat];
-  // في الوضع الصامت: لا يُطوى إذا كان هناك إنذار فخّ أو فحص أستاذ حاسم
-  const estReduit = mode === 'quiet' && etat !== 'trap' && etat !== 'check';
+  // في الوضع الصامت: يُطوى الشريط دائمًا في سطر واحد مضغوط (وحتى تنبيه الفخّ يبقى شارة قابلة للنقر)
+  const estReduit = mode === 'quiet' && !alerteOuverteEnSilencieux;
 
   if (estReduit) {
+    const estAlerte = etat === 'trap' || etat === 'check';
     return (
       <aside
         dir="rtl"
         data-testid={testId}
         data-state={etat}
-        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-paper px-3.5 py-2 text-xs"
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs ${
+          estAlerte ? 'border-clay/40 bg-clay/8' : 'border-line bg-paper'
+        }`}
         aria-label="المستكشف في الوضع الصامت"
       >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="h-8 w-8 shrink-0">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="h-7 w-7 shrink-0" aria-hidden="true">
             <ExplorerMascotSvg className="h-full w-full" />
           </div>
-          <p className="truncate font-bold text-ink-soft">
-            <span className="font-extrabold text-forest">المستكشف (صامت)</span>
-            <span aria-hidden="true"> · </span>
-            <span>جاهز للتنبيه عند أيّ فخّ بكالوريا</span>
-          </p>
+          {estAlerte ? (
+            <button
+              type="button"
+              onClick={() => {
+                sonClic();
+                setAlerteOuverteEnSilencieux(true);
+              }}
+              className="truncate text-right font-extrabold text-clay underline-offset-2 hover:underline"
+            >
+              ! تنبيه فخّ ({LIBELLES_ETAT_MOUSTAKCHIF[etat]}) — انقر للعرض
+            </button>
+          ) : (
+            <p className="truncate font-bold text-ink-soft">
+              <span className="font-extrabold text-forest">المستكشف (صامت)</span>
+              <span aria-hidden="true"> · </span>
+              <span>التنبيهات مطويّة لتركيزك</span>
+            </p>
+          )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {indice && (
             <button
               type="button"
@@ -107,9 +126,9 @@ export default function CompagnonMoustakchif({
                 setIndiceOuvert((v) => !v);
               }}
               aria-expanded={indiceOuvert}
-              className="min-h-[34px] rounded-xl border border-line bg-bg px-2.5 text-[11px] font-extrabold text-forest transition hover:border-forest whitespace-nowrap"
+              className="min-h-[32px] rounded-xl border border-line bg-bg px-2.5 text-[11px] font-extrabold text-forest transition hover:border-forest whitespace-nowrap"
             >
-              {indiceOuvert ? 'إخفاء التلميح' : 'اسأل المستكشف'}
+              {indiceOuvert ? 'إخفاء التلميح' : 'تلميح'}
             </button>
           )}
           {onChangerMode && (
@@ -119,7 +138,7 @@ export default function CompagnonMoustakchif({
                 sonClic();
                 onChangerMode('guided');
               }}
-              className="min-h-[34px] rounded-xl border border-line bg-paper px-2.5 text-[11px] font-bold text-ink-soft transition hover:border-forest hover:text-ink whitespace-nowrap"
+              className="min-h-[32px] rounded-xl border border-line bg-paper px-2.5 text-[11px] font-bold text-ink-soft transition hover:border-forest hover:text-ink whitespace-nowrap"
             >
               تفعيل التوجيه
             </button>

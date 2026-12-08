@@ -176,8 +176,6 @@ export interface Etat {
   jalons: Record<string, JalonUnite>;
   notes: NoteCarnet[];
   carnet?: FauteCarnet[]; // سجلّ الأخطاء الذرّية (v0.8) — exportable
-  /** عدد الأخطاء المنهجية التي أعلن التلميذ تغلّبه عليها (انتصاراتي على الأخطاء) */
-  fautesMaitrisees?: number;
   journal: string[]; // أيام النشاط (ISO) — لإيقاع 5/7
   minutesTotales: number;
   revisions: number;

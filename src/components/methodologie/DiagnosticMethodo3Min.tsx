@@ -256,7 +256,7 @@ export default function DiagnosticMethodo3Min({
         {/* كبسولة تحفيزية «علّمتني SNV أن…» */}
         <aside className="rounded-2xl border border-honey-line bg-honey-soft/45 px-4 py-3.5 text-xs leading-relaxed">
           <p className="font-black text-honey-ink">
-            علّمتني العلوم الطبيعية ({capsule.concept}) · {capsule.pageLivre}
+            علّمتني العلوم الطبيعية ({capsule.concept})
           </p>
           <p className="mt-1 font-semibold text-ink">{capsule.citation}</p>
         </aside>

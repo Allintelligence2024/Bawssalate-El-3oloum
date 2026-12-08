@@ -2,6 +2,7 @@
 // مستوحى من النصيحة المشتركة للأساتذة الـ 5: «لا تحفظ الحلول، بل اجمع الأفكار المكرّرة حتى تتكرّر أمامك يوم الباك».
 
 import { useState } from 'react';
+import { BdiLtr } from '../BdiLtr';
 import ExplorerMascotSvg from '../masari/ExplorerMascotSvg';
 import {
   filtrerIdeesBac,
@@ -84,7 +85,7 @@ export default function BanqueIdeesBac({
                 بنك أفكاري للباك
               </h2>
               <p className="text-xs font-bold text-mute">
-                <span className="tnum">{formaterCompteurIdees(idees.length)} مكرّرة</span>
+                <span className="tnum">{formaterCompteurIdees(idees.length)} أساسية للباك</span>
                 <span aria-hidden="true"> · </span>
                 <span className="tnum">{nb(reviseesCount)} مُراجَعة</span>
               </p>
@@ -125,7 +126,13 @@ export default function BanqueIdeesBac({
                         : 'border-line bg-bg/60 text-ink-soft hover:border-forest/50 hover:text-ink'
                     }`}
                   >
-                    {c.label}
+                    {c.id === 'demarche578' ? (
+                      <>
+                        مسعى <BdiLtr>5–7–8</BdiLtr>
+                      </>
+                    ) : (
+                      c.label
+                    )}
                   </button>
                 );
               })}
@@ -244,8 +251,11 @@ export default function BanqueIdeesBac({
                           sonClic();
                           onBasculerRevisee(idee.id);
                         }}
-                        className={`font-extrabold transition ${
-                          idee.revisee ? 'text-forest' : 'text-ink-soft hover:text-forest'
+                        aria-pressed={idee.revisee}
+                        className={`min-h-[30px] rounded-lg border px-2.5 text-[11px] font-extrabold transition ${
+                          idee.revisee
+                            ? 'border-forest/40 bg-sage-soft text-forest'
+                            : 'border-line bg-paper text-ink-soft hover:border-forest hover:text-forest'
                         }`}
                       >
                         {idee.revisee ? '✓ مُتقَنة' : 'تحديد كمُراجعة'}

@@ -15,10 +15,6 @@ export const VALEURS = {
   bacExercice: 6, // exercice du Bac terminé pas à pas (les étapes valent déjà 3/2/0)
   fakh: 2, // piège démasqué (juste ou piège, tant que le jugement est bon)
   fakhSerie: 4, // série de 8 terminée
-  texteScientifique: 25, // نصّ علمي مُقيَّم في باني النص العلمي
-  youtubeCheck: 20, // جلسة كسر وهم اليوتيوب (5 أسئلة)
-  examenReadiness: 40, // اختبار جاهزية الباك (/20)
-  sprint3Min: 15, // جولة سبرينت 3 دقائق
 } as const;
 
 export const PALIERS: { seuil: number; nom: string }[] = [
@@ -48,10 +44,6 @@ export function xpDe(etat: Etat): number {
   xp += Object.keys(etat.bacExercices ?? {}).length * VALEURS.bacExercice;
   xp += Object.keys(etat.fakh ?? {}).length * VALEURS.fakh;
   xp += Object.keys(etat.fakhSeries ?? {}).length * VALEURS.fakhSerie;
-  xp += Object.keys(etat.textesScientifiques ?? {}).length * VALEURS.texteScientifique;
-  xp += (etat.youtubeChecks?.length ?? 0) * VALEURS.youtubeCheck;
-  xp += (etat.examensReadiness?.length ?? 0) * VALEURS.examenReadiness;
-  xp += (etat.sprints3Min?.length ?? 0) * VALEURS.sprint3Min;
   return xp;
 }
 

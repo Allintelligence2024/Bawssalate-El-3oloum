@@ -4,6 +4,7 @@
 // moment du gain. Elle est réutilisable dans le tiroir de la Boussole et dans les exercices :
 // c'est la seule « antisèche » autorisée par la méthode, et elle est gagnée par le travail.
 
+import { getLessonGoldSummary } from '../data/lessonGoldSummaries';
 import { pointsCarteLecon } from '../utils/pointsCarteLecon';
 import { titreLecon, uniteDeLecon } from '../data/programme';
 
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export default function CarteLecon({ lessonId, points, compact = false }: Props) {
+  const lecon = getLessonGoldSummary(lessonId);
   const trois = points ?? pointsCarteLecon(lessonId);
   const unite = uniteDeLecon(lessonId);
   const libelles = ['السؤال', 'الخلاصة', 'الفخّ'];
@@ -42,7 +44,9 @@ export default function CarteLecon({ lessonId, points, compact = false }: Props)
       </ol>
 
       <p className="petit doux mt-3">
-        هذه البطاقة نتيجة عملك: تفتحها للمراجعة السريعة قبل التمارين والمواضيع.
+        {lecon?.status === 'a_valider_enseignant'
+          ? 'ملخّص في انتظار مراجعة أستاذ — استعمله كمنبّه، لا كمرجع.'
+          : 'هذه البطاقة نتيجة عملك: تفتحها في التمارين والمواضيع.'}
       </p>
     </section>
   );

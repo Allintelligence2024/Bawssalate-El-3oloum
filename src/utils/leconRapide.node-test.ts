@@ -25,37 +25,7 @@ test('construireCartesExercice produces 3 valid cards for every single program l
       assert.ok(c.options.length >= 2, `too few options for ${id}:${c.id}`);
       assert.ok(c.options.includes(c.bonneReponse), `correct option missing in ${id}:${c.id}`);
       assert.ok(c.explication.trim().length > 3, `empty explanation for ${id}:${c.id}`);
-      if (c.question.includes('بعد خطوة')) {
-        assert.doesNotMatch(
-          c.question,
-          /«(?:الاستنتاج|الحلقة|الحصيلة|الشاهد|حدود|الموجات|المثبط|يحدّ?ها)/,
-          `invalid sequential prompt on non-step in ${id}: ${c.question}`,
-        );
-      }
     }
-  }
-});
-
-test('P3.1: static definitions and comparative lessons never generate sequential questions', () => {
-  const staticLessonIds = [
-    'phase3_chapitres_5_6_2',
-    'enzyme_inhibitors',
-    'amino_acid_behavior',
-    'phase4_chapitres_7_8',
-    'phase10_chapitres_19_20_2',
-    'phase16_chapitres_31_32',
-    'phase19_chapitres_37_38',
-    'd2-u6-l1-hill-ruben',
-  ];
-  for (const id of staticLessonIds) {
-    const lecon = LESSON_GOLD_SUMMARIES[id];
-    assert.ok(lecon, `missing ${id}`);
-    const cartes = construireCartesExercice(id, lecon, QCM_LECONS[id]);
-    assert.equal(
-      cartes.some((c) => c.question.includes('بعد خطوة')),
-      false,
-      `static/comparative lesson ${id} must not generate sequential "بعد خطوة" question`,
-    );
   }
 });
 

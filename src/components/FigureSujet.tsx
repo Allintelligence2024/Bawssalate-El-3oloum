@@ -1,8 +1,9 @@
-// عرض وثائق الموضوع (رسوم أصلية، بلا صور مأخوذة من الديوان) — P1.1 / J2.
+// عرض وثائق الموضوع (رسوم أصلية عالية الدقّة) — P1.1 / J2.
 // كلّ شكل يُرسم بـ SVG داخل التطبيق: لا ملفّ صورة، لا شبكة، يعمل دون اتّصال، ويدعم RTL.
 import { useState } from 'react';
 import type { Figure, SerieFigure } from '../data/figuresSujets';
 import { nb } from '../utils/dates';
+import { ScientificText } from './BdiLtr';
 
 const COULEURS: Record<SerieFigure['couleur'], string> = {
   forest: '#2f5d47',
@@ -41,10 +42,10 @@ function echelle(v: number, min: number, max: number, a: number, b: number): num
 function SchemaSynapses() {
   const C = '#2f5d47';
   const C2 = '#dc2626';
-  const S = '#a3b899';
+  const S = '#5c6b60';
 
   return (
-    <svg viewBox="0 0 320 210" className="w-full" role="img"
+    <svg viewBox="0 0 320 210" className="w-full" style={{ direction: 'ltr' }} role="img"
       aria-label="عصبون محرّك يتلقّى مشبكًا تنبيهيًّا ومشبكًا تثبيطيًّا، مع راسمي اهتزاز (أ) و(ب)">
       {/* النهاية قبل المشبكية التنبيهية */}
       <circle cx="48" cy="34" r="17" fill="#eaf1e4" stroke={C} strokeWidth="2" />
@@ -65,15 +66,16 @@ function SchemaSynapses() {
       {/* محور أسطواني */}
       <path d="M170 92 H236" stroke={C} strokeWidth="3" fill="none" />
 
-      {/* راسما الاهتزاز — (أ) مشبك تثبيطي: فرط استقطاب. (ب) مشبك تنبيهي: زوال استقطاب.
-          الهندسة مهمّة: الخطّ المرجعي (الكمون في الراحة) داخل الإطار، والانحراف فوقه أو تحته. */}
+      {/* راسما الاهتزاز — (أ) مشبك تثبيطي: فرط استقطاب. (ب) مشبك تنبيهي: زوال استقطاب. */}
       <g>
         <rect x="246" y="8" width="66" height="48" rx="6" fill="#fff" stroke="#e2e8e1" strokeWidth="1.5" />
         <line x1="250" y1="28" x2="308" y2="28" stroke="#c9d4c9" strokeWidth="1" strokeDasharray="3 3" />
         <text x="279" y="5" textAnchor="middle" fontSize="9.5" fontWeight="bold" fill={C}>(أ)</text>
         <path d="M250 28 h10 q4 0 5 6 q3 10 12 10 q9 0 12 -10 q1 -6 5 -6 h14"
           fill="none" stroke={C2} strokeWidth="1.8" strokeLinejoin="round" />
-        <text x="279" y="68" textAnchor="middle" fontSize="7.5" fill={C2}>PPSI · فرط استقطاب</text>
+        <text x="279" y="68" textAnchor="middle" fontSize="7.5" fill={C2} direction="rtl">
+          <tspan direction="ltr" unicodeBidi="isolate">PPSI</tspan> · فرط استقطاب
+        </text>
       </g>
       <g>
         <rect x="246" y="102" width="66" height="48" rx="6" fill="#fff" stroke="#e2e8e1" strokeWidth="1.5" />
@@ -81,13 +83,150 @@ function SchemaSynapses() {
         <text x="279" y="99" textAnchor="middle" fontSize="9.5" fontWeight="bold" fill={C}>(ب)</text>
         <path d="M250 140 h10 q4 0 5 -6 q3 -12 12 -12 q9 0 12 12 q1 6 5 6 h14"
           fill="none" stroke={C} strokeWidth="1.8" strokeLinejoin="round" />
-        <text x="279" y="162" textAnchor="middle" fontSize="7.5" fill={C}>PPSE · زوال استقطاب</text>
+        <text x="279" y="162" textAnchor="middle" fontSize="7.5" fill={C} direction="rtl">
+          <tspan direction="ltr" unicodeBidi="isolate">PPSE</tspan> · زوال استقطاب
+        </text>
       </g>
       {/* أسهم الدمج */}
       <path d="M236 92 l-4 -6 M236 92 l-4 6" stroke={C} strokeWidth="2" fill="none" />
       <text x="150" y="196" textAnchor="middle" fontSize="9.5" fill={S}>
         دمج الكمونات بعد المشبكية على مستوى الجسم الخلوي
       </text>
+    </svg>
+  );
+}
+
+/**
+ * وثيقة بكالوريا 2026 — الموضوع 2 · التمرين 1:
+ * غشاء التيلاكويد والوسطان (أ) و(ب) وموضع تثبيط مبيد الأوكسيفلورفين.
+ * وفق التصحيح الرسمي: الوسط (أ) = الحشوة (الستروما) (أعلى: ADP+Pi → ATP و NADP⁺ → NADPH,H⁺)،
+ * والوسط (ب) = تجويف التيلاكويد (أسفل: التحلّل الضوئي للماء 2H₂O → O₂ + 4H⁺ وتراكم H⁺).
+ * تُترك تسمية الوسطين كـ «الوسط (أ)» و«الوسط (ب)» دون كشف الجواب حتى يتعرّف التلميذ عليهما من القرائن.
+ */
+function SchemaThylakoide2026() {
+  return (
+    <svg
+      viewBox="0 0 420 240"
+      className="w-full"
+      style={{ direction: 'ltr' }}
+      role="img"
+      aria-label="نموذج لجزء من غشاء التيلاكويد يفصل بين الوسط أ في الأعلى والوسط ب في الأسفل مع موضع تثبيط مبيد الأوكسيفلورفين"
+    >
+      {/* خلفية فاتحة عالية التباين */}
+      <rect x="0" y="0" width="420" height="240" rx="10" fill="#fbfaf5" />
+
+      {/* الوسط (أ) في الأعلى — الحشوة (الستروما) */}
+      <rect x="8" y="8" width="404" height="82" rx="8" fill="#eef6f0" stroke="#c8dfd0" strokeWidth="1.2" />
+      <rect x="330" y="14" width="74" height="22" rx="6" fill="#1e5a40" />
+      <text x="367" y="29" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#ffffff">
+        الوسط (أ)
+      </text>
+      <text x="206" y="27" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#1e5a40">
+        NADP⁺ + 2H⁺ + 2e⁻ → NADPH,H⁺
+      </text>
+      <text x="76" y="27" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0f5132">
+        ADP + Pi → ATP
+      </text>
+      <g fontSize="8.5" fontWeight="700" fill="#475569">
+        <text x="80" y="42" textAnchor="start" direction="ltr">[H⁺]</text>
+        <text x="76" y="42" textAnchor="end">منخفض</text>
+      </g>
+
+      {/* الطبقة الفوسفوليبيدية المضاعفة — غشاء التيلاكويد */}
+      <rect x="8" y="92" width="404" height="54" rx="4" fill="#d9e8dc" stroke="#2f5d47" strokeWidth="1.6" />
+      <line x1="12" y1="119" x2="408" y2="119" stroke="#2f5d47" strokeWidth="0.8" strokeDasharray="4 3" opacity="0.55" />
+      <text x="379" y="139" textAnchor="middle" fontSize="8" fontWeight="800" fill="#173c35">
+        غشاء التيلاكويد
+      </text>
+
+      {/* الوسط (ب) في الأسفل — تجويف التيلاكويد */}
+      <rect x="8" y="148" width="404" height="84" rx="8" fill="#fef3e8" stroke="#f2cfa9" strokeWidth="1.2" />
+      <rect x="330" y="202" width="74" height="22" rx="6" fill="#9a3412" />
+      <text x="367" y="217" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#ffffff">
+        الوسط (ب)
+      </text>
+      <text x="242" y="202" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#9a3412">
+        2H₂O → O₂ + 4H⁺ + 4e⁻
+      </text>
+      <g fontSize="9" fontWeight="800" fill="#b45309">
+        <text x="284" y="219" textAnchor="end">تراكم بروتونات</text>
+        <text x="202" y="219" textAnchor="middle" direction="ltr">H⁺</text>
+        <text x="190" y="219" textAnchor="end">(تركيز مرتفع)</text>
+      </g>
+
+      {/* الكرية المذنّبة (ATP سينتاز) على اليسار — تنقل H⁺ من (ب) إلى (أ) */}
+      <g>
+        <rect x="54" y="88" width="28" height="62" rx="6" fill="#0f766e" stroke="#115e59" strokeWidth="1.5" />
+        <ellipse cx="68" cy="68" rx="33" ry="16" fill="#0d9488" stroke="#115e59" strokeWidth="1.5" />
+        <g fontSize="8.5" fontWeight="800" fill="#ffffff">
+          <text x="72" y="66" textAnchor="start" direction="ltr">ATP</text>
+          <text x="69" y="66" textAnchor="end">سينتاز</text>
+        </g>
+        <text x="68" y="76" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#ecfdf5">
+          (كرية مذنّبة)
+        </text>
+        {/* تدفّق H⁺ عبر الكرية المذنّبة من (ب) نحو (أ) */}
+        <path d="M68 184 L68 154" stroke="#b45309" strokeWidth="2.4" />
+        <polygon points="63,157 73,157 68,148" fill="#b45309" />
+        <path d="M68 92 L68 52" stroke="#b45309" strokeWidth="2.2" strokeDasharray="3 2" />
+        <polygon points="64,55 72,55 68,47" fill="#b45309" />
+        <text x="41" y="176" textAnchor="middle" fontSize="9" fontWeight="800" fill="#b45309">
+          H⁺
+        </text>
+      </g>
+
+      {/* PSI — النظام الضوئي الأول */}
+      <g>
+        <rect x="136" y="88" width="44" height="62" rx="10" fill="#1e5a40" stroke="#143d2b" strokeWidth="1.5" />
+        <text x="158" y="123" textAnchor="middle" fontSize="11" fontWeight="800" fill="#ffffff">PSI</text>
+        {/* فوتونات ضوئية */}
+        <path d="M140 50 L152 84" stroke="#d97706" strokeWidth="1.8" />
+        <polygon points="148,82 155,80 154,88" fill="#d97706" />
+        <text x="135" y="47" textAnchor="middle" fontSize="8" fontWeight="800" fill="#b45309">ضوء</text>
+      </g>
+
+      {/* سلسلة نواقل الإلكترونات T1 · T2 · T3 ومضخّة البروتونات */}
+      <g>
+        <circle cx="204" cy="118" r="13" fill="#ffffff" stroke="#2f5d47" strokeWidth="1.6" />
+        <text x="204" y="122" textAnchor="middle" fontSize="9" fontWeight="800" fill="#1e5a40">T3</text>
+
+        <rect x="228" y="92" width="26" height="54" rx="7" fill="#3f7d5e" stroke="#1e5a40" strokeWidth="1.5" />
+        <text x="241" y="122" textAnchor="middle" fontSize="9" fontWeight="800" fill="#ffffff">T2</text>
+        {/* ضخّ H⁺ من (أ) إلى (ب) عبر T2 */}
+        <path d="M241 62 L241 168" stroke="#c2410c" strokeWidth="1.8" strokeDasharray="3 2" />
+        <polygon points="237,165 245,165 241,173" fill="#c2410c" />
+        <text x="255" y="74" textAnchor="start" fontSize="8.5" fontWeight="800" fill="#c2410c">H⁺</text>
+
+        <circle cx="274" cy="118" r="13" fill="#ffffff" stroke="#2f5d47" strokeWidth="1.6" />
+        <text x="274" y="122" textAnchor="middle" fontSize="9" fontWeight="800" fill="#1e5a40">T1</text>
+      </g>
+
+      {/* PSII — النظام الضوئي الثاني */}
+      <g>
+        <rect x="298" y="88" width="46" height="62" rx="10" fill="#2f6f51" stroke="#143d2b" strokeWidth="1.5" />
+        <text x="321" y="123" textAnchor="middle" fontSize="11" fontWeight="800" fill="#ffffff">PSII</text>
+        {/* فوتونات ضوئية */}
+        <path d="M304 50 L316 84" stroke="#d97706" strokeWidth="1.8" />
+        <polygon points="312,82 319,80 318,88" fill="#d97706" />
+        <text x="300" y="47" textAnchor="middle" fontSize="8" fontWeight="800" fill="#b45309">ضوء</text>
+      </g>
+
+      {/* مسار الإلكترونات e⁻ من PSII إلى PSI ثم NADP⁺ */}
+      <path d="M298 110 L287 112 M261 112 L254 112 M228 112 L217 112 M191 112 L180 112" stroke="#2563eb" strokeWidth="2.2" />
+      <path d="M168 88 Q180 54 198 34" fill="none" stroke="#2563eb" strokeWidth="1.8" />
+      <polygon points="193,34 201,32 199,40" fill="#2563eb" />
+      <text x="206" y="102" textAnchor="middle" fontSize="8" fontWeight="800" fill="#1d4ed8">e⁻</text>
+
+      {/* موضع تثبيط مبيد الأوكسيفلورفين */}
+      <g>
+        <rect x="195" y="154" width="112" height="24" rx="6" fill="#fef2f2" stroke="#dc2626" strokeWidth="1.4" />
+        <text x="251" y="170" textAnchor="middle" fontSize="8.8" fontWeight="800" fill="#b91c1c" direction="rtl">
+          ✕ مبيد الأوكسيفلورفين
+        </text>
+        <path d="M241 154 L241 146" stroke="#dc2626" strokeWidth="1.6" />
+        <circle cx="241" cy="144" r="7" fill="#dc2626" />
+        <text x="241" y="147.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#ffffff">✕</text>
+      </g>
     </svg>
   );
 }
@@ -108,7 +247,7 @@ function FigureCourbe({ figure }: { figure: Figure }) {
   for (let v = ay.min; v <= ay.max + 1e-9; v += ay.pas) ticksY.push(Math.round(v * 100) / 100);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={figure.titre}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ direction: 'ltr' }} role="img" aria-label={figure.titre}>
       {/* شبكة خفيفة */}
       {ticksY.map((v) => (
         <line key={`g${v}`} x1={BX0} y1={py(v)} x2={BX1} y2={py(v)} stroke="#e2e8e1" strokeWidth="1" />
@@ -127,10 +266,10 @@ function FigureCourbe({ figure }: { figure: Figure }) {
         </text>
       ))}
 
-      <text x={(BX0 + BX1) / 2} y={H - 4} textAnchor="middle" fontSize="9" fill="#3a403b">
+      <text x={(BX0 + BX1) / 2} y={H - 4} textAnchor="middle" fontSize="9" fill="#3a403b" direction="rtl">
         {ax.nom}{ax.unite ? ` (${ax.unite})` : ''}
       </text>
-      <text x={11} y={(AIRE_T + AIRE_B) / 2} textAnchor="middle" fontSize="9" fill="#3a403b"
+      <text x={11} y={(AIRE_T + AIRE_B) / 2} textAnchor="middle" fontSize="9" fill="#3a403b" direction="rtl"
         transform={`rotate(-90 11 ${(AIRE_T + AIRE_B) / 2})`}>
         {ay.nom}{ay.unite ? ` (${ay.unite})` : ''}
       </text>
@@ -171,7 +310,7 @@ function FigureColonnes({ figure }: { figure: Figure }) {
   for (let v = ay.min; v <= ay.max + 1e-9; v += ay.pas) ticksY.push(Math.round(v * 100) / 100);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={figure.titre}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ direction: 'ltr' }} role="img" aria-label={figure.titre}>
       {ticksY.map((v) => (
         <line key={`g${v}`} x1={BX0} y1={py(v)} x2={BX1} y2={py(v)} stroke="#e2e8e1" strokeWidth="1" />
       ))}
@@ -185,10 +324,10 @@ function FigureColonnes({ figure }: { figure: Figure }) {
         <text key={`tx${v}`} x={px(v)} y={BY0 + 12} textAnchor="middle" fontSize="8.5" fill="#3a403b">{nb(v)}</text>
       ))}
 
-      <text x={(BX0 + BX1) / 2} y={H - 4} textAnchor="middle" fontSize="9" fill="#3a403b">
+      <text x={(BX0 + BX1) / 2} y={H - 4} textAnchor="middle" fontSize="9" fill="#3a403b" direction="rtl">
         {ax.nom}{ax.unite ? ` (${ax.unite})` : ''}
       </text>
-      <text x={11} y={(AIRE_T + AIRE_B) / 2} textAnchor="middle" fontSize="9" fill="#3a403b"
+      <text x={11} y={(AIRE_T + AIRE_B) / 2} textAnchor="middle" fontSize="9" fill="#3a403b" direction="rtl"
         transform={`rotate(-90 11 ${(AIRE_T + AIRE_B) / 2})`}>
         {ay.nom}{ay.unite ? ` (${ay.unite})` : ''}
       </text>
@@ -219,50 +358,55 @@ export function Legende({ figure }: { figure: Figure }) {
             <line x1="0" y1="4" x2="16" y2="4" stroke={COULEURS[s.couleur]} strokeWidth="2.4"
               strokeDasharray={s.pointille ? '4 3' : undefined} />
           </svg>
-          {s.nom}
+          <ScientificText text={s.nom} />
         </li>
       ))}
     </ul>
   );
 }
 
-/** بطاقة الوثيقة: عنوان + رسم + مفتاح + تحرير «ما تقوله الوثيقة» (يمكن إخفاؤه قبل الحلّ لمنع كشف الجواب). */
-export default function FigureSujet({
-  figure,
-  masquerLegende = false,
-}: {
-  figure: Figure;
-  masquerLegende?: boolean;
-}) {
-  const [aideOuverte, setAideOuverte] = useState(false);
-  const afficherLegende = !masquerLegende || aideOuverte;
+/** بطاقة الوثيقة: عنوان + رسم + مفتاح + تلميح قراءة اختياري (مغلق افتراضيًّا لعدم حرق التحليل). */
+export default function FigureSujet({ figure }: { figure: Figure }) {
+  const [indiceOuvert, setIndiceOuvert] = useState(false);
+
+  const schemaEl =
+    figure.schema === 'thylakoide-2026-2' ? (
+      <SchemaThylakoide2026 />
+    ) : (
+      <SchemaSynapses />
+    );
 
   return (
     <figure className="rounded-xl border border-line bg-paper p-3">
-      <figcaption className="text-xs font-bold text-forest-deep">{figure.titre}</figcaption>
-      <div className="mt-2 rounded-lg bg-cream/60 p-1.5">
-        {figure.type === 'schema' ? <SchemaSynapses /> : figure.type === 'colonnes' ? <FigureColonnes figure={figure} /> : <FigureCourbe figure={figure} />}
+      <figcaption className="text-xs font-bold leading-relaxed text-forest-deep">
+        <ScientificText text={figure.titre} />
+      </figcaption>
+      <div className="fond-schema-clair mt-2 rounded-lg bg-cream/60 p-1.5">
+        {figure.type === 'schema'
+          ? schemaEl
+          : figure.type === 'colonnes'
+            ? <FigureColonnes figure={figure} />
+            : <FigureCourbe figure={figure} />}
       </div>
       <Legende figure={figure} />
-      {masquerLegende && (
-        <div className="mt-2">
+      {figure.legende && (
+        <div className="mt-2 border-t border-line/70 pt-2">
           <button
             type="button"
-            onClick={() => setAideOuverte((v) => !v)}
-            aria-expanded={aideOuverte}
-            className="text-[11px] font-bold text-forest underline decoration-forest/40 underline-offset-4 hover:text-forest-deep"
+            onClick={() => setIndiceOuvert((v) => !v)}
+            aria-expanded={indiceOuvert}
+            className="text-[11px] font-bold text-forest hover:underline"
           >
-            {aideOuverte ? 'إخفاء القراءة المساعدة للوثيقة' : 'قراءة مساعدة للوثيقة (اختياري)'}
+            {indiceOuvert ? 'إخفاء تلميح قراءة الوثيقة ▲' : 'تلميح قراءة الوثيقة (اختياري) ▼'}
           </button>
+          {indiceOuvert && (
+            <p className="mt-1.5 rounded-lg bg-cream/70 p-2 text-[11px] leading-relaxed text-ink-soft">
+              <ScientificText text={figure.legende} />
+            </p>
+          )}
         </div>
       )}
-      {afficherLegende && (
-        <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">{figure.legende}</p>
-      )}
-      <p className="mt-1.5 border-t border-line pt-1.5 text-[10px] leading-relaxed text-mute">
-        رسم أصلي أُعيد إنشاؤه لهذا التطبيق من القيم المذكورة في التصحيح النموذجي — ليس صورة مأخوذة من ورقة الامتحان.
-        الخطوط تعرض الاتّجاه والرتبة لا كلّ نقطة قياس.
-      </p>
     </figure>
   );
 }
+

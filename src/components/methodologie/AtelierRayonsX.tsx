@@ -13,6 +13,7 @@ import type {
   IdeeBacSauvee,
   ModeMoustakchif,
 } from '../../data/methodologie/moustakchifMethodo';
+import { BdiLtr } from '../BdiLtr';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
 
@@ -88,11 +89,14 @@ export default function AtelierRayonsX({
         ? Math.min(100, Math.round((note.noteDecouverte / cas.noteTotale) * 100))
         : 0;
 
+  const [avertissementVide, setAvertissementVide] = useState(false);
+
   function changerCas(nouvelIndex: number) {
     sonClic();
     setIndex(nouvelIndex);
     setEstimations({});
     setBaremeRevele(false);
+    setAvertissementVide(false);
     setIdsInspectes([]);
     setSegmentActif(null);
     setChoixPiege(null);
@@ -101,10 +105,17 @@ export default function AtelierRayonsX({
   function attribuerNoteProf(segId: string, valeur: number) {
     if (baremeRevele) return;
     sonClic();
+    setAvertissementVide(false);
     setEstimations((prev) => ({ ...prev, [segId]: valeur }));
   }
 
   function comparerAvecBaremeMinisteriel() {
+    if (nbEstimes === 0) {
+      sonFaux();
+      setAvertissementVide(true);
+      return;
+    }
+    setAvertissementVide(false);
     sonJuste();
     setBaremeRevele(true);
     setIdsInspectes(cas.segments.map((s) => s.id));
@@ -165,8 +176,8 @@ export default function AtelierRayonsX({
               أشعّة المؤشّرات: نقّط الورقة بقلم الأستاذ ثمّ قارن بسلم الوزارة
             </h2>
             <p className="mt-1 text-xs font-semibold leading-relaxed text-ink-soft sm:text-sm">
-              امنح كلّ جملة علامتها المقدّرة (0.25 ← 1.00ن) بقلم المصحّح، ثم قارن دقّة تنقيطك بالسلم
-              الوزاري الرسمي واكتشف المؤشّر الأكثر ضياعًا يوم الباك.
+              امنح كلّ جملة علامتها المقدّرة (من <BdiLtr>0.25</BdiLtr> إلى <BdiLtr>1.00</BdiLtr> ن) بقلم
+              المصحّح، ثم قارن دقّة تنقيطك بالسلم الوزاري الرسمي واكتشف المؤشّر الأكثر ضياعًا يوم الباك.
             </p>
           </div>
           <div className="shrink-0 text-left text-xs font-extrabold text-forest">
@@ -351,6 +362,11 @@ export default function AtelierRayonsX({
               style={{ width: `${pctProgression}%` }}
             />
           </div>
+          {avertissementVide && modeNotation === 'prof' && !baremeRevele && (
+            <p role="alert" className="mt-2 text-xs font-bold text-clay">
+              قدّر علامة سطر واحد على الأقل بقلمك الأحمر أسفله أولًا لتقيس دقّتك مقارنة بسلم الوزارة!
+            </p>
+          )}
         </div>
 
         {/* الجمل — وضع قلم الأستاذ المصحّح أو وضع الكشف السريع */}

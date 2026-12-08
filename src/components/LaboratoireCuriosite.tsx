@@ -2,7 +2,7 @@
 // 11 وحدة × تجربتان تفاعليتان (22 تجربة) يتحكّم التلميذ فيها بالشروط والمنزلق مباشرة
 // مع مخطط SVG يتغيّر لحظيًّا، ومنهجية مبسّطة في 3 خطوات (جرّب ← لاحظ ← استنتج)، وقراءة صوتية بصوت المستكشف.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EXPERIENCES_LABO,
   UNITES_LABO,
@@ -18,6 +18,7 @@ import {
 import { nb } from '../utils/dates';
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
 import { sonApplaudissement, sonClic, sonFaux, sonJuste } from '../utils/son';
+import { BdiLtr } from './BdiLtr';
 import { IcoBoussole, IcoRetour, IcoVerifie } from './Icones';
 import SchemaLaboSvg from './SchemaLaboSvg';
 
@@ -78,6 +79,9 @@ export default function LaboratoireCuriosite({
   const [valeurSlider, setValeurSlider] = useState<number>(experience.sliderDefaut);
   const [choixQuiz, setChoixQuiz] = useState<number | null>(null);
   const [enLectureVoix, setEnLectureVoix] = useState(false);
+  const [scriptVoixOuvert, setScriptVoixOuvert] = useState(false);
+  const [aideMethodeOuverte, setAideMethodeOuverte] = useState(false);
+  const expCardRef = useRef<HTMLElement | null>(null);
 
   // إعادة ضبط الشرط والمنزلق وسؤال التحقّق عند الانتقال إلى تجربة جديدة
   useEffect(() => {
@@ -86,6 +90,7 @@ export default function LaboratoireCuriosite({
     setChoixQuiz(null);
     arreterVoixArabe();
     setEnLectureVoix(false);
+    setScriptVoixOuvert(false);
   }, [experience]);
 
   useEffect(() => {
@@ -104,16 +109,24 @@ export default function LaboratoireCuriosite({
     [faits],
   );
 
+  function defilerVersExperience(): void {
+    requestAnimationFrame(() => {
+      expCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   function choisirUnite(uid: string): void {
     sonClic();
     setUniteActive(uid);
     const liste = experiencesDeUnite(uid);
     if (liste[0]) setExpId(liste[0].id);
+    defilerVersExperience();
   }
 
   function choisirExperience(id: string): void {
     sonClic();
     setExpId(id);
+    defilerVersExperience();
   }
 
   function choisirCondition(cid: string): void {
@@ -160,11 +173,19 @@ export default function LaboratoireCuriosite({
       return;
     }
     const texteComplet = `${experience.titre}. ${experience.questionCuriosite} الملاحظة: ${resultat.observation} الاستنتاج: ${resultat.conclusion}`;
-    const ok = lireVoixArabe(texteComplet, {
-      onDebut: () => setEnLectureVoix(true),
-      onFin: () => setEnLectureVoix(false),
-    });
-    if (!ok) setEnLectureVoix(false);
+    if (paroleDisponible()) {
+      const ok = lireVoixArabe(texteComplet, {
+        onDebut: () => setEnLectureVoix(true),
+        onFin: () => setEnLectureVoix(false),
+      });
+      if (ok) {
+        setScriptVoixOuvert(true);
+        return;
+      }
+    }
+    // بديل بصري فوري عند غياب الصوت العربي في المتصفح أو الهاتف
+    setEnLectureVoix(false);
+    setScriptVoixOuvert((v) => !v);
   }
 
   function allerSuivante(): void {
@@ -174,12 +195,11 @@ export default function LaboratoireCuriosite({
     if (next) {
       setUniteActive(next.uniteId);
       setExpId(next.id);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      defilerVersExperience();
     }
   }
 
   const quizReussi = choixQuiz === experience.quizBonneIndex;
-  const voixOk = paroleDisponible();
 
   return (
     <section
@@ -195,7 +215,7 @@ export default function LaboratoireCuriosite({
             <button
               type="button"
               onClick={onFermer}
-              aria-label="رجوع إلى الباك والمنهجية"
+              aria-label="رجوع إلى تدريباتي"
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest"
             >
               <span className="block h-4 w-4" aria-hidden="true">
@@ -213,8 +233,8 @@ export default function LaboratoireCuriosite({
             </span>
           </span>
           <div className="min-w-0">
-            <h1 className="font-naskh truncate text-sm font-black text-ink sm:text-base">
-              مختبر الفضول التفاعلي
+            <h1 className="font-naskh truncate whitespace-nowrap [text-wrap:nowrap] text-sm font-black text-ink sm:text-base">
+              مختبر الفضول<span className="hidden sm:inline"> التفاعلي</span>
             </h1>
             <p className="hidden text-[11px] font-bold text-mute sm:block tnum">
               {nb(UNITES_LABO.length)} وحدة · {nb(EXPERIENCES_LABO.length)} تجربة بيدك ({nb(totalFaits)} مُنجزة)
@@ -222,12 +242,12 @@ export default function LaboratoireCuriosite({
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto">
+        <div className="flex shrink-0 items-center gap-1.5">
           {onUltimes && (
             <button
               type="button"
               onClick={onUltimes}
-              className="min-h-[38px] flex-1 rounded-xl bg-forest px-3 text-xs font-extrabold text-paper transition-opacity hover:opacity-90 sm:min-h-[40px] sm:flex-none"
+              className="min-h-[36px] rounded-xl border border-line bg-paper px-2.5 text-[11px] font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest"
             >
               التمارين القصوى
             </button>
@@ -235,76 +255,86 @@ export default function LaboratoireCuriosite({
           <button
             type="button"
             onClick={onAteliers}
-            className="min-h-[38px] flex-1 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-forest transition-colors hover:border-forest sm:min-h-[40px] sm:flex-none"
+            className="min-h-[36px] rounded-xl border border-line bg-paper px-2.5 text-[11px] font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest"
           >
-            مختبر الإجابة
+            منهجية البوصلة
           </button>
         </div>
       </header>
 
-      {/* جسم المختبر القابل للتمرير */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-5">
-        <div className="mx-auto max-w-4xl space-y-4">
-          {/* شريط المنهجية المبسّطة (3 خطوات واضحة) */}
-          <div className="card p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="eyebrow">منهجية المختبر المبسّطة</p>
-                <p className="mt-0.5 text-sm font-extrabold text-ink">
-                  تحكّم في الشروط بيدك لترى الفكرة العلمية تتشكّل أمامك
-                </p>
+      {/* جسم المختبر القابل للتمرير — طاولة التجربة تظهر فورًا في الشاشة الأولى */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-12 pt-3 sm:px-4">
+        <div className="mx-auto max-w-4xl space-y-3">
+          {/* شريط اختيار الوحدة + التجربتين في شريط مدمج واحد */}
+          <nav aria-label="وحدات وتجارب مختبر الفضول" className="card space-y-2 p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-1 gap-1.5 overflow-x-auto pb-0.5">
+                {UNITES_LABO.map((u) => {
+                  const exosU = experiencesDeUnite(u.id);
+                  const nbFaitsU = exosU.filter((e) => Boolean(faits[e.id])).length;
+                  const active = u.id === uniteActive;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => choisirUnite(u.id)}
+                      aria-pressed={active}
+                      className={`flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold transition-colors ${
+                        active
+                          ? 'border-forest bg-forest text-paper'
+                          : 'border-line bg-paper text-ink-soft hover:border-forest hover:text-forest'
+                      }`}
+                    >
+                      <span className="tnum">و{nb(u.num)}</span>
+                      <span>{u.titre}</span>
+                      {nbFaitsU > 0 && (
+                        <BdiLtr
+                          className={`rounded px-1 text-[10px] ${
+                            active ? 'bg-paper/20 text-paper' : 'bg-sage-soft text-forest-deep'
+                          }`}
+                        >
+                          {nb(nbFaitsU)}/{nb(exosU.length)}
+                        </BdiLtr>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-              <span className="tnum rounded-xl border border-forest/25 bg-sage-soft px-3 py-1 text-xs font-extrabold text-forest-deep">
-                أنجزت {nb(totalFaits)} / {nb(EXPERIENCES_LABO.length)}
+              <span className="shrink-0 rounded-lg border border-forest/25 bg-sage-soft px-2 py-1 text-[11px] font-extrabold text-forest-deep">
+                <BdiLtr>{nb(totalFaits)} / {nb(EXPERIENCES_LABO.length)}</BdiLtr>
               </span>
             </div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {ETAPES_SIMPLES.map((etape) => (
-                <div
-                  key={etape.num}
-                  className="flex items-start gap-2.5 rounded-xl border border-line bg-cream/70 p-2.5"
-                >
-                  <span className="tnum grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-forest text-xs font-black text-paper">
-                    {etape.num}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-ink">{etape.titre}</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-mute">{etape.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
 
-          {/* شريط اختيار الوحدة (11 وحدة كاملة) */}
-          <nav aria-label="وحدات مختبر الفضول" className="card p-3">
-            <p className="mb-2 text-xs font-extrabold text-mute">اختر الوحدة (تجربتان لكلّ وحدة):</p>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {UNITES_LABO.map((u) => {
-                const exosU = experiencesDeUnite(u.id);
-                const nbFaitsU = exosU.filter((e) => Boolean(faits[e.id])).length;
-                const active = u.id === uniteActive;
+            <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="تجربتا الوحدة">
+              {experiencesUnite.map((exp, index) => {
+                const active = exp.id === experience.id;
+                const fait = Boolean(faits[exp.id]);
                 return (
                   <button
-                    key={u.id}
+                    key={exp.id}
                     type="button"
-                    onClick={() => choisirUnite(u.id)}
-                    aria-pressed={active}
-                    className={`flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => choisirExperience(exp.id)}
+                    className={`flex min-h-[42px] items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-right transition-colors ${
                       active
-                        ? 'border-forest bg-forest text-paper'
-                        : 'border-line bg-paper text-ink-soft hover:border-forest hover:text-forest'
+                        ? 'border-forest bg-sage-soft/55 text-forest-deep shadow-sm'
+                        : 'border-line bg-paper text-ink hover:border-forest/50'
                     }`}
                   >
-                    <span className="tnum">و{nb(u.num)}</span>
-                    <span>{u.titre}</span>
-                    {nbFaitsU > 0 && (
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-black">
+                        {nb(index + 1)}. {exp.titre}
+                      </p>
+                    </div>
+                    {fait && (
                       <span
-                        className={`tnum rounded-md px-1.5 py-0.5 text-[10px] ${
-                          active ? 'bg-paper/20 text-paper' : 'bg-sage-soft text-forest-deep'
-                        }`}
+                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-forest text-paper"
+                        aria-label="تجربة منجزة"
                       >
-                        {nb(nbFaitsU)}/{nb(exosU.length)}
+                        <span className="block h-3 w-3">
+                          <IcoVerifie />
+                        </span>
                       </span>
                     )}
                   </button>
@@ -313,83 +343,77 @@ export default function LaboratoireCuriosite({
             </div>
           </nav>
 
-          {/* اختيار إحدى التجربتين داخل الوحدة */}
-          <div className="grid gap-2.5 sm:grid-cols-2" role="tablist" aria-label="تجربتا الوحدة">
-            {experiencesUnite.map((exp, index) => {
-              const active = exp.id === experience.id;
-              const fait = Boolean(faits[exp.id]);
-              return (
-                <button
-                  key={exp.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => choisirExperience(exp.id)}
-                  className={`flex min-h-[60px] items-center justify-between gap-3 rounded-2xl border p-3.5 text-right transition-colors ${
-                    active
-                      ? 'border-forest bg-sage-soft/50 text-forest-deep shadow-sm'
-                      : 'border-line bg-paper text-ink hover:border-forest/50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-extrabold text-forest">
-                      تجربة {nb(index + 1)} · الوحدة {nb(exp.uniteNum)}
-                    </p>
-                    <p className="mt-0.5 truncate text-sm font-black">{exp.titre}</p>
-                  </div>
-                  {fait && (
-                    <span
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-forest text-paper"
-                      aria-label="تجربة منجزة"
-                    >
-                      <span className="block h-4 w-4">
-                        <IcoVerifie />
-                      </span>
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* بطاقة التجربة التفاعلية النشطة */}
-          <article className="card space-y-4 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* بطاقة التجربة التفاعلية النشطة — تبدأ مباشرة فوق خطّ الطيّ */}
+          <article
+            ref={expCardRef}
+            data-testid="labo-experience-card"
+            className="card space-y-3.5 p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <p className="eyebrow">
+                <p className="text-[11px] font-extrabold text-forest">
                   الوحدة {nb(experience.uniteNum)} · {experience.uniteTitre}
                 </p>
-                <h2 className="font-naskh mt-1 text-xl font-black text-ink sm:text-2xl">
+                <h2 className="font-naskh mt-0.5 text-lg font-black text-ink sm:text-xl">
                   {experience.titre}
                 </h2>
-                <p className="mt-1.5 text-sm font-bold leading-relaxed text-forest-deep">
+                <p className="mt-1 text-xs font-bold leading-relaxed text-forest-deep sm:text-sm">
                   سؤال الفضول: {experience.questionCuriosite}
                 </p>
               </div>
-              {voixOk && (
-                <button
-                  type="button"
-                  onClick={basculerLectureVoix}
-                  aria-label={enLectureVoix ? 'إيقاف صوت المستكشف' : 'المستكشف يقرأ الملاحظة والاستنتاج'}
-                  className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 text-xs font-extrabold transition-colors ${
-                    enLectureVoix
-                      ? 'border-forest bg-forest text-paper'
-                      : 'border-line bg-cream text-forest hover:border-forest'
-                  }`}
-                >
-                  <span aria-hidden="true">{enLectureVoix ? '■' : '▶'}</span>
-                  <span>{enLectureVoix ? 'إيقاف الصوت' : 'اسمع المستكشف'}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={basculerLectureVoix}
+                data-testid="labo-voix-btn"
+                aria-label={enLectureVoix ? 'إيقاف صوت المستكشف' : 'اسمع أو اقرأ شرح المستكشف'}
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                  enLectureVoix || scriptVoixOuvert
+                    ? 'border-forest bg-forest text-paper'
+                    : 'border-line bg-cream text-forest hover:border-forest'
+                }`}
+              >
+                <span aria-hidden="true">{enLectureVoix ? '■' : '▶'}</span>
+                <span>{enLectureVoix ? 'إيقاف الصوت' : 'اسمع المستكشف'}</span>
+              </button>
             </div>
 
+            {/* بطاقة نصّ الشرح الصوتي (بديل بصري فوري يظهر حتى عند غياب الصوت العربي في الجهاز) */}
+            {scriptVoixOuvert && (
+              <div
+                data-testid="labo-voix-script"
+                role="status"
+                className="rounded-xl border border-forest/30 bg-sage-soft/45 p-3 text-xs leading-relaxed text-ink"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-forest">
+                    {enLectureVoix ? 'المستكشف يقرأ الآن…' : 'نصّ شرح المستكشف السريع:'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      arreterVoixArabe();
+                      setEnLectureVoix(false);
+                      setScriptVoixOuvert(false);
+                    }}
+                    className="text-[11px] font-bold text-mute hover:text-ink"
+                  >
+                    إغلاق
+                  </button>
+                </div>
+                <p className="mt-1 font-semibold">
+                  {experience.questionCuriosite} — <strong>الملاحظة:</strong> {resultat.observation}{' '}
+                  <strong>الاستنتاج:</strong> {resultat.conclusion}
+                </p>
+              </div>
+            )}
+
             {/* أدوات التحكّم بيد التلميذ (الشروط + المنزلق) */}
-            <div className="rounded-2xl border border-line bg-cream/65 p-4 space-y-4">
+            <div className="space-y-3 rounded-2xl border border-line bg-cream/65 p-3.5">
               <div>
-                <p className="mb-2 text-xs font-extrabold text-ink">
+                <p className="mb-1.5 text-xs font-extrabold text-ink">
                   1) اختر الشرط التجريبي:
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {experience.conditions.map((c) => {
                     const actif = c.id === conditionId;
                     return (
@@ -398,7 +422,7 @@ export default function LaboratoireCuriosite({
                         type="button"
                         onClick={() => choisirCondition(c.id)}
                         aria-pressed={actif}
-                        className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                        className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
                           actif
                             ? 'border-forest bg-forest text-paper shadow-sm'
                             : 'border-line bg-paper text-ink-soft hover:border-forest hover:text-forest'
@@ -412,13 +436,13 @@ export default function LaboratoireCuriosite({
               </div>
 
               <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <label htmlFor="labo-slider" className="text-xs font-extrabold text-ink">
                     2) حرّك المتغيّر ({experience.sliderLabel}):
                   </label>
-                  <span className="tnum rounded-lg bg-forest px-2.5 py-1 text-xs font-black text-paper">
+                  <BdiLtr className="rounded-lg bg-forest px-2.5 py-0.5 text-xs font-black text-paper">
                     {`${valeurSlider} ${experience.sliderUnite}`}
-                  </span>
+                  </BdiLtr>
                 </div>
                 <input
                   id="labo-slider"
@@ -430,9 +454,9 @@ export default function LaboratoireCuriosite({
                   onChange={(e) => setValeurSlider(Number(e.target.value))}
                   className="h-2.5 w-full cursor-pointer accent-[#1f6f54]"
                 />
-                <div className="mt-1 flex justify-between text-[11px] font-bold text-mute tnum">
-                  <span>{`${experience.sliderMin} ${experience.sliderUnite}`}</span>
-                  <span>{`${experience.sliderMax} ${experience.sliderUnite}`}</span>
+                <div className="mt-1 flex justify-between text-[11px] font-bold text-mute">
+                  <BdiLtr>{`${experience.sliderMin} ${experience.sliderUnite}`}</BdiLtr>
+                  <BdiLtr>{`${experience.sliderMax} ${experience.sliderUnite}`}</BdiLtr>
                 </div>
               </div>
             </div>
@@ -533,6 +557,37 @@ export default function LaboratoireCuriosite({
               </div>
             </div>
           </article>
+
+          {/* دليل المختبر السريع (مطوي افتراضيًا لإبقاء التجربة في الشاشة الأولى) */}
+          <div className="card p-3">
+            <button
+              type="button"
+              onClick={() => setAideMethodeOuverte((v) => !v)}
+              aria-expanded={aideMethodeOuverte}
+              className="flex w-full items-center justify-between gap-2 text-right text-xs font-extrabold text-forest"
+            >
+              <span>كيف أستفيد من المختبر؟ (جرّب ← لاحظ ← استنتج)</span>
+              <span>{aideMethodeOuverte ? 'إخفاء ▲' : 'عرض الخطوات ▼'}</span>
+            </button>
+            {aideMethodeOuverte && (
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                {ETAPES_SIMPLES.map((etape) => (
+                  <div
+                    key={etape.num}
+                    className="flex items-start gap-2 rounded-xl border border-line bg-cream/70 p-2.5"
+                  >
+                    <span className="tnum grid h-5 w-5 shrink-0 place-items-center rounded-md bg-forest text-[11px] font-black text-paper">
+                      {etape.num}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-ink">{etape.titre}</p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-mute">{etape.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

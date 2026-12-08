@@ -43,14 +43,15 @@ export function CadreAtelier({
         </div>
         {onVoirLecon && (
           <button
+            type="button"
             onClick={onVoirLecon}
-            aria-label="افتح الدرس"
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-paper px-3 text-xs font-bold text-forest"
+            aria-label="افتح الدرس المرتبط"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-forest/25 bg-paper px-3 text-xs font-extrabold text-forest transition-colors hover:bg-sage-soft"
           >
             <span className="block h-4 w-4">
               <IcoCarnet />
             </span>
-            <span className="hidden sm:inline">الدرس</span>
+            <span>الدرس</span>
           </button>
         )}
       </header>

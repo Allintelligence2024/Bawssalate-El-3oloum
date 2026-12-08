@@ -3,6 +3,7 @@
 // ثم يحرّر التحليل الرباعي على ورقة مسطّرة مع مصحّح وزاري فوري (2.00 / 2.00) ورادار الكلمات الممنوعة.
 
 import { useMemo, useState } from 'react';
+import { BdiLtr, ScientificText } from '../BdiLtr';
 import CompagnonMoustakchif from './CompagnonMoustakchif';
 import {
   CAS_ANALYSE_PROF,
@@ -233,7 +234,7 @@ export default function AtelierAnalyseProf({
                 }`}
               >
                 {fait ? '✓ ' : ''}
-                {nb(i + 1)}. {c.sourceBac.split('·')[1]?.trim() ?? c.titre}
+                {nb(i + 1)}. <ScientificText text={c.sourceBac.split('·')[1]?.trim() ?? c.titre} />
               </button>
             );
           })}
@@ -265,9 +266,11 @@ export default function AtelierAnalyseProf({
           </span>
         </div>
 
-        <h3 className="font-naskh mt-1.5 text-base font-black text-ink sm:text-lg">{cas.titre}</h3>
+        <h3 className="font-naskh mt-1.5 text-base font-black text-ink sm:text-lg">
+          <ScientificText text={cas.titre} />
+        </h3>
         <p className="mt-1.5 rounded-xl border border-forest/20 bg-sage-soft/30 px-3.5 py-2 text-xs font-extrabold text-ink sm:text-sm">
-          التعليمة: «{cas.consigne}»
+          التعليمة: «<ScientificText text={cas.consigne} />»
         </p>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-5">
@@ -353,13 +356,13 @@ export default function AtelierAnalyseProf({
                 ))}
 
                 {/* المحاور */}
-                <line x1="60" y1="26" x2="60" y2="190" stroke="#225342" strokeWidth="2.2" />
+                <line x1="60" y1="20" x2="60" y2="190" stroke="#225342" strokeWidth="2.2" />
                 <line x1="60" y1="190" x2="398" y2="190" stroke="#225342" strokeWidth="2.2" />
-                <polygon points="56,30 60,20 64,30" fill="#225342" />
+                <polygon points="56,22 60,12 64,22" fill="#225342" />
                 <polygon points="394,186 404,190 394,194" fill="#225342" />
 
                 {/* تسميات المحاور */}
-                <text x="220" y="16" textAnchor="middle" fontSize="11" fontWeight="800" fill="#225342">
+                <text x="242" y="15" textAnchor="middle" fontSize="11" fontWeight="800" fill="#225342">
                   ↑ {cas.axeYLabel}
                 </text>
                 <text x="230" y="226" textAnchor="middle" fontSize="11" fontWeight="800" fill="#225342">
@@ -413,9 +416,9 @@ export default function AtelierAnalyseProf({
                         <circle
                           cx={pt.svgX}
                           cy={pt.svgY}
-                          r="14"
+                          r="12"
                           fill="#e8b84b"
-                          opacity="0.3"
+                          opacity="0.32"
                         />
                       )}
                       <circle
@@ -578,7 +581,15 @@ export default function AtelierAnalyseProf({
                 }}
                 className="min-h-[38px] rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink transition hover:border-forest"
               >
-                {afficherModele ? 'إخفاء نموذج 20/20' : 'قارن بنموذج 20/20'}
+                {afficherModele ? (
+                  <>
+                    إخفاء نموذج <BdiLtr>20/20</BdiLtr>
+                  </>
+                ) : (
+                  <>
+                    قارن بنموذج <BdiLtr>20/20</BdiLtr>
+                  </>
+                )}
               </button>
             </div>
           </div>

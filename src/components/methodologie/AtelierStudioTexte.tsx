@@ -349,7 +349,7 @@ export default function AtelierStudioTexte({
               المرحلة 1 · اضغط على الأفكار الدخيلة لشطبها من مسوّدة العرض:
             </p>
             <span className="text-xs font-extrabold text-forest">
-              الدخلاء المشطوبون: <RatioLtr a={tri.intrusElimines} b={tri.intrusTotal} />
+              الأفكار الدخيلة المشطوبة: <RatioLtr a={tri.intrusElimines} b={tri.intrusTotal} />
               {tri.fauxSupprimes > 0 ? ` · ✕ ${nb(tri.fauxSupprimes)} خطأ` : ''}
             </span>
           </div>

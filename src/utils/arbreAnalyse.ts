@@ -235,13 +235,8 @@ export function construireArbreAnalyse(
   );
   const joursAvantBac = etat.dateBac ? Math.max(0, differenceJours(auj, etat.dateBac)) : null;
 
-  const activitesBacTotal =
-    Object.keys(etat.textesScientifiques ?? {}).length +
-    (etat.youtubeChecks?.length ?? 0) +
-    (etat.examensReadiness?.length ?? 0);
-
   const etatGlobal: StatutNoeud =
-    faits === 0 && totalReponses(stats) === 0 && activitesBacTotal === 0
+    faits === 0 && totalReponses(stats) === 0
       ? 'vierge'
       : fragilesIds.length > 0
         ? 'fragile'
@@ -285,7 +280,7 @@ export function construireArbreAnalyse(
       reponsesJustes: stats.justes,
       reponsesFausses: stats.fausses,
       reponsesTotal: totalReponses(stats),
-      examensCount: (etat.examens?.length ?? 0) + (etat.examensReadiness?.length ?? 0),
+      examensCount: (etat.examens?.length ?? 0),
       fakhCount: Object.keys(etat.fakh ?? {}).length,
       tropheesCount: Object.keys(etat.trophees ?? {}).length,
       sprintsCount: (etat.sprints3Min?.length ?? 0),

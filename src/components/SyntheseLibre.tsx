@@ -15,8 +15,17 @@ import {
   analyserTexteScientifique,
   extraireConceptsDepuisModele,
 } from '../utils/analyseTexteScientifique';
+import { UNITES } from '../data/programme';
 import { IcoRetour } from './Icones';
-import MascotteKunz from './MascotteKunz';
+import { ScientificText } from './BdiLtr';
+
+function libelleUniteAr(uniteId: string): string {
+  const norm = uniteId.trim().toLowerCase();
+  const u = UNITES.find((x) => x.id === norm);
+  if (u) return `الوحدة ${nb(u.numero)}`;
+  const match = norm.match(/\d+/);
+  return match ? `الوحدة ${nb(Number(match[0]))}` : uniteId;
+}
 
 interface Props {
   /** الوحدة الرائدة (U1، U4، U6، U9…) */
@@ -138,27 +147,36 @@ export default function SyntheseLibre({
             />
           ))}
         </div>
-        <p className="eyebrow">التركيب الحرّ · {uniteId} · {LIBELLES[etape]}</p>
+        <p className="eyebrow">
+          التركيب الحرّ · {libelleUniteAr(uniteId)} · {LIBELLES[etape]}
+        </p>
 
         {etape === 'situation' && (
-          <section className="card mt-2 p-6">
-            <h2 className="font-naskh text-2xl font-bold">{sujet}</h2>
-            <p className="mt-3 text-sm leading-relaxed text-ink">{question}</p>
-            <MascotteKunz
-              compact
-              tone="gold"
-              message="هنا لا خيارات تُنتقى: تكتب بنفسك كما في ورقة البكالوريا. ثم تُقارن ما كتبته بشبكة المصحّح — أنت من يقدّر، لا الآلة."
-            />
-            <button onClick={() => setEtape('saisie')} className="btn btn-primary mt-6">
+          <section className="card mt-2 p-5 sm:p-6">
+            <h2 className="font-naskh text-lg font-extrabold leading-snug text-ink sm:text-xl">
+              <ScientificText text={sujet} />
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink">
+              <ScientificText text={question} />
+            </p>
+            <p className="mt-4 rounded-xl border border-gold/40 bg-gold-soft/30 px-3.5 py-2.5 text-xs leading-relaxed text-forest-deep">
+              هنا لا خيارات تُنتقى: تكتب بنفسك كما في ورقة البكالوريا، ثمّ تقارن بعناصر التصحيح
+              الرسمي وتقدّر إجابتك بصدق.
+            </p>
+            <button onClick={() => setEtape('saisie')} className="btn btn-primary mt-5 w-full sm:w-auto">
               ابدأ الكتابة ←
             </button>
           </section>
         )}
 
         {etape === 'saisie' && (
-          <section className="card mt-2 p-6">
-            <h2 className="font-naskh text-xl font-bold">{sujet}</h2>
-            <p className="mt-2 rounded-2xl border border-line bg-paper p-3 text-sm leading-relaxed">{question}</p>
+          <section className="card mt-2 p-5 sm:p-6">
+            <h2 className="font-naskh text-lg font-extrabold text-ink sm:text-xl">
+              <ScientificText text={sujet} />
+            </h2>
+            <p className="mt-2 rounded-2xl border border-line bg-paper p-3 text-sm leading-relaxed">
+              <ScientificText text={question} />
+            </p>
             <label className="mt-4 block">
               <span className="text-xs font-bold text-mute">إجابتك (كما ستكتبها في ورقة الامتحان)</span>
               <textarea
