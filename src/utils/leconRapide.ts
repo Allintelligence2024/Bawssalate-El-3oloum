@@ -58,20 +58,52 @@ export function melangerOptions(options: string[], graine: string): string[] {
   return arr;
 }
 
-/** يميّز بين خطوة فعلية في آلية متسلسلة وبين تعريف أو خاصية ثابتة (لا تصلح لسؤال «بعد خطوة...»). */
-const MOTIFS_DEFINITION_STATIQUE =
-  /^(?:الإنزيم|الانزيم|الموقع الفع|يتميّ?ز|تتميّ?ز|يتكوّ?ن|تتكوّ?ن|يضمّ?|تضمّ?|يشمل|تشمل|يدلّ?\s+ذلك|تُ?عدّ?|يُ?عدّ?|الحرارة المرتفعة|التبريد|البرودة|الفرق بين|الـ?\s?pH|المقارنة)/;
+/**
+ * الدروس التي تمثّل مصفوفة `mechanismAr` فيها تسلسلًا زمنيًا/سببيًا حقيقيًا (خطوة ← خطوة تالية)
+ * وليست تعريفات ثابتة أو مقارنات متوازية (مثل P مقابل S، أو مثبّط تنافسي مقابل لاتنافسي).
+ */
+export const LECONS_MECANISME_SEQUENTIEL = new Set<string>([
+  'lecon_transcription',
+  'phase2_chapitres_3_4',
+  'd1-u3-l1-enzyme',
+  'immunity_memory_response',
+  'immunity_hiv_aids',
+  'phase9_chapitres_17_18',
+  'phase11_chapitres_21_22_2',
+  'd2-u6-l2-jagendorf',
+  'phase12_chapitres_23_24',
+  'd2-u6-l3-calvin',
+  'phase13_chapitres_25_26_2',
+  'phase14_chapitres_27_28',
+  'phase17_chapitres_33_34_2',
+  'phase21_chapitres_41_42',
+]);
 
-function estEtapeSequentielle(etape: string): boolean {
+/** عبارات استنتاجية أو تعريفية أو عناوين مقارنة لا تصلح كخطوة في سؤال «بعد خطوة...». */
+const MOTIFS_NON_SEQUENTIELS =
+  /^(?:الاستنتاج|الحلقة|الحصيلة|الشاهد|الفرق|المقارنة|الإنزيم|الانزيم|الموقع الفع|الموجات|حدود|التشوه|التخمر|المثبط|نواتج|يحدّ?ها|يتميّ?ز|تتميّ?ز|يتكوّ?ن|تتكوّ?ن|يضمّ?|تضمّ?|يشمل|تشمل|يدلّ?\s+ذلك|تُ?عدّ?|يُ?عدّ?|الحرارة المرتفعة|التبريد|البرودة|الـ?\s?pH|في الظلام|دورة\s)/;
+
+export function estEtapeSequentielle(etape: string): boolean {
   const propre = etape.trim();
-  if (propre.length < 12) return false;
-  if (MOTIFS_DEFINITION_STATIQUE.test(propre)) return false;
+  if (propre.length < 14) return false;
+  if (MOTIFS_NON_SEQUENTIELS.test(propre)) return false;
   return true;
+}
+
+/** يختار أفضل عبارة تفسيرية/تركيبية للردّ على سؤال الدرس (`missionAr`) في بطاقة الفهم. */
+function choisirEnonceCle(lecon: LessonGoldSummary): string {
+  const etapes = lecon.mechanismAr.map((s) => s.trim()).filter(Boolean);
+  if (etapes.length === 0) return lecon.evidenceAr;
+  const explicite = etapes.find((s) => s.startsWith('الاستنتاج') || s.includes('⟵') || s.includes('←'));
+  if (explicite) return explicite;
+  // تجنّب اختيار سطر «الشاهد» التمهيدي إذا وُجدت عبارة شارحة بعدها
+  const nonTemoin = etapes.find((s) => !s.startsWith('الشاهد') && !s.startsWith('يقع مقر') && s.length >= 20);
+  return nonTemoin ?? etapes[0];
 }
 
 /**
  * يبني 3 بطاقات تفاعلية سريعة للخطوة 2:
- *  1) تسلسل الآلية (عند وجود خطوات متسلسلة فعلًا في mechanismAr) أو فهم المفهوم الأساسي
+ *  1) تسلسل الآلية (حصريًا للدروس ذات الخطوات المتسلسلة زمنيًا) أو بطاقة فهم/تطبيق مستهدفة
  *  2) الدليل العلمي / الاسترجاع (من qcm.rappel أو evidenceAr)
  *  3) فخّ الباك (من qcm.pieges[0] أو commonErrorAr)
  */
@@ -82,9 +114,9 @@ export function construireCartesExercice(
 ): CarteExerciceRapide[] {
   const cartes: CarteExerciceRapide[] = [];
 
-  // 1) بطاقة تسلسل الآلية (فقط للأزواج المتسلسلة الحقيقية، لا التعريفات الثابتة)
+  // 1) بطاقة تسلسل الآلية — فقط للدروس المتسلسلة فعلًا وبخطوات غير استنتاجية/تعريفية
   const pairesSequentielles: number[] = [];
-  if (lecon.mechanismAr.length >= 3) {
+  if (LECONS_MECANISME_SEQUENTIEL.has(lessonId) && lecon.mechanismAr.length >= 3) {
     for (let i = 0; i < lecon.mechanismAr.length - 1; i++) {
       if (estEtapeSequentielle(lecon.mechanismAr[i]) && estEtapeSequentielle(lecon.mechanismAr[i + 1])) {
         pairesSequentielles.push(i);
@@ -110,10 +142,23 @@ export function construireCartesExercice(
       bonneReponse: bonne,
       explication: `التسلسل الصحيح: بعد «${precedente}» تأتي خطوة «${bonne}».`,
     });
+  } else if (qcm?.pieges && qcm.pieges.length >= 2) {
+    const piege2 = qcm.pieges[1];
+    const bonne = piege2.options[0];
+    cartes.push({
+      id: `${lessonId}:mecanisme`,
+      categorie: 'mecanisme',
+      badgeAr: 'فهم وتطبيق',
+      question: piege2.question,
+      options: melangerOptions(piege2.options, `${lessonId}:concept-piege`),
+      bonneReponse: bonne,
+      explication: piege2.explication,
+    });
   } else if (lecon.mechanismAr.length > 0) {
-    const bonne = lecon.mechanismAr[0];
+    const bonne = choisirEnonceCle(lecon);
     const dist1 = lecon.commonErrorAr;
-    const dist2 = 'تحدث هذه الظاهرة عشوائيًّا دون علاقة بالبنية الجزيئية أو شروط الوسط.';
+    const termeCle = lecon.vocabulary[0] ?? 'المفهوم الأساسي';
+    const dist2 = `الاكتفاء بوصف ظاهر الوثيقة دون ربطه بـ «${termeCle}» وتفسير العلاقة السببية.`;
     cartes.push({
       id: `${lessonId}:mecanisme`,
       categorie: 'mecanisme',
@@ -121,7 +166,7 @@ export function construireCartesExercice(
       question: lecon.missionAr || 'أيّ عبارة تشرح بدقّة المفهوم الأساسي في هذا الدرس؟',
       options: melangerOptions([bonne, dist1, dist2], `${lessonId}:concept-opt`),
       bonneReponse: bonne,
-      explication: `الفكرة الأساسية: ${bonne}`,
+      explication: `الإجابة الدقيقة: ${bonne}`,
     });
   } else if (qcm?.rappel) {
     const bonne = qcm.rappel.options[0];

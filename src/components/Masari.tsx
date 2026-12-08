@@ -22,6 +22,7 @@ import type { Etat } from '../types';
 import { IcoCarte, IcoRecherche } from './Icones';
 import UnitReelCard, { type SelectionNoeud } from './masari/UnitReelCard';
 import LessonCardModal from './masari/LessonCardModal';
+import LecteurAudioUnite from './LecteurAudioUnite';
 
 interface Props {
   etat: Etat;
@@ -75,6 +76,7 @@ export default function Masari({
   });
 
   const [selection, setSelection] = useState<SelectionNoeud | null>(null);
+  const [uniteAudioId, setUniteAudioId] = useState<string | null>(null);
   const [popNodeCle, setPopNodeCle] = useState<string | null>(null);
   const [cheeringUniteId, setCheeringUniteId] = useState<string | null>(null);
   const [mascotOverrides, setMascotOverrides] = useState<Record<string, string>>({});
@@ -385,6 +387,7 @@ export default function Masari({
                 mascotMessageOverride={mascotOverrides[uniteId] ?? null}
                 cheering={cheeringUniteId === uniteId}
                 onSelectNoeud={(sel) => setSelection(sel)}
+                onOuvrirAudioUnite={(uid) => setUniteAudioId(uid)}
                 onAllerUniteSuivante={() => scrollToUnit(uIdx + 1)}
                 onAllerDomaineSuivant={allerDomaineSuivant}
                 cardRef={(el) => {
@@ -477,6 +480,14 @@ export default function Masari({
           onOuvrirJalon={onVoirUnite}
           onOuvrirMindmap={onOuvrirMindmap}
           onGagnerOr={handleGagnerOr}
+        />
+      )}
+
+      {/* مراجعة بالصوت في الطرونسبور — تشغيل متتابع لملخّصات الوحدة */}
+      {uniteAudioId && (
+        <LecteurAudioUnite
+          uniteId={uniteAudioId}
+          onFermer={() => setUniteAudioId(null)}
         />
       )}
     </div>

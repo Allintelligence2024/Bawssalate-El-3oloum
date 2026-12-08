@@ -3,6 +3,7 @@
 // ومجسّم الوحدة ثلاثي الأبعاد المستيقظ تدريجياً، والمستكشف الأخضر التفاعلي (SVG).
 
 import { useMemo, useState } from 'react';
+import { Headphones } from 'lucide-react';
 import {
   UNITE_PAR_ID,
   cleItem,
@@ -45,6 +46,7 @@ interface Props {
   mascotMessageOverride?: string | null;
   cheering?: boolean;
   onSelectNoeud: (sel: SelectionNoeud) => void;
+  onOuvrirAudioUnite?: (uniteId: string) => void;
   onAllerUniteSuivante?: () => void;
   onAllerDomaineSuivant?: () => void;
   cardRef?: (el: HTMLElement | null) => void;
@@ -136,6 +138,7 @@ export default function UnitReelCard({
   mascotMessageOverride,
   cheering = false,
   onSelectNoeud,
+  onOuvrirAudioUnite,
   onAllerUniteSuivante,
   onAllerDomaineSuivant,
   cardRef,
@@ -239,15 +242,32 @@ export default function UnitReelCard({
           </div>
         </div>
 
-        <div className="relative z-10 mt-2.5 h-2 w-full overflow-hidden rounded-full bg-black/25 p-[1.5px]">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              toutOr
-                ? 'bg-gradient-to-l from-[#fff199] via-[#e8ae29] to-[#ffe066]'
-                : 'bg-gradient-to-l from-[#7ce350] to-[#b5f289]'
-            }`}
-            style={{ width: `${Math.max(vivants > 0 ? 6 : 0, pct)}%` }}
-          />
+        <div className="relative z-10 mt-2.5 flex items-center gap-2.5">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/25 p-[1.5px]">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                toutOr
+                  ? 'bg-gradient-to-l from-[#fff199] via-[#e8ae29] to-[#ffe066]'
+                  : 'bg-gradient-to-l from-[#7ce350] to-[#b5f289]'
+              }`}
+              style={{ width: `${Math.max(vivants > 0 ? 6 : 0, pct)}%` }}
+            />
+          </div>
+          {onOuvrirAudioUnite && (
+            <button
+              type="button"
+              data-testid={`unit-audio-btn-${uniteId}`}
+              aria-label={`مراجعة بالصوت لوحدة ${unite.titre}`}
+              onClick={() => {
+                sonClic();
+                onOuvrirAudioUnite(uniteId);
+              }}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[11px] font-extrabold text-on-primary transition-colors hover:bg-white/25 whitespace-nowrap"
+            >
+              <Headphones className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>مراجعة بالصوت</span>
+            </button>
+          )}
         </div>
       </div>
 

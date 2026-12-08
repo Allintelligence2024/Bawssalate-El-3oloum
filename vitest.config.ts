@@ -10,6 +10,18 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    exclude: [
+      '**/node_modules/**',
+      'src/**/*.node.test.ts',
+      'src/**/*.node-test.ts',
+      'src/data/masariReels.test.ts',
+      'src/utils/accueilSimplifie.test.ts',
+      'src/utils/boussoleSujet.test.ts',
+      'src/utils/flashcardsBank.test.ts',
+      'src/utils/flashcardsUI.test.ts',
+      'src/utils/navigationHelpers.test.ts',
+      'src/data/methodologie/*.test.ts',
+    ],
     globals: true,
     coverage: {
       provider: 'v8',

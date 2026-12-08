@@ -47,4 +47,41 @@ describe('statsUnite', () => {
     expect(conseilPourFaible(ff.plusFaible!)).toMatch(/استرجاع/);
     expect(conseilPourFaible({ ...ff.plusFaible!, fragiles: [], couverture: 0 })).toMatch(/تدريبات/);
   });
+
+  it('unifie les textes scientifiques, quiz YouTube et tests /20 par unité', () => {
+    const etat = vierge({
+      textesScientifiques: {
+        'ts-u3-site-actif': {
+          dernierTexte: 'نص علمي',
+          motsClesDetectes: 4,
+          totalMotsCles: 6,
+          structureOk: true,
+          meilleurScore5: 3.75,
+          tentatives: 1,
+          majLe: '2026-12-08',
+        },
+      },
+      youtubeChecks: [
+        { date: '2026-12-08', uniteId: 'u3', score: 4, total: 5, verdict: 'solide' },
+      ],
+      examensReadiness: [
+        {
+          id: 'r1',
+          date: '2026-12-08',
+          portee: 'unite',
+          uniteId: 'u3',
+          labelPortee: 'الوحدة 3',
+          noteSur20: 14.5,
+          details: { connaissance: 4, methodologie: 5, redaction: 5.5 },
+          faiblesses: [],
+        },
+      ],
+    });
+    const u3 = statsParUnite(etat).find((s) => s.uniteId === 'u3')!;
+    expect(u3.activitesBac).toBe(3);
+    expect(u3.commencee).toBe(true);
+    const u1 = statsParUnite(etat).find((s) => s.uniteId === 'u1')!;
+    expect(u1.activitesBac).toBe(0);
+    expect(u1.commencee).toBe(false);
+  });
 });

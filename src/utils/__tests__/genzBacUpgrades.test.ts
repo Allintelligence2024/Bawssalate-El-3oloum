@@ -47,14 +47,18 @@ import {
 } from '../pointsBacProteges';
 
 describe('الوثائق المرسومة لمواضيع الباك (figuresSujets)', () => {
-  it('توفّر وثائق أصلية لـ 7 مواضيع رسمية (2023-1 إلى 2026-2) وتُبقي 2023-2 فارغًا', () => {
-    expect(SUJETS_AVEC_FIGURES.length).toBeGreaterThanOrEqual(7);
-    for (const sid of ['2026-1', '2026-2', '2025-1', '2025-2', '2024-1', '2024-2', '2023-1']) {
+  it('توفّر وثائق أصلية لـ 16 موضوعًا رسميًا (2019-1 إلى 2026-2) وتُعيد قائمة فارغة لغير المصوّر', () => {
+    expect(SUJETS_AVEC_FIGURES.length).toBeGreaterThanOrEqual(16);
+    for (const sid of ['2026-1', '2026-2', '2025-1', '2025-2', '2024-1', '2024-2', '2023-1', '2023-2', '2021-1']) {
       expect(aDesFigures(sid)).toBe(true);
       expect(figuresDe(sid).length).toBeGreaterThanOrEqual(3);
     }
-    expect(figuresDe('2023-2')).toEqual([]);
-    expect(Object.values(FIGURES_SUJETS).flat().length).toBeGreaterThanOrEqual(25);
+    for (const sid of ['2022-1', '2022-2', '2021-2', '2020-1', '2020-2', '2019-1', '2019-2']) {
+      expect(aDesFigures(sid)).toBe(true);
+      expect(figuresDe(sid).length).toBeGreaterThanOrEqual(2);
+    }
+    expect(figuresDe('2013-1')).toEqual([]);
+    expect(Object.values(FIGURES_SUJETS).flat().length).toBeGreaterThanOrEqual(45);
   });
 });
 

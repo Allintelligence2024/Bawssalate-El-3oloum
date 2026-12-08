@@ -16,6 +16,7 @@ import {
   rythmeSemaine,
 } from '../utils/moteur';
 import { missionDuJour } from '../utils/planDuJour';
+import { genererPlan30JoursScience } from '../utils/plan30Jours';
 import {
   bouclierReposDisponibleSemaine,
   jourReposActifAujourdhui,
@@ -135,6 +136,7 @@ export default function Principal({
 
   const uniteCourante = resumerUniteCourante(etat);
   const noteBac = resumerNoteBac(etat);
+  const plan30Auj = genererPlan30JoursScience(etat, auj).aujourdhui;
   const sessionJour = sessionJourSelonEnergie(energie, planMission.mission, uniteCourante.unite);
 
   function lancerMissionMoteur(): void {
@@ -600,8 +602,11 @@ export default function Principal({
       {/* طيّ اختياري هادئ: خطة الـ 30 يومًا للمراجعة (مخفية افتراضيًّا لراحة الشاشة) */}
       <details className="rounded-2xl border border-line bg-paper p-4" data-testid="home-plan30-details">
         <summary className="flex min-h-[36px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold text-ink">
-          <span>خطة الـ 30 يومًا للمراجعة</span>
-          <span className="text-xs font-bold text-forest">عرض اختياري ▾</span>
+          <span className="min-w-0 truncate">
+            <span>اليوم في خطة 30 يومًا: </span>
+            <span className="font-bold text-ink-soft">{plan30Auj.titre}</span>
+          </span>
+          <span className="shrink-0 text-xs font-bold text-forest whitespace-nowrap">عرض الخطة ▾</span>
         </summary>
         <div className="mt-4 border-t border-line pt-4">
           <CartePlan30Jours

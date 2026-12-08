@@ -3,8 +3,19 @@ import { describe, it, expect } from 'vitest';
 import { SCHEMAS } from '../../data/schemas';
 
 describe('schemas à légender', () => {
-  it('6 schémas prioritaires, ≥ 5 zones chacun, ids et noms uniques, positions dans le viewBox', () => {
-    expect(SCHEMAS.map((s) => s.id).sort()).toEqual(['chloroplaste', 'codon', 'enveloppes', 'mitochondrie', 'subduction', 'synapse']);
+  it('10 schémas prioritaires (dont U3 Enzymes et U4 Immunologie), ≥ 5 zones chacun, positions dans le viewBox', () => {
+    expect(SCHEMAS.map((s) => s.id).sort()).toEqual([
+      'chloroplaste',
+      'codon',
+      'enveloppes',
+      'enzyme_inhibition',
+      'enzyme_site_actif',
+      'immunite_cellulaire',
+      'immunite_humorale',
+      'mitochondrie',
+      'subduction',
+      'synapse',
+    ]);
     for (const s of SCHEMAS) {
       const [, , w, h] = s.viewBox.split(' ').map(Number);
       expect(s.zones.length, s.id).toBeGreaterThanOrEqual(5);
@@ -18,6 +29,8 @@ describe('schemas à légender', () => {
       }
       expect(s.formes.length).toBeGreaterThan(3);
     }
+    expect(SCHEMAS.filter((s) => s.unite === 3).length).toBeGreaterThanOrEqual(2);
+    expect(SCHEMAS.filter((s) => s.unite === 4).length).toBeGreaterThanOrEqual(2);
   });
 });
 

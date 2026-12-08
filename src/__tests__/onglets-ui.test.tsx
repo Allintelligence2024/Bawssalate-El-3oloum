@@ -67,15 +67,16 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     expect(boutons()[2].getAttribute('aria-current')).toBe('page');
     expect(boutons()[0].getAttribute('aria-current')).toBeNull();
 
-    // التحقّق من التبويبات الداخلية الثلاثة (الورقة والباك افتراضيًّا)
+    // التحقّق من التبويبات الداخلية الثلاثة (الباك والورقة افتراضيًّا · 3 بطاقات بلا تكرار)
     const ongletsInternes = [...zone.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
     expect(ongletsInternes.map((b) => b.textContent?.trim())).toEqual([
-      'الورقة والباك',
+      'الباك والورقة',
       'المنهجية والمختبر',
-      'تثبيت سريع',
+      'تثبيت 3 د',
     ]);
-    expect(zone.textContent).toContain('باني النص العلمي');
-    expect(zone.textContent).toContain('التركيب الحرّ');
+    expect(zone.textContent).toContain('مواضيع البكالوريا الرسمية');
+    expect(zone.textContent).toContain('باني النص العلمي والتحرير');
+    expect(zone.textContent).toContain('اختبار جاهزية الباك');
 
     // التبويب الثاني: المنهجية والمختبر — المنهجية أوّلًا كبطاقة رئيسية قبل مختبر الفضول
     await act(async () => { ongletsInternes[1].click(); });
@@ -83,16 +84,16 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     const txtLabo = zone.textContent ?? '';
     expect(txtLabo).toContain('منهجية البوصلة — مختبر الإجابة');
     expect(txtLabo).toContain('مختبر الفضول التفاعلي');
-    expect(txtLabo).toContain('ورشات الخرائط الذهنية');
+    expect(txtLabo).toContain('الوثائق والرسوم الوظيفية');
     expect(txtLabo.indexOf('منهجية البوصلة — مختبر الإجابة')).toBeLessThan(
       txtLabo.indexOf('مختبر الفضول التفاعلي'),
     );
 
-    // التبويب الثالث: تثبيت سريع
+    // التبويب الثالث: تثبيت سريع — جلسة 3 دقائق الذكية + صيّاد الفخاخ + البطاقات وبنك الأسئلة
     await act(async () => { ongletsInternes[2].click(); });
     await vider(30);
-    expect(zone.textContent).toContain('كويست اليوم');
-    expect(zone.textContent).toContain('بنك الأسئلة');
+    expect(zone.textContent).toContain('جلسة 3 دقائق ذكية');
+    expect(zone.textContent).toContain('صيّاد الفخاخ');
     expect(zone.textContent).toContain('البطاقات الذكية');
 
     // النقر على أيقونة التطبيق في الشريط العلوي يُعيد مباشرةً إلى الرئيسية

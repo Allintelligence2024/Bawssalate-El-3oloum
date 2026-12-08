@@ -10,6 +10,8 @@
 // التجريد مقصود: الخطوط والأعمدة تعرض الاتّجاه والرتبة، لا كلّ نقطة قياس. النصّ المرافق
 // في `legende` يقول ذلك للتلميذ صراحةً حتى لا يظنّ أنّ الرقم الدقيق وارد.
 
+import { FIGURES_SUJETS_2019_2023 } from './figuresSujetsRecents';
+
 export type TypeFigure = 'courbe' | 'colonnes' | 'schema';
 
 export interface SerieFigure {
@@ -441,6 +443,7 @@ export const FIGURES_SUJETS: Record<string, Figure[]> = {
   '2024-1': FIGURES_2024_1,
   '2024-2': FIGURES_2024_2,
   '2023-1': FIGURES_2023_1,
+  ...FIGURES_SUJETS_2019_2023,
 };
 
 export function figuresDe(sujetId: string): Figure[] {

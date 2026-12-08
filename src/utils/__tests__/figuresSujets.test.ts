@@ -16,19 +16,22 @@ describe('وثائق الموضوع 2023-1 (رسوم أصلية)', () => {
 
   it('كلّ موضوع بلا وثائق يعيد قائمة فارغة، ولا ينفجر', () => {
     expect(figuresDe('1999-1')).toEqual([]);
-    expect(figuresDe('2023-2')).toEqual([]);
+    expect(figuresDe('2013-1')).toEqual([]);
   });
 
-  it('المفاتيح فريدة ومطابقة لنمط معروف', () => {
+  it('المفاتيح فريدة ومطابقة لنمط معروف، والتغطية تبلغ ≥ 16 موضوعًا رسميًا', () => {
+    const sujetIdsOfficiels = new Set(SUJETS_OFFICIELS.map((s) => s.id));
+    expect(Object.keys(FIGURES_SUJETS).length).toBeGreaterThanOrEqual(16);
     for (const [sujetId, figures] of Object.entries(FIGURES_SUJETS)) {
+      expect(sujetIdsOfficiels.has(sujetId), `${sujetId}: غير موجود في SUJETS_OFFICIELS`).toBe(true);
       const cles = figures.map((f) => f.cle);
       expect(new Set(cles).size, `${sujetId}: مفتاح مكرّر`).toBe(cles.length);
       for (const c of cles) expect(c).toMatch(/^\d{4}-\d-e\d-[a-z0-9]+$/);
     }
   });
 
-  it('كلّ رسم كامل: عنوان، تحرير، ومحاور متّسقة مع النقاط', () => {
-    for (const f of figuresDe('2023-1')) {
+  it('كلّ رسم كامل في جميع المواضيع المصوّرة: عنوان، تحرير، ومحاور متّسقة مع النقاط', () => {
+    for (const f of Object.values(FIGURES_SUJETS).flat()) {
       expect(f.titre.length, f.cle).toBeGreaterThan(8);
       expect(f.legende.length, f.cle).toBeGreaterThan(40);
       if (f.type === 'schema') continue;
