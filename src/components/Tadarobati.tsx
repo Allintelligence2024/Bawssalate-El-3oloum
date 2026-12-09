@@ -85,14 +85,14 @@ const PISTES_REFLEXE_4: PisteReflexe[] = [
     numero: '01',
     titre: 'اقرأ وفكّك التعليمة',
     sousTitre: 'تحديد الفعل الأدائي (بسيطة ≠ مركّبة) وفكّ شفرة السياق',
-    ladder: 'المستوى 1: المسطّر الذكي ← المستوى 2: الحِربائية ← المستوى 3: فكّ التعليمة',
+    ladder: 'المسطّر الذكي · الحِربائية · فكّ التعليمة',
   },
   {
     id: 'etape2',
     numero: '02',
     titre: 'حلّل واستغلّ الوثائق',
     sousTitre: 'رادار الشاهد والأرقام + تركيب فقرة «حلّل/فسّر/صادق» باللمس',
-    ladder: 'المستوى 1: رادار الوثيقة ← المستوى 2: لبنات باللمس ← المستوى 3: المنحنى والفرضيات',
+    ladder: 'رادار الوثيقة · لبنات باللمس · المنحنى',
     vueParDefaut: 'briques',
   },
   {
@@ -100,14 +100,14 @@ const PISTES_REFLEXE_4: PisteReflexe[] = [
     numero: '03',
     titre: 'حرّر وارسم بـ 20/20',
     sousTitre: 'إصلاح الجمل الوزارية، هيكلة النصّ العلمي، والمخطّط المزدوج',
-    ladder: 'المستوى 1: إصلاح الجملة ← المستوى 2: لبنات النص العلمي ← المستوى 3: المخطّط',
+    ladder: 'إصلاح الجملة · النص العلمي · المخطّط',
   },
   {
     id: 'etape4',
     numero: '04',
     titre: 'صحّح واضمن العلامة',
     sousTitre: 'صحّح ورقة تلميذ (11/20 ← 18.5/20) بقلم الأستاذ الأحمر و0.25ن',
-    ladder: 'المستوى 1: ورقة 11/20 ← المستوى 2: سلم 0.25ن ← المستوى 3: إدارة وقت 4سا30',
+    ladder: 'ورقة 11/20 · سلم 0.25ن · إدارة الوقت',
     vueParDefaut: 'rayonsX',
   },
 ];
@@ -181,7 +181,7 @@ export default function Tadarobati({
         type="button"
         data-testid="btn-session-3min-strip"
         onClick={lancerSession3Min}
-        className="mb-4 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-honey-line bg-honey-soft/50 px-4 py-2.5 text-right transition hover:border-forest/45 hover:bg-honey-soft/75"
+        className="carte-interactive group mb-4 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-honey-line bg-honey-soft/50 px-4 py-2.5 text-right hover:border-forest/45 hover:bg-honey-soft/75"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -195,11 +195,11 @@ export default function Tadarobati({
               جلسة 3 د يومية
             </p>
             <p className="truncate text-[11px] font-bold text-ink-soft">
-              مزيج ذكي من الفخاخ والأفعال الأدائية وتذكّر وحدتك — بلا كتابة
+              فخاخ · أفعال أدائية · تذكّر نشط (بلا كتابة)
             </p>
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-forest">
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-forest transition-transform group-hover:-translate-x-0.5">
           <span>ابدأ</span>
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
@@ -287,7 +287,7 @@ export default function Tadarobati({
                       ...(piste.vueParDefaut ? { vue: piste.vueParDefaut } : {}),
                     })
                   }
-                  className="carte group flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden p-4 text-right transition hover:border-forest hover:bg-sage-soft/25"
+                  className="carte carte-interactive group flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden p-4 text-right hover:border-forest hover:bg-sage-soft/25"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center justify-between gap-2">
@@ -309,7 +309,9 @@ export default function Tadarobati({
                     <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-mute">
                       {piste.ladder}
                     </span>
-                    <span className="shrink-0 text-xs font-extrabold text-forest">تدرّب ←</span>
+                    <span className="shrink-0 text-xs font-extrabold text-forest transition-transform group-hover:-translate-x-0.5">
+                      تدرّب ←
+                    </span>
                   </div>
                 </button>
               ))}

@@ -218,9 +218,9 @@ export default function Masari({
 
   return (
     <div dir="rtl" className="mx-auto max-w-4xl overflow-x-clip px-3 pb-28 pt-4 sm:px-5 lg:pb-12">
-      {/* ترويسة منظّمة من الأهمّ (العنوان + وحدتك الحالية + المجالات) إلى التقدّم الهادئ */}
-      <header className="mb-4 rounded-3xl border border-line bg-paper p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* ترويسة مسطّحة ونظيفة بلا بطاقات متداخلة لظهور أول وحدة فورًا على الهاتف */}
+      <header className="mb-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="oeil">
               3 مجالات · 11 وحدة رسمية
@@ -229,68 +229,98 @@ export default function Masari({
             <h1 className="titre-1 mt-0.5">الوحدات</h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {onOuvrirRecherche && (
-              <button type="button" className="btn-mini min-h-11" onClick={onOuvrirRecherche}>
+              <button
+                type="button"
+                className="btn-mini min-h-[42px] px-3 whitespace-nowrap"
+                onClick={onOuvrirRecherche}
+              >
                 <span className="block h-4 w-4 text-forest" aria-hidden="true">
                   <IcoRecherche />
                 </span>
                 <span>بحث</span>
               </button>
             )}
-            <button type="button" className="btn-mini min-h-11" onClick={onOuvrirMindmap}>
+            <button
+              type="button"
+              className="btn-mini min-h-[42px] px-3 whitespace-nowrap"
+              onClick={onOuvrirMindmap}
+            >
               <span className="block h-4 w-4 text-forest" aria-hidden="true">
                 <IcoCarte />
               </span>
-              <span>الخريطة الذهنية</span>
+              <span>الخريطة</span>
             </button>
           </div>
         </div>
 
-        {/* 1. وحدتي الحالية في الليسي — أولوية فورية مع انتقال سلس مباشرة نحو الوحدة */}
-        {onChangerUniteDepart && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-bg px-3 py-2 text-xs">
-            <label htmlFor="masari-unit-jump" className="font-extrabold text-ink-soft">
-              وحدتي الحالية في الليسي:
-            </label>
-            <select
-              id="masari-unit-jump"
-              value={etat.onboarding?.uniteDepart ?? uniteRecId}
-              onChange={(e) => {
-                const uid = e.target.value;
-                onChangerUniteDepart(uid);
-                const u = UNITE_PAR_ID[uid];
-                if (u) {
-                  setDomaineId(u.domaineId as 'd1' | 'd2' | 'd3');
-                  const d = DOMAINES.find((x) => x.id === u.domaineId);
-                  const idx = d ? d.unites.indexOf(uid) : 0;
-                  setActiveUnitIdx(idx >= 0 ? idx : 0);
-                  window.setTimeout(() => {
-                    cardRefs.current[uid]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 60);
-                }
-              }}
-              className="min-h-[38px] w-full max-w-full min-w-0 rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-extrabold text-forest sm:w-auto"
-            >
-              {DOMAINES.flatMap((d) =>
-                d.unites.map((uid) => {
+        {/* شريط موحّد مضغوط: وحدتي الحالية في الليسي + شريط التقدّم العام */}
+        <div className="rounded-2xl border border-line bg-paper p-3">
+          {onChangerUniteDepart && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="masari-unit-jump" className="text-xs font-extrabold text-mute">
+                وحدتي في الليسي
+              </label>
+              <select
+                id="masari-unit-jump"
+                value={etat.onboarding?.uniteDepart ?? uniteRecId}
+                onChange={(e) => {
+                  const uid = e.target.value;
+                  onChangerUniteDepart(uid);
                   const u = UNITE_PAR_ID[uid];
-                  return (
-                    <option key={uid} value={uid}>
-                      الوحدة {nb(u.numero)} · {u.titre}
-                    </option>
-                  );
-                }),
-              )}
-            </select>
-          </div>
-        )}
+                  if (u) {
+                    setDomaineId(u.domaineId as 'd1' | 'd2' | 'd3');
+                    const d = DOMAINES.find((x) => x.id === u.domaineId);
+                    const idx = d ? d.unites.indexOf(uid) : 0;
+                    setActiveUnitIdx(idx >= 0 ? idx : 0);
+                    window.setTimeout(() => {
+                      cardRefs.current[uid]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 60);
+                  }
+                }}
+                className="min-h-[38px] max-w-full flex-1 rounded-xl border border-line bg-bg px-2.5 py-1 text-xs font-extrabold text-forest sm:flex-none"
+              >
+                {DOMAINES.flatMap((d) =>
+                  d.unites.map((uid) => {
+                    const u = UNITE_PAR_ID[uid];
+                    return (
+                      <option key={uid} value={uid}>
+                        الوحدة {nb(u.numero)} · {u.titre}
+                      </option>
+                    );
+                  }),
+                )}
+              </select>
+            </div>
+          )}
 
-        {/* 2. مبدّل المجالات الثلاثة */}
+          <div className={onChangerUniteDepart ? 'mt-2.5 border-t border-line/70 pt-2' : ''}>
+            <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-mute">تقدّمك العام في البرنامج</span>
+              <span className="tnum font-extrabold text-forest">{nb(pourcent)}%</span>
+            </div>
+            <div
+              className="jauge h-1.5"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={CHEMIN.length}
+              aria-valuenow={faits}
+              aria-label="تقدّمي الكلّي في الوحدات"
+            >
+              <div
+                className="jauge__r"
+                style={{ width: `${Math.max(faits > 0 ? 4 : 0, pourcent)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* مبدّل المجالات الثلاثة — تحكّم مقطعي أنيق */}
         <div
           role="tablist"
           aria-label="مجالات البرنامج الرسمي"
-          className="mt-3 grid grid-cols-3 gap-2"
+          className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-paper p-1"
         >
           {DOMAINES.map((d) => {
             const dKey = d.id as 'd1' | 'd2' | 'd3';
@@ -307,62 +337,32 @@ export default function Masari({
                 role="tab"
                 aria-selected={actif}
                 onClick={() => choisirDomaine(dKey)}
-                className={`min-h-13 rounded-2xl border px-2.5 py-2 text-right transition-all ${
+                className={`min-h-[44px] rounded-xl px-2 py-1.5 text-center transition-all ${
                   actif
-                    ? 'border-forest-deep bg-[image:var(--gradient-primary)] text-on-primary shadow-[0_3px_0_var(--color-forest-deep)]'
-                    : 'border-line bg-bg text-ink hover:border-forest/45'
+                    ? 'bg-forest text-paper shadow-xs'
+                    : 'text-ink-soft hover:bg-sage-soft/40 hover:text-ink'
                 }`}
               >
+                <span className="block truncate text-xs font-black">{meta.court}</span>
                 <span
-                  className={`block text-[10.5px] font-bold ${
-                    actif ? 'text-on-primary/80' : 'text-mute'
+                  className={`tnum block text-[10.5px] font-bold ${
+                    actif ? 'text-paper/80' : 'text-mute'
                   }`}
                 >
-                  {meta.sousTitre}
-                </span>
-                <span className="mt-0.5 flex items-baseline justify-between gap-1">
-                  <span className="truncate text-xs font-black sm:text-sm">{meta.court}</span>
-                  <span
-                    className={`tnum text-[11px] font-extrabold ${
-                      actif ? 'text-on-primary/90' : 'text-forest'
-                    }`}
-                  >
-                    {nb(faitesDom)}/{nb(d.unites.length)}
-                  </span>
+                  {nb(faitesDom)}/{nb(d.unites.length)} وحدات
                 </span>
               </button>
             );
           })}
         </div>
-
-        {/* 3. شريط التقدّم الهادئ في أسفل الترويسة */}
-        <div className="mt-3 border-t border-line/70 pt-2.5">
-          <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-mute">تقدّمك العام في البرنامج</span>
-            <span className="tnum font-extrabold text-forest">{nb(pourcent)}%</span>
-          </div>
-          <div
-            className="jauge h-2"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={CHEMIN.length}
-            aria-valuenow={faits}
-            aria-label="تقدّمي الكلّي في الوحدات"
-          >
-            <div
-              className="jauge__r"
-              style={{ width: `${Math.max(faits > 0 ? 4 : 0, pourcent)}%` }}
-            />
-          </div>
-        </div>
       </header>
 
-      {/* أدوات الفهم العميق للوحدات (مختبر الفضول 22 تجربة + 30 خريطة ذهنية تفاعلية) */}
+      {/* أدوات الفهم التجريبي والبصري — شريط مضغوط بسطر واحد بلا تكرار بصري */}
       {(onOuvrirLaboCuriosite || onOuvrirAteliersCartes) && (
         <section
           aria-label="أدوات الفهم التجريبي والبصري للوحدات"
           data-testid="masari-outils-conceptuels"
-          className="mb-4 grid grid-cols-2 gap-2.5"
+          className="mb-3.5 grid grid-cols-2 gap-2"
         >
           {onOuvrirLaboCuriosite && (
             <button
@@ -372,21 +372,19 @@ export default function Masari({
                 sonClic();
                 onOuvrirLaboCuriosite();
               }}
-              className="carte group flex min-h-[64px] items-center gap-2.5 p-3 text-right transition hover:border-forest hover:bg-sage-soft/25"
+              className="carte-interactive group flex min-h-[50px] items-center gap-2 rounded-2xl border border-line bg-paper px-3 py-2 text-right hover:border-forest hover:bg-sage-soft/25"
             >
               <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
                 aria-hidden="true"
               >
-                <span className="block h-4.5 w-4.5">
+                <span className="block h-4 w-4">
                   <IcoBoussole />
                 </span>
               </span>
               <div className="min-w-0">
-                <p className="font-naskh truncate text-xs font-black text-ink sm:text-sm">
-                  مختبر الفضول
-                </p>
-                <p className="truncate text-[11px] font-bold text-mute">22 تجربة · 11 وحدة</p>
+                <p className="font-naskh truncate text-xs font-black text-ink">مختبر الفضول</p>
+                <p className="truncate text-[10.5px] font-bold text-mute">22 تجربة · 11 وحدة</p>
               </div>
             </button>
           )}
@@ -398,21 +396,19 @@ export default function Masari({
                 sonClic();
                 onOuvrirAteliersCartes();
               }}
-              className="carte group flex min-h-[64px] items-center gap-2.5 p-3 text-right transition hover:border-forest hover:bg-sage-soft/25"
+              className="carte-interactive group flex min-h-[50px] items-center gap-2 rounded-2xl border border-line bg-paper px-3 py-2 text-right hover:border-forest hover:bg-sage-soft/25"
             >
               <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
                 aria-hidden="true"
               >
-                <span className="block h-4.5 w-4.5">
+                <span className="block h-4 w-4">
                   <IcoOutils />
                 </span>
               </span>
               <div className="min-w-0">
-                <p className="font-naskh truncate text-xs font-black text-ink sm:text-sm">
-                  الخرائط الذهنية
-                </p>
-                <p className="truncate text-[11px] font-bold text-mute">30 خريطة تفاعلية</p>
+                <p className="font-naskh truncate text-xs font-black text-ink">ورشات الخرائط</p>
+                <p className="truncate text-[10.5px] font-bold text-mute">30 خريطة تفاعلية</p>
               </div>
             </button>
           )}

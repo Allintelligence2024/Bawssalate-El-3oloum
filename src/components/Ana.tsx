@@ -25,6 +25,7 @@ import { uniteDeLaClasse } from '../utils/moteur';
 import { UNITES } from '../data/programme';
 import { syncActive } from '../utils/sync';
 import { BdiLtr } from './BdiLtr';
+import AnneauNoteBac from './AnneauNoteBac';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -273,38 +274,41 @@ export default function Ana({
           const tendance = calculerTendanceReadiness(etat.examensReadiness);
           return (
             <section className="card border-forest/30 bg-sage-soft/25 p-4" aria-label="جاهزية الباك">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="eyebrow">
-                    دليل تقدّمك الحقيقي · سلّم <BdiLtr>5 / 7 / 8</BdiLtr>
-                  </p>
-                  <p className="font-naskh mt-0.5 text-lg font-black text-ink">
-                    {tendance.derniereNote !== null ? (
-                      <>
-                        آخر جاهزية:{' '}
-                        <BdiLtr className="tnum">{tendance.derniereNote.toFixed(2)} / 20</BdiLtr>
-                      </>
-                    ) : (
-                      'قس مستواك الحقيقي على 20 (اختياري)'
-                    )}
-                  </p>
-                  <p className="mt-0.5 text-xs text-ink-soft">
-                    {tendance.delta !== null ? (
-                      <>
-                        تطوّرك من أول اختبار (
-                        <BdiLtr className="tnum">{tendance.premiereNote?.toFixed(2)}</BdiLtr>) إلى
-                        اليوم:{' '}
-                        <BdiLtr className="tnum">
-                          {tendance.delta >= 0
-                            ? `+${tendance.delta.toFixed(2)}`
-                            : tendance.delta.toFixed(2)}
-                        </BdiLtr>{' '}
-                        ن
-                      </>
-                    ) : (
-                      'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'
-                    )}
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <AnneauNoteBac noteSur20={tendance.derniereNote} taille={54} />
+                  <div className="min-w-0">
+                    <p className="eyebrow">
+                      دليل تقدّمك الحقيقي · سلّم <BdiLtr>5 / 7 / 8</BdiLtr>
+                    </p>
+                    <p className="font-naskh mt-0.5 text-lg font-black text-ink">
+                      {tendance.derniereNote !== null ? (
+                        <>
+                          آخر جاهزية:{' '}
+                          <BdiLtr className="tnum">{tendance.derniereNote.toFixed(2)} / 20</BdiLtr>
+                        </>
+                      ) : (
+                        'قس مستواك الحقيقي على 20 (اختياري)'
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      {tendance.delta !== null ? (
+                        <>
+                          تطوّرك من أول اختبار (
+                          <BdiLtr className="tnum">{tendance.premiereNote?.toFixed(2)}</BdiLtr>) إلى
+                          اليوم:{' '}
+                          <BdiLtr className="tnum">
+                            {tendance.delta >= 0
+                              ? `+${tendance.delta.toFixed(2)}`
+                              : tendance.delta.toFixed(2)}
+                          </BdiLtr>{' '}
+                          ن
+                        </>
+                      ) : (
+                        'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'
+                      )}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {onOuvrirReadiness && (

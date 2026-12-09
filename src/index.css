@@ -2532,6 +2532,77 @@ html[data-taille='l'] main {
   color: #ffe3b0;
 }
 
+/* ── Evolution UI/UX : transitions fluides (compositor-only), profondeur tactile et résilience d'en-tête ── */
+@keyframes vue-entree {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vue-entree {
+  animation: vue-entree 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.carte-interactive {
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.carte-interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(22, 53, 42, 0.08);
+}
+
+[data-theme='dark'] .carte-interactive:hover {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+.carte-interactive:active {
+  transform: scale(0.99);
+}
+
+.ecran-maquette .hero-quest::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.app-top-header {
+  height: 56px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+}
+
+/* Verrouillage px sur l'en-tête en taille de police « كبير » (data-taille='l') pour éviter toute troncature sur 390px */
+html[data-taille='l'] .app-top-header {
+  height: 56px;
+}
+html[data-taille='l'] .app-top-header .app-brand {
+  font-size: 15px;
+  line-height: 1;
+}
+html[data-taille='l'] .app-top-header button {
+  font-size: 12px;
+}
+
+.nav-portes .onglets {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
 /* ── Phase 3 · mouvement réduit ────────────────────────────────────────────────
    Quand le système demande moins d'animation, on ne supprime pas les écrans :
    on supprime le mouvement. Les transitions tombent à 0,01 ms (et non 0) pour que

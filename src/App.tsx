@@ -121,6 +121,10 @@ import {
   IcoCible,
 } from './components/Icones';
 import BulleMoustakchif from './components/BulleMoustakchif';
+import MiniLecteurAudio from './components/MiniLecteurAudio';
+import { AudioGlobalProvider, useAudioGlobalOptional } from './context/AudioGlobalContext';
+import { audioPourUnite } from './data/audioMourchid';
+import { urlAudioMourchid } from './utils/audioUrl';
 import { useInvitationMoustakchif } from './hooks/useInvitationMoustakchif';
 import { abonnerBridgeMoustakchif } from './utils/moustakchifBridge';
 import type { InvitationMoustakchif } from './utils/invitationMoustakchif';
@@ -353,7 +357,43 @@ function BandeauReprise({ onOuvrir }: { onOuvrir: () => void }) {
   );
 }
 
-export default function App() {
+function AppInterne() {
+  const audioGlobal = useAudioGlobalOptional();
+  const [uniteFocusMasari, setUniteFocusMasari] = useState<string | null>(null);
+  const [voletAna, setVoletAnaState] = useState<'analyse' | 'reglages'>(() => {
+    try {
+      const v = sessionStorage.getItem('boussole_ana_volet_v1');
+      if (v === 'analyse' || v === 'reglages') return v;
+    } catch {
+      // ignore
+    }
+    return 'analyse';
+  });
+  const changerVoletAna = (v: 'analyse' | 'reglages') => {
+    setVoletAnaState(v);
+    try {
+      sessionStorage.setItem('boussole_ana_volet_v1', v);
+    } catch {
+      // ignore
+    }
+  };
+  const lancerAudioEtFakh = (uniteId: string) => {
+    const piste = audioPourUnite(uniteId);
+    if (piste && audioGlobal) {
+      const url = urlAudioMourchid(piste.fichier);
+      if (url) {
+        audioGlobal.chargerEtLire({
+          id: piste.id,
+          url,
+          titreAr: piste.titreAr,
+          sousTitreAr: piste.sousTitreAr,
+          dureeEstimee: piste.dureeSecondes,
+          texteFallbackAr: piste.texteAr,
+        });
+      }
+    }
+    setMode({ type: 'fakh', uniteId });
+  };
   const [etat, setEtat] = useState<Etat>(() => chargerEtat());
   const [blocageRestauration, setBlocageRestauration] = useState<'locale' | 'autre' | null>(
     () => restaurationBloqueeAuChargement() ? 'locale' : null,
@@ -1109,6 +1149,7 @@ export default function App() {
         <ErrorBoundary onRetour={() => setMode(null)}>
           <Suspense fallback={<ChargementEcran />}>{ecranMode(mode)}</Suspense>
         </ErrorBoundary>
+        <MiniLecteurAudio enModePleinEcran={true} />
       </div>
     </>;
   }
@@ -1794,7 +1835,7 @@ export default function App() {
       <AlerteStockage visible={stockageDefaillant && !blocageRestauration} pret={pret} onBackup={() => { setMode(null); setOnglet('ana'); }} onFermer={() => { effacerAlerteStockage(); setStockageDefaillant(false); }} />
       <>
           {/* الشريط العلوي المبسّط — اسم التطبيق، السمة، المستخدم (ارتفاع مدمج) */}
-          <header className="fixed top-0 left-0 right-0 z-40 h-14 border-b border-line bg-surface">
+          <header className="app-top-header fixed top-0 left-0 right-0 z-40 h-14 border-b border-line">
             <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
               <button
                 type="button"
@@ -1931,6 +1972,7 @@ export default function App() {
 
       {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-14) وبجانب الشريط الجانبي على الشاشات الكبيرة */}
       <main className="pt-14 lg:ps-56">
+      <div key={onglet} className="vue-entree">
       {pret && onglet === 'principal' && (
         <Principal
           etat={etat}
@@ -1953,11 +1995,13 @@ export default function App() {
           onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
           onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
           onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
+          onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
+          onLancerAudioEtFakh={(uniteId) => lancerAudioEtFakh(uniteId)}
           onRelancerOnboarding={() => setOnboardingActif(true)}
           onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => setMode({ type: 'sprint3min', zen })}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
-          onFakh={() => setMode({ type: 'fakh' })}
+          onFakh={(uniteId) => setMode({ type: 'fakh', uniteId })}
           onBriques={() => setMode({ type: 'briques' })}
           onCreerCompte={demanderCreationCompte}
           onMasquerInvitation={masquerInvitationCompte}
@@ -1968,6 +2012,7 @@ export default function App() {
         <Suspense fallback={<ChargementEcran />}>
           <Masari
             etat={etat}
+            uniteFocus={uniteFocusMasari}
             onOuvrirItem={ouvrirItem}
             onVoirUnite={(uniteId) => setMode({ type: 'jalon', uniteId })}
             onMarquerNoeudOr={(cle) =>
@@ -1982,6 +2027,7 @@ export default function App() {
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
             onChangerUniteDepart={changerUniteDepart}
+            onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
             onOuvrirLaboCuriosite={() => {
               setOrigineMethodo('masari');
               setOnglet('methodo');
@@ -2149,9 +2195,16 @@ export default function App() {
           onOuvrirEntraineur={() => setMode({ type: 'sujetsBac' })}
           onOuvrirReadiness={() => setMode({ type: 'readiness' })}
           onChangerUniteDepart={changerUniteDepart}
+          voletInitial={voletAna}
+          onChangerVolet={changerVoletAna}
+          onAllerUniteMasari={(uniteId) => {
+            setUniteFocusMasari(uniteId);
+            setOnglet('masari');
+          }}
         />
         </Suspense>
       )}
+      </div>
       </main>
 
           {/* أربعة أبواب موحّدة: شريط سفلي على الهاتف، وشريط جانبي ثابت على الحاسوب (نمط دولينغو ويب). */}
@@ -2199,8 +2252,17 @@ export default function App() {
           onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
         />
       )}
+      {pret && <MiniLecteurAudio enModePleinEcran={false} />}
       {pret && <BandeauMiseAJourPwa masque={Boolean(mode)} />}
       </>
     </div>
   </>;
+}
+
+export default function App() {
+  return (
+    <AudioGlobalProvider>
+      <AppInterne />
+    </AudioGlobalProvider>
+  );
 }

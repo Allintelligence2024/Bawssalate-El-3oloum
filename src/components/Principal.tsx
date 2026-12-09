@@ -38,6 +38,7 @@ import {
   IcoVerifie,
 } from './Icones';
 import { BdiLtr } from './BdiLtr';
+import AnneauNoteBac from './AnneauNoteBac';
 
 interface Props {
   etat: Etat;
@@ -271,41 +272,44 @@ export default function Principal({
               الوحدة {nb(uniteCourante.unite.numero)} · {uniteCourante.unite.titre}
             </p>
             <div className="mt-1 flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-line/80">
                 <div
-                  className="h-full rounded-full bg-forest transition-all"
-                  style={{ width: `${uniteCourante.pourcentage}%` }}
+                  className="h-full rounded-full bg-forest transition-all duration-300"
+                  style={{ width: `${Math.max(uniteCourante.leconsFaites > 0 ? 6 : 0, uniteCourante.pourcentage)}%` }}
                 />
               </div>
               <span className="tnum shrink-0 text-xs font-bold text-mute">
-                <BdiLtr>{nb(uniteCourante.leconsFaites)} / {nb(uniteCourante.leconsTotal)}</BdiLtr> دروس
+                {nb(uniteCourante.leconsFaites)} من {nb(uniteCourante.leconsTotal)} دروس
               </span>
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-3 border-t border-line pt-3 sm:border-t-0 sm:border-s sm:ps-4 sm:pt-0">
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-mute">مستواك الحقيقي (سلّم الباك)</p>
-              <p className="font-naskh tnum mt-0.5 text-lg font-black text-ink">
-                {noteBac.mesuree && noteBac.derniereNote !== null ? (
-                  <BdiLtr>{noteBac.derniereNote.toFixed(2)} / 20</BdiLtr>
-                ) : (
-                  'غير مقاس بعد'
-                )}
-              </p>
-              <p className="mt-0.5 text-xs text-ink-soft">
-                {noteBac.delta !== null ? (
-                  <>
-                    التطوّر منذ أول اختبار:{' '}
-                    <BdiLtr className="tnum">
-                      {noteBac.delta >= 0 ? `+${noteBac.delta.toFixed(2)}` : noteBac.delta.toFixed(2)}
-                    </BdiLtr>{' '}
-                    ن
-                  </>
-                ) : (
-                  'اعرف نقطتك الحقيقية بدل التخمين.'
-                )}
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <AnneauNoteBac noteSur20={noteBac.mesuree ? noteBac.derniereNote : null} taille={50} />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-mute">مستواك الحقيقي (سلّم الباك)</p>
+                <p className="font-naskh tnum mt-0.5 text-lg font-black text-ink">
+                  {noteBac.mesuree && noteBac.derniereNote !== null ? (
+                    <BdiLtr>{noteBac.derniereNote.toFixed(2)} / 20</BdiLtr>
+                  ) : (
+                    'غير مقاس بعد'
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs text-ink-soft">
+                  {noteBac.delta !== null ? (
+                    <>
+                      التطوّر منذ أول اختبار:{' '}
+                      <BdiLtr className="tnum">
+                        {noteBac.delta >= 0 ? `+${noteBac.delta.toFixed(2)}` : noteBac.delta.toFixed(2)}
+                      </BdiLtr>{' '}
+                      ن
+                    </>
+                  ) : (
+                    'اعرف نقطتك الحقيقية بدل التخمين.'
+                  )}
+                </p>
+              </div>
             </div>
             {onOuvrirReadiness && (
               <button
@@ -320,33 +324,33 @@ export default function Principal({
           </div>
         </section>
 
-        {/* مدخل طارئ بنقرة واحدة: عندي فرض قريبًا */}
+        {/* مدخل طارئ وحيد بنقرة واحدة: عندي فرض قريبًا */}
         {onOuvrirExamenDemain && (
           <button
             type="button"
             data-testid="home-btn-survie-top"
             onClick={() => onOuvrirExamenDemain(uniteCourante.unite.id)}
-            className="group flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl border border-honey-line bg-honey-soft/65 px-4 py-3 text-right transition-colors hover:border-honey hover:bg-honey-soft"
+            className="carte-interactive group flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl border border-honey-line bg-honey-soft/65 px-4 py-3 text-right hover:border-honey hover:bg-honey-soft"
           >
             <div className="min-w-0 flex-1">
               <p className="font-naskh text-sm font-black text-ink">
                 عندي فرض / اختبار قريبًا — خطة إنقاذ 25 دقيقة
               </p>
               <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
-                4 خطوات جراحية على «{uniteCourante.unite.titre}»: صوت 3 د ← 5 فخاخ ← وثائق ← نص علمي
+                4 خطوات جراحية على «{uniteCourante.unite.titre}»: صوت 3 د · 5 فخاخ · وثائق · نص علمي
               </p>
             </div>
-            <span className="shrink-0 whitespace-nowrap rounded-xl bg-honey-ink px-3 py-1.5 text-xs font-extrabold text-paper transition-transform group-hover:-translate-x-0.5">
+            <span className="shrink-0 whitespace-nowrap rounded-xl bg-honey-ink px-3.5 py-2 text-xs font-extrabold text-paper transition-transform group-hover:-translate-x-0.5">
               أنقذني ←
             </span>
           </button>
         )}
       </header>
 
-      {/* الشبكة الرئيسية على الحاسوب (عمودان متوازنان) وعمود واحد مريح على الهاتف */}
+      {/* الشبكة الرئيسية: على الهاتف تتصدّر «حصّة اليوم» كمرساة بصرية أولى، وعلى الحاسوب عمودان متوازنان */}
       <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-        {/* العمود الأساسي: «واش راك دير درك؟» — 3 مداخل فقط بلا حشو */}
-        <section className="space-y-3 lg:col-span-7" aria-label="واش راك دير درك؟">
+        {/* العمود الأساسي: «واش راك دير درك؟» — مداخل سريعة بلا تكرار */}
+        <section className="order-2 space-y-3 lg:order-1 lg:col-span-7" aria-label="واش راك دير درك؟">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-naskh text-lg font-black text-ink">واش راك دير درك؟</h2>
             <span className="text-xs font-semibold text-mute">اختر حاجة واحدة وابدا</span>
@@ -359,7 +363,7 @@ export default function Principal({
                 type="button"
                 data-testid="home-btn-youtube"
                 onClick={() => onOuvrirYoutubeCheck(uniteCourante.unite.id)}
-                className="group flex min-h-[82px] w-full items-center justify-between gap-4 rounded-2xl border border-line bg-paper p-4 text-right transition-colors hover:border-forest/50 hover:bg-sage-soft/30"
+                className="carte-interactive group flex min-h-[82px] w-full items-center justify-between gap-4 rounded-2xl border border-line bg-paper p-4 text-right hover:border-forest/50 hover:bg-sage-soft/30"
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-forest">5 دقائق · كسر وهم الفهم</p>
@@ -413,35 +417,35 @@ export default function Principal({
               </div>
             )}
 
-            {/* 3. عندي فرض / اختبار غدوة */}
-            {onOuvrirExamenDemain && (
+            {/* 3. صيّاد الفخاخ السريع — بديل خالٍ من التكرار لبطاقة الإنقاذ العلوية */}
+            {onFakh && (
               <button
                 type="button"
-                data-testid="home-btn-examen-demain"
-                onClick={() => onOuvrirExamenDemain(uniteCourante.unite.id)}
-                className="group flex min-h-[82px] w-full items-center justify-between gap-4 rounded-2xl border border-honey-line bg-honey-soft/55 p-4 text-right transition-colors hover:border-honey hover:bg-honey-soft/80"
+                data-testid="home-btn-fakh-quick"
+                onClick={() => onFakh(uniteCourante.unite.id)}
+                className="carte-interactive group flex min-h-[78px] w-full items-center justify-between gap-4 rounded-2xl border border-line bg-paper p-4 text-right hover:border-forest/50 hover:bg-sage-soft/30"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-extrabold text-honey-ink">
-                    25 دقيقة إنقاذ · 4 خطوات موقّتة
+                  <p className="text-xs font-bold text-forest">
+                    3 دقائق · بلا كتابة · مشاركة التحدّي
                   </p>
                   <h3 className="font-naskh mt-0.5 text-base font-black text-ink">
-                    عندي فرض / اختبار قريبًا
+                    صيّاد فخاخ البكالوريا
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    ملخّص صوتي (3 د) + 5 فخاخ رسمية + وثائق مرسومة + هيكل نص علمي + ورقة نجاة الصباح لوحدتك الحالية.
+                    اكشف الأخطاء التي تضيّع نقاط التلاميذ في التصحيح الرسمي وتحدّ زملاءك ببطاقة فخّ جاهزة.
                   </p>
                 </div>
-                <span className="shrink-0 text-sm font-black text-honey-ink transition-transform group-hover:-translate-x-0.5">
-                  أنقذني ←
+                <span className="shrink-0 text-sm font-black text-forest transition-transform group-hover:-translate-x-0.5">
+                  اصطد ←
                 </span>
               </button>
             )}
           </div>
         </section>
 
-        {/* العمود الثاني: حصّة اليوم الموحّدة (حسب طاقتك) + إيقاع الأسبوع */}
-        <div className="space-y-4 lg:col-span-5">
+        {/* العمود الثاني (الأول بصريًا على الهاتف): حصّة اليوم الموحّدة (حسب طاقتك) + إيقاع الأسبوع */}
+        <div className="order-1 space-y-4 lg:order-2 lg:col-span-5">
           {/* حصّة اليوم الواحدة — تتكيّف مع حالتك بلا أي تعارض */}
           <section className="hero-quest" aria-label="حصّة اليوم">
             <div className="leaf-glow" aria-hidden="true" />
