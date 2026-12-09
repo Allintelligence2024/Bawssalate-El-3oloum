@@ -38,6 +38,11 @@ import { nb } from '../utils/dates';
 import { accesSujet } from '../utils/accesSujets';
 import { SUJETS_AVEC_BRIQUES } from '../data/briques';
 import type { Etat } from '../types';
+import {
+  ConsigneCliquableXRay,
+  XRayConsigneSheet,
+  useXRayConsigneSheet,
+} from './methodologie/XRayConsigneSheet';
 
 const CLE_NAV_SESSION = 'kunz_sujets_nav_v1';
 
@@ -122,6 +127,7 @@ function Sujet({
   const [lancerSimu, setLancerSimu] = useState(Boolean(simulationDirecte));
   const [consigneBoussoleOuverte, setConsigneBoussoleOuverte] = useState<string | null>(null);
   const [montrerReponses, setMontrerReponses] = useState(false);
+  const { selectionXRay, ouvrirXRay, fermerXRay } = useXRayConsigneSheet();
 
   const corrige = corrigeDe(sujet.id);
   const figures = figuresDe(sujet.id);
@@ -369,7 +375,11 @@ function Sujet({
                                 <span className="me-2 font-extrabold text-forest">
                                   {nb(j + 1)}. [{guide.verbesBadges.join(' + ')}]
                                 </span>
-                                <ScientificText text={c.texte} />
+                                <ConsigneCliquableXRay
+                                  texte={c.texte}
+                                  verbeFallback={guide.verbePrincipal}
+                                  onOuvrirXRay={ouvrirXRay}
+                                />
                               </p>
                               <button
                                 type="button"
@@ -532,6 +542,7 @@ function Sujet({
           )}
         </div>
       )}
+      <XRayConsigneSheet selection={selectionXRay} onFermer={fermerXRay} />
     </div>
   );
 }

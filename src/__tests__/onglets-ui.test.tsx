@@ -67,33 +67,34 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     expect(boutons()[2].getAttribute('aria-current')).toBe('page');
     expect(boutons()[0].getAttribute('aria-current')).toBeNull();
 
-    // التحقّق من التبويبات الداخلية الثلاثة (الورقة والباك افتراضيًّا)
+    // التحقّق من التبويبين الموحّدين V2 (المنهجية افتراضيًّا + الباك) وشريط جلسة 3 د يومية
+    expect(zone.textContent).toContain('جلسة 3 د يومية');
     const ongletsInternes = [...zone.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
     expect(ongletsInternes.map((b) => b.textContent?.trim())).toEqual([
-      'الورقة والباك',
-      'المنهجية والمختبر',
-      'تثبيت سريع',
+      'المنهجية',
+      'الباك',
     ]);
-    expect(zone.textContent).toContain('باني النص العلمي');
-    expect(zone.textContent).toContain('التركيب الحرّ');
 
-    // التبويب الثاني: المنهجية والمختبر — المنهجية أوّلًا كبطاقة رئيسية قبل مختبر الفضول
+    // التبويب 1: المنهجية — رادار تسرب النقاط + المسارات الأربعة + كراس الجيب
+    const txtManhajia = zone.textContent ?? '';
+    expect(txtManhajia).toContain('رادار تسرب النقاط');
+    expect(txtManhajia).toContain('اقرأ وفكّك التعليمة');
+    expect(txtManhajia).toContain('كراس الجيب');
+
+    // التبويب 2: الباك — 3 بطاقات رئيسية فقط (مواضيع البكالوريا · مختبر التحرير · قاعة الامتحان)
     await act(async () => { ongletsInternes[1].click(); });
     await vider(30);
-    const txtLabo = zone.textContent ?? '';
-    expect(txtLabo).toContain('منهجية البوصلة — مختبر الإجابة');
-    expect(txtLabo).toContain('مختبر الفضول التفاعلي');
-    expect(txtLabo).toContain('ورشات الخرائط الذهنية');
-    expect(txtLabo.indexOf('منهجية البوصلة — مختبر الإجابة')).toBeLessThan(
-      txtLabo.indexOf('مختبر الفضول التفاعلي'),
-    );
+    const txtBac = zone.textContent ?? '';
+    expect(txtBac).toContain('مواضيع البكالوريا');
+    expect(txtBac).toContain('مختبر التحرير والوثائق');
+    expect(txtBac).toContain('قاعة الامتحان');
 
-    // التبويب الثالث: تثبيت سريع
-    await act(async () => { ongletsInternes[2].click(); });
-    await vider(30);
-    expect(zone.textContent).toContain('كويست اليوم');
-    expect(zone.textContent).toContain('بنك الأسئلة');
-    expect(zone.textContent).toContain('البطاقات الذكية');
+    // التحقّق من انتقال مختبر الفضول والخرائط الذهنية إلى تبويب الوحدات (Masari)
+    await act(async () => { await import('../components/Masari'); });
+    await act(async () => { boutons()[1].click(); });
+    await vider(60);
+    expect(zone.textContent).toContain('مختبر الفضول');
+    expect(zone.textContent).toContain('الخرائط الذهنية');
 
     // النقر على أيقونة التطبيق في الشريط العلوي يُعيد مباشرةً إلى الرئيسية
     const brandBtn = zone.querySelector('[data-testid="brand-home-btn"]') as HTMLButtonElement | null;

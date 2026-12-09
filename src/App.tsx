@@ -103,6 +103,10 @@ const ExamenReadiness = lazy(() => import('./components/ExamenReadiness'));
 const ModeYoutubeCompanion = lazy(() => import('./components/ModeYoutubeCompanion'));
 const ModeExamenDemain = lazy(() => import('./components/ModeExamenDemain'));
 const OnboardingRapide = lazy(() => import('./components/OnboardingRapide'));
+const LaboRedaction = lazy(() => import('./components/LaboRedaction'));
+const SalleExamen = lazy(() => import('./components/SalleExamen'));
+const Session3MinMix = lazy(() => import('./components/Session3MinMix'));
+import type { EtapeParcoursMethodo } from './data/methodologie/kitfiPro';
 import { decoderDefiDepuisSearch, type DefiAmi } from './utils/defiPartage';
 import Inscription from './components/Inscription';
 import BaguetteXp from './components/BaguetteXp';
@@ -159,7 +163,10 @@ type Mode =
   | { type: 'texteScientifique'; uniteId?: string }
   | { type: 'readiness'; uniteId?: string }
   | { type: 'youtubeCheck'; uniteId?: string; defiAmi?: DefiAmi | null }
-  | { type: 'examenDemain'; uniteId?: string };
+  | { type: 'examenDemain'; uniteId?: string }
+  | { type: 'laboRedaction'; palier?: 'phrase' | 'guide' | 'libre'; uniteId?: string }
+  | { type: 'salleExamen'; preset?: 'menu' | 'rapide10' | 'readiness20' }
+  | { type: 'session3MinMix' };
 
 const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
   { id: 'principal', label: 'اليوم', icone: IcoMaison },
@@ -356,10 +363,12 @@ export default function App() {
   const [repriseVisible, setRepriseVisible] = useState(true);
   const [onglet, setOnglet] = useState<Onglet>('principal');
   // Les تدريبات sont un sous-écran : la barre de retour renvoie à la porte d'origine.
-  const [origineExercices, setOrigineExercices] = useState<'principal' | 'tadarobati' | 'ana'>('tadarobati');
+  const [origineExercices, setOrigineExercices] = useState<'principal' | 'masari' | 'tadarobati' | 'ana'>('tadarobati');
   const [vueExercices, setVueExercices] = useState<'liste' | 'ateliers'>('liste');
+  const [origineMethodo, setOrigineMethodo] = useState<'masari' | 'tadarobati'>('tadarobati');
+  const [methodoCible, setMethodoCible] = useState<{ piste?: EtapeParcoursMethodo; vue?: string } | null>(null);
   const ouvrirExercices = (
-    origine: 'principal' | 'tadarobati' | 'ana',
+    origine: 'principal' | 'masari' | 'tadarobati' | 'ana',
     vue: 'liste' | 'ateliers' = 'liste',
   ) => {
     setOrigineExercices(origine);
@@ -1694,6 +1703,73 @@ export default function App() {
         />
       );
     }
+    if (mode.type === 'laboRedaction') {
+      return (
+        <LaboRedaction
+          etat={etat}
+          palierInitial={mode.palier}
+          uniteInitiale={mode.uniteId}
+          onEnregistrerTexteScientifique={onEnregistrerTexteScientifique}
+          onChoisirSynthese={(s: SituationSynthese) => {
+            setMode({
+              type: 'synthese',
+              uniteId: s.id.toUpperCase(),
+              sujet: s.sujet,
+              question: s.question,
+              modele: s.modele,
+              pieges: s.pieges,
+              diagnostic: s.diagnostic,
+              retour: { type: 'laboRedaction', palier: 'libre' },
+            });
+          }}
+          onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+          onFermer={() => setMode(null)}
+        />
+      );
+    }
+    if (mode.type === 'salleExamen') {
+      return (
+        <SalleExamen
+          etat={etat}
+          presetInitial={mode.preset}
+          onFermer={() => setMode(null)}
+          onTermineExamBlanc={onExamBlancTermine}
+          onItemReussi={onItemReussi}
+          onResultatKafaa={onResultatKafaa}
+          onCarnetFaute={onCarnetFaute}
+          onEnregistrerReadiness={onEnregistrerReadiness}
+          onOuvrirMethodologie={() => {
+            setMode(null);
+            setOnglet('manhajia');
+          }}
+          onOuvrirLaboRedaction={() => setMode({ type: 'laboRedaction', palier: 'guide' })}
+          onOuvrirSimulation4h30={() => setMode({ type: 'sujetsBac', simulationDirecte: true })}
+        />
+      );
+    }
+    if (mode.type === 'session3MinMix') {
+      return (
+        <Session3MinMix
+          etat={etat}
+          onFermer={() => setMode(null)}
+          onOuvrirFakhComplet={() => setMode({ type: 'fakh' })}
+          onOuvrirSprintComplet={() => setMode({ type: 'sprint3min' })}
+          onOuvrirKouest={(lessonId) => setMode({ type: 'kouest', lessonId })}
+          onSessionTerminee={() => {
+            coach.signalerTravailEffectue();
+            setEtat((prev) => {
+              const auj = aujourdhui();
+              const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+              return {
+                ...prev,
+                journal,
+                sprints3Min: [...(prev.sprints3Min ?? []), new Date().toISOString()].slice(-60),
+              };
+            });
+          }}
+        />
+      );
+    }
     return (
       <LecteurLecon
         lessonId={mode.lessonId}
@@ -1906,6 +1982,11 @@ export default function App() {
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
             onChangerUniteDepart={changerUniteDepart}
+            onOuvrirLaboCuriosite={() => {
+              setOrigineMethodo('masari');
+              setOnglet('methodo');
+            }}
+            onOuvrirAteliersCartes={() => ouvrirExercices('masari', 'ateliers')}
           />
         </Suspense>
       )}
@@ -1922,6 +2003,7 @@ export default function App() {
             onResultatKafaa={onResultatKafaa}
             onChoisirDefi={(type) => setEtat((prev) => choisirDefi(prev, type))}
             onDemarrerKouest={(lessonId) => setMode({ type: 'kouest', lessonId })}
+            onOuvrirSession3Min={() => setMode({ type: 'session3MinMix' })}
             onDefi60={() => setMode({ type: 'defi60' })}
             onSprint3Min={() => setMode({ type: 'sprint3min' })}
             onAllerExercices={() => ouvrirExercices('tadarobati')}
@@ -1933,12 +2015,20 @@ export default function App() {
             }}
             onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
             onOuvrirSujetsBac={(simulationDirecte) => setMode({ type: 'sujetsBac', simulationDirecte })}
+            onOuvrirLaboRedaction={() => setMode({ type: 'laboRedaction', palier: 'phrase' })}
+            onOuvrirSalleExamen={() => setMode({ type: 'salleExamen', preset: 'menu' })}
             onOuvrirExamBlanc={() => setMode({ type: 'examBlanc' })}
             onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
             onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
             onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
-            onOuvrirMethodo={() => setOnglet('methodo')}
-            onOuvrirAteliersMethodo={() => setOnglet('manhajia')}
+            onOuvrirMethodo={() => {
+              setOrigineMethodo('tadarobati');
+              setOnglet('methodo');
+            }}
+            onOuvrirAteliersMethodo={(cible) => {
+              setMethodoCible(cible ?? null);
+              setOnglet('manhajia');
+            }}
             onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
             onOuvrirSyntheses={() => setMode({ type: 'choixSynthese' })}
             onOuvrirAteliersCartes={() => ouvrirExercices('tadarobati', 'ateliers')}
@@ -1950,11 +2040,17 @@ export default function App() {
       {pret && onglet === 'manhajia' && (
         <Suspense fallback={<ChargementEcran />}>
           <Methodologie
+            key={`${methodoCible?.piste ?? 'all'}-${methodoCible?.vue ?? 'hub'}`}
             modeInitial="niveaux"
             enPagePrincipale
+            pisteInitiale={methodoCible?.piste}
+            vueInitiale={methodoCible?.vue}
             lancerSprintDirect={sprintDirectMethodo}
             onSprintConsomme={() => setSprintDirectMethodo(false)}
-            onFermer={() => setOnglet('tadarobati')}
+            onFermer={() => {
+              setMethodoCible(null);
+              setOnglet('tadarobati');
+            }}
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}
             onBoussoleEvent={onBoussoleEvent}
@@ -2000,7 +2096,7 @@ export default function App() {
       {pret && onglet === 'methodo' && (
         <Suspense fallback={<ChargementEcran />}>
           <Methodologie
-            onFermer={() => setOnglet('tadarobati')}
+            onFermer={() => setOnglet(origineMethodo)}
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}
             onOuvrirSynthese={(data) => setMode({ type: 'synthese', ...data, retour: { type: 'methodoExos' } })}
@@ -2064,7 +2160,13 @@ export default function App() {
               <div className="onglets">
                 {ONGLETS.map((o) => {
                   const Ico = o.icone;
-                  const actif = o.id === (onglet === 'exercices' ? origineExercices : ongletParent(onglet));
+                  const parentActif =
+                    onglet === 'exercices'
+                      ? origineExercices
+                      : onglet === 'methodo'
+                        ? origineMethodo
+                        : ongletParent(onglet);
+                  const actif = o.id === parentActif;
                   return (
                     <button
                       key={o.id}

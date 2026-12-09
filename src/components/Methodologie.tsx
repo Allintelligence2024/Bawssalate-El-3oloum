@@ -25,6 +25,13 @@ import AtelierRadarDocument from './methodologie/AtelierRadarDocument';
 import BanqueIdeesBac from './methodologie/BanqueIdeesBac';
 import AtelierRedactionZeroPiege from './methodologie/AtelierRedactionZeroPiege';
 import AtelierGestionTempsBac from './methodologie/AtelierGestionTempsBac';
+import AtelierBriquesReponse from './methodologie/AtelierBriquesReponse';
+import CarteRadarFuites from './CarteRadarFuites';
+import {
+  chargerBriquesV2Reussis,
+  DEFIS_BRIQUES_REPONSE,
+  sauvegarderBriquesV2Reussis,
+} from '../data/methodologie/briquesReponse';
 import {
   type CasDocument,
   type CopieCorrecteur,
@@ -141,6 +148,10 @@ interface Props {
   modeInitial?: 'boussole' | 'niveaux';
   /** عندما تُعرض كصفحة رئيسية مستقلة داخل التبويب الرئيسي «منهجية البوصلة» */
   enPagePrincipale?: boolean;
+  /** الدخول المباشر إلى مسار معيّن من المسارات الأربعة */
+  pisteInitiale?: EtapeParcoursMethodo;
+  /** الدخول المباشر إلى ورشة معيّنة (مثل briques أو rayonsX أو dictionnaire) */
+  vueInitiale?: string;
   /** الدخول المباشر إلى «سبرينت الورقة السريع» (+1.25 ن في دقيقتين) من شاشة البداية */
   lancerSprintDirect?: boolean;
   onSprintConsomme?: () => void;
@@ -175,6 +186,7 @@ type VueLabo =
   | 'taches'
   | 'verbes'
   | 'radarDoc'
+  | 'briques'
   | 'analyseProf'
   | 'squelettes'
   | 'conclusions'
@@ -277,6 +289,14 @@ const OUTILS_PARCOURS: MetaOutil[] = [
     estNouveau: true,
   },
   {
+    id: 'briques',
+    etape: 'etape2',
+    titre: 'لبنات جواب الباك باللمس (الحزام 2)',
+    sousTitre: 'حلّل · فسّر · صادق · نص علمي في 45ث',
+    description: 'ركّب فقرة 20/20 باللمس عبر 6–8 لبنات علمية وتجنّب لبنات الفخّ — بلا كتابة طويلة على الهاتف.',
+    estNouveau: true,
+  },
+  {
     id: 'analyseProf',
     etape: 'etape2',
     titre: 'مختبر التحليل الحقيقي على المنحنى',
@@ -372,10 +392,45 @@ const OUTILS_PARCOURS: MetaOutil[] = [
   },
 ];
 
+// السلّم الخطّي الموصى به لكل مسار (3 مستويات مركّزة L1 → L2 → L3 بلا ازدحام)
+const LADDER_PAR_ETAPE: Record<EtapeParcoursMethodo, MetaOutil['id'][]> = {
+  etape1: ['surligneur', 'taches', 'verbes'],
+  etape2: ['radarDoc', 'briques', 'analyseProf'],
+  etape3: ['redactionZeroPiege', 'studioTexte', 'schemas3'],
+  etape4: ['rayonsX', 'traducteur', 'gestionTemps'],
+};
+
+const VUES_DIRECTES_VALIDES = new Set<VueLabo>([
+  'hub',
+  'sprint',
+  'simulateur',
+  'diagnostic',
+  'surligneur',
+  'taches',
+  'verbes',
+  'radarDoc',
+  'briques',
+  'analyseProf',
+  'squelettes',
+  'conclusions',
+  'validation',
+  'documents',
+  'studioTexte',
+  'redactionZeroPiege',
+  'schemas3',
+  'rayonsX',
+  'gestionTemps',
+  'traducteur',
+  'correcteur',
+  'dictionnaire',
+]);
+
 export default function Methodologie({
   onFermer,
   modeInitial = 'boussole',
   enPagePrincipale = false,
+  pisteInitiale,
+  vueInitiale,
   lancerSprintDirect = false,
   onSprintConsomme,
   onResultatKafaa,
@@ -384,15 +439,27 @@ export default function Methodologie({
   onOuvrirUltimes,
   onOuvrirSujetBacCible,
 }: Props) {
-  const [vue, setVue] = useState<VueLabo>(
-    lancerSprintDirect ? 'sprint' : modeInitial === 'niveaux' ? 'hub' : 'boussole',
-  );
+  const [vue, setVue] = useState<VueLabo>(() => {
+    if (lancerSprintDirect) return 'sprint';
+    if (vueInitiale && VUES_DIRECTES_VALIDES.has(vueInitiale as VueLabo)) {
+      return vueInitiale as VueLabo;
+    }
+    return modeInitial === 'niveaux' ? 'hub' : 'boussole';
+  });
   useEffect(() => {
     if (lancerSprintDirect) {
       setVue('sprint');
       onSprintConsomme?.();
     }
   }, [lancerSprintDirect, onSprintConsomme]);
+  useEffect(() => {
+    if (pisteInitiale) setEtapeHubActive(pisteInitiale);
+  }, [pisteInitiale]);
+  useEffect(() => {
+    if (vueInitiale && VUES_DIRECTES_VALIDES.has(vueInitiale as VueLabo)) {
+      setVue(vueInitiale as VueLabo);
+    }
+  }, [vueInitiale]);
   useEffect(() => {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -405,6 +472,9 @@ export default function Methodologie({
   const [progresPro, setProgresPro] = useState<ProgresKitfiPro>(() => chargerProgresKitfiPro());
   const [progresVague1, setProgresVague1] = useState<ProgresKitfiVague1>(() =>
     chargerProgresVague1(),
+  );
+  const [briquesV2Reussis, setBriquesV2Reussis] = useState<string[]>(() =>
+    chargerBriquesV2Reussis(),
   );
   const [filiere, setFiliere] = useState<FiliereBac>(() => chargerFiliereBac());
   const [diagnostic, setDiagnostic] = useState<ResultatDiagnosticMethodo | null>(() =>
@@ -427,7 +497,9 @@ export default function Methodologie({
   );
   const [ideesBac, setIdeesBac] = useState<IdeeBacSauvee[]>(() => chargerIdeesBac());
   const [banqueIdeesOuverte, setBanqueIdeesOuverte] = useState(false);
-  const [etapeHubActive, setEtapeHubActive] = useState<EtapeParcoursMethodo>('etape1');
+  const [etapeHubActive, setEtapeHubActive] = useState<EtapeParcoursMethodo>(
+    pisteInitiale ?? 'etape1',
+  );
   const [afficherToutHub, setAfficherToutHub] = useState(false);
   const [carnetPocheOuvert, setCarnetPocheOuvert] = useState(false);
   const [idxCapsule, setIdxCapsule] = useState(0);
@@ -666,6 +738,8 @@ export default function Methodologie({
         return { faits: stats.verbesFaits, total: stats.verbesTotal };
       case 'radarDoc':
         return { faits: radarReussis.length, total: CAS_RADAR_DOCUMENTS.length };
+      case 'briques':
+        return { faits: briquesV2Reussis.length, total: DEFIS_BRIQUES_REPONSE.length };
       case 'analyseProf':
         return { faits: analysesProfReussies.length, total: CAS_ANALYSE_PROF.length };
       case 'squelettes':
@@ -831,13 +905,25 @@ export default function Methodologie({
         </header>
       )}
 
-      {/* واجهة GPS الرئيسية المبسّطة: بطاقة «بوصلتك الآن» بإجراء أساسي واحد + مسار 4 خطوات فوق خطّ الطيّ */}
+      {/* واجهة GPS الرئيسية المبسّطة: رادار تسرب النقاط + مسار 4 خطوات خطّية (L1 → L2 → L3) */}
       {vue === 'hub' && (
         <div className="space-y-4" data-testid="methodo-hub-4steps">
-          {/* المنطقة 1: بطاقة «بوصلتك الآن» (إجراء واحد واضح بلا تشتّت وبلا تعارض تميمتين) */}
+          {/* المنطقة 1: رادار تسرب النقاط الحيّ */}
+          <CarteRadarFuites
+            compact
+            onReparerFuite={(cible) => {
+              setEtapeHubActive(cible.pisteCible);
+              if (VUES_DIRECTES_VALIDES.has(cible.vueCible as VueLabo)) {
+                setVue(cible.vueCible as VueLabo);
+              }
+            }}
+            onLancerSession3Min={() => setVue('sprint')}
+          />
+
+          {/* المنطقة 1ب: شريط الشعبة والتقدّم الموحّد */}
           <section
             data-testid="carte-gps-methodo"
-            className="carte border-forest/30 bg-sage-soft/35 p-4 sm:p-5"
+            className="carte border-forest/25 bg-paper p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
@@ -980,7 +1066,12 @@ export default function Methodologie({
                 ? ETAPES_PARCOURS
                 : ETAPES_PARCOURS.filter((e) => e.id === etapeHubActive)
               ).map((etape) => {
-                const outils = OUTILS_PARCOURS.filter((o) => o.etape === etape.id);
+                const tousOutils = OUTILS_PARCOURS.filter((o) => o.etape === etape.id);
+                const outils = afficherToutHub
+                  ? tousOutils
+                  : LADDER_PAR_ETAPE[etape.id]
+                      .map((id) => tousOutils.find((o) => o.id === id))
+                      .filter((o): o is MetaOutil => Boolean(o));
                 const statsEtape = compterEtape(etape.id);
                 return (
                   <div key={etape.id} className="space-y-3">
@@ -1008,7 +1099,7 @@ export default function Methodologie({
                         outils.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
                       }`}
                     >
-                      {outils.map((outil) => {
+                      {outils.map((outil, idxOutil) => {
                         const c = compterOutil(outil.id);
                         const termine = c.total > 0 && c.faits >= c.total;
                         const cible = CIBLE_BAC_PAR_ATELIER[outil.id];
@@ -1019,7 +1110,10 @@ export default function Methodologie({
                           >
                             <div>
                               <div className="flex items-center justify-between gap-2">
-                                <p className="text-[11px] font-bold text-mute">{outil.sousTitre}</p>
+                                <p className="text-[11px] font-bold text-mute">
+                                  {!afficherToutHub ? `المستوى ${nb(idxOutil + 1)} · ` : ''}
+                                  {outil.sousTitre}
+                                </p>
                                 {cible && (
                                   <span className="shrink-0 rounded-md bg-sage-soft/70 px-1.5 py-0.5 text-[10px] font-black text-forest">
                                     <BdiLtr>{cible.pointsProteges.replace(/\s*ن$/, '')}</BdiLtr> ن
@@ -1262,7 +1356,23 @@ export default function Methodologie({
           onSauverIdee={sauverIdeeBac}
           modeMoustakchif={modeMoustakchif}
           onChangerModeMoustakchif={changerModeMoustakchif}
-          onEtapeSuivante={() => setVue('analyseProf')}
+          onEtapeSuivante={() => setVue('briques')}
+        />
+      )}
+
+      {vue === 'briques' && (
+        <AtelierBriquesReponse
+          reussis={briquesV2Reussis}
+          onReussi={(id) => {
+            setBriquesV2Reussis((prev) => {
+              const next = ajouterUnique(prev, id);
+              sauvegarderBriquesV2Reussis(next);
+              return next;
+            });
+            setVictoireVue('briques');
+          }}
+          onAllerBelt1={() => setVue('taches')}
+          onAllerBelt3={() => setVue('rayonsX')}
         />
       )}
 

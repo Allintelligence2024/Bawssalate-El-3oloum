@@ -21,6 +21,11 @@ import {
   type Piege,
 } from '../utils/fakh';
 import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
+import {
+  classerErreurEnBucket,
+  enregistrerFuite,
+  enregistrerReparationFuite,
+} from '../utils/radarFuites';
 import { IcoRetour, IcoVerifie } from './Icones';
 import GuideIndice from './GuideIndice';
 import MascotteKunz from './MascotteKunz';
@@ -67,12 +72,15 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     const p = serie[index];
     const verdict = evaluerJugementFakh(ditVrai, p.vrai);
     setReponse(ditVrai);
+    const bucket = classerErreurEnBucket(p.lecon, p.enonce);
     if (verdict.bon) {
       sonJuste();
       setJustes((j) => j + 1);
       onJugement(p.cle);
+      enregistrerReparationFuite(bucket);
     } else {
       sonFaux();
+      enregistrerFuite(bucket, 'fakh', p.enonce.slice(0, 80));
     }
   };
 

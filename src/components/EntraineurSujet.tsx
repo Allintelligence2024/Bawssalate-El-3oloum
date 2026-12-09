@@ -17,8 +17,13 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Lightbulb,
+  Pause,
   PenLine,
+  Play,
+  RotateCcw,
   Sparkles,
+  ZoomIn,
 } from 'lucide-react';
 import { ouvrirDialogue } from '../utils/dialogue';
 import type { SujetOfficiel } from '../data/sujetsOfficiels';
@@ -41,10 +46,20 @@ import { nb } from '../utils/dates';
 import { DUREE_BAC_MIN } from '../utils/simulation';
 import type { AccesSujetCalcule } from '../utils/accesSujets';
 import type { Etat } from '../types';
+import {
+  classerErreurEnBucket,
+  enregistrerFuite,
+  enregistrerReparationFuite,
+} from '../utils/radarFuites';
 import FigureSujet from './FigureSujet';
 import SimulationEpreuve from './SimulationEpreuve';
 import TiroirBoussole from './TiroirBoussole';
-import { ScientificText } from './BdiLtr';
+import { BdiLtr, ScientificText } from './BdiLtr';
+import {
+  ConsigneCliquableXRay,
+  XRayConsigneSheet,
+  useXRayConsigneSheet,
+} from './methodologie/XRayConsigneSheet';
 
 interface Props {
   sujet: SujetOfficiel;
@@ -113,8 +128,14 @@ export default function EntraineurSujet({
   const [pointsCoches, setPointsCoches] = useState<Record<string, boolean>>({});
   const [docsPlies, setDocsPlies] = useState<boolean>(false);
   const [tiroir, setTiroir] = useState<{ texte: string; verbe: string } | null>(null);
+  const [zoomFigure, setZoomFigure] = useState<1 | 1.25 | 1.5>(1);
+  const [chronoActif, setChronoActif] = useState<boolean>(false);
+  const [chronoSecondes, setChronoSecondes] = useState<number>(0);
+  const [indiceDeskOuvert, setIndiceDeskOuvert] = useState<boolean>(false);
+  const { selectionXRay, ouvrirXRay, fermerXRay } = useXRayConsigneSheet();
   const dialogue = useRef<HTMLDialogElement>(null);
   const zoneReponseRef = useRef<HTMLDivElement>(null);
+  const zoneCorrigeRef = useRef<HTMLDivElement>(null);
   const timerAvisRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -131,6 +152,20 @@ export default function EntraineurSujet({
     setQuestionIdx(0);
     setEtapeBoussole(1);
   }, [sujet.id, sujet.exercices]);
+
+  useEffect(() => {
+    setChronoSecondes(0);
+    setIndiceDeskOuvert(false);
+    setChronoActif(modePapier);
+  }, [exoActif, questionIdx, modePapier]);
+
+  useEffect(() => {
+    if (!modePapier || !chronoActif) return;
+    const id = setInterval(() => {
+      setChronoSecondes((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [modePapier, chronoActif]);
 
   useEffect(() => {
     return () => {
@@ -187,12 +222,26 @@ export default function EntraineurSujet({
     );
   }
 
+  function evaluerAvecRadar(niveauChoisi: NiveauMaitrise) {
+    if (!cle) return;
+    onEvaluer(cle, niveauChoisi);
+    if (consigne && guide) {
+      const bucket = classerErreurEnBucket(guide.verbePrincipal, consigne.texte);
+      if (niveauChoisi === 2) {
+        enregistrerReparationFuite(bucket);
+      } else {
+        enregistrerFuite(bucket, 'bac', `${guide.verbePrincipal}: ${consigne.texte.slice(0, 65)}`);
+      }
+    }
+  }
+
   function basculerModePapier() {
     const prochain = !modePapier;
     setModePapier(prochain);
+    setZoomFigure(1);
     setAvisModePapier(
       prochain
-        ? 'تم تفعيل وضع الورقة والقلم — حرّر على ورقتك ثم اكشف عناصر التصحيح أدناه.'
+        ? 'تم تفعيل وضع المكتب (ورقة وقلم) — ضع الهاتف جانبك، حرّر على الورقة المزدوجة، ثم صحّح بـ 0.25 ن.'
         : 'تمت العودة للكتابة المباشرة على الهاتف.',
     );
     if (timerAvisRef.current) clearTimeout(timerAvisRef.current);
@@ -200,6 +249,12 @@ export default function EntraineurSujet({
     setTimeout(() => {
       zoneReponseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 60);
+  }
+
+  function formaterChronoDesk(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
   function basculerPointAttendu(ptKey: string) {
@@ -213,7 +268,7 @@ export default function EntraineurSujet({
           if (next[`${cle}#${k}`]) coches += 1;
         }
         const niveauAuto: NiveauMaitrise = coches === 0 ? 0 : coches === total ? 2 : 1;
-        onEvaluer(cle, niveauAuto);
+        evaluerAvecRadar(niveauAuto);
       }
       return next;
     });
@@ -275,6 +330,7 @@ export default function EntraineurSujet({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
+              data-testid="btn-toggle-mode-papier"
               onClick={basculerModePapier}
               aria-pressed={modePapier}
               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold whitespace-nowrap transition-colors ${
@@ -284,7 +340,7 @@ export default function EntraineurSujet({
               }`}
             >
               <PenLine size={14} strokeWidth={2.3} aria-hidden="true" />
-              <span>{modePapier ? 'ورقة وقلم ✓' : 'ورقة وقلم'}</span>
+              <span>{modePapier ? 'وضع الورقة مُفعّل ✓' : 'ورقة وقلم'}</span>
             </button>
 
             {!masquerBoutonSimu && (
@@ -407,9 +463,45 @@ export default function EntraineurSujet({
                   )}
                   {figsExercice.length > 0 && (
                     <div className="space-y-2.5 rounded-xl border border-forest/20 bg-sage-soft/20 p-3">
-                      {figsExercice.map((f) => (
-                        <FigureSujet key={f.cle} figure={f} />
-                      ))}
+                      {modePapier && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-forest/15 pb-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-forest-deep">
+                            <ZoomIn size={13} aria-hidden="true" />
+                            تكبير الوثيقة للمكتب:
+                          </span>
+                          <div className="inline-flex items-center gap-1" role="group" aria-label="مستوى تكبير الوثيقة">
+                            {([1, 1.25, 1.5] as const).map((z) => (
+                              <button
+                                key={z}
+                                type="button"
+                                onClick={() => setZoomFigure(z)}
+                                aria-pressed={zoomFigure === z}
+                                className={`tnum min-h-[30px] rounded-lg border px-2 text-[11px] font-extrabold transition-colors ${
+                                  zoomFigure === z
+                                    ? 'border-forest bg-forest text-paper'
+                                    : 'border-line bg-paper text-ink-soft hover:border-forest/50'
+                                }`}
+                              >
+                                <BdiLtr>{z}×</BdiLtr>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div className="overflow-x-auto">
+                        <div
+                          className="space-y-2.5 transition-all"
+                          style={
+                            modePapier && zoomFigure > 1
+                              ? { width: `${Math.round(zoomFigure * 100)}%` }
+                              : undefined
+                          }
+                        >
+                          {figsExercice.map((f) => (
+                            <FigureSujet key={f.cle} figure={f} />
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -478,9 +570,20 @@ export default function EntraineurSujet({
                 </span>
               ))}
             </div>
-            <h3 className="font-naskh mt-1.5 text-lg font-extrabold leading-relaxed text-ink">
-              <ScientificText text={consigne.texte} />
+            <h3
+              className={`font-naskh mt-1.5 font-extrabold leading-relaxed text-ink ${
+                modePapier ? 'text-xl sm:text-2xl' : 'text-lg'
+              }`}
+            >
+              <ConsigneCliquableXRay
+                texte={consigne.texte}
+                verbeFallback={guide.verbePrincipal}
+                onOuvrirXRay={ouvrirXRay}
+              />
             </h3>
+            <p className="mt-1 text-[11px] font-bold text-mute">
+              اضغط على أيّ فعل مسطّر لكشف خطّته الفورية والفخّ رقم 1 دون مغادرة السؤال.
+            </p>
           </div>
 
           {/* شريط خطوات «منهجية البوصلة» الأربع */}
@@ -685,12 +788,94 @@ export default function EntraineurSujet({
             </div>
 
             {modePapier ? (
-              <div className="rounded-xl border border-forest/25 bg-sage-soft/30 p-3.5 text-xs leading-relaxed text-forest-deep">
-                <p className="font-extrabold">وضع الورقة والقلم مُفعّل:</p>
-                <p className="mt-1">
-                  حرّر إجابتك على الورقة المزدوجة باتّباع خطّة البوصلة أعلاه، ثم انتقل مباشرة إلى
-                  الخطوة 4 لكشف عناصر التصحيح الرسمي وتدقيق كل فكرة.
-                </p>
+              <div
+                data-testid="desk-copilot-card"
+                className="space-y-3 rounded-2xl border-2 border-forest/35 bg-sage-soft/25 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-black text-forest-deep">
+                      مرافق الورقة المزدوجة (وضع المكتب الهادئ)
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
+                      ضع الهاتف أمامك وحرّر على ورقتك الحقيقية — بلا كتابة متعبة على الشاشة.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 rounded-xl border border-line bg-paper px-2.5 py-1.5">
+                    <Clock size={14} className="text-forest" aria-hidden="true" />
+                    <span className="tnum text-sm font-black text-ink" data-testid="desk-stopwatch">
+                      <BdiLtr>{formaterChronoDesk(chronoSecondes)}</BdiLtr>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setChronoActif((a) => !a)}
+                      aria-label={chronoActif ? 'إيقاف المؤقّت مؤقّتًا' : 'تشغيل المؤقّت'}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-cream text-ink-soft hover:border-forest hover:text-forest"
+                    >
+                      {chronoActif ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChronoSecondes(0)}
+                      aria-label="إعادة ضبط المؤقّت"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-cream text-ink-soft hover:border-forest hover:text-forest"
+                    >
+                      <RotateCcw size={12} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* تلميح المرشد السريع بلمسة واحدة */}
+                <div>
+                  <button
+                    type="button"
+                    data-testid="btn-desk-hint"
+                    onClick={() => setIndiceDeskOuvert((o) => !o)}
+                    aria-expanded={indiceDeskOuvert}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-honey-line bg-honey-soft/65 px-3 text-xs font-extrabold text-honey-ink transition-colors hover:bg-honey-soft"
+                  >
+                    <Lightbulb size={14} strokeWidth={2.3} aria-hidden="true" />
+                    <span>{indiceDeskOuvert ? 'أخفِ تلميح المرشد' : 'تلميح المرشد السريع (خطّة + فخّ)'}</span>
+                  </button>
+
+                  {indiceDeskOuvert && (
+                    <div className="mt-2.5 space-y-2 rounded-xl border border-honey-line/60 bg-paper p-3 text-xs leading-relaxed">
+                      <p className="font-extrabold text-forest">
+                        خطّتك على الورقة ({guide.libelleTypeTache}):
+                      </p>
+                      <ol className="space-y-1 text-ink">
+                        {guide.planFeuilleExamen.slice(0, 3).map((e, i) => (
+                          <li key={i}>
+                            <span className="tnum font-black text-forest">{nb(i + 1)}. </span>
+                            {e.replace(/^\d+\.\s*/, '')}
+                          </li>
+                        ))}
+                      </ol>
+                      {guide.piegesAEviter[0] && (
+                        <p className="rounded-lg bg-clay/10 px-2.5 py-1.5 font-bold text-clay">
+                          ✕ الفخّ الممنوع: {guide.piegesAEviter[0]}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* زر التحويل المباشر للتصحيح الرسمي بـ 0.25 ن */}
+                <button
+                  type="button"
+                  data-testid="btn-desk-finish-paper"
+                  onClick={() => {
+                    setChronoActif(false);
+                    setCorrigeOuvert((prev) => ({ ...prev, [cle]: true }));
+                    setEtapeBoussole(4);
+                    setTimeout(() => {
+                      zoneCorrigeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 50);
+                  }}
+                  className="btn btn-primary min-h-[48px] w-full text-sm font-black"
+                >
+                  أنهيت الكتابة على ورقتي ← صحّح بـ 0.25 ن
+                </button>
               </div>
             ) : (
               <>
@@ -752,7 +937,10 @@ export default function EntraineurSujet({
           </div>
 
           {/* ── الخطوة 4: صحّح كأستاذ ── */}
-          <div className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/55 p-4">
+          <div
+            ref={zoneCorrigeRef}
+            className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/55 p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-extrabold text-ink">
                 4. صحّح كأستاذ — قارن بعناصر الإجابة الرسمية
@@ -833,7 +1021,7 @@ export default function EntraineurSujet({
                   <button
                     key={n}
                     type="button"
-                    onClick={() => onEvaluer(cle, n)}
+                    onClick={() => evaluerAvecRadar(n)}
                     aria-pressed={niveau === n}
                     className={`min-h-[40px] rounded-xl border px-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                       niveau === n
@@ -934,6 +1122,7 @@ export default function EntraineurSujet({
           )}
         </div>
       </dialog>
+      <XRayConsigneSheet selection={selectionXRay} onFermer={fermerXRay} />
     </div>
   );
 }

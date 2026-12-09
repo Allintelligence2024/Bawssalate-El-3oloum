@@ -8,11 +8,20 @@ import {
   calculerNoteRayonX,
   type SegmentRayonX,
 } from '../../data/methodologie/kitfiPro';
+import {
+  COPIES_ELEVES_11_SUR_20,
+  calculerNoteCopieEleve,
+  type FauteCopieEleve,
+} from '../../data/methodologie/copieEleve11Sur20';
 import type {
   EtatMoustakchif,
   IdeeBacSauvee,
   ModeMoustakchif,
 } from '../../data/methodologie/moustakchifMethodo';
+import {
+  enregistrerFuite,
+  enregistrerReparationFuite,
+} from '../../utils/radarFuites';
 import { BdiLtr } from '../BdiLtr';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
@@ -57,14 +66,64 @@ export default function AtelierRayonsX({
   onChangerModeMoustakchif,
 }: Props) {
   const [index, setIndex] = useState(0);
-  const [modeNotation, setModeNotation] = useState<'prof' | 'rapide'>('prof');
+  const [modeNotation, setModeNotation] = useState<'copie11' | 'prof' | 'rapide'>('copie11');
   const [estimations, setEstimations] = useState<Record<string, number>>({});
   const [baremeRevele, setBaremeRevele] = useState(false);
+
+  // حالة وضع «صحّح ورقة تلميذ (11/20 ← 18.5/20)»
+  const [idxCopie11, setIdxCopie11] = useState(0);
+  const [fauteActiveId, setFauteActiveId] = useState<string | null>(null);
+  const [fautesCorrigees, setFautesCorrigees] = useState<string[]>([]);
+  const [retourOptionFaute, setRetourOptionFaute] = useState<{
+    estCorrect: boolean;
+    texte: string;
+  } | null>(null);
 
   const [idsInspectes, setIdsInspectes] = useState<string[]>([]);
   const [segmentActif, setSegmentActif] = useState<SegmentRayonX | null>(null);
   const [choixPiege, setChoixPiege] = useState<string | null>(null);
   const [modeVoix, setModeVoix] = useState<'darja' | 'papier'>('darja');
+
+  const copie11 = COPIES_ELEVES_11_SUR_20[idxCopie11] ?? COPIES_ELEVES_11_SUR_20[0];
+  const etatNote11 = calculerNoteCopieEleve(copie11, fautesCorrigees);
+  const fauteActive: FauteCopieEleve | undefined = copie11.fautes.find(
+    (f) => f.id === fauteActiveId,
+  );
+
+  function changerCopie11(nouvelIdx: number) {
+    sonClic();
+    setIdxCopie11(nouvelIdx);
+    setFauteActiveId(null);
+    setFautesCorrigees([]);
+    setRetourOptionFaute(null);
+  }
+
+  function choisirCorrectionFaute(faute: FauteCopieEleve, optionId: string) {
+    const opt = faute.options.find((o) => o.id === optionId);
+    if (!opt) return;
+    setRetourOptionFaute({ estCorrect: opt.estCorrect, texte: opt.explication });
+    if (opt.estCorrect) {
+      sonJuste();
+      if (!fautesCorrigees.includes(faute.id)) {
+        const next = [...fautesCorrigees, faute.id];
+        setFautesCorrigees(next);
+        enregistrerReparationFuite(faute.bucketFuite);
+        if (next.length === copie11.fautes.length) {
+          onReussi(copie11.id);
+          onSauverIdee?.({
+            id: `idee-copie11-${copie11.id}`,
+            categorie: 'pieges',
+            source: 'تصحيح ورقة 11/20 ← 18.5/20',
+            titre: `كيف ترفع ورقتك من 11 إلى 18.5 في «${copie11.uniteLabel}»`,
+            regle: copie11.leconProf,
+          });
+        }
+      }
+    } else {
+      sonFaux();
+      enregistrerFuite(faute.bucketFuite, 'rayonsx_copie11', faute.etiquetteFaute);
+    }
+  }
 
   const cas = CAS_RAYONS_X[index];
   const note = calculerNoteRayonX(cas, idsInspectes);
@@ -142,6 +201,7 @@ export default function AtelierRayonsX({
     if (segId === cas.idSegmentCritique) {
       sonJuste();
       onReussi(cas.id);
+      enregistrerReparationFuite('temps_et_precipitation');
       const segCrit = cas.segments.find((s) => s.id === cas.idSegmentCritique);
       if (segCrit) {
         onSauverIdee?.({
@@ -154,6 +214,7 @@ export default function AtelierRayonsX({
       }
     } else {
       sonFaux();
+      enregistrerFuite('temps_et_precipitation', 'rayonsx_piege', cas.titre);
     }
   }
 
@@ -170,77 +231,75 @@ export default function AtelierRayonsX({
             <p className="text-xs font-bold text-mute">
               <span>الخطوة 4 · طاولة الأستاذ المصحّح بقلم أحمر</span>
               <span aria-hidden="true"> · </span>
-              <span className="tnum">{nb(CAS_RAYONS_X.length)} نماذج تصحيح وزاري</span>
+              <span className="tnum">ورقة 11/20 + سلم 0.25ن</span>
             </p>
             <h2 className="font-naskh mt-1 text-lg font-extrabold text-ink sm:text-xl">
-              أشعّة المؤشّرات: نقّط الورقة بقلم الأستاذ ثمّ قارن بسلم الوزارة
+              {modeNotation === 'copie11'
+                ? 'صحّح ورقة تلميذ (11/20 ← 18.5/20) بقلمك الأحمر'
+                : 'أشعّة المؤشّرات: نقّط الورقة بقلم الأستاذ ثمّ قارن بسلم الوزارة'}
             </h2>
             <p className="mt-1 text-xs font-semibold leading-relaxed text-ink-soft sm:text-sm">
-              امنح كلّ جملة علامتها المقدّرة (من <BdiLtr>0.25</BdiLtr> إلى <BdiLtr>1.00</BdiLtr> ن) بقلم
-              المصحّح، ثم قارن دقّة تنقيطك بالسلم الوزاري الرسمي واكتشف المؤشّر الأكثر ضياعًا يوم الباك.
+              {modeNotation === 'copie11'
+                ? 'اضغط على الأخطاء الثلاثة الخفيّة داخل فقرة التلميذ، اشطبها، واختر الصياغة الوزارية لترى العلامة تقفز حيًّا من 11.00 إلى 18.50 / 20.'
+                : 'امنح كلّ جملة علامتها المقدّرة (من 0.25 إلى 1.00 ن) بقلم المصحّح، ثم قارن دقّة تنقيطك بالسلم الوزاري الرسمي.'}
             </p>
           </div>
           <div className="shrink-0 text-left text-xs font-extrabold text-forest">
-            متقَن: <RatioLtr a={reussis.length} b={CAS_RAYONS_X.length} />
+            متقَن: <RatioLtr a={reussis.length} b={CAS_RAYONS_X.length + COPIES_ELEVES_11_SUR_20.length} />
           </div>
         </div>
 
-        {/* مبدّل الوضع: وضع الأستاذ المصحّح (التفاعلي) ⇄ الكشف السريع */}
+        {/* مبدّل الأوضاع الثلاثة: ورقة تلميذ 11/20 | قلم 0.25ن | كشف سريع */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختيار نموذج التنقيط">
-            {CAS_RAYONS_X.map((c, i) => {
-              const fait = reussis.includes(c.id);
-              const actif = i === index;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => changerCas(i)}
-                  aria-current={actif ? 'step' : undefined}
-                  className={`tnum flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border px-2.5 text-xs font-extrabold transition ${
-                    actif
-                      ? 'border-forest bg-forest text-on-primary'
-                      : fait
-                        ? 'border-forest/40 bg-sage-soft text-forest'
-                        : 'border-line bg-paper text-mute hover:border-forest/40 hover:text-ink'
-                  }`}
-                >
-                  {nb(i + 1)}
-                </button>
-              );
-            })}
-          </div>
-
           <div
-            className="inline-flex rounded-xl border border-line bg-paper p-0.5 text-[11px] font-extrabold"
+            className="grid w-full grid-cols-3 gap-1 rounded-xl border border-line bg-paper p-0.5 text-[11px] font-extrabold sm:w-auto"
             role="tablist"
             aria-label="وضع استخدام الورشة"
           >
             <button
               type="button"
               role="tab"
+              data-testid="tab-rayonsx-copie11"
+              aria-selected={modeNotation === 'copie11'}
+              onClick={() => {
+                sonClic();
+                setModeNotation('copie11');
+              }}
+              className={`min-h-[36px] rounded-lg px-2.5 transition ${
+                modeNotation === 'copie11'
+                  ? 'bg-clay text-white'
+                  : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              ورقة 11/20
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="tab-rayonsx-prof"
               aria-selected={modeNotation === 'prof'}
               onClick={() => {
                 sonClic();
                 setModeNotation('prof');
               }}
-              className={`min-h-[34px] rounded-lg px-3 transition ${
+              className={`min-h-[36px] rounded-lg px-2.5 transition ${
                 modeNotation === 'prof'
-                  ? 'bg-clay text-white'
+                  ? 'bg-forest text-on-primary'
                   : 'text-ink-soft hover:text-ink'
               }`}
             >
-              قلم الأستاذ المصحّح
+              قلم 0.25ن
             </button>
             <button
               type="button"
               role="tab"
+              data-testid="tab-rayonsx-rapide"
               aria-selected={modeNotation === 'rapide'}
               onClick={() => {
                 sonClic();
                 setModeNotation('rapide');
               }}
-              className={`min-h-[34px] rounded-lg px-3 transition ${
+              className={`min-h-[36px] rounded-lg px-2.5 transition ${
                 modeNotation === 'rapide'
                   ? 'bg-forest text-on-primary'
                   : 'text-ink-soft hover:text-ink'
@@ -249,8 +308,239 @@ export default function AtelierRayonsX({
               كشف سريع
             </button>
           </div>
+
+          {modeNotation === 'copie11' ? (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختيار ورقة التلميذ">
+              {COPIES_ELEVES_11_SUR_20.map((cp, i) => {
+                const actif = i === idxCopie11;
+                const faite = reussis.includes(cp.id);
+                return (
+                  <button
+                    key={cp.id}
+                    type="button"
+                    onClick={() => changerCopie11(i)}
+                    className={`tnum flex min-h-[36px] items-center justify-center rounded-lg border px-3 text-xs font-extrabold transition ${
+                      actif
+                        ? 'border-clay bg-clay text-white'
+                        : faite
+                          ? 'border-forest/40 bg-sage-soft text-forest'
+                          : 'border-line bg-paper text-mute hover:border-forest/40'
+                    }`}
+                  >
+                    ورقة {nb(i + 1)}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختيار نموذج التنقيط">
+              {CAS_RAYONS_X.map((c, i) => {
+                const fait = reussis.includes(c.id);
+                const actif = i === index;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => changerCas(i)}
+                    aria-current={actif ? 'step' : undefined}
+                    className={`tnum flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border px-2.5 text-xs font-extrabold transition ${
+                      actif
+                        ? 'border-forest bg-forest text-on-primary'
+                        : fait
+                          ? 'border-forest/40 bg-sage-soft text-forest'
+                          : 'border-line bg-paper text-mute hover:border-forest/40 hover:text-ink'
+                    }`}
+                  >
+                    {nb(i + 1)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* ══════════════════════════════════════════════════════════════════
+          الوضع الجديد: صحّح ورقة تلميذ (11.00 / 20 ← 18.50 / 20)
+         ══════════════════════════════════════════════════════════════════ */}
+      {modeNotation === 'copie11' && (
+        <article
+          className="carte space-y-4 p-4 sm:p-5"
+          data-testid="copie11-panel"
+        >
+          {/* عدّاد القفزة الحيّة للعلامة: 11.00 / 20 ← 18.50 / 20 */}
+          <div className="rounded-2xl border border-line bg-bg/85 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-extrabold text-mute">{copie11.uniteLabel}</p>
+                <h3 className="font-naskh mt-0.5 text-base font-black text-ink">
+                  {copie11.titre}
+                </h3>
+              </div>
+              <div className="rounded-2xl border border-forest/30 bg-paper px-3.5 py-2 text-center">
+                <span className="block text-[10.5px] font-bold text-mute">علامة الورقة الآن</span>
+                <p
+                  data-testid="copie11-live-score"
+                  className={`font-naskh text-xl font-black transition-colors ${
+                    etatNote11.termine ? 'text-forest' : 'text-clay'
+                  }`}
+                >
+                  <RatioLtr a={formaterNote(etatNote11.noteActuelle)} b="20" />
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs font-bold">
+              <span className="text-ink-soft">
+                الأخطاء المصوّبة: <RatioLtr a={etatNote11.nbCorriges} b={etatNote11.totalFautes} />
+              </span>
+              <span className="text-forest">
+                الهدف: <BdiLtr>{formaterNote(etatNote11.noteMax)} / 20</BdiLtr>
+              </span>
+            </div>
+            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-paper" aria-hidden="true">
+              <div
+                className="h-full rounded-full bg-forest transition-all duration-300"
+                style={{
+                  width: `${Math.round(((etatNote11.noteActuelle - etatNote11.noteDepart) / Math.max(0.1, etatNote11.noteMax - etatNote11.noteDepart)) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <p className="text-xs font-bold text-ink-soft">
+            <span className="text-forest">التعليمة: </span>«{copie11.consigne}»
+          </p>
+
+          {/* فقرة ورقة التلميذ بقلم أحمر تفاعلي */}
+          <div className="rounded-2xl border border-line bg-cream/65 p-4 leading-loose">
+            <p className="mb-2 text-[11px] font-extrabold text-clay">
+              اضغط على المقاطع المظلّلة بالأحمر لشطبها بقلم المصحّح واختيار التصويب الوزاري:
+            </p>
+            <p className="font-naskh text-sm leading-loose text-ink sm:text-base">
+              {copie11.segments.map((seg) => {
+                if (!seg.fauteId) return <span key={seg.id}>{seg.texte}</span>;
+                const faute = copie11.fautes.find((f) => f.id === seg.fauteId);
+                if (!faute) return <span key={seg.id}>{seg.texte}</span>;
+                const corrigee = fautesCorrigees.includes(faute.id);
+                const selectionnee = fauteActiveId === faute.id;
+                const bonneOption = faute.options.find((o) => o.estCorrect);
+                return (
+                  <button
+                    key={seg.id}
+                    type="button"
+                    data-testid={`copie11-faute-${faute.id}`}
+                    data-corrigee={corrigee ? 'true' : 'false'}
+                    onClick={() => {
+                      sonClic();
+                      setFauteActiveId(faute.id);
+                      setRetourOptionFaute(null);
+                    }}
+                    className={`mx-0.5 inline rounded-lg border px-1.5 py-0.5 text-right font-extrabold transition ${
+                      corrigee
+                        ? 'border-forest/40 bg-sage-soft/65 text-forest'
+                        : selectionnee
+                          ? 'border-clay bg-clay text-white line-through'
+                          : 'border-clay/50 bg-clay/12 text-clay underline decoration-wavy decoration-clay/70 hover:bg-clay/20'
+                    }`}
+                  >
+                    {corrigee ? `✓ ${bonneOption?.texte ?? seg.texte}` : seg.texte}
+                  </button>
+                );
+              })}
+            </p>
+          </div>
+
+          {/* نافذة شطب وتصويب الخطأ المحدّد */}
+          {fauteActive && (
+            <div
+              data-testid="copie11-fix-panel"
+              className="rounded-2xl border border-clay/35 bg-paper p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-black text-clay">
+                  ✕ خطأ: {fauteActive.etiquetteFaute}
+                </p>
+                <span className="tnum text-xs font-black text-forest">
+                  <BdiLtr>+{formaterNote(fauteActive.pointsGagnes)}</BdiLtr> ن على الورقة
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-ink-soft">{fauteActive.pourquoiPerte}</p>
+
+              <p className="text-xs font-extrabold text-ink">
+                اختر الصياغة الوزارية التي ترفع العلامة فورًا:
+              </p>
+              <div className="grid gap-2">
+                {fauteActive.options.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`copie11-opt-${fauteActive.id}-${opt.id}`}
+                    onClick={() => choisirCorrectionFaute(fauteActive, opt.id)}
+                    className={`min-h-[46px] rounded-xl border p-3 text-right text-xs font-bold leading-relaxed transition ${
+                      fautesCorrigees.includes(fauteActive.id) && opt.estCorrect
+                        ? 'border-forest bg-sage-soft/55 text-ink'
+                        : 'border-line bg-bg text-ink hover:border-forest hover:bg-sage-soft/20'
+                    }`}
+                  >
+                    {opt.texte}
+                  </button>
+                ))}
+              </div>
+
+              {retourOptionFaute && (
+                <p
+                  role="status"
+                  className={`rounded-xl border p-3 text-xs font-bold leading-relaxed ${
+                    retourOptionFaute.estCorrect
+                      ? 'border-forest/40 bg-sage-soft/45 text-forest'
+                      : 'border-clay/40 bg-clay/10 text-clay'
+                  }`}
+                >
+                  {retourOptionFaute.estCorrect ? '✓ ' : '✕ '}
+                  {retourOptionFaute.texte}
+                </p>
+              )}
+            </div>
+          )}
+
+          {etatNote11.termine && (
+            <div
+              role="status"
+              data-testid="copie11-victory"
+              className="rounded-2xl border border-forest/45 bg-sage-soft/55 p-4 space-y-2.5"
+            >
+              <p className="font-naskh text-base font-black text-forest">
+                ✓ رفعتَ الورقة من <BdiLtr>11.00</BdiLtr> إلى{' '}
+                <BdiLtr>{formaterNote(etatNote11.noteActuelle)} / 20</BdiLtr>!
+              </p>
+              <p className="text-xs leading-relaxed text-ink">{copie11.leconProf}</p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    changerCopie11((idxCopie11 + 1) % COPIES_ELEVES_11_SUR_20.length)
+                  }
+                  className="btn btn-primary min-h-[42px] px-4 text-xs font-extrabold"
+                >
+                  الورقة التالية ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeNotation('prof')}
+                  className="btn btn-secondary min-h-[42px] px-4 text-xs font-extrabold"
+                >
+                  جرّب سلم 0.25ن المفصّل
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      )}
+
+      {/* بقية الورشة لوضعي قلم 0.25ن والكشف السريع */}
+      {modeNotation !== 'copie11' && (
+        <>
 
       {/* مرافق المستكشف الصامت (الخطوة 4: عين المصحّح 0.25ن) */}
       {(() => {
@@ -615,6 +905,8 @@ export default function AtelierRayonsX({
           </div>
         )}
       </article>
+        </>
+      )}
     </section>
   );
 }

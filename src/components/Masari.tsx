@@ -19,7 +19,7 @@ import { itemFait, prochainItem } from '../utils/moteur';
 import { nb } from '../utils/dates';
 import { sonClic } from '../utils/son';
 import type { Etat } from '../types';
-import { IcoCarte, IcoRecherche } from './Icones';
+import { IcoBoussole, IcoCarte, IcoOutils, IcoRecherche } from './Icones';
 import UnitReelCard, { type SelectionNoeud } from './masari/UnitReelCard';
 import LessonCardModal from './masari/LessonCardModal';
 
@@ -29,6 +29,8 @@ interface Props {
   onVoirUnite: (uniteId: string) => void;
   onMarquerNoeudOr?: (cle: string) => void;
   onOuvrirMindmap: () => void;
+  onOuvrirLaboCuriosite?: () => void;
+  onOuvrirAteliersCartes?: () => void;
   onOuvrirRecherche?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
 }
@@ -45,6 +47,8 @@ export default function Masari({
   onVoirUnite,
   onMarquerNoeudOr,
   onOuvrirMindmap,
+  onOuvrirLaboCuriosite,
+  onOuvrirAteliersCartes,
   onOuvrirRecherche,
   onChangerUniteDepart,
 }: Props) {
@@ -185,7 +189,7 @@ export default function Masari({
   );
 
   return (
-    <div dir="rtl" className="mx-auto max-w-4xl px-3 pb-28 pt-4 sm:px-5 lg:pb-12">
+    <div dir="rtl" className="mx-auto max-w-4xl overflow-x-clip px-3 pb-28 pt-4 sm:px-5 lg:pb-12">
       {/* ترويسة منظّمة من الأهمّ (العنوان + وحدتك الحالية + المجالات) إلى التقدّم الهادئ */}
       <header className="mb-4 rounded-3xl border border-line bg-paper p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -238,7 +242,7 @@ export default function Masari({
                   }, 60);
                 }
               }}
-              className="min-h-[38px] rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-extrabold text-forest"
+              className="min-h-[38px] w-full max-w-full min-w-0 rounded-xl border border-line bg-paper px-2.5 py-1.5 text-xs font-extrabold text-forest sm:w-auto"
             >
               {DOMAINES.flatMap((d) =>
                 d.unites.map((uid) => {
@@ -324,6 +328,68 @@ export default function Masari({
           </div>
         </div>
       </header>
+
+      {/* أدوات الفهم العميق للوحدات (مختبر الفضول 22 تجربة + 30 خريطة ذهنية تفاعلية) */}
+      {(onOuvrirLaboCuriosite || onOuvrirAteliersCartes) && (
+        <section
+          aria-label="أدوات الفهم التجريبي والبصري للوحدات"
+          data-testid="masari-outils-conceptuels"
+          className="mb-4 grid grid-cols-2 gap-2.5"
+        >
+          {onOuvrirLaboCuriosite && (
+            <button
+              type="button"
+              data-testid="btn-masari-labo-curiosite"
+              onClick={() => {
+                sonClic();
+                onOuvrirLaboCuriosite();
+              }}
+              className="carte group flex min-h-[64px] items-center gap-2.5 p-3 text-right transition hover:border-forest hover:bg-sage-soft/25"
+            >
+              <span
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
+                aria-hidden="true"
+              >
+                <span className="block h-4.5 w-4.5">
+                  <IcoBoussole />
+                </span>
+              </span>
+              <div className="min-w-0">
+                <p className="font-naskh truncate text-xs font-black text-ink sm:text-sm">
+                  مختبر الفضول
+                </p>
+                <p className="truncate text-[11px] font-bold text-mute">22 تجربة · 11 وحدة</p>
+              </div>
+            </button>
+          )}
+          {onOuvrirAteliersCartes && (
+            <button
+              type="button"
+              data-testid="btn-masari-cartes-30"
+              onClick={() => {
+                sonClic();
+                onOuvrirAteliersCartes();
+              }}
+              className="carte group flex min-h-[64px] items-center gap-2.5 p-3 text-right transition hover:border-forest hover:bg-sage-soft/25"
+            >
+              <span
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
+                aria-hidden="true"
+              >
+                <span className="block h-4.5 w-4.5">
+                  <IcoOutils />
+                </span>
+              </span>
+              <div className="min-w-0">
+                <p className="font-naskh truncate text-xs font-black text-ink sm:text-sm">
+                  الخرائط الذهنية
+                </p>
+                <p className="truncate text-[11px] font-bold text-mute">30 خريطة تفاعلية</p>
+              </div>
+            </button>
+          )}
+        </section>
+      )}
 
       {/* Active Domain Title */}
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
