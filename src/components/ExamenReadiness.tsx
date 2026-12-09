@@ -26,7 +26,9 @@ import {
 import { formatChrono, nb } from '../utils/dates';
 import { melange } from '../utils/melange';
 import { sonApplaudissement, sonClic, sonJuste } from '../utils/son';
+import { noterReponse } from '../utils/stats';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
+import { creerDonneesCarteFierteReadiness } from '../utils/cartePartage';
 import FigureSujet from './FigureSujet';
 import { IcoRetour } from './Icones';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
@@ -44,6 +46,7 @@ interface Props {
   onEnregistrerResultat: (record: ExamenReadinessRecord) => void;
   onOuvrirMethodologie: () => void;
   onOuvrirBaniTexte: (uniteId?: string) => void;
+  onAllerExercices?: (uniteId?: string) => void;
   onFermer: () => void;
 }
 
@@ -112,6 +115,7 @@ export default function ExamenReadiness({
   onEnregistrerResultat,
   onOuvrirMethodologie,
   onOuvrirBaniTexte,
+  onAllerExercices,
   onFermer,
 }: Props) {
   const [portee, setPortee] = useState<'unite' | 'trimestre' | 'global'>('unite');
@@ -200,6 +204,16 @@ export default function ExamenReadiness({
         ]),
       ),
     );
+    const toutesQcm = [
+      ...sujet.questionsConnaissance,
+      ...sujet.questionsMethodologie,
+      ...sujet.questionsRaisonnement,
+    ];
+    for (const q of toutesQcm) {
+      if (reponsesQcm[q.id] !== undefined) {
+        noterReponse('exercice', reponsesQcm[q.id] === q.correctIndex);
+      }
+    }
     onEnregistrerResultat(res.record);
     if (res.record.noteSur20 >= 12) sonApplaudissement();
     else sonJuste();
@@ -627,16 +641,29 @@ export default function ExamenReadiness({
                     ))}
                   </ul>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onFermer();
-                        onOuvrirMethodologie();
-                      }}
-                      className="btn-mini min-h-[40px] text-xs font-extrabold text-forest"
-                    >
-                      أصلح المنهجية في دقيقتين ←
-                    </button>
+                    {resultat.record.faiblesses[0]?.includes('ضبط المعارف') && onAllerExercices ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onFermer();
+                          onAllerExercices(sujet.uniteId);
+                        }}
+                        className="btn-mini min-h-[40px] text-xs font-extrabold text-forest"
+                      >
+                        راجع معارف وتمارين الوحدة ←
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onFermer();
+                          onOuvrirMethodologie();
+                        }}
+                        className="btn-mini min-h-[40px] text-xs font-extrabold text-forest"
+                      >
+                        أصلح المنهجية في دقيقتين ←
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -669,19 +696,14 @@ export default function ExamenReadiness({
 
               <div className="mt-4">
                 <BoutonPartagerCarte
-                  donnees={{
-                    badgeAr: 'اختبار جاهزية الباك · علوم تجريبية',
-                    titreAr: resultat.record.labelPortee,
-                    scorePrincipal: `${resultat.record.noteSur20.toFixed(2)} / 20`,
-                    sousTitreAr: `المعارف ${resultat.record.details.connaissance.toFixed(2)}/5 · المنهجية ${resultat.record.details.methodologie.toFixed(2)}/7 · الاستدلال ${resultat.record.details.redaction.toFixed(2)}/8`,
-                    detailsAr:
-                      historique.length >= 2
-                        ? [
-                            `التطوّر منذ أول اختبار: ${historique[0].noteSur20.toFixed(2)} ← ${resultat.record.noteSur20.toFixed(2)} / 20`,
-                          ]
-                        : ['تقييم محلي فوري بسلّم البكالوريا (0.25 ن)'],
-                    accent: resultat.record.noteSur20 >= 12 ? 'honey' : 'forest',
-                  }}
+                  donnees={creerDonneesCarteFierteReadiness({
+                    noteSur20: resultat.record.noteSur20,
+                    labelPortee: resultat.record.labelPortee,
+                    connaissance: resultat.record.details.connaissance,
+                    methodologie: resultat.record.details.methodologie,
+                    redaction: resultat.record.details.redaction,
+                    premiereNote: historique.length >= 2 ? historique[0].noteSur20 : null,
+                  })}
                   nomFichier="bousala-readiness-20.png"
                 />
               </div>

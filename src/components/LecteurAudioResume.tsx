@@ -22,6 +22,7 @@ import {
   urlAudioLecon,
 } from '../utils/audioUrl';
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
+import { useAudioGlobalOptional } from '../context/AudioGlobalContext';
 
 export const STATUT_AUDIO_RESUME = 'ملخّص صوتي — قيد مراجعة الأستاذ';
 export const STATUT_AUDIO_RESUME_VALIDE = 'ملخّص صوتي بصوت المستكشف';
@@ -175,7 +176,10 @@ export default function LecteurAudioResume({
     };
   }, [piste?.lessonId, piste?.dureeSecondes, url]);
 
-  const vitesse = VITESSES_AUDIO[indexVitesse];
+  const audioGlobal = useAudioGlobalOptional();
+  const pisteIdGlobal = piste ? `resume-${piste.lessonId}` : '';
+  const estPisteGlobale = Boolean(audioGlobal && piste && audioGlobal.piste?.id === pisteIdGlobal);
+  const vitesse = estPisteGlobale && audioGlobal ? audioGlobal.vitesse : VITESSES_AUDIO[indexVitesse];
 
   useEffect(() => {
     if (audioRef.current) {
@@ -229,13 +233,34 @@ export default function LecteurAudioResume({
   if (!piste) return null;
 
   const indisponibleHorsLigne = !url || (!enLigne && !enCache) || erreurReseau;
-  const dureeTotale = Math.max(1, Math.round(duree || piste.dureeSecondes));
+  const positionAffichee = estPisteGlobale && audioGlobal ? audioGlobal.position : position;
+  const dureeAffichee = estPisteGlobale && audioGlobal && audioGlobal.duree > 0 ? audioGlobal.duree : duree;
+  const enLectureAffichee =
+    estPisteGlobale && audioGlobal ? audioGlobal.enLecture || audioGlobal.enLectureVoix : enLecture;
+  const dureeTotale = Math.max(1, Math.round(dureeAffichee || piste.dureeSecondes));
   // في وضع الدرس الكامل وعند غياب الصوت، نعرض نصّ الملخّص المكتوب مباشرةً ليستفيد التلميذ بلا إنترنت.
   const texteOuvert = texteOuvertManuel ?? (!compact && indisponibleHorsLigne);
 
   function basculerLecture() {
+    if (indisponibleHorsLigne || !url || !piste) return;
+    if (audioGlobal) {
+      setErreurReseau(false);
+      if (estPisteGlobale) {
+        audioGlobal.basculerLecture();
+      } else {
+        audioGlobal.chargerEtLire({
+          id: pisteIdGlobal,
+          url,
+          titreAr: `ملخّص: ${piste.titreAr}`,
+          sousTitreAr: 'بصوت المستكشف',
+          dureeEstimee: piste.dureeSecondes,
+          texteFallbackAr: piste.texteAr,
+        });
+      }
+      return;
+    }
     const el = audioRef.current;
-    if (!el || indisponibleHorsLigne) return;
+    if (!el) return;
     if (enLecture) {
       el.pause();
       libererLecteurAudio(arreterRef.current);
@@ -268,6 +293,10 @@ export default function LecteurAudioResume({
   }
 
   function reculer10Secondes() {
+    if (estPisteGlobale && audioGlobal) {
+      audioGlobal.reculer10();
+      return;
+    }
     const cible = Math.max(0, position - 10);
     setPosition(cible);
     if (audioRef.current) {
@@ -276,6 +305,10 @@ export default function LecteurAudioResume({
   }
 
   function deplacerCurseur(valeur: number) {
+    if (estPisteGlobale && audioGlobal) {
+      audioGlobal.deplacer(valeur);
+      return;
+    }
     setPosition(valeur);
     if (audioRef.current) {
       audioRef.current.currentTime = valeur;
@@ -283,6 +316,10 @@ export default function LecteurAudioResume({
   }
 
   function cyclerVitesse() {
+    if (estPisteGlobale && audioGlobal) {
+      audioGlobal.cyclerVitesse();
+      return;
+    }
     setIndexVitesse((i) => (i + 1) % VITESSES_AUDIO.length);
   }
 
@@ -295,11 +332,11 @@ export default function LecteurAudioResume({
       <div className="flex items-center gap-3">
         <div
           className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper p-1 ring-2 transition-shadow ${
-            enLecture || enLectureVoix
+            enLectureAffichee || enLectureVoix
               ? 'animate-pulse ring-forest motion-reduce:animate-none'
               : 'ring-sage'
           }`}
-          data-etat-lecture={enLecture || enLectureVoix ? 'actif' : 'repos'}
+          data-etat-lecture={enLectureAffichee || enLectureVoix ? 'actif' : 'repos'}
         >
           <img
             src="/mascotte.webp"
@@ -319,7 +356,7 @@ export default function LecteurAudioResume({
               className="rounded-full bg-paper px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute"
               dir="ltr"
             >
-              {formatDureeAudio(duree || piste.dureeSecondes)}
+              {formatDureeAudio(dureeAffichee || piste.dureeSecondes)}
             </span>
           </div>
 
@@ -329,7 +366,7 @@ export default function LecteurAudioResume({
               onClick={basculerLecture}
               disabled={indisponibleHorsLigne}
               aria-label={
-                enLecture
+                enLectureAffichee
                   ? 'إيقاف مؤقّت للملخّص الصوتي'
                   : 'استمع للملخّص بصوت المستكشف'
               }
@@ -339,9 +376,9 @@ export default function LecteurAudioResume({
                   : 'bg-forest text-paper hover:bg-forest-deep'
               }`}
             >
-              {enLecture ? <IcoPause /> : <IcoLecture />}
+              {enLectureAffichee ? <IcoPause /> : <IcoLecture />}
               <span>
-                {enLecture ? 'إيقاف مؤقّت' : 'استمع للملخّص بصوت المستكشف'}
+                {enLectureAffichee ? 'إيقاف مؤقّت' : 'استمع للملخّص بصوت المستكشف'}
               </span>
             </button>
 
@@ -404,18 +441,18 @@ export default function LecteurAudioResume({
 
       <div className="mt-2.5 flex items-center gap-2" dir="ltr">
         <span className="w-9 text-[11px] font-bold tabular-nums text-mute">
-          {formatDureeAudio(position)}
+          {formatDureeAudio(positionAffichee)}
         </span>
         <input
           type="range"
           min={0}
           max={dureeTotale}
           step={1}
-          value={Math.min(Math.round(position), dureeTotale)}
+          value={Math.min(Math.round(positionAffichee), dureeTotale)}
           disabled={indisponibleHorsLigne}
           onChange={(e) => deplacerCurseur(Number(e.target.value))}
           aria-label="شريط تقدّم الملخّص الصوتي"
-          aria-valuetext={`${formatDureeAudio(position)} من ${formatDureeAudio(dureeTotale)}`}
+          aria-valuetext={`${formatDureeAudio(positionAffichee)} من ${formatDureeAudio(dureeTotale)}`}
           className="h-1.5 flex-1 cursor-pointer accent-forest disabled:cursor-not-allowed disabled:opacity-50"
         />
         <span className="w-9 text-end text-[11px] tabular-nums text-mute">

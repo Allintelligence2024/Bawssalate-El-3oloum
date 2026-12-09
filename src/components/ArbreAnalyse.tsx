@@ -11,8 +11,10 @@ import {
 } from '../utils/arbreAnalyse';
 import { formatCourteAr, joursNb, nb } from '../utils/dates';
 import type { EvaluationsParSujet } from '../utils/profil';
+import { UNITE_PAR_ID } from '../data/programme';
 import { SOURCES, useStats } from '../utils/stats';
 import { xpTexte } from '../utils/xp';
+import { BdiLtr } from './BdiLtr';
 import { IcoBouclier, IcoCible, IcoFlamme, IcoShajara, IcoVerifie } from './Icones';
 
 interface Props {
@@ -21,7 +23,8 @@ interface Props {
   evaluationsEntraineur?: EvaluationsParSujet;
   onOuvrirFiche?: () => void;
   onDemarrerRevision: (lessonIds: string[]) => void;
-  onAllerExercices: () => void;
+  onAllerExercices: (uniteId?: string) => void;
+  onAllerUniteMasari?: (uniteId: string) => void;
   onOuvrirDiagnostic: () => void;
   onOuvrirLecon: (lessonId: string) => void;
   onBasculerFavori: (lessonId: string) => void;
@@ -78,11 +81,30 @@ function BadgeStatutTexte({ statut, libelle }: { statut: StatutNoeud; libelle: s
   );
 }
 
-/** حلقة تقدّم SVG نظيفة لجذر الشجرة */
-function AnneauProgression({ pct, faits, total }: { pct: number; faits: number; total: number }) {
+/** حلقة تقدّم SVG نظيفة لجذر الشجرة — تعكس جاهزية الباك أو النشاط الفعلي بدل صدمة 0% بعد الجهد */
+function AnneauProgression({
+  pct,
+  faits,
+  total,
+  derniereNoteReadiness,
+  activitesTotal,
+}: {
+  pct: number;
+  faits: number;
+  total: number;
+  derniereNoteReadiness: number | null;
+  activitesTotal: number;
+}) {
+  const modeReadiness = faits === 0 && derniereNoteReadiness !== null;
+  const modeActivite = faits === 0 && !modeReadiness && activitesTotal > 0;
+  const pctVisuel = modeReadiness
+    ? Math.round((derniereNoteReadiness / 20) * 100)
+    : modeActivite
+      ? Math.min(100, Math.max(18, activitesTotal * 8))
+      : pct;
   const r = 34;
   const circ = 2 * Math.PI * r;
-  const offset = circ - (Math.min(100, Math.max(0, pct)) / 100) * circ;
+  const offset = circ - (Math.min(100, Math.max(0, pctVisuel)) / 100) * circ;
   return (
     <div className="relative grid h-24 w-24 shrink-0 place-items-center">
       <svg className="h-24 w-24 -rotate-90" viewBox="0 0 84 84" aria-hidden="true">
@@ -107,12 +129,32 @@ function AnneauProgression({ pct, faits, total }: { pct: number; faits: number; 
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-naskh tnum text-lg font-black leading-none text-forest-deep">
-          {nb(pct)}%
-        </span>
-        <span className="tnum mt-0.5 text-[10px] font-bold text-mute">
-          {nb(faits)} / {nb(total)}
-        </span>
+        {modeReadiness ? (
+          <>
+            <span className="font-naskh tnum text-base font-black leading-none text-forest-deep">
+              <BdiLtr>{derniereNoteReadiness.toFixed(1)}</BdiLtr>
+            </span>
+            <span className="tnum mt-0.5 text-[10px] font-bold text-mute">
+              <BdiLtr>/ 20</BdiLtr>
+            </span>
+          </>
+        ) : modeActivite ? (
+          <>
+            <span className="font-naskh tnum text-lg font-black leading-none text-forest-deep">
+              {nb(activitesTotal)}
+            </span>
+            <span className="mt-0.5 text-[10px] font-bold text-mute">نشاط</span>
+          </>
+        ) : (
+          <>
+            <span className="font-naskh tnum text-lg font-black leading-none text-forest-deep">
+              <BdiLtr>{nb(pct)}%</BdiLtr>
+            </span>
+            <span className="tnum mt-0.5 text-[10px] font-bold text-mute">
+              <BdiLtr>{nb(faits)} / {nb(total)}</BdiLtr>
+            </span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -125,7 +167,9 @@ export default function ArbreAnalyse({
   onOuvrirFiche,
   onDemarrerRevision,
   onAllerExercices,
+  onAllerUniteMasari,
   onOuvrirDiagnostic,
+  onOuvrirLecon,
   onSupprimerNote,
   onEffacerCarnet,
   onExporterCarnet,
@@ -161,10 +205,21 @@ export default function ArbreAnalyse({
     if (act.type === 'revision' && act.lessonIds?.length) {
       onDemarrerRevision(act.lessonIds);
     } else if (act.type === 'exercices') {
-      onAllerExercices();
+      onAllerExercices(act.uniteId);
     } else {
       onOuvrirDiagnostic();
     }
+  }
+
+  function ouvrirProchaineLeconUnite(uniteId: string): void {
+    const u = UNITE_PAR_ID[uniteId];
+    if (!u) return;
+    const ids = [...(u.prerequis ?? []), ...u.lessonIds];
+    const cible =
+      ids.find((id) => etat.progression[id]?.statut === 'en_cours') ??
+      ids.find((id) => etat.progression[id]?.statut !== 'terminee') ??
+      ids[0];
+    if (cible) onOuvrirLecon(cible);
   }
 
   return (
@@ -194,6 +249,8 @@ export default function ArbreAnalyse({
             pct={arbre.racine.progressionPct}
             faits={arbre.racine.itemsFaits}
             total={arbre.racine.itemsTotal}
+            derniereNoteReadiness={arbre.racine.derniereNoteReadiness}
+            activitesTotal={arbre.racine.activitesTotal}
           />
           <div className="min-w-0 flex-1">
             <h2 className="font-naskh text-xl font-black text-ink">
@@ -211,7 +268,7 @@ export default function ArbreAnalyse({
                 </span>
                 {joursNb(arbre.racine.joursSuite)}
               </span>
-              <span className="tnum">{xpTexte(arbre.racine.xp)}</span>
+              <span className="tnum"><BdiLtr>{xpTexte(arbre.racine.xp)}</BdiLtr></span>
               <span className="tnum">تركيز {tempsAr}</span>
               {arbre.racine.joursAvantBac !== null && (
                 <span className="tnum text-forest">
@@ -306,13 +363,15 @@ export default function ArbreAnalyse({
                   سجلّ الأخطاء المنهجية ({nb(fautes.length)}) · ملاحظاتي ({nb(notes.length)})
                 </p>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onOuvrirDiagnostic}
-                    className="min-h-[38px] rounded-xl px-2.5 text-xs font-bold text-forest hover:bg-sage-soft/60"
-                  >
-                    اختبار التموضع
-                  </button>
+                  {arbre.priorites.actionRecommandee.type !== 'diagnostic' && (
+                    <button
+                      type="button"
+                      onClick={onOuvrirDiagnostic}
+                      className="min-h-[38px] rounded-xl px-2.5 text-xs font-bold text-forest hover:bg-sage-soft/60"
+                    >
+                      اختبار التموضع
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setDetailCarnet((v) => !v)}
@@ -523,6 +582,46 @@ export default function ArbreAnalyse({
                   </div>
                 </div>
 
+                {arbre.competences.methodoV2.total > 0 && (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-line/80 bg-cream/60 px-3 py-2 text-xs">
+                    <span className="font-bold text-ink-soft">ورشات المنهجية الموحّدة</span>
+                    <span className="tnum font-extrabold text-forest-deep">
+                      <BdiLtr>
+                        {nb(arbre.competences.methodoV2.faits)} /{' '}
+                        {nb(arbre.competences.methodoV2.total)}
+                      </BdiLtr>
+                    </span>
+                  </div>
+                )}
+
+                {arbre.competences.axesBac && (
+                  <div className="mt-2.5 space-y-1.5 border-t border-line/70 pt-2.5">
+                    <p className="text-[11px] font-extrabold text-forest-deep">
+                      أداؤك حسب سلّم تمارين البكالوريا
+                    </p>
+                    {arbre.competences.axesBac.map((axe) => {
+                      const pctAxe = Math.min(100, Math.round((axe.note / axe.bareme) * 100));
+                      const st = couleurStatut(axe.statut);
+                      return (
+                        <div key={axe.code} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="truncate font-bold text-ink-soft">{axe.titre}</span>
+                            <span className="tnum shrink-0 font-extrabold text-ink">
+                              <BdiLtr>{`${axe.note.toFixed(2)} / ${nb(axe.bareme)}`}</BdiLtr>
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-line/70" aria-hidden="true">
+                            <div
+                              className={`h-full rounded-full ${st.bar}`}
+                              style={{ width: `${Math.max(axe.note > 0 ? 8 : 0, pctAxe)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {arbre.competences.prioriteUn ? (
                   <div className="mt-2.5 border-t border-line/70 pt-2.5">
                     <p className="text-xs font-extrabold text-forest-deep">
@@ -540,7 +639,7 @@ export default function ArbreAnalyse({
                   </p>
                 )}
 
-                {arbre.competences.mesurees.length > 0 && (
+                {arbre.competences.mesurees.length > 0 && !arbre.competences.axesBac && (
                   <ul className="mt-2 space-y-1">
                     {arbre.competences.mesurees.slice(0, 4).map((comp) => (
                       <li key={comp.code} className="flex items-center justify-between text-xs">
@@ -602,7 +701,7 @@ export default function ArbreAnalyse({
                             />
                           </div>
                           <span className="tnum shrink-0 text-[11px] font-bold text-ink-soft">
-                            {nb(dom.terminees)} / {nb(dom.lecons)} درس
+                            <BdiLtr>{nb(dom.terminees)} / {nb(dom.lecons)}</BdiLtr> درس
                           </span>
                         </div>
                       </div>
@@ -634,13 +733,30 @@ export default function ArbreAnalyse({
                                 />
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <span className="tnum text-xs font-extrabold text-ink">
-                                      و{nb(u.numero)} · {u.titre}
-                                    </span>
+                                    <button
+                                      type="button"
+                                      data-testid={`arbre-unite-${u.uniteId}`}
+                                      onClick={() =>
+                                        onAllerUniteMasari
+                                          ? onAllerUniteMasari(u.uniteId)
+                                          : ouvrirProchaineLeconUnite(u.uniteId)
+                                      }
+                                      className="tnum text-start text-xs font-extrabold text-ink underline-offset-2 hover:text-forest hover:underline"
+                                    >
+                                      الوحدة {nb(u.numero)} · {u.titre}
+                                    </button>
                                     <BadgeStatutTexte statut={u.statut} libelle={u.libelleStatut} />
                                   </div>
                                   <p className="mt-0.5 text-[11px] text-mute tnum">
-                                    دروس: {nb(u.terminees)}/{nb(u.lecons)} · تمارين: {nb(u.drillsFaits)}/{nb(u.drillsTotal)}
+                                    دروس: <BdiLtr>{nb(u.terminees)}/{nb(u.lecons)}</BdiLtr> · تمارين:{' '}
+                                    <BdiLtr>{nb(u.drillsFaits)}/{nb(u.drillsTotal)}</BdiLtr>
+                                    {u.derniereNoteReadiness !== null && (
+                                      <>
+                                        {' '}
+                                        · جاهزية:{' '}
+                                        <BdiLtr>{u.derniereNoteReadiness.toFixed(1)}/20</BdiLtr>
+                                      </>
+                                    )}
                                     {u.fragiles.length > 0 ? ` · ${nb(u.fragiles.length)} هشّ` : ''}
                                   </p>
                                 </div>
@@ -655,7 +771,7 @@ export default function ArbreAnalyse({
                                 ) : (
                                   <button
                                     type="button"
-                                    onClick={onAllerExercices}
+                                    onClick={() => onAllerExercices(u.uniteId)}
                                     className="min-h-[38px] shrink-0 rounded-xl px-2.5 text-xs font-bold text-forest hover:bg-sage-soft/60"
                                   >
                                     تمارين ←

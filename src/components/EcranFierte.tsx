@@ -9,6 +9,9 @@ import { useState } from 'react';
 import type { Etat } from '../types';
 import { titreLecon, uniteDeLecon, type ItemChemin } from '../data/programme';
 import { prochainItem } from '../utils/moteur';
+import { joursConsecutifsAvecBouclier } from '../utils/xp';
+import { joursNb, nb } from '../utils/dates';
+import BoutonPartagerCarte from './BoutonPartagerCarte';
 import CarteLecon from './CarteLecon';
 
 interface Props {
@@ -97,6 +100,22 @@ export default function EcranFierte({ etat, lessonId, onOuvrirItem, onFermer }: 
       )}
 
       <div className="mt-4 space-y-2">
+        <BoutonPartagerCarte
+          donnees={{
+            variante: 'victoire',
+            badgeAr: 'إنجاز يومي · بوصلة العلوم',
+            titreAr: `أتممتُ درس: ${titreLecon(lessonId)}`,
+            scorePrincipal: `${nb(phases)} / 6 مراحل ✓`,
+            sousTitreAr: unite ? `الوحدة ${nb(unite.numero)} · ${unite.titre}` : 'باك علوم تجريبية',
+            detailsAr: [
+              `سلسلة المواظبة: ${joursNb(joursConsecutifsAvecBouclier(etat.journal, etat.rythmeBienveillant?.joursRepos)) || 'بداية قوية اليوم'}`,
+              revision ? `المراجعة الذكية مبرمجة في ${revision}` : 'بطاقة الدرس جاهزة في كراس الجيب',
+            ],
+            accent: 'forest',
+          }}
+          nomFichier={`bousala-victoire-${lessonId}.png`}
+          label="شارك بطاقة إنجازك (PNG)"
+        />
         <button
           type="button"
           className="btn btn--secondaire w-full text-sm"

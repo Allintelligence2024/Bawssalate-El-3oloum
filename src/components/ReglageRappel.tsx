@@ -70,6 +70,15 @@ export default function ReglageRappel({ etat, onChanger }: Props) {
 
   const prochain = prochainRappel(heure);
 
+  if (disponible === false) {
+    return (
+      <section className="card mt-5 flex items-center justify-between gap-3 px-5 py-3.5">
+        <p className="text-xs font-extrabold text-ink">تذكير يومي</p>
+        <p className="text-[11px] font-bold text-mute">متاح في تطبيق أندرويد</p>
+      </section>
+    );
+  }
+
   return (
     <section className="card mt-5 p-5">
       <div className="flex items-start justify-between gap-3">
@@ -83,7 +92,7 @@ export default function ReglageRappel({ etat, onChanger }: Props) {
           type="button"
           role="switch"
           aria-checked={r.actif}
-          disabled={occupe || disponible === false}
+          disabled={occupe}
           onClick={() => void basculer()}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
             r.actif ? 'bg-forest' : 'bg-line'
@@ -107,11 +116,6 @@ export default function ReglageRappel({ etat, onChanger }: Props) {
         />
       </label>
 
-      {disponible === false && (
-        <p className="mt-3 text-[11px] leading-relaxed text-mute">
-          أنت على المتصفح: التذكير يعمل في تطبيق أندرويد فقط. الإعداد يُحفظ وسيُطبَّق حين تفتح التطبيق على الهاتف.
-        </p>
-      )}
       {r.actif && disponible && prochain && (
         <p className="mt-3 text-[11px] text-mute">
           التذكير القادم: {prochain.toLocaleString('ar-DZ', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}

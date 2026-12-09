@@ -17,6 +17,7 @@ import {
   urlAudioMourchid,
 } from '../utils/audioUrl';
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
+import { useAudioGlobalOptional } from '../context/AudioGlobalContext';
 
 interface Props {
   piste: PisteAudioMourchid;
@@ -97,8 +98,10 @@ export default function LecteurAudioMourchid({
   const [texteOuvertManuel, setTexteOuvertManuel] = useState<boolean | null>(null);
   const [enLectureVoix, setEnLectureVoix] = useState(false);
 
+  const audioGlobal = useAudioGlobalOptional();
   const url = urlAudioMourchid(piste.fichier, baseUrl);
-  const vitesse = VITESSES_AUDIO[indexVitesse];
+  const estPisteGlobale = Boolean(audioGlobal && audioGlobal.piste?.id === piste.id);
+  const vitesse = estPisteGlobale && audioGlobal ? audioGlobal.vitesse : VITESSES_AUDIO[indexVitesse];
 
   useEffect(() => {
     if (horsLigneForce !== undefined) {
@@ -172,12 +175,33 @@ export default function LecteurAudioMourchid({
 
   const horsLigneSansCache = Boolean(url) && !enLigne && !enCache;
   const indisponible = !url || horsLigneSansCache || erreurReseau;
-  const dureeTotale = Math.max(1, Math.round(duree || piste.dureeSecondes));
+  const positionAffichee = estPisteGlobale && audioGlobal ? audioGlobal.position : position;
+  const dureeAffichee = estPisteGlobale && audioGlobal && audioGlobal.duree > 0 ? audioGlobal.duree : duree;
+  const enLectureAffichee =
+    estPisteGlobale && audioGlobal ? audioGlobal.enLecture || audioGlobal.enLectureVoix : enLecture;
+  const dureeTotale = Math.max(1, Math.round(dureeAffichee || piste.dureeSecondes));
   const texteOuvert = texteOuvertManuel ?? (horsLigneSansCache || erreurReseau);
 
   function basculerLecture() {
+    if (indisponible || !url) return;
+    if (audioGlobal) {
+      setErreurReseau(false);
+      if (estPisteGlobale) {
+        audioGlobal.basculerLecture();
+      } else {
+        audioGlobal.chargerEtLire({
+          id: piste.id,
+          url,
+          titreAr: piste.titreAr,
+          sousTitreAr: piste.sousTitreAr,
+          dureeEstimee: piste.dureeSecondes,
+          texteFallbackAr: piste.texteAr,
+        });
+      }
+      return;
+    }
     const el = audioRef.current;
-    if (!el || indisponible) return;
+    if (!el) return;
     setErreurReseau(false);
     if (enLecture) {
       el.pause();
@@ -208,6 +232,10 @@ export default function LecteurAudioMourchid({
   }
 
   function reculer10Secondes() {
+    if (estPisteGlobale && audioGlobal) {
+      audioGlobal.reculer10();
+      return;
+    }
     const cible = Math.max(0, position - 10);
     setPosition(cible);
     if (audioRef.current) {
@@ -216,6 +244,10 @@ export default function LecteurAudioMourchid({
   }
 
   function deplacerCurseur(valeur: number) {
+    if (estPisteGlobale && audioGlobal) {
+      audioGlobal.deplacer(valeur);
+      return;
+    }
     setPosition(valeur);
     if (audioRef.current) {
       audioRef.current.currentTime = valeur;
@@ -223,6 +255,10 @@ export default function LecteurAudioMourchid({
   }
 
   function changerVitesse() {
+    if (estPisteGlobale && audioGlobal) {
+      audioGlobal.cyclerVitesse();
+      return;
+    }
     setIndexVitesse((i) => (i + 1) % VITESSES_AUDIO.length);
   }
 
@@ -234,9 +270,9 @@ export default function LecteurAudioMourchid({
       <div className="flex items-start gap-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-forest transition-shadow ${
-            enLecture || enLectureVoix ? 'animate-pulse ring-2 ring-forest motion-reduce:animate-none' : ''
+            enLectureAffichee || enLectureVoix ? 'animate-pulse ring-2 ring-forest motion-reduce:animate-none' : ''
           }`}
-          data-etat-lecture={enLecture || enLectureVoix ? 'actif' : 'repos'}
+          data-etat-lecture={enLectureAffichee || enLectureVoix ? 'actif' : 'repos'}
         >
           <IcoOndes />
         </span>
@@ -244,7 +280,7 @@ export default function LecteurAudioMourchid({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-forest">صوت المستكشف</span>
             <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute" dir="ltr">
-              {formatDureeAudio(duree)}
+              {formatDureeAudio(dureeAffichee)}
             </span>
             {!piste.reviewed && (
               <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-bold text-forest-deep">
@@ -296,18 +332,18 @@ export default function LecteurAudioMourchid({
           {/* الصف 1: شريط التقدّم والوقت بوضوح تام دون تداخل */}
           <div className="flex items-center gap-2.5">
             <span className="w-10 shrink-0 text-start text-[11px] font-bold tabular-nums text-mute">
-              {formatDureeAudio(position)}
+              {formatDureeAudio(positionAffichee)}
             </span>
             <input
               type="range"
               min={0}
               max={dureeTotale}
               step={1}
-              value={Math.min(Math.round(position), dureeTotale)}
+              value={Math.min(Math.round(positionAffichee), dureeTotale)}
               disabled={indisponible}
               onChange={(e) => deplacerCurseur(Number(e.target.value))}
               aria-label="تقدّم التسجيل الصوتي"
-              aria-valuetext={`${formatDureeAudio(position)} من ${formatDureeAudio(dureeTotale)}`}
+              aria-valuetext={`${formatDureeAudio(positionAffichee)} من ${formatDureeAudio(dureeTotale)}`}
               className="h-1.5 min-w-0 flex-1 cursor-pointer accent-forest disabled:cursor-not-allowed disabled:opacity-50"
             />
             <span className="w-10 shrink-0 text-end text-[11px] font-bold tabular-nums text-mute">
@@ -332,10 +368,10 @@ export default function LecteurAudioMourchid({
               type="button"
               onClick={basculerLecture}
               disabled={indisponible}
-              aria-label={enLecture ? 'إيقاف مؤقّت لصوت المستكشف' : 'تشغيل صوت المستكشف'}
+              aria-label={enLectureAffichee ? 'إيقاف مؤقّت لصوت المستكشف' : 'تشغيل صوت المستكشف'}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-paper shadow-sm transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-cream disabled:text-mute"
             >
-              {enLecture ? <IcoPause /> : <IcoLecture />}
+              {enLectureAffichee ? <IcoPause /> : <IcoLecture />}
             </button>
 
             <button

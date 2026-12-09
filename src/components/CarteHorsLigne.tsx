@@ -153,7 +153,7 @@ export default function CarteHorsLigne() {
 
       <p role="status" className="mt-3 text-sm font-bold text-forest-deep">
         {erreur
-          ? 'تعذّر التحقّق لهذا الإصدار. افتح التطبيق من متصفح يدعم التخزين وأعد المحاولة.'
+          ? 'تقدّمك محفوظ تلقائيًا على جهازك. التخزين المسبق للملفات الثقيلة يُتاح عند تثبيت التطبيق.'
           : resteCoquille === null
             ? 'لم يُتحقّق بعد.'
             : resteCoquille === 0
@@ -167,47 +167,51 @@ export default function CarteHorsLigne() {
         </p>
       )}
 
-      <dl className="mt-3 space-y-1 text-xs text-mute">
-        <div className="flex justify-between gap-3">
-          <dt>الواجهة (تُنزَّل دائمًا)</dt>
-          <dd className="tnum font-bold text-forest-deep">{coquille ? `${mo(coquille.octetsCoquille)} ميغابايت` : '—'}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt>المحتوى الكامل (الدروس + البوصلة + الأوراق)</dt>
-          <dd className="tnum font-bold text-forest-deep">{complet ? `${mo(complet.octetsContenu)} ميغابايت إضافية` : '—'}</dd>
-        </div>
-      </dl>
+      {!erreur && (
+        <>
+          <dl className="mt-3 space-y-1 text-xs text-mute">
+            <div className="flex justify-between gap-3">
+              <dt>الواجهة (تُنزَّل دائمًا)</dt>
+              <dd className="tnum font-bold text-forest-deep">{coquille ? `${mo(coquille.octetsCoquille)} ميغابايت` : '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt>المحتوى الكامل (الدروس + البوصلة + الأوراق)</dt>
+              <dd className="tnum font-bold text-forest-deep">{complet ? `${mo(complet.octetsContenu)} ميغابايت إضافية` : '—'}</dd>
+            </div>
+          </dl>
 
-      {resteComplet !== null && resteComplet > 0 && (
-        <p className="mt-2 text-xs leading-relaxed text-mute">
-          المحتوى غير منزَّل بعد ({resteComplet} ملف من {complet!.total} ناقص). النسخ الذي يفتح دون شبكة
-          يبقى الواجهة وحدها.
-        </p>
-      )}
-      {resteComplet === 0 && (
-        <p className="mt-2 text-xs leading-relaxed text-mute">
-          المحتوى الكامل موجود على الجهاز. اختبره دون اتصال قبل الاعتماد عليه.
-        </p>
-      )}
+          {resteComplet !== null && resteComplet > 0 && (
+            <p className="mt-2 text-xs leading-relaxed text-mute">
+              المحتوى غير منزَّل بعد ({resteComplet} ملف من {complet!.total} ناقص). النسخ الذي يفتح دون شبكة
+              يبقى الواجهة وحدها.
+            </p>
+          )}
+          {resteComplet === 0 && (
+            <p className="mt-2 text-xs leading-relaxed text-mute">
+              المحتوى الكامل موجود على الجهاز. اختبره دون اتصال قبل الاعتماد عليه.
+            </p>
+          )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={occupé !== null}
-          onClick={() => void telecharger('complet')}
-          className="btn btn-primary min-h-[44px] flex-1 text-sm"
-        >
-          {occupé === 'complet' ? 'جارٍ التنزيل…' : 'تنزيل المحتوى الكامل'}
-        </button>
-        <button
-          type="button"
-          disabled={occupé !== null}
-          onClick={() => void verifier()}
-          className="btn btn-ghost min-h-[44px] flex-1 border border-line text-sm"
-        >
-          تحقّق
-        </button>
-      </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={occupé !== null}
+              onClick={() => void telecharger('complet')}
+              className="btn btn-primary min-h-[44px] flex-1 text-sm"
+            >
+              {occupé === 'complet' ? 'جارٍ التنزيل…' : 'تنزيل المحتوى الكامل'}
+            </button>
+            <button
+              type="button"
+              disabled={occupé !== null}
+              onClick={() => void verifier()}
+              className="btn btn-ghost min-h-[44px] flex-1 border border-line text-sm"
+            >
+              تحقّق
+            </button>
+          </div>
+        </>
+      )}
 
       {medias && (medias.imagesTotal > 0 || medias.audiosTotal > 0) && (
         <div className="mt-4 space-y-2.5 rounded-2xl border border-line bg-bg p-3.5">

@@ -21,13 +21,17 @@ import ReglagesParcours from './ReglagesParcours';
 import ReglageRappel from './ReglageRappel';
 import CarteHorsLigne from './CarteHorsLigne';
 import { calculerTendanceReadiness } from '../utils/readinessEngine';
+import { uniteDeLaClasse } from '../utils/moteur';
 import { UNITES } from '../data/programme';
+import { syncActive } from '../utils/sync';
+import { BdiLtr } from './BdiLtr';
 
 interface ImportEnAttente {
   etat: Etat;
   stats?: StatsReponses;
   carnetBoussole?: CarnetBoussole | null;
   carnetAvantConfirmation?: string | null;
+  donneesV2?: Record<string, string>;
   avertissementCarnet: string;
   avertissementStats: string;
 }
@@ -35,12 +39,20 @@ interface ImportEnAttente {
 interface Props {
   etat: Etat;
   carnet?: FauteCarnet[];
+  voletInitial?: 'analyse' | 'reglages';
+  onChangerVolet?: (v: 'analyse' | 'reglages') => void;
   onEffacerCarnet: () => void;
   onNom: (nom: string) => void;
   onDateBac: (iso: string) => void;
   onSupprimerNote: (id: string) => void;
   onReinitialiser: (carnetAvantConfirmation: string | null) => boolean | void;
-  onRestaurer: (etat: Etat, stats?: StatsReponses, carnetBoussole?: CarnetBoussole | null, carnetAvantConfirmation?: string | null) => void;
+  onRestaurer: (
+    etat: Etat,
+    stats?: StatsReponses,
+    carnetBoussole?: CarnetBoussole | null,
+    carnetAvantConfirmation?: string | null,
+    donneesV2?: Record<string, string>,
+  ) => void;
   onDeconnexion?: () => void;
   onCreerCompte?: () => void;
   onConsentementSync: (ok: boolean) => void;
@@ -52,13 +64,14 @@ interface Props {
   onDemarrerRevision: (lessonIds: string[]) => void;
   onBasculerFavori: (lessonId: string) => void;
   onRappel: (r: { actif: boolean; heure: string }) => void;
-  onAllerExercices: () => void;
+  onAllerExercices: (uniteId?: string) => void;
   onOuvrirConfidentialite: () => void;
   onOuvrirFiche?: () => void;
   evaluationsEntraineur?: Record<string, Record<string, 0 | 1 | 2>>;
   onOuvrirEntraineur: () => void;
   onOuvrirReadiness?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
+  onAllerUniteMasari?: (uniteId: string) => void;
 }
 
 async function exporterJson(paquet: unknown, nomFichier: string, titre: string): Promise<string> {
@@ -116,6 +129,8 @@ async function exporterEtatComplet(etat: Etat): Promise<string> {
 export default function Ana({
   etat,
   carnet = [],
+  voletInitial,
+  onChangerVolet,
   onEffacerCarnet,
   onNom,
   onDateBac,
@@ -140,8 +155,14 @@ export default function Ana({
   onOuvrirEntraineur,
   onOuvrirReadiness,
   onChangerUniteDepart,
+  onAllerUniteMasari,
 }: Props) {
-  const [volet, setVolet] = useState<'analyse' | 'reglages'>('analyse');
+  const [voletLocal, setVoletLocal] = useState<'analyse' | 'reglages'>(voletInitial ?? 'analyse');
+  const volet = voletInitial ?? voletLocal;
+  const setVolet = (v: 'analyse' | 'reglages') => {
+    setVoletLocal(v);
+    onChangerVolet?.(v);
+  };
   const [confirme, setConfirme] = useState(false);
   const carnetAvantEffacement = useRef<string | null>(null);
   const boutonEffacement = useRef<HTMLButtonElement>(null);
@@ -197,6 +218,7 @@ export default function Ana({
         stats: lu.stats,
         carnetBoussole: lu.carnetBoussole,
         carnetAvantConfirmation,
+        donneesV2: lu.donneesV2,
         avertissementCarnet,
         avertissementStats,
       });
@@ -253,18 +275,35 @@ export default function Ana({
             <section className="card border-forest/30 bg-sage-soft/25 p-4" aria-label="جاهزية الباك">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="eyebrow">دليل تقدّمك الحقيقي · سلّم 5 / 7 / 8</p>
+                  <p className="eyebrow">
+                    دليل تقدّمك الحقيقي · سلّم <BdiLtr>5 / 7 / 8</BdiLtr>
+                  </p>
                   <p className="font-naskh mt-0.5 text-lg font-black text-ink">
-                    {tendance.derniereNote !== null
-                      ? `آخر جاهزية: ${tendance.derniereNote.toFixed(2)} / 20`
-                      : 'قس مستواك الحقيقي على 20 (اختياري)'}
+                    {tendance.derniereNote !== null ? (
+                      <>
+                        آخر جاهزية:{' '}
+                        <BdiLtr className="tnum">{tendance.derniereNote.toFixed(2)} / 20</BdiLtr>
+                      </>
+                    ) : (
+                      'قس مستواك الحقيقي على 20 (اختياري)'
+                    )}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-soft">
-                    {tendance.delta !== null
-                      ? `تطوّرك من أول اختبار (${tendance.premiereNote?.toFixed(2)}) إلى اليوم: ${
-                          tendance.delta >= 0 ? `+${tendance.delta.toFixed(2)}` : tendance.delta.toFixed(2)
-                        } ن`
-                      : 'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'}
+                    {tendance.delta !== null ? (
+                      <>
+                        تطوّرك من أول اختبار (
+                        <BdiLtr className="tnum">{tendance.premiereNote?.toFixed(2)}</BdiLtr>) إلى
+                        اليوم:{' '}
+                        <BdiLtr className="tnum">
+                          {tendance.delta >= 0
+                            ? `+${tendance.delta.toFixed(2)}`
+                            : tendance.delta.toFixed(2)}
+                        </BdiLtr>{' '}
+                        ن
+                      </>
+                    ) : (
+                      'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'
+                    )}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -274,7 +313,7 @@ export default function Ana({
                       onClick={onOuvrirReadiness}
                       className="btn btn-primary min-h-[42px] px-3.5 text-xs"
                     >
-                      اختبار الجاهزية (/20)
+                      اختبار الجاهزية <BdiLtr>(/20)</BdiLtr>
                     </button>
                   )}
                   <button
@@ -297,6 +336,7 @@ export default function Ana({
           onOuvrirFiche={onOuvrirFiche}
           onDemarrerRevision={onDemarrerRevision}
           onAllerExercices={onAllerExercices}
+          onAllerUniteMasari={onAllerUniteMasari}
           onOuvrirDiagnostic={onOuvrirDiagnostic}
           onOuvrirLecon={onOuvrirLecon}
           onBasculerFavori={onBasculerFavori}
@@ -326,7 +366,7 @@ export default function Ana({
                 id="nom"
                 type="text"
                 dir="rtl"
-                value={etat.nom}
+                value={etat.nom === 'تلميذ' ? '' : etat.nom}
                 onChange={(e) => onNom(e.target.value)}
                 placeholder="اكتب اسمك..."
                 className="field mt-1.5 disabled:opacity-50"
@@ -347,8 +387,9 @@ export default function Ana({
           </div>
           {etat.dateBac && (
             <p className="mt-2 text-[11px] text-mute tnum">
-              متبقّيًا {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على
-              امتحانك — خُطّط بهدوء، يومًا بيوم.
+              {formatJourAr(etat.dateBac)} · يتبقّى{' '}
+              {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على امتحانك —
+              خُطّط بهدوء، يومًا بيوم.
             </p>
           )}
           {onChangerUniteDepart && (
@@ -358,7 +399,7 @@ export default function Ana({
               </label>
               <select
                 id="ana-unit-depart"
-                value={etat.onboarding?.uniteDepart ?? 'u1'}
+                value={etat.onboarding?.uniteDepart ?? uniteDeLaClasse() ?? 'u3'}
                 onChange={(e) => onChangerUniteDepart(e.target.value)}
                 className="field mt-1.5 min-h-[44px] w-full text-sm font-bold"
               >
@@ -390,11 +431,12 @@ export default function Ana({
             <p className="eyebrow">حسابي</p>
             <p className="mt-2 text-sm font-bold">أنت في وضع الزائر</p>
             <p className="mt-1 text-xs leading-relaxed text-mute">
-              كل تقدّمك ومسوّداتك محفوظة على هذا الجهاز فقط، بلا بريد ولا كلمة مرور. الحساب اختياري:
-              يضيف نقل تقدّمك إلى هاتف آخر، ولا يُرسل شيئًا دون موافقتك.
+              {syncActive()
+                ? 'كل تقدّمك ومسوّداتك محفوظة على هذا الجهاز فقط، بلا بريد ولا كلمة مرور. الحساب اختياري: يضيف مزامنة اختيارية لملخّص تقدّمك ولا يُرسل شيئًا دون موافقتك.'
+                : 'كل تقدّمك ومسوّداتك محفوظة على هذا الجهاز فقط، بلا بريد ولا كلمة مرور. لنقل تقدّمك إلى هاتف آخر استعمل «تصدير نسختي» أدناه؛ وإنشاء ملفّ محلي يبقى اختياريًّا (لإضافة ولايتك ودائرتك في «ملفّي A4»).'}
             </p>
             <button type="button" onClick={onCreerCompte} className="btn btn-primary mt-4 min-h-[44px] w-full text-sm">
-              أنشئ حسابًا
+              {syncActive() ? 'أنشئ حسابًا' : 'أنشئ ملفًّا محليًّا (اختياري)'}
             </button>
           </section>
         )}
@@ -421,7 +463,7 @@ export default function Ana({
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-soft">
               <span>{niveau.nom}</span>
               <span aria-hidden="true">·</span>
-              <span className="tnum">{xpTexte(xp)}</span>
+              <span className="tnum"><BdiLtr>{xpTexte(xp)}</BdiLtr></span>
               <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1 text-honey-ink tnum">
                 <span className="h-3.5 w-3.5" aria-hidden="true"><IcoFlamme /></span>
@@ -530,7 +572,13 @@ export default function Ana({
                     const selection = importEnAttente;
                     setImportEnAttente(null);
                     boutonImport.current?.focus();
-                    onRestaurer(selection.etat, selection.stats, selection.carnetBoussole, selection.carnetAvantConfirmation);
+                    onRestaurer(
+                      selection.etat,
+                      selection.stats,
+                      selection.carnetBoussole,
+                      selection.carnetAvantConfirmation,
+                      selection.donneesV2,
+                    );
                   }}
                 >
                   نعم، استورد النسخة

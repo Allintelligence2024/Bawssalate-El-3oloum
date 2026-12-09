@@ -436,6 +436,10 @@ export function uniteDeLecon(lessonId: string): Unite | undefined {
   );
 }
 
+export function leconsDeUnite(unite: Unite): string[] {
+  return [...(unite.prerequis ?? []), ...unite.lessonIds];
+}
+
 export function uniteDeItem(item: ItemChemin): Unite | undefined {
   if (item.type === 'lecon') return uniteDeLecon(item.id);
   return UNITE_PAR_ID[item.uniteId];

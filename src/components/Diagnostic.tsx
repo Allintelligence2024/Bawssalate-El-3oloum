@@ -121,7 +121,7 @@ export default function Diagnostic({
             <ul className="mt-4 space-y-1.5 text-sm text-ink-soft">
               <li className="flex items-start gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /><span>لا علامة ولا ترتيب — ولا يُقارن بأحد.</span></li>
               <li className="flex items-start gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /><span>في النهاية يمكنك اعتماد أضعف وحدة كأولوية في خطتك ومسارك بنقرة واحدة.</span></li>
-              <li className="flex items-start gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /><span>يمكنك تأجيله وإعادته متى شئت من «أنا».</span></li>
+              <li className="flex items-start gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" /><span>يمكنك تأجيله وإعادته متى شئت من «مستواي».</span></li>
             </ul>
             <div className="mt-6 flex flex-col gap-3">
               <button type="button" className="btn btn-primary min-h-[46px] text-sm" onClick={() => setEtape({ type: 'question', i: 0 })}>

@@ -88,14 +88,30 @@ export function itemsFaits(etat: Etat): number {
   return CHEMIN.filter((c) => itemFait(etat, c)).length;
 }
 
-// درس مبدوء لم يكتمل (للاستئناف): نأخذ الأحدث
+// درس مبدوء لم يكتمل (للاستئناف): إذا اختار التلميذ وحدة حالية في الليسي ما زالت غير مكتملة،
+// نُبقي «حصّة اليوم» متزامنة مع وحدته المختارة ولا نقفز إلى درس قديم في وحدة أخرى.
 export function leconEnCours(etat: Etat): ItemChemin | null {
   const enCours = CHEMIN.filter(
     (c): c is { type: 'lecon'; id: string } =>
       c.type === 'lecon' && etat.progression[c.id]?.statut === 'en_cours'
   );
   if (!enCours.length) return null;
-  const plusRecente = enCours.reduce((a, b) => {
+
+  const departId = etat.onboarding?.uniteDepart;
+  let candidats = enCours;
+  if (departId && UNITE_PAR_ID[departId]) {
+    const dansDepart = enCours.filter((c) => uniteDeItem(c)?.id === departId);
+    if (dansDepart.length > 0) {
+      candidats = dansDepart;
+    } else {
+      const resteDansDepart = CHEMIN.some(
+        (c) => uniteDeItem(c)?.id === departId && !itemFait(etat, c),
+      );
+      if (resteDansDepart) return null;
+    }
+  }
+
+  const plusRecente = candidats.reduce((a, b) => {
     const da = etat.progression[a.id]?.derniereSession ?? '';
     const db = etat.progression[b.id]?.derniereSession ?? '';
     return db > da ? b : a;

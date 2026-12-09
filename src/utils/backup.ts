@@ -151,11 +151,16 @@ const statsSchema = z.object({
   parJour: dictionnaire(compteurs),
 });
 
+const donneesV2Schema = z
+  .record(court, z.string().max(200000))
+  .refine((obj) => Object.keys(obj).length <= 50, 'trop de clés V2');
+
 export interface SauvegardeLue {
   etat: Partial<Etat>;
   stats?: StatsReponses;
   // Absent = ancien fichier, garder le carnet local ; null = aucun carnet à restaurer.
   carnetBoussole?: CarnetBoussole | null;
+  donneesV2?: Record<string, string>;
 }
 
 /** Formats plats et enveloppés v1/v2/v3 ; un fichier invalide ne modifie rien. */
@@ -177,10 +182,14 @@ export function lireSauvegarde(brut: unknown): SauvegardeLue | null {
   const carnetBoussole = wrapper.carnetBoussole === null ? null : validerCarnetBoussole(wrapper.carnetBoussole);
   // Un carnet présent mais invalide invalide tout le fichier avant toute écriture.
   if (presenceCarnet && wrapper.carnetBoussole !== null && !carnetBoussole) return null;
+  const presenceV2 = Object.prototype.hasOwnProperty.call(wrapper, 'donneesV2');
+  const v2 = !presenceV2 ? undefined : donneesV2Schema.safeParse(wrapper.donneesV2);
+  if (v2 && !v2.success) return null;
   return {
     etat: resultat.data as Partial<Etat>,
     stats: stats?.data as StatsReponses | undefined,
     ...(presenceCarnet ? { carnetBoussole } : {}),
+    ...(v2 ? { donneesV2: v2.data } : {}),
   };
 }
 

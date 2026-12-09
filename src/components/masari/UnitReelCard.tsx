@@ -46,6 +46,7 @@ interface Props {
   onSelectNoeud: (sel: SelectionNoeud) => void;
   onAllerUniteSuivante?: () => void;
   onAllerDomaineSuivant?: () => void;
+  onOuvrirExamenDemain?: (uniteId: string) => void;
   cardRef?: (el: HTMLElement | null) => void;
 }
 
@@ -137,6 +138,7 @@ export default function UnitReelCard({
   onSelectNoeud,
   onAllerUniteSuivante,
   onAllerDomaineSuivant,
+  onOuvrirExamenDemain,
   cardRef,
 }: Props) {
   const unite = UNITE_PAR_ID[uniteId];
@@ -235,15 +237,30 @@ export default function UnitReelCard({
           </div>
         </div>
 
-        <div className="relative z-10 mt-2.5 h-2 w-full overflow-hidden rounded-full bg-black/25 p-[1.5px]">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              toutOr
-                ? 'bg-gradient-to-l from-[#fff199] via-[#e8ae29] to-[#ffe066]'
-                : 'bg-gradient-to-l from-[#7ce350] to-[#b5f289]'
-            }`}
-            style={{ width: `${Math.max(vivants > 0 ? 6 : 0, pct)}%` }}
-          />
+        <div className="relative z-10 mt-2.5 flex items-center gap-2">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/25 p-[1.5px]">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                toutOr
+                  ? 'bg-gradient-to-l from-[#fff199] via-[#e8ae29] to-[#ffe066]'
+                  : 'bg-gradient-to-l from-[#7ce350] to-[#b5f289]'
+              }`}
+              style={{ width: `${Math.max(vivants > 0 ? 6 : 0, pct)}%` }}
+            />
+          </div>
+          {onOuvrirExamenDemain && (
+            <button
+              type="button"
+              data-testid={`unit-survie-${uniteId}`}
+              onClick={() => {
+                sonClic();
+                onOuvrirExamenDemain(uniteId);
+              }}
+              className="shrink-0 whitespace-nowrap rounded-lg border border-amber-200/45 bg-black/25 px-2.5 py-1 text-[10.5px] font-extrabold text-amber-100 transition-colors hover:bg-black/40"
+            >
+              فرض قريبًا ⚡
+            </button>
+          )}
         </div>
       </div>
 

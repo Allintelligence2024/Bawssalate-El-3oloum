@@ -33,6 +33,8 @@ interface Props {
   onOuvrirAteliersCartes?: () => void;
   onOuvrirRecherche?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
+  onOuvrirExamenDemain?: (uniteId: string) => void;
+  uniteFocus?: string | null;
 }
 
 interface BurstEffect {
@@ -51,6 +53,8 @@ export default function Masari({
   onOuvrirAteliersCartes,
   onOuvrirRecherche,
   onChangerUniteDepart,
+  onOuvrirExamenDemain,
+  uniteFocus,
 }: Props) {
   const faits = useMemo(() => CHEMIN.filter((i) => itemFait(etat, i)).length, [etat]);
   const pourcent = Math.round((faits / Math.max(CHEMIN.length, 1)) * 100);
@@ -128,6 +132,30 @@ export default function Masari({
     },
     [domaine.unites],
   );
+
+  // الانتقال التلقائي إلى وحدة محدّدة عند القدوم من «مستواي» أو «اليوم»
+  useEffect(() => {
+    if (!uniteFocus) return;
+    const u = UNITE_PAR_ID[uniteFocus];
+    if (!u) return;
+    const domId = u.domaineId as 'd1' | 'd2' | 'd3';
+    const d = DOMAINES.find((x) => x.id === domId);
+    if (!d) return;
+    const idx = d.unites.indexOf(uniteFocus);
+    if (domId !== domaineId) {
+      setDomaineId(domId);
+    }
+    if (idx >= 0) {
+      setActiveUnitIdx(idx);
+      const timer = window.setTimeout(() => {
+        const el = cardRefs.current[uniteFocus];
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 90);
+      return () => window.clearTimeout(timer);
+    }
+  }, [uniteFocus, domaineId]);
 
   function choisirDomaine(id: 'd1' | 'd2' | 'd3') {
     if (id === domaineId) return;
@@ -422,6 +450,7 @@ export default function Masari({
                 onSelectNoeud={(sel) => setSelection(sel)}
                 onAllerUniteSuivante={() => scrollToUnit(uIdx + 1)}
                 onAllerDomaineSuivant={allerDomaineSuivant}
+                onOuvrirExamenDemain={onOuvrirExamenDemain}
                 cardRef={(el) => {
                   cardRefs.current[uniteId] = el;
                 }}

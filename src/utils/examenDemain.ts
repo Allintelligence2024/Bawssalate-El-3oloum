@@ -1,11 +1,13 @@
 // src/utils/examenDemain.ts
-// محرّك وضع «عندي فرض / اختبار غدوة (45 دقيقة إنقاذ)»:
-// يختار التلميذ وحدة أو وحدتين فقط ← يبني جلسة إنقاذ مركّزة من 3 مراحل تطبيقية + ورقة نجاة:
-//   1) صيد الفخاخ القاتلة (5 أسئلة استرجاع وفخاخ من الوحدتين المختارتين)
-//   2) قراءة وثائق مرسومة واستدلال (3 حالات بوثائق SVG حقيقية من الوحدتين)
-//   3) تحرير هيكل النص العلمي السريع (بالتقييم المحلّي الفوري)
-// يتجاوز سقف «مهمّة واحدة يوميًّا» باختيار التلميذ الواعي في أسبوع الفروض والاختبارات.
+// محرّك وضع الإنقاذ «عندي فرض / اختبار قريبًا (خطة 25 دقيقة جراحية)»:
+// يختار التلميذ وحدة أو وحدتين + الأفق الزمني (الليلة / يومان / أسبوع) ←
+// يبني خطّة إنقاذ من 4 خطوات موقّتة ومثبّتة في التخزين المحلّي + ورقة نجاة:
+//   1) الملخّص الصوتي للوحدة (3 د · صوت المستكشف يعمل في الخلفية)
+//   2) 5 فخاخ قاتلة للوحدة (6 د)
+//   3) وثائق ومنحنيات مرسومة للاستدلال (8 د)
+//   4) هيكل النص العلمي السريع + ورقة نجاة الصباح (8 د)
 
+import { audioPourUnite, type PisteAudioMourchid } from '../data/audioMourchid';
 import { UNITE_PAR_ID, UNITES } from '../data/programme';
 import { sujetTexteParUnite, type SujetTexteScientifique } from '../data/textesScientifiques';
 import {
@@ -17,30 +19,134 @@ import {
   type QuestionYoutubeCheck,
 } from './youtubeCompanion';
 
+export const CLE_SURVIE_EXAMEN = 'boussole_survie_examen_v1';
+
+export type HorizonSurvie = 'ce_soir' | 'deux_jours' | 'semaine';
+
+export type EtapeSurvieId = 'audio' | 'pieges' | 'documents' | 'texte';
+
+export interface InfoHorizonSurvie {
+  id: HorizonSurvie;
+  labelAr: string;
+  sousLabelAr: string;
+  dureeMin: number;
+}
+
+export const HORIZONS_SURVIE: InfoHorizonSurvie[] = [
+  { id: 'ce_soir', labelAr: 'الليلة', sousLabelAr: '25 د إنقاذ سريع', dureeMin: 25 },
+  { id: 'deux_jours', labelAr: 'خلال يومين', sousLabelAr: 'مراجعة مركّزة', dureeMin: 35 },
+  { id: 'semaine', labelAr: 'هذا الأسبوع', sousLabelAr: 'تحضير كامل', dureeMin: 45 },
+];
+
 export interface PlanExamenDemain {
   uniteIds: string[];
+  horizon: HorizonSurvie;
   titreAr: string;
   dureeEstimeeMin: number;
+  audioUnite: PisteAudioMourchid | null;
+  resumeClefs: string[];
   questionsPieges: QuestionYoutubeCheck[]; // 5 أسئلة
   questionsDocuments: QuestionReadinessQcm[]; // 3 حالات بوثائق مرسومة
   sujetTexte: SujetTexteScientifique;
   piegesARelireMatin: string[];
 }
 
+export interface ProgressionSurvie {
+  cle: string;
+  uniteIds: string[];
+  horizon: HorizonSurvie;
+  seed: number;
+  etapeCourante: EtapeSurvieId | 'bilan';
+  etapesFaites: Partial<Record<EtapeSurvieId, boolean>>;
+  repPieges: Record<string, number>;
+  repDocs: Record<string, number>;
+  texte: string;
+  noteTexteSur5?: number;
+  misAJourLe: string;
+}
+
+export function cleSessionSurvie(uniteIds: string[]): string {
+  return Array.from(new Set(uniteIds)).sort().join('+');
+}
+
+export function lireProgressionSurvie(uniteIds: string[]): ProgressionSurvie | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(CLE_SURVIE_EXAMEN);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    const cle = cleSessionSurvie(uniteIds);
+    if (parsed && typeof parsed === 'object' && 'etapeCourante' in parsed) {
+      const unique = parsed as ProgressionSurvie;
+      return unique.cle === cle ? unique : null;
+    }
+    if (parsed && typeof parsed === 'object' && cle in parsed) {
+      return (parsed as Record<string, ProgressionSurvie>)[cle] ?? null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function sauverProgressionSurvie(prog: ProgressionSurvie): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    let carte: Record<string, ProgressionSurvie> = {};
+    const raw = localStorage.getItem(CLE_SURVIE_EXAMEN);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object' && !('etapeCourante' in parsed)) {
+        carte = parsed as Record<string, ProgressionSurvie>;
+      }
+    }
+    carte[prog.cle] = prog;
+    localStorage.setItem(CLE_SURVIE_EXAMEN, JSON.stringify(carte));
+  } catch {
+    // تجاهل أخطاء الحصّة في الوضع الخاص
+  }
+}
+
+export function estimerPointsProteges(params: {
+  audioFait: boolean;
+  okPieges: number;
+  okDocs: number;
+  noteTexteSur5: number;
+}): number {
+  const ptsAudio = params.audioFait ? 1.0 : 0;
+  const ptsPieges = params.okPieges * 0.5;
+  const ptsDocs = params.okDocs * 1.25;
+  const ptsTexte = params.noteTexteSur5 * 0.8;
+  return Math.round((ptsAudio + ptsPieges + ptsDocs + ptsTexte) * 4) / 4;
+}
+
 export function composerPlanExamenDemain(
   uniteIdsBruts: string[],
   seed = 1,
+  horizon: HorizonSurvie = 'ce_soir',
 ): PlanExamenDemain {
   const valides = Array.from(new Set(uniteIdsBruts))
     .filter((id) => Boolean(UNITE_PAR_ID[id]))
     .slice(0, 2);
   const uniteIds = valides.length > 0 ? valides : ['u3'];
   const unites = uniteIds.map((id) => UNITE_PAR_ID[id] ?? UNITES[0]);
+  const infoHorizon = HORIZONS_SURVIE.find((h) => h.id === horizon) ?? HORIZONS_SURVIE[0];
 
   const titreAr =
     unites.length === 1
       ? `الوحدة ${unites[0].numero} · ${unites[0].titre}`
       : `الوحدتان ${unites[0].numero} و${unites[1].numero} · ${unites[0].titre} + ${unites[1].titre}`;
+
+  const audioUnite = audioPourUnite(unites[0].id) ?? null;
+
+  // نقاط ملخّص سريع مقروءة بجانب الصوت (لتثبيت الفهم حتى بلا سمّاعات)
+  const resumeClefs = unites
+    .flatMap((u) => [
+      `جوهر ${u.titre}: ${u.questionAr || u.competence}`,
+      ...u.piegesAr.slice(0, 1).map((p) => `فخّ متكرّر: ${p}`),
+    ])
+    .filter(Boolean)
+    .slice(0, 4);
 
   // 1) 5 أسئلة فخاخ واسترجاع من الوحدة أو الوحدتين
   const questionsPieges: QuestionYoutubeCheck[] = [];
@@ -85,8 +191,11 @@ export function composerPlanExamenDemain(
 
   return {
     uniteIds,
+    horizon,
     titreAr,
-    dureeEstimeeMin: 45,
+    dureeEstimeeMin: infoHorizon.dureeMin,
+    audioUnite,
+    resumeClefs,
     questionsPieges,
     questionsDocuments,
     sujetTexte,

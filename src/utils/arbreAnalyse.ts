@@ -1,6 +1,10 @@
 // محرّك «شجرة تحليل أدائك» لشاشة «أنا» — يجمع نتائج الدروس، التدريبات، الكفاءات الثماني،
 // الامتحانات التجريبية، دروع الانتظام، وسجلّ الأخطاء في بنية شجرية واضحة وسهلة الفهم.
 
+import {
+  calculerStatsMethodoUnifiees,
+  type StatsMethodoUnifiees,
+} from '../data/methodologie/statsMethodoUnifiees';
 import { CHEMIN, DOMAINES, UNITES } from '../data/programme';
 import type { Etat } from '../types';
 import { niveauConfiance } from './bridge';
@@ -30,6 +34,7 @@ export interface NoeudUniteArbre {
   fragiles: string[];
   drillsFaits: number;
   drillsTotal: number;
+  derniereNoteReadiness: number | null;
   pourcentage: number; // داخلي لشريط التقدّم البصري
   statut: StatutNoeud;
   libelleStatut: string;
@@ -57,6 +62,14 @@ export interface NoeudCompetenceArbre {
   libelleStatut: string;
 }
 
+export interface AxeBacArbre {
+  code: 'ex1' | 'ex2' | 'ex3';
+  titre: string;
+  note: number;
+  bareme: number;
+  statut: 'fragile' | 'en_cours' | 'solide';
+}
+
 export interface ArbreAnalyseEleve {
   racine: {
     nom: string;
@@ -67,6 +80,8 @@ export interface ArbreAnalyseEleve {
     itemsFaits: number;
     itemsTotal: number;
     progressionPct: number;
+    derniereNoteReadiness: number | null;
+    activitesTotal: number;
     minutesTotales: number;
     etatGlobal: StatutNoeud;
     resumeGlobal: string;
@@ -75,6 +90,7 @@ export interface ArbreAnalyseEleve {
   competences: {
     totalEvaluees: number;
     mesurees: NoeudCompetenceArbre[];
+    axesBac: AxeBacArbre[] | null;
     prioriteUn: { libelle: string; raisons: string[] } | null;
     reponsesJustes: number;
     reponsesFausses: number;
@@ -83,6 +99,7 @@ export interface ArbreAnalyseEleve {
     fakhCount: number;
     tropheesCount: number;
     sprintsCount: number;
+    methodoV2: StatsMethodoUnifiees;
   };
   priorites: {
     plusForte: StatUnite | null;
@@ -96,6 +113,7 @@ export interface ArbreAnalyseEleve {
       detail: string;
       type: 'revision' | 'exercices' | 'diagnostic';
       lessonIds?: string[];
+      uniteId?: string;
     };
   };
 }
@@ -114,7 +132,13 @@ function titreCourtDomaine(titre: string): string {
 
 function statutDeUnite(s: StatUnite): StatutNoeud {
   if (!s.commencee) return 'vierge';
-  if (s.fragiles.length > 0 || s.diagnostic === 'fragile') return 'fragile';
+  if (
+    s.fragiles.length > 0 ||
+    s.diagnostic === 'fragile' ||
+    (s.derniereNoteReadiness !== null && s.derniereNoteReadiness < 10)
+  ) {
+    return 'fragile';
+  }
   if (s.lecons > 0 && s.terminees >= s.lecons) return 'solide';
   return 'en_cours';
 }
@@ -124,6 +148,12 @@ function statutDeDomaine(unites: NoeudUniteArbre[]): StatutNoeud {
   if (unites.some((u) => u.statut === 'fragile')) return 'fragile';
   if (unites.every((u) => u.statut === 'solide')) return 'solide';
   return 'en_cours';
+}
+
+function statutDepuisRatio(ratio: number): 'fragile' | 'en_cours' | 'solide' {
+  if (ratio < 0.5) return 'fragile';
+  if (ratio < 0.75) return 'en_cours';
+  return 'solide';
 }
 
 export function construireArbreAnalyse(
@@ -153,6 +183,7 @@ export function construireArbreAnalyse(
         fragiles: s?.fragiles ?? [],
         drillsFaits: s?.drillsFaits ?? 0,
         drillsTotal: s?.drillsTotal ?? 0,
+        derniereNoteReadiness: s?.derniereNoteReadiness ?? null,
         pourcentage: lecons > 0 ? Math.round((terminees / lecons) * 100) : 0,
         statut,
         libelleStatut: LIBELLES_STATUT[statut],
@@ -184,7 +215,7 @@ export function construireArbreAnalyse(
   const totalEvaluees = nombreEvaluations(evals);
   const profil = totalEvaluees > 0 ? profilCompetences(evals) : null;
   const faiblessesComp = totalEvaluees > 0 ? faiblessesMesurees(evals, 1) : [];
-  const mesurees: NoeudCompetenceArbre[] = profil
+  let mesurees: NoeudCompetenceArbre[] = profil
     ? COMPETENCES.filter((c) => profil[c].preuves > 0).map((c) => {
         const n = profil[c];
         const conf = niveauConfiance(n);
@@ -198,6 +229,88 @@ export function construireArbreAnalyse(
         };
       })
     : [];
+
+  let prioriteUn: { libelle: string; raisons: string[] } | null = faiblessesComp[0]
+    ? {
+        libelle: LIBELLE_COMPETENCE[faiblessesComp[0].competence],
+        raisons: faiblessesComp[0].raisons,
+      }
+    : null;
+
+  // إن وُجدت اختبارات جاهزية (/20)، نحسب تفصيل سلّم البكالوريا (التمرين 1 / 2 / 3)
+  // ونُغذي الكفاءات تلقائيًا إن لم توجد تقييمات في مواضيع الباك.
+  const readiness = etat.examensReadiness ?? [];
+  let axesBac: AxeBacArbre[] | null = null;
+  if (readiness.length > 0) {
+    const nbEssais = readiness.length;
+    const moyConnaissance = readiness.reduce((s, r) => s + r.details.connaissance, 0) / nbEssais;
+    const moyMethodo = readiness.reduce((s, r) => s + r.details.methodologie, 0) / nbEssais;
+    const moyRedaction = readiness.reduce((s, r) => s + r.details.redaction, 0) / nbEssais;
+    axesBac = [
+      {
+        code: 'ex1',
+        titre: 'التمرين 1 · المعارف والنص',
+        note: Math.round(moyConnaissance * 4) / 4,
+        bareme: 5,
+        statut: statutDepuisRatio(moyConnaissance / 5),
+      },
+      {
+        code: 'ex2',
+        titre: 'التمرين 2 · المنهجية والوثائق',
+        note: Math.round(moyMethodo * 4) / 4,
+        bareme: 7,
+        statut: statutDepuisRatio(moyMethodo / 7),
+      },
+      {
+        code: 'ex3',
+        titre: 'التمرين 3 · الاستدلال العلمي',
+        note: Math.round(moyRedaction * 4) / 4,
+        bareme: 8,
+        statut: statutDepuisRatio(moyRedaction / 8),
+      },
+    ];
+    if (mesurees.length === 0) {
+      const axesReadiness = [
+        {
+          code: 'R1',
+          libelle: 'استرجاع المعارف (التمرين 1)',
+          ratio: moyConnaissance / 5,
+          raison: 'راجع المصطلحات الأساسية والمفاهيم العلمية قبل الصياغة.',
+        },
+        {
+          code: 'R2',
+          libelle: 'التحليل والاستدلال العلمي (التمرين 2)',
+          ratio: moyMethodo / 7,
+          raison: 'تدرّب على استغلال الوثائق والربط المنطقي بالمعطيات التجريبية.',
+        },
+        {
+          code: 'R3',
+          libelle: 'التحرير والمسعى العلمي (التمرين 3)',
+          ratio: moyRedaction / 8,
+          raison: 'استعمل بنية النص العلمي (مقدّمة، عرض منظّم، خاتمة) مع الكلمات المفتاحية.',
+        },
+      ];
+      mesurees = axesReadiness.map((a) => {
+        const statut = statutDepuisRatio(a.ratio);
+        return {
+          code: a.code,
+          libelle: a.libelle,
+          preuves: nbEssais,
+          statut,
+          libelleStatut: LIBELLES_STATUT[statut],
+        };
+      });
+      const plusFaibleAxe = [...axesReadiness].sort((a, b) => a.ratio - b.ratio)[0];
+      if (plusFaibleAxe && plusFaibleAxe.ratio < 0.75) {
+        prioriteUn = {
+          libelle: plusFaibleAxe.libelle,
+          raisons: [plusFaibleAxe.raison],
+        };
+      }
+    }
+  }
+
+  const methodoV2 = calculerStatsMethodoUnifiees();
 
   // فرع الأولويات (الأقوى والأضعف والأخطاء)
   const { plusForte, plusFaible } = forcesFaiblesses(etat);
@@ -215,6 +328,7 @@ export function construireArbreAnalyse(
             titre: `ركّز على وحدة «${plusFaible.titre}»`,
             detail: conseilPourFaible(plusFaible),
             type: 'exercices',
+            uniteId: plusFaible.uniteId,
           }
         : {
             titre: 'حدّد مستواك باختبار التموضع',
@@ -235,23 +349,48 @@ export function construireArbreAnalyse(
   );
   const joursAvantBac = etat.dateBac ? Math.max(0, differenceJours(auj, etat.dateBac)) : null;
 
-  const etatGlobal: StatutNoeud =
-    faits === 0 && totalReponses(stats) === 0
-      ? 'vierge'
-      : fragilesIds.length > 0
-        ? 'fragile'
-        : progressionPct >= 75
-          ? 'solide'
-          : 'en_cours';
+  const bacEtapesCount = Object.values(etat.bacEtapes ?? {}).filter((v) => Number.isFinite(v) && v > 0).length;
+
+  const aActivite =
+    faits > 0 ||
+    totalReponses(stats) > 0 ||
+    readiness.length > 0 ||
+    methodoV2.faits > 0 ||
+    Object.keys(etat.fakh ?? {}).length > 0 ||
+    bacEtapesCount > 0;
+
+  const unitesFragilesCount = statsU.filter((s) => statutDeUnite(s) === 'fragile').length;
+
+  const etatGlobal: StatutNoeud = !aActivite
+    ? 'vierge'
+    : fragilesIds.length > 0 || unitesFragilesCount > 0
+      ? 'fragile'
+      : progressionPct >= 75
+        ? 'solide'
+        : 'en_cours';
 
   const resumeGlobal =
     etatGlobal === 'vierge'
       ? 'بداية نظيفة — كل درس أو تمرين تنجزه سيضيء فرعًا جديدًا في شجرتك.'
       : etatGlobal === 'fragile'
-        ? `تقدّمك يسير جيدًا، مع ${fragilesIds.length === 1 ? 'نقطة واحدة تحتاج تثبيتًا' : `${fragilesIds.length} نقاط تحتاج تثبيتًا`}.`
+        ? fragilesIds.length > 0
+          ? `تقدّمك يسير جيدًا، مع ${fragilesIds.length === 1 ? 'نقطة واحدة تحتاج تثبيتًا' : `${fragilesIds.length} نقاط تحتاج تثبيتًا`}.`
+          : 'رصدت بوصلتك وحدة تحتاج تقوية — تمرين موجّه واحد يرفع جاهزيتك بسرعة.'
         : etatGlobal === 'solide'
           ? 'مسارك متين ومنظّم — حافظ على المراجعة المتباعدة والامتحانات التجريبية.'
           : 'أنت في الطريق الصحيح — واصل خطوة بخطوة في الوحدات الأثقل.';
+
+  const derniereNoteReadiness =
+    readiness.length > 0 ? readiness[readiness.length - 1].noteSur20 : null;
+  const activitesTotal =
+    readiness.length +
+    (etat.examens?.length ?? 0) +
+    Object.keys(etat.fakh ?? {}).length +
+    Object.keys(etat.drills ?? {}).length +
+    Object.keys(etat.bacExercices ?? {}).length +
+    bacEtapesCount +
+    (etat.sprints3Min?.length ?? 0) +
+    methodoV2.faits;
 
   return {
     racine: {
@@ -263,27 +402,26 @@ export function construireArbreAnalyse(
       itemsFaits: faits,
       itemsTotal: totalItems,
       progressionPct,
+      derniereNoteReadiness,
+      activitesTotal,
       minutesTotales: etat.minutesTotales,
       etatGlobal,
       resumeGlobal,
     },
     domaines,
     competences: {
-      totalEvaluees,
+      totalEvaluees: totalEvaluees + readiness.length,
       mesurees,
-      prioriteUn: faiblessesComp[0]
-        ? {
-            libelle: LIBELLE_COMPETENCE[faiblessesComp[0].competence],
-            raisons: faiblessesComp[0].raisons,
-          }
-        : null,
+      axesBac,
+      prioriteUn,
       reponsesJustes: stats.justes,
       reponsesFausses: stats.fausses,
       reponsesTotal: totalReponses(stats),
-      examensCount: (etat.examens?.length ?? 0),
+      examensCount: (etat.examens?.length ?? 0) + readiness.length,
       fakhCount: Object.keys(etat.fakh ?? {}).length,
       tropheesCount: Object.keys(etat.trophees ?? {}).length,
       sprintsCount: (etat.sprints3Min?.length ?? 0),
+      methodoV2,
     },
     priorites: {
       plusForte,

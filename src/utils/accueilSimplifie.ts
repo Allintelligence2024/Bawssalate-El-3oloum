@@ -4,7 +4,7 @@
 //   - قياس حقيقي واحد على 20 (آخر نقطة وتطوّرها «قبل ← بعد»)
 //   - حصّة يومية واحدة تتكيّف مع طاقة التلميذ (عيان / لاباس / في الفورمة) دون تعارض
 
-import { UNITE_PAR_ID, uniteDeItem } from '../data/programme';
+import { UNITE_PAR_ID, leconsDeUnite, uniteDeItem } from '../data/programme';
 import type { Etat, Unite } from '../types';
 import { prochainItem, uniteDeLaClasse } from './moteur';
 import { libelleMission, type Mission } from './planDuJour';
@@ -43,10 +43,11 @@ export function resumerUniteCourante(etat: Etat): ResumeUniteCourante {
   const uniteSuivante = itemSuivant ? uniteDeItem(itemSuivant) : undefined;
   const uniteId = etat.onboarding?.uniteDepart ?? uniteSuivante?.id ?? uniteDeLaClasse() ?? 'u1';
   const unite = UNITE_PAR_ID[uniteId] ?? UNITE_PAR_ID['u1'];
-  const leconsFaites = unite.lessonIds.filter(
+  const idsUnite = leconsDeUnite(unite);
+  const leconsFaites = idsUnite.filter(
     (lessonId) => etat.progression[lessonId]?.statut === 'terminee',
   ).length;
-  const leconsTotal = unite.lessonIds.length;
+  const leconsTotal = idsUnite.length;
   const pourcentage = leconsTotal > 0 ? Math.round((leconsFaites / leconsTotal) * 100) : 0;
 
   return {

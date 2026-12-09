@@ -12,6 +12,7 @@ import {
   phaseIntensive,
 } from '../utils/moteur';
 import { nb } from '../utils/dates';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -68,7 +69,9 @@ export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onT
                   sel ? 'border-forest bg-forest text-paper' : 'border-line bg-paper text-ink hover:border-forest'
                 }`}
               >
-                <span className="font-naskh block text-xl font-black tnum">{nb(o.valeur)}+</span>
+                <span className="font-naskh block text-xl font-black tnum">
+                  <BdiLtr>{nb(o.valeur)}+</BdiLtr>
+                </span>
                 <span className={`mt-0.5 block text-[11px] font-bold ${sel ? 'text-paper/90' : 'text-mute'}`}>
                   {o.titre}
                 </span>
@@ -85,7 +88,7 @@ export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onT
         <p className="mt-2 text-xs leading-relaxed text-mute">
           عند أقل من {nb(SEUIL_INTENSIF_JOURS)} يومًا من تاريخ امتحانك تُفتح وحدات الأولوية دون انتظار ما قبلها
           (يبقى ترتيب الدروس داخل كل وحدة)، وترتفع الحصّة إلى {nb(QUOTA_INTENSIF.seances)} حصص في اليوم،
-          وتتقارب المراجعات (J+1 / J+3). المسار العادي يبقى متاحًا دائمًا.
+          وتتقارب المراجعات (غدًا ثم بعد 3 أيام). المسار العادي يبقى متاحًا دائمًا.
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {(

@@ -11,6 +11,7 @@ import {
   CLE_CARNET_BOUSSOLE, CLE_RESTAURATION, lireCarnetBoussole,
   restaurationEnAttente, type CarnetBoussole,
 } from './carnetBoussole';
+import { CLES_V2, exporterDonneesV2, restaurerDonneesV2 } from './clesV2';
 export { surEchecSauvegarde } from './echecsStockage';
 export { surEtatPerime } from './coherenceStockage';
 export { etatDepuisBrut } from './etat';
@@ -109,6 +110,7 @@ export function verifierLectureEtat(): void {
 export function paquetExportComplet(etat: Etat): {
   application: string; version: number; exporteLe: string;
   etat: Partial<Etat>; stats: StatsReponses; carnetBoussole: CarnetBoussole | null;
+  donneesV2: Record<string, string>;
 } {
   // Un autre onglet a remplacé ou effacé les données : notre état React et nos
   // statistiques en mémoire ne forment plus une sauvegarde complète cohérente.
@@ -133,6 +135,7 @@ export function paquetExportComplet(etat: Etat): {
     exporteLe: new Date().toISOString(), etat: progression, stats: statsPourExport(),
     // null distingue un carnet absent d'un ancien fichier sans ce champ.
     carnetBoussole,
+    donneesV2: exporterDonneesV2(),
   };
 }
 
@@ -241,6 +244,7 @@ export function restaurerEtatEtStats(
   stats?: StatsReponses,
   carnetBoussole?: CarnetBoussole | null,
   carnetAvantConfirmation?: string | null,
+  donneesV2?: Record<string, string>,
 ): boolean {
   // Un onglet périmé ne peut pas engager une nouvelle opération avec son état
   // ancien, même si le journal de l'autre document a déjà disparu.
@@ -301,6 +305,7 @@ export function restaurerEtatEtStats(
     .forEach(({ cle, valeur }) => memoriserValeur(cle, valeur));
   lectureEnEchec = false;
   if (stats) appliquerStats(stats);
+  if (donneesV2 !== undefined) restaurerDonneesV2(donneesV2);
   return true;
 }
 
@@ -343,6 +348,7 @@ export function viderStockage(carnetAvantConfirmation: string | null): boolean {
     'kunz_sync_generations_v1',
     'kunz_theme',
     'kunz_data_saver_4g',
+    ...CLES_V2,
   ];
   for (const cle of [CLE_CARNET_BOUSSOLE, CLE, ...clesAuxiliaires]) {
     try {

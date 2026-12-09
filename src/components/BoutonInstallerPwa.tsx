@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
+import { BdiLtr } from './BdiLtr';
 import { IcoMobile, IcoWifiOff } from './Icones';
 
 export function BoutonInstallerPwa() {
@@ -51,7 +52,7 @@ export function BoutonInstallerPwa() {
           <span className="block h-5 w-5" aria-hidden="true">
             <IcoMobile />
           </span>
-          <span>كيفاش تثبّت التطبيق على iPhone / iPad؟</span>
+          <span>كيفاش تثبّت التطبيق على <BdiLtr>iPhone / iPad</BdiLtr>؟</span>
         </button>
       ) : (
         <div className="flex items-start gap-2.5 rounded-xl border border-line bg-bg px-3 py-2.5 text-xs leading-relaxed text-mute">
@@ -59,7 +60,7 @@ export function BoutonInstallerPwa() {
             <IcoMobile />
           </span>
           <span>
-            لتثبيت التطبيق على شاشتك الرئيسية: افتح قائمة المتصفّح ثم اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).
+            لتثبيت التطبيق على شاشتك الرئيسية: افتح قائمة المتصفّح ثم اختر «إضافة إلى الشاشة الرئيسية» (<BdiLtr>Add to Home Screen</BdiLtr>).
           </span>
         </div>
       )}
@@ -79,16 +80,16 @@ export function BoutonInstallerPwa() {
         >
           <div dir="rtl" className="card w-full max-w-sm p-5">
             <h2 id="ios-install-titre" className="font-naskh text-lg font-bold text-forest-deep">
-              تثبيت بوصلة العلوم على iPhone
+              تثبيت بوصلة العلوم على <BdiLtr>iPhone</BdiLtr>
             </h2>
             <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
               <li className="flex items-start gap-2">
                 <span className="mention mention--vert tnum">1</span>
-                <span>اضغط على زرّ «مشاركة» (Share) في أسفل متصفّح Safari.</span>
+                <span>اضغط على زرّ «مشاركة» (<BdiLtr>Share</BdiLtr>) في أسفل متصفّح <BdiLtr>Safari</BdiLtr>.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="mention mention--vert tnum">2</span>
-                <span>مرّر للأسفل واختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen) ثم «إضافة».</span>
+                <span>مرّر للأسفل واختر «إضافة إلى الشاشة الرئيسية» (<BdiLtr>Add to Home Screen</BdiLtr>) ثم «إضافة».</span>
               </li>
             </ol>
             <button

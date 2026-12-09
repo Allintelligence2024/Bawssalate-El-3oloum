@@ -23,8 +23,9 @@ import {
 import {
   resumerNoteBac,
   resumerUniteCourante,
-  sessionJourSelonEnergie,
 } from '../utils/accueilSimplifie';
+import { calculerSessionJour } from '../utils/moteurSessionJour';
+import { syncActive } from '../utils/sync';
 import type { Energie } from './GuideAccueil';
 import CartePlan30Jours from './CartePlan30Jours';
 import {
@@ -36,6 +37,7 @@ import {
   IcoSoleil,
   IcoVerifie,
 } from './Icones';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -54,8 +56,10 @@ interface Props {
   onDefi60?: () => void;
   onSprint3Min?: (zen?: boolean) => void;
   onActiverJourRepos?: () => void;
-  onFakh?: () => void;
-  onBriques?: () => void;
+  onFakh?: (uniteId?: string, autoDemarrer?: boolean, limitePieges?: number) => void;
+  onBriques?: (uniteId?: string) => void;
+  onLancerAudioEtFakh?: (uniteId: string, limitePieges?: number) => void;
+  onOuvrirMindmap?: () => void;
   onCreerCompte?: () => void;
   onMasquerInvitation?: () => void;
   onAllerExercices?: () => void;
@@ -68,9 +72,9 @@ const CHOIX_ENERGIE: {
   label: string;
   duree: string;
 }[] = [
-  { id: 'fatigue', label: 'عيان', duree: '2 د' },
-  { id: 'moyen', label: 'لاباس', duree: '3 د' },
-  { id: 'forme', label: 'في الفورمة', duree: '8 د' },
+  { id: 'fatigue', label: 'عيان', duree: '3 د' },
+  { id: 'moyen', label: 'لاباس', duree: '8 د' },
+  { id: 'forme', label: 'في الفورمة', duree: '20 د' },
 ];
 
 function jourCourtSemaine(iso: string): string {
@@ -108,6 +112,9 @@ export default function Principal({
   onSprint3Min,
   onActiverJourRepos,
   onFakh,
+  onBriques,
+  onLancerAudioEtFakh,
+  onOuvrirMindmap,
   onCreerCompte,
   onMasquerInvitation,
   onAllerExercices,
@@ -128,7 +135,12 @@ export default function Principal({
 
   const uniteCourante = resumerUniteCourante(etat);
   const noteBac = resumerNoteBac(etat);
-  const sessionJour = sessionJourSelonEnergie(energie, planMission.mission, uniteCourante.unite);
+  const sessionJour = calculerSessionJour({
+    energie,
+    uniteLycee: uniteCourante.unite,
+    etat,
+    mission: planMission.mission,
+  });
 
   function lancerMissionMoteur(): void {
     if (action.type === 'reprise' || action.type === 'nouvelle') {
@@ -162,19 +174,48 @@ export default function Principal({
   }
 
   function lancerSessionDuJour(): void {
-    if (sessionJour.cible === 'sprint') {
+    const act = sessionJour.action;
+    if (act.type === 'audio_et_fakh') {
+      if (onLancerAudioEtFakh) {
+        onLancerAudioEtFakh(act.uniteId, act.limitePieges);
+        return;
+      }
+      if (onFakh) {
+        onFakh(act.uniteId, true, act.limitePieges);
+        return;
+      }
       if (onSprint3Min) {
         onSprint3Min(true);
         return;
       }
-      if (onFakh) {
-        onFakh();
+    }
+    if (act.type === 'briques') {
+      if (onBriques) {
+        onBriques(act.uniteId);
         return;
       }
     }
-    if (sessionJour.cible === 'ultimes' && onOuvrirUltimes) {
-      onOuvrirUltimes();
-      return;
+    if (act.type === 'mindmap') {
+      if (onOuvrirMindmap) {
+        onOuvrirMindmap();
+        return;
+      }
+    }
+    if (act.type === 'readiness') {
+      if (onOuvrirReadiness) {
+        onOuvrirReadiness(act.uniteId);
+        return;
+      }
+    }
+    if (act.type === 'sujetsBac') {
+      if (onOuvrirSujetsBac) {
+        onOuvrirSujetsBac(false);
+        return;
+      }
+      if (onOuvrirUltimes) {
+        onOuvrirUltimes();
+        return;
+      }
     }
     lancerMissionMoteur();
   }
@@ -237,7 +278,7 @@ export default function Principal({
                 />
               </div>
               <span className="tnum shrink-0 text-xs font-bold text-mute">
-                {nb(uniteCourante.leconsFaites)} / {nb(uniteCourante.leconsTotal)} دروس
+                <BdiLtr>{nb(uniteCourante.leconsFaites)} / {nb(uniteCourante.leconsTotal)}</BdiLtr> دروس
               </span>
             </div>
           </div>
@@ -246,14 +287,24 @@ export default function Principal({
             <div className="min-w-0">
               <p className="text-xs font-bold text-mute">مستواك الحقيقي (سلّم الباك)</p>
               <p className="font-naskh tnum mt-0.5 text-lg font-black text-ink">
-                {noteBac.mesuree && noteBac.derniereNote !== null
-                  ? `${noteBac.derniereNote.toFixed(2)} / 20`
-                  : 'غير مقاس بعد'}
+                {noteBac.mesuree && noteBac.derniereNote !== null ? (
+                  <BdiLtr>{noteBac.derniereNote.toFixed(2)} / 20</BdiLtr>
+                ) : (
+                  'غير مقاس بعد'
+                )}
               </p>
               <p className="mt-0.5 text-xs text-ink-soft">
-                {noteBac.delta !== null
-                  ? `التطوّر منذ أول اختبار: ${noteBac.delta >= 0 ? `+${noteBac.delta.toFixed(2)}` : noteBac.delta.toFixed(2)} ن`
-                  : 'اعرف نقطتك الحقيقية بدل التخمين.'}
+                {noteBac.delta !== null ? (
+                  <>
+                    التطوّر منذ أول اختبار:{' '}
+                    <BdiLtr className="tnum">
+                      {noteBac.delta >= 0 ? `+${noteBac.delta.toFixed(2)}` : noteBac.delta.toFixed(2)}
+                    </BdiLtr>{' '}
+                    ن
+                  </>
+                ) : (
+                  'اعرف نقطتك الحقيقية بدل التخمين.'
+                )}
               </p>
             </div>
             {onOuvrirReadiness && (
@@ -263,11 +314,33 @@ export default function Principal({
                 onClick={() => onOuvrirReadiness(uniteCourante.unite.id)}
                 className="btn btn-secondary min-h-[44px] shrink-0 whitespace-nowrap px-3.5 text-xs font-extrabold"
               >
-                قيس مستواك (/20)
+                قيس مستواك <BdiLtr>(/20)</BdiLtr>
               </button>
             )}
           </div>
         </section>
+
+        {/* مدخل طارئ بنقرة واحدة: عندي فرض قريبًا */}
+        {onOuvrirExamenDemain && (
+          <button
+            type="button"
+            data-testid="home-btn-survie-top"
+            onClick={() => onOuvrirExamenDemain(uniteCourante.unite.id)}
+            className="group flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl border border-honey-line bg-honey-soft/65 px-4 py-3 text-right transition-colors hover:border-honey hover:bg-honey-soft"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-naskh text-sm font-black text-ink">
+                عندي فرض / اختبار قريبًا — خطة إنقاذ 25 دقيقة
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
+                4 خطوات جراحية على «{uniteCourante.unite.titre}»: صوت 3 د ← 5 فخاخ ← وثائق ← نص علمي
+              </p>
+            </div>
+            <span className="shrink-0 whitespace-nowrap rounded-xl bg-honey-ink px-3 py-1.5 text-xs font-extrabold text-paper transition-transform group-hover:-translate-x-0.5">
+              أنقذني ←
+            </span>
+          </button>
+        )}
       </header>
 
       {/* الشبكة الرئيسية على الحاسوب (عمودان متوازنان) وعمود واحد مريح على الهاتف */}
@@ -313,7 +386,7 @@ export default function Principal({
                   تدرّب على الورقة (وثائق + نص علمي)
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                  الفهم وحدو يخليك في 7/20 — هنا تكتب نصّك العلمي وتحلّل منحنيات حقيقية وتقارن بالتصحيح الرسمي.
+                  الفهم وحدو يخليك في <BdiLtr>7/20</BdiLtr> — هنا تكتب نصّك العلمي وتحلّل منحنيات حقيقية وتقارن بالتصحيح الرسمي.
                 </p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {onOuvrirBaniTexte && (
@@ -350,13 +423,13 @@ export default function Principal({
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-extrabold text-honey-ink">
-                    45 دقيقة إنقاذ · ليلة الامتحان
+                    25 دقيقة إنقاذ · 4 خطوات موقّتة
                   </p>
                   <h3 className="font-naskh mt-0.5 text-base font-black text-ink">
-                    عندي فرض / اختبار غدوة
+                    عندي فرض / اختبار قريبًا
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    5 فخاخ رسمية + 3 وثائق مرسومة + نص علمي + ورقة نجاة الصباح لوحدتك الحالية.
+                    ملخّص صوتي (3 د) + 5 فخاخ رسمية + وثائق مرسومة + هيكل نص علمي + ورقة نجاة الصباح لوحدتك الحالية.
                   </p>
                 </div>
                 <span className="shrink-0 text-sm font-black text-honey-ink transition-transform group-hover:-translate-x-0.5">
@@ -410,18 +483,24 @@ export default function Principal({
                   <button
                     key={choix.id}
                     type="button"
+                    data-testid={`home-energie-${choix.id}`}
                     aria-pressed={actif}
                     onClick={() => setEnergie(choix.id)}
-                    className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                    className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                       actif
                         ? 'bg-[#f7fbf8] text-[#16352a] shadow-sm'
                         : 'text-[#eaf5e9]/90 hover:bg-white/10'
                     }`}
                   >
-                    <span className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-                      <Icone />
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                        <Icone />
+                      </span>
+                      <span>{choix.label}</span>
                     </span>
-                    <span>{choix.label}</span>
+                    <span className={`text-[10px] font-bold ${actif ? 'text-[#2b5a47]' : 'text-[#cde8b8]/85'}`}>
+                      {choix.duree}
+                    </span>
                   </button>
                 );
               })}
@@ -496,7 +575,9 @@ export default function Principal({
             <section className="card border-gold-soft p-4" aria-label="حفظ التقدّم">
               <p className="text-sm font-black text-forest-deep">أوّل انتصار — نحفظوه؟</p>
               <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                تقدّمك محفوظ على هذا الهاتف. حساب مجّاني يخلّيه يتبعك إذا بدّلت الجهاز — بلا إرسال لبريدك.
+                {syncActive()
+                  ? 'تقدّمك محفوظ على هذا الهاتف. حساب مجّاني يخلّيه يتبعك إذا بدّلت الجهاز — بلا إرسال لبريدك.'
+                  : 'تقدّمك محفوظ محليًّا على هذا الجهاز. أنشئ ملفّك الشخصي بالاسم والولاية واحتفظ بنسخة احتياطية JSON من «مستواي ← إعداداتي» متى شئت.'}
               </p>
               <div className="mt-3 flex gap-2">
                 <button
@@ -504,14 +585,14 @@ export default function Principal({
                   className="btn btn-primary min-h-[42px] flex-1 text-xs font-extrabold"
                   onClick={invitation.creer}
                 >
-                  أنشئ حسابي
+                  {syncActive() ? 'أنشئ حسابي' : 'سجّل اسمي وولايتي'}
                 </button>
                 <button
                   type="button"
                   className="btn btn-ghost min-h-[42px] px-3 text-xs"
                   onClick={invitation.plusTard}
                 >
-                  نكمّل بلا حساب
+                  نكمّل هكذا
                 </button>
               </div>
             </section>

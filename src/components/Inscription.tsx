@@ -16,17 +16,22 @@ import {
   verifierMdp,
 } from '../utils/compte';
 
+import { syncActive } from '../utils/sync';
+import { IcoRetour } from './Icones';
+
 interface Props {
   compte?: Compte;
   onValide: (compte: Compte) => void;
   /** «جرّب بلا حساب» : entre dans l'app sans email, sans mot de passe, sans envoi. */
   onInvite?: () => void;
+  /** الرجوع إلى الشاشة السابقة عند فتح إنشاء الحساب اختياريًّا من داخل التطبيق. */
+  onFermer?: () => void;
   onSupprimerCompte?: () => void;
 }
 
 type Vue = 'creation' | 'connexion';
 
-export default function Inscription({ compte, onValide, onInvite, onSupprimerCompte }: Props) {
+export default function Inscription({ compte, onValide, onInvite, onFermer, onSupprimerCompte }: Props) {
   const [vue, setVue] = useState<Vue>(compte ? 'connexion' : 'creation');
   const [email, setEmail] = useState(compte?.email ?? '');
   const [mdp, setMdp] = useState('');
@@ -109,17 +114,35 @@ export default function Inscription({ compte, onValide, onInvite, onSupprimerCom
       />
 
       <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-10">
+        {onFermer && (
+          <div className="mb-4 flex justify-start">
+            <button
+              type="button"
+              onClick={onFermer}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-paper/20 bg-paper/10 px-3 text-xs font-bold text-paper transition-colors hover:bg-paper/20"
+            >
+              <span className="block h-3.5 w-3.5" aria-hidden="true">
+                <IcoRetour />
+              </span>
+              رجوع
+            </button>
+          </div>
+        )}
         {/* الهوية */}
         <div className="mb-6 text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-soft/80">
-            بوصلة العلوم · ملفّ محلي على هذا الجهاز
+            {syncActive()
+              ? 'بوصلة العلوم · ملفّك الشخصي والمزامنة الاختيارية'
+              : 'بوصلة العلوم · ملفّ محلي على هذا الجهاز'}
           </p>
           <h1 className="font-naskh mt-1.5 text-4xl font-black text-paper">
             {vue === 'creation' ? 'أنشئ حسابك' : 'سجّل الدخول'}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-sage/90">
             {vue === 'creation'
-              ? 'ملفّ محلي على هذا الجهاز فقط — لا خادم ولا إرسال تلقائي. المزامنة السحابية اختيارية تمامًا.'
+              ? syncActive()
+                ? 'ملفّك يُحفظ على جهازك أوّلًا، مع خيار مزامنة ملخّص التقدّم بموافقتك الصريحة فقط.'
+                : 'يُحفظ ملفّك وولايتك على هذا الجهاز فقط (تظهر في «ملفّي A4»). لنقل تقدّمك لهاتف آخر استعمل «تصدير نسختي» في «إعداداتي».'
               : 'أدخل بريدك وكلمة المرور لاستئناف ملفّك المحلي على هذا الجهاز.'}
           </p>
         </div>
@@ -141,8 +164,9 @@ export default function Inscription({ compte, onValide, onInvite, onSupprimerCom
                 جرّب بلا حساب · ابدأ الآن ←
               </button>
               <p className="mt-2 text-center text-[11px] leading-relaxed text-forest-deep/80">
-                بلا بريد وبلا كلمة مرور. كل شيء يبقى على هذا الجهاز، وتنشئ حسابًا لاحقًا إن أردت
-                نقل تقدّمك إلى هاتف آخر.
+                {syncActive()
+                  ? 'بلا بريد وبلا كلمة مرور. كل شيء يبقى على هذا الجهاز، وتنشئ حسابًا لاحقًا إن أردت تفعيل المزامنة.'
+                  : 'بلا بريد وبلا كلمة مرور. كل تقدّمك يبقى على هذا الجهاز، ويمكنك نقله لهاتف آخر متى شئت عبر «تصدير نسختي».'}
               </p>
             </div>
           )}
@@ -169,7 +193,7 @@ export default function Inscription({ compte, onValide, onInvite, onSupprimerCom
           <label className="mt-4 block text-xs font-bold text-ink-soft" htmlFor="mdp">
             كلمة المرور
           </label>
-          <div className="relative mt-1.5">
+          <div className="relative mt-1.5" dir="ltr">
             <input
               id="mdp"
               type={voirMdp ? 'text' : 'password'}
@@ -181,12 +205,12 @@ export default function Inscription({ compte, onValide, onInvite, onSupprimerCom
                 setErreur(null);
               }}
               placeholder="••••••"
-              className="field w-full pe-16"
+              className="field w-full pr-16 text-left"
             />
             <button
               type="button"
               onClick={() => setVoirMdp((v) => !v)}
-              className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-mute transition-colors hover:text-forest"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-[11px] font-bold text-mute transition-colors hover:text-forest"
             >
               {voirMdp ? 'إخفاء' : 'إظهار'}
             </button>
@@ -334,7 +358,7 @@ export default function Inscription({ compte, onValide, onInvite, onSupprimerCom
         </form>
 
         <p className="mt-5 text-center text-[11px] leading-relaxed text-sage/75">
-          ملفّ محلي على هذا الجهاز: كلمة المرور لا تُرسَل، والحساب لا يشفّر البيانات أو المسوّدات التي تبقى ظاهرة لأي مستخدم لهذا المتصفّح. على جهاز مشترك، استعمل «مسح كل بياناتي» من تبويب «أنا» قبل تسليمه.
+          ملفّ محلي على هذا الجهاز: كلمة المرور لا تُرسَل، والحساب لا يشفّر البيانات أو المسوّدات التي تبقى ظاهرة لأي مستخدم لهذا المتصفّح. على جهاز مشترك، استعمل «مسح كل بياناتي» من تبويب «مستواي» قبل تسليمه.
         </p>
       </div>
     </div>

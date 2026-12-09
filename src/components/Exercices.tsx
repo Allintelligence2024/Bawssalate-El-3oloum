@@ -2,7 +2,7 @@
 // جولة تكيّفية من 10 أسئلة لكل محور (P3.1: سلّم درجات — نجاحان ↑، خطآن ↓ + دعوة للدرس). لا مؤقّت ولا نسبة مئوية:
 // الإجابة الخاطئة رسالة لطيفة + إعادة ترتيب الخيارات، والصحيحة تُسجَّل في الحالة.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Etat } from '../types';
 import { DOMAINES, UNITES, UNITE_PAR_ID } from '../data/programme';
 import { LISTE_ATELIERS_CARTES, type DomaineAtelierId } from '../data/ateliersCartes';
@@ -21,7 +21,7 @@ import {
   type EtatAdaptatif,
   type Evenement,
 } from '../utils/adaptatif';
-import { BdiLtr } from './BdiLtr';
+import { BdiLtr, ScientificText } from './BdiLtr';
 import { ChoixUnique } from './Communs';
 import { IcoRetour } from './Icones';
 
@@ -29,6 +29,8 @@ interface Props {
   etat: Etat;
   /** الفتح المباشر: قائمة الأسئلة (افتراضيًا) أو ورشات الخرائط الذهنية. */
   vueInitiale?: 'liste' | 'ateliers';
+  /** الوحدة المستهدفة للتمرير التلقائي إليها عند القدوم من «مستواي». */
+  uniteInitiale?: string;
   onItemReussi: (id: string, erreurs?: number) => void;
   onOuvrirAtelier: () => void;
   onOuvrirAtelierCarte?: (atelierId: string) => void;
@@ -58,6 +60,7 @@ const TAILLE_JOUR = TAILLE_SESSION_ADAPTATIVE;
 export default function Exercices({
   etat,
   vueInitiale = 'liste',
+  uniteInitiale,
   onItemReussi,
   onOuvrirAtelier,
   onOuvrirAtelierCarte,
@@ -71,6 +74,14 @@ export default function Exercices({
   const [filtreDomaine, setFiltreDomaine] = useState<'tous' | DomaineAtelierId>('tous');
   const [filtreMode, setFiltreMode] = useState<'tous' | 'cas' | 'restants'>('tous');
   const reussis = new Set(Object.keys(etat.drills ?? {}));
+
+  useEffect(() => {
+    if (!uniteInitiale || vue.type !== 'liste') return;
+    const el = document.getElementById(`ex-unite-${uniteInitiale}`);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [uniteInitiale, vue.type]);
 
   async function demarrer(portee: Portee): Promise<void> {
     setEnCharge(true);
@@ -223,7 +234,7 @@ export default function Exercices({
           <div className="flex items-baseline justify-between gap-2">
             <p className="oeil">تقدّمك في خرائط الفهم</p>
             <p className="tnum text-sm font-extrabold text-forest">
-              {nb(nbFaits)} / {nb(total)} خرائط منجزة
+              <BdiLtr>{nb(nbFaits)} / {nb(total)}</BdiLtr> خرائط منجزة
             </p>
           </div>
           <div className="jauge mt-2.5 h-2" aria-hidden="true">
@@ -391,7 +402,7 @@ export default function Exercices({
         <p className="oeil">بنك الأسئلة · مفتوح لكل الوحدات</p>
         <h1 className="titre-1 mt-1">تمارين البرنامج</h1>
         <p className="petit doux mt-1.5">
-          {nb(TOTAL_QCM)} سؤال اختيار و{nb(TOTAL_DEFS)} تعريفًا موزّعة على {nb(AXES.length)} محورًا من
+          {nb(TOTAL_QCM)} سؤال اختيار و {nb(TOTAL_DEFS)} تعريفًا موزّعة على {nb(AXES.length)} محورًا من
           البرنامج الرسمي. جولة واحدة = {nb(TAILLE_JOUR)} أسئلة، بلا مؤقّت وبلا قفل.
         </p>
       </header>
@@ -400,7 +411,7 @@ export default function Exercices({
         <div className="flex items-baseline justify-between gap-2">
           <p className="oeil">حصيلتك في البنك</p>
           <p className="tnum text-sm font-extrabold text-forest">
-            {nb(reussis.size)} / {nb(TOTAL_QCM + TOTAL_DEFS)}
+            <BdiLtr>{nb(reussis.size)} / {nb(TOTAL_QCM + TOTAL_DEFS)}</BdiLtr>
           </p>
         </div>
         <div className="jauge mt-2.5 h-2" aria-hidden="true">
@@ -423,14 +434,21 @@ export default function Exercices({
                 const axes = AXES.filter((a) => a.u === u.numero);
                 const items = axes.reduce((s, a) => s + a.qcm + a.defs, 0);
                 const faits = axes.reduce((s, a) => s + compteFaitsAxe(etat, a), 0);
+                const estCible = uniteInitiale === uid;
                 return (
-                  <div key={uid} className="px-5 py-4">
+                  <div
+                    key={uid}
+                    id={`ex-unite-${uid}`}
+                    className={`px-5 py-4 transition-colors ${
+                      estCible ? 'bg-sage-soft/35 ring-1 ring-inset ring-forest/40' : ''
+                    }`}
+                  >
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="text-sm font-extrabold text-ink">
                         {nb(u.numero)}. {u.titre}
                       </p>
                       <span className="tnum shrink-0 text-[11px] font-bold text-mute">
-                        {nb(faits)} / {nb(items)}
+                        <BdiLtr>{nb(faits)} / {nb(items)}</BdiLtr>
                       </span>
                     </div>
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -450,9 +468,9 @@ export default function Exercices({
                                 : 'border-line bg-paper text-ink-soft hover:border-forest/50'
                             }`}
                           >
-                            {a.titre.replace(/^\d+\.\d+\s*—?\s*/, '')}{' '}
+                            <ScientificText text={a.titre.replace(/^\d+\.\d+\s*—?\s*/, '')} />{' '}
                             <span className="tnum font-normal opacity-75">
-                              ({complet ? '✓' : `${nb(f)}/${nb(total)}`})
+                              <BdiLtr>{`(${complet ? '✓' : `${nb(f)}/${nb(total)}`})`}</BdiLtr>
                             </span>
                           </button>
                         );

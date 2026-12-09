@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Etat } from '../types';
 import { nb, joursNb } from '../utils/dates';
 import { WILAYA_PAR_CODE } from '../data/wilayas';
-import { VALEURS, joursConsecutifs, niveauDe, xpDe, xpTexte } from '../utils/xp';
-import { etapesFaites } from '../utils/bacPasAPas';
+import { detailXp, joursConsecutifsAvecBouclier, niveauDe, xpDe, xpTexte } from '../utils/xp';
+import { syncActive } from '../utils/sync';
 // Icônes SVG au lieu des symboles textuels (⚡ 🔥 ▲ ▼) : ces caractères manquent
 // dans la police arabe et sortaient en carrés vides sur certains appareils.
 import { IcoChevron, IcoEclair, IcoFlamme } from './Icones';
@@ -57,7 +57,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
     };
   }, [ouvert]);
 
-  // وميض خفيف عند ربح نقاط — يختفي بعد 2.5 ثانية أو فور تبديل الصفحة.
+  // وميض خفيف عند ربح نقاط داخل الشارة نفسها — يختفي بعد 2.5 ثانية أو فور تبديل الصفحة.
   useEffect(() => {
     const av = dernierXpVu;
     dernierXpVu = xp;
@@ -70,35 +70,11 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
     };
   }, [xp]);
 
-  const jours = joursConsecutifs(etat.journal);
+  const jours = joursConsecutifsAvecBouclier(etat.journal, etat.rythmeBienveillant?.joursRepos);
   const niveau = niveauDe(xp);
   const wilaya = etat.compte ? WILAYA_PAR_CODE[etat.compte.wilaya] : undefined;
-
-  const phases = Object.values(etat.progression).reduce((s, p) => s + p.phases.length, 0);
-  const lecons = Object.values(etat.progression).filter((p) => p.statut === 'terminee').length;
-  const jalons = Object.values(etat.jalons).filter((j) => j.fait).length;
-  const ateliers = Object.values(etat.ateliers ?? {}).filter((a) => a.fait).length;
-  const drills = Object.keys(etat.drills ?? {}).length;
-
-  const lignes: { label: string; valeur: string }[] = [
-    { label: 'مراحل مُنجزة', valeur: `${nb(phases)} × ${nb(VALEURS.phase)}` },
-    { label: 'دروس مُتمّمة', valeur: `${nb(lecons)} × ${nb(VALEURS.lecon)}` },
-    { label: 'جسور مكتوبة', valeur: `${nb(jalons)} × ${nb(VALEURS.jalon)}` },
-    { label: 'ورشات منجزة', valeur: `${nb(ateliers)} × ${nb(VALEURS.atelier)}` },
-    { label: 'تدريبات مُجابة', valeur: `${nb(drills)} × ${nb(VALEURS.drill)}` },
-    {
-      label: 'خطوات الباك',
-      valeur: `${nb(etapesFaites(etat))} خطوة`,
-    },
-    {
-      label: 'فخاخ مصطادة',
-      valeur: `${nb(Object.keys(etat.fakh ?? {}).length)} × ${nb(VALEURS.fakh)}`,
-    },
-    {
-      label: 'تركيز مسجّل',
-      valeur: `${nb(Math.floor(etat.minutesTotales / 30))} × ${nb(VALEURS.demiHeure)}`,
-    },
-  ];
+  const syncDisponible = syncActive();
+  const lignes = detailXp(etat);
 
   return (
     <div ref={conteneurRef} className="relative">
@@ -107,7 +83,11 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert}
         aria-label="نقاط الخبرة وأيام النشاط"
-        className="flex h-9 items-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-start shadow-sm transition hover:border-gold/45 active:scale-[0.97] sm:h-auto sm:gap-2 sm:px-2.5 sm:py-1.5"
+        className={`flex h-9 items-center gap-1.5 rounded-xl border px-2 text-start shadow-sm transition active:scale-[0.97] sm:h-auto sm:gap-2 sm:px-2.5 sm:py-1.5 ${
+          gain
+            ? 'border-gold bg-gold-soft/80'
+            : 'border-line bg-surface hover:border-gold/45'
+        }`}
       >
         <span
           className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] border border-honey-line bg-gold-soft text-honey-ink sm:h-7 sm:w-7 sm:rounded-[9px]"
@@ -117,7 +97,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         </span>
         <span className="leading-tight">
           <span className="tnum block whitespace-nowrap text-[11.5px] font-black text-forest-deep sm:text-[12px]">
-            <BdiLtr>{xpTexte(xp)}</BdiLtr>
+            <BdiLtr>{gain ?? xpTexte(xp)}</BdiLtr>
           </span>
           <span className="mt-0.5 hidden items-center gap-1 whitespace-nowrap text-[10px] font-bold text-mute sm:flex">
             <span className="flex items-center gap-1">
@@ -132,12 +112,6 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
           </span>
         </span>
       </button>
-
-      {gain && (
-        <span className="animate-pop-in pointer-events-none absolute left-0 top-full mt-1.5 rounded-full border border-gold/50 bg-gold-soft px-2.5 py-1 text-[11px] font-black text-forest-deep shadow-lg">
-          <BdiLtr>{gain}</BdiLtr>
-        </span>
-      )}
 
       {ouvert && (
         <div className="animate-pop-in absolute left-0 top-full z-50 mt-2 w-[19rem] rounded-3xl border border-line bg-paper p-4 shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
@@ -173,9 +147,19 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
           <p className="eyebrow mt-4">من أين تأتي نقاطك</p>
           <ul className="mt-2 space-y-1.5">
             {lignes.map((l) => (
-              <li key={l.label} className="flex items-center justify-between gap-2 text-xs">
+              <li key={l.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-mute">{l.label}</span>
-                <span className="tnum font-bold text-ink-soft">{l.valeur}</span>
+                <span className="tnum font-bold text-ink-soft">
+                  {l.unitaire !== undefined ? (
+                    <BdiLtr>{`${nb(l.compte)} × ${nb(l.unitaire)}`}</BdiLtr>
+                  ) : l.points > 0 ? (
+                    <>
+                      {nb(l.compte)} خطوة (<BdiLtr>{`+${nb(l.points)} XP`}</BdiLtr>)
+                    </>
+                  ) : (
+                    `${nb(l.compte)} خطوة`
+                  )}
+                </span>
               </li>
             ))}
           </ul>
@@ -190,10 +174,12 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
                 }}
                 className="btn btn-primary mt-4 w-full text-sm"
               >
-                أنشئ حسابًا (اختياري)
+                {syncDisponible ? 'أنشئ حسابًا (اختياري)' : 'أنشئ ملفّك المحلي (اختياري)'}
               </button>
               <p className="mt-2 text-xs leading-relaxed text-mute">
-                الحساب لا يلزم للمراجعة: يضيف نقل تقدّمك إلى هاتف آخر ومزامنة اختيارية. كل ما فعلته الآن يبقى محفوظًا.
+                {syncDisponible
+                  ? 'الحساب لا يلزم للمراجعة: يضيف مزامنة اختيارية لملخّص تقدّمك. كل ما فعلته الآن يبقى محفوظًا.'
+                  : 'الحساب غير مطلوب للمراجعة؛ كل تقدّمك محفوظ محليًّا ويمكنك نقله لهاتف آخر عبر «تصدير نسختي» في «مستواي › إعداداتي».'}
               </p>
             </>
           )}
@@ -211,7 +197,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
                 تسجيل الخروج
               </button>
               <p className="mt-2 text-xs leading-relaxed text-mute">
-                الخروج لا يمسح مسوّدات البوصلة. امسحها من «دفتر التجربة» أو بإعادة الضبط في «أنا» قبل تسليم جهاز مشترك.
+                الخروج لا يمسح مسوّدات البوصلة. امسحها من «دفتر التجربة» أو بإعادة الضبط في «مستواي» قبل تسليم جهاز مشترك.
               </p>
             </>
           )}

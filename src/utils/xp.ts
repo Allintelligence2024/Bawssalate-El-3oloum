@@ -3,6 +3,7 @@
 
 import type { Etat } from '../types';
 import { ajouterJours, aujourdhui, differenceJours, nbGrand } from './dates';
+import { compterActivitesV2 } from './storageRegistry';
 
 // مكوّنات الخبرة — كل واحدة لها حدّ معروف ليشعر التلميذ بما يكسبه.
 export const VALEURS = {
@@ -10,6 +11,7 @@ export const VALEURS = {
   lecon: 60, // درس مُتمّم كاملًا
   jalon: 200, // جسر وحدة مكتوب
   atelier: 150, // ورشة منجزة
+  atelierV2: 10, // ورشة منهجية موحّدة أو مختبر الفضول (V2)
   drill: 3, // عنصر تدريب جيب عنه correctly
   demiHeure: 10, // كل نصف ساعة تركيز مسجّلة
   bacExercice: 6, // exercice du Bac terminé pas à pas (les étapes valent déjà 3/2/0)
@@ -25,26 +27,65 @@ export const PALIERS: { seuil: number; nom: string }[] = [
   { seuil: 8000, nom: 'بطل بوصلة العلوم' },
 ];
 
-export function xpDe(etat: Etat): number {
-  let xp = 0;
+export interface DetailXpLigne {
+  id: string;
+  label: string;
+  compte: number;
+  unitaire?: number;
+  points: number;
+}
+
+export function detailXp(etat: Etat): DetailXpLigne[] {
+  let phases = 0;
+  let lecons = 0;
   for (const p of Object.values(etat.progression)) {
-    xp += p.phases.length * VALEURS.phase;
-    if (p.statut === 'terminee') xp += VALEURS.lecon;
+    phases += p.phases.length;
+    if (p.statut === 'terminee') lecons += 1;
   }
-  xp += Object.values(etat.jalons).filter((j) => j.fait).length * VALEURS.jalon;
-  xp += Object.values(etat.ateliers ?? {}).filter((a) => a.fait).length * VALEURS.atelier;
-  xp += Object.keys(etat.drills ?? {}).length * VALEURS.drill;
+  const jalons = Object.values(etat.jalons).filter((j) => j.fait).length;
+  const ateliers = Object.values(etat.ateliers ?? {}).filter((a) => a.fait).length;
+  const activitesV2 = compterActivitesV2();
+  const drills = Object.keys(etat.drills ?? {}).length;
   const minutesSures = Number.isFinite(etat.minutesTotales) ? Math.max(0, etat.minutesTotales) : 0;
-  xp += Math.floor(minutesSures / 30) * VALEURS.demiHeure;
-  // الباك خطوة بخطوة : كلّ تعليمة قُيّمت ذاتيًّا تغلّي 3 أو 2 أو 0، والتمرين الكامل +6.
-  xp += Object.values(etat.bacEtapes ?? {}).reduce<number>(
+  const demiHeures = Math.floor(minutesSures / 30);
+  const bacEtapesEntries = Object.values(etat.bacEtapes ?? {});
+  const bacEtapesPts = bacEtapesEntries.reduce<number>(
     (somme, q) => somme + (Number.isFinite(q) && q > 0 ? q : 0),
     0,
   );
-  xp += Object.keys(etat.bacExercices ?? {}).length * VALEURS.bacExercice;
-  xp += Object.keys(etat.fakh ?? {}).length * VALEURS.fakh;
-  xp += Object.keys(etat.fakhSeries ?? {}).length * VALEURS.fakhSerie;
-  return xp;
+  const bacEtapesCompte = bacEtapesEntries.filter((q) => Number.isFinite(q) && q > 0).length;
+  const bacExercices = Object.keys(etat.bacExercices ?? {}).length;
+  const fakh = Object.keys(etat.fakh ?? {}).length;
+  const fakhSeries = Object.keys(etat.fakhSeries ?? {}).length;
+
+  const lignes: DetailXpLigne[] = [
+    { id: 'phase', label: 'مراحل مُنجزة', compte: phases, unitaire: VALEURS.phase, points: phases * VALEURS.phase },
+    { id: 'lecon', label: 'دروس مُتمّمة', compte: lecons, unitaire: VALEURS.lecon, points: lecons * VALEURS.lecon },
+    { id: 'jalon', label: 'جسور مكتوبة', compte: jalons, unitaire: VALEURS.jalon, points: jalons * VALEURS.jalon },
+    { id: 'atelier', label: 'ورشات منجزة', compte: ateliers, unitaire: VALEURS.atelier, points: ateliers * VALEURS.atelier },
+    { id: 'drill', label: 'تدريبات مُجابة', compte: drills, unitaire: VALEURS.drill, points: drills * VALEURS.drill },
+    { id: 'bacEtape', label: 'خطوات الباك', compte: bacEtapesCompte, points: bacEtapesPts },
+    { id: 'bacExercice', label: 'تمارين الباك الكاملة', compte: bacExercices, unitaire: VALEURS.bacExercice, points: bacExercices * VALEURS.bacExercice },
+    { id: 'fakh', label: 'فخاخ مصطادة', compte: fakh, unitaire: VALEURS.fakh, points: fakh * VALEURS.fakh },
+    { id: 'fakhSerie', label: 'سلاسل الفخاخ', compte: fakhSeries, unitaire: VALEURS.fakhSerie, points: fakhSeries * VALEURS.fakhSerie },
+    { id: 'demiHeure', label: 'تركيز مسجّل', compte: demiHeures, unitaire: VALEURS.demiHeure, points: demiHeures * VALEURS.demiHeure },
+  ];
+
+  if (activitesV2 > 0) {
+    lignes.push({
+      id: 'methodoV2',
+      label: 'ورشات المنهجية والفضول',
+      compte: activitesV2,
+      unitaire: VALEURS.atelierV2,
+      points: activitesV2 * VALEURS.atelierV2,
+    });
+  }
+
+  return lignes;
+}
+
+export function xpDe(etat: Etat): number {
+  return detailXp(etat).reduce((s, l) => s + l.points, 0);
 }
 
 export function niveauDe(xp: number): { nom: string; seuil: number } {
