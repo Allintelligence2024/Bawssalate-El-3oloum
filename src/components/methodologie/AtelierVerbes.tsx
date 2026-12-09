@@ -2,8 +2,16 @@
 import { useMemo, useState } from 'react';
 import { CONTRASTES_RAPIDES, DEFIS_VERBES } from '../../data/methodologie/laboReponse';
 import { melangerOptionsDeterministe } from '../../data/methodologie/laboReponseLogique';
+import { VERBES_ADAIYA_26 } from '../../data/methodologie/kitfiMethodo';
+import { normaliserArabe } from '../../data/methodologie/analyseProf';
 import { nb } from '../../utils/dates';
 import { sonFaux, sonJuste } from '../../utils/son';
+import {
+  classerErreurEnBucket,
+  enregistrerFuite,
+  enregistrerReparationFuite,
+} from '../../utils/radarFuites';
+import { BdiLtr } from '../BdiLtr';
 
 interface Props {
   verbesReussis: readonly string[];
@@ -28,6 +36,14 @@ export default function AtelierVerbes({
 
   const defi = DEFIS_VERBES[index] ?? DEFIS_VERBES[0];
 
+  const ficheVerbeGagnant = useMemo(() => {
+    const cible = normaliserArabe(defi.options[0] ?? '');
+    return (
+      VERBES_ADAIYA_26.find((v) => normaliserArabe(v.verbe).includes(cible) || cible.includes(normaliserArabe(v.verbe.split('/')[0]))) ??
+      null
+    );
+  }, [defi.options]);
+
   const { options, bonneIndex } = useMemo(
     () => melangerOptionsDeterministe(defi.options, index * 2 + 1),
     [defi, index],
@@ -40,12 +56,16 @@ export default function AtelierVerbes({
       sonJuste();
       setValide(true);
       setErreurTexte(null);
-      if (fautesActuelles === 0) setSerieFauteZero((s) => s + 1);
+      if (fautesActuelles === 0) {
+        setSerieFauteZero((s) => s + 1);
+        enregistrerReparationFuite('verbes_action');
+      }
       onVerbeReussi(defi.id, fautesActuelles === 0);
     } else {
       sonFaux();
       setFautesActuelles((n) => n + 1);
       setErreurTexte(defi.diagnostics[choix] ?? 'هذا الفعل يطلب عملية مختلفة؛ أعد قراءة المطلوب في التعليمة.');
+      enregistrerFuite(classerErreurEnBucket(defi.question, choix), 'atelier-verbes', `${choix} ≠ ${defi.options[0]}`);
     }
   }
 
@@ -104,7 +124,7 @@ export default function AtelierVerbes({
           <span>فكّ التعليمة</span>
           <span aria-hidden="true"> · </span>
           <span className="tnum text-ink">
-            السؤال {nb(index + 1)} / {nb(DEFIS_VERBES.length)}
+            السؤال <BdiLtr>{nb(index + 1)} / {nb(DEFIS_VERBES.length)}</BdiLtr>
           </span>
           <span aria-hidden="true"> · </span>
           <span className="tnum text-forest">متقَن: {nb(verbesReussis.length)}</span>
@@ -185,13 +205,29 @@ export default function AtelierVerbes({
         )}
 
         {valide && (
-          <div className="mt-4 rounded-xl border border-forest/30 bg-sage-soft p-4">
+          <div className="mt-4 space-y-2.5 rounded-xl border border-forest/30 bg-sage-soft p-4">
             <p className="text-xs font-extrabold text-forest">اختيار دقيق · {defi.options[0]}</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink">{defi.regle}</p>
+            <p className="text-sm leading-relaxed text-ink">{defi.regle}</p>
+            {ficheVerbeGagnant && (
+              <div className="grid gap-2 pt-1 text-xs sm:grid-cols-2">
+                <div className="rounded-lg border border-forest/25 bg-paper px-3 py-2">
+                  <p className="font-black text-forest">✓ صيغة مضمونة 20/20:</p>
+                  <p className="mt-0.5 font-semibold text-ink-soft">
+                    {ficheVerbeGagnant.formuleGarantie}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-clay/30 bg-clay/8 px-3 py-2">
+                  <p className="font-black text-clay">✕ فخّ ممنوع:</p>
+                  <p className="mt-0.5 font-semibold text-ink-soft">
+                    {ficheVerbeGagnant.formuleInterdite}
+                  </p>
+                </div>
+              </div>
+            )}
             <button
               type="button"
               onClick={suivant}
-              className="btn btn-primary mt-4 min-h-[44px] w-full text-sm"
+              className="btn btn-primary mt-2 min-h-[44px] w-full text-sm"
             >
               {index + 1 < DEFIS_VERBES.length ? 'التعليمة التالية' : 'عرض خلاصة الجولة'}
             </button>

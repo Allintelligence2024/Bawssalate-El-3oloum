@@ -5,7 +5,14 @@
 //   3) ابنِ الجواب بقالب جاهز للتحرير + فحص منهجي فوري للمسوّدة
 //   4) صحّح كأستاذ (عناصر الإجابة الرسمية خطوة بخطوة)
 
-import { analyserConsigneBac, type AnalyseConsigneXray } from '../data/methodologie/analyseurConsigne';
+import {
+  analyserConsigneBac,
+  type AnalyseConsigneXray,
+  type ContrainteConsigne,
+  type OperationCacheeConsigne,
+  type PositionBacEstimee,
+  type SegmentAnatomieConsigne,
+} from '../data/methodologie/analyseurConsigne';
 import { attenduDe } from '../data/methodologie/attenduVerbes';
 import { normaliserArabe } from '../data/methodologie/analyseProf';
 
@@ -24,6 +31,14 @@ export interface GuideBoussoleConsigne {
   estTexteScientifique: boolean;
   estSchemaOuPlan: boolean;
   analyseXray: AnalyseConsigneXray;
+  // ── مؤشّرات الدقّة المطوّرة للطريقة الأولى ──
+  segmentsAnatomie: SegmentAnatomieConsigne[];
+  documentsDetectes: string[];
+  figuresDetectees: string[];
+  contraintesDetectees: ContrainteConsigne[];
+  operationsCachees: OperationCacheeConsigne[];
+  positionBacEstimee: PositionBacEstimee;
+  checklistAvantEcrire: string[];
 }
 
 export interface CritereBrouillon {
@@ -90,8 +105,8 @@ function construireModeleRedaction(
       estTexteScientifique: false,
       estSchemaOuPlan: false,
       modele: [
-        '• استغلال الوثيقة (الشكل أ): نلاحظ أن ... وهذا يدلّ على ... ← استنتاج 1: ...',
-        '• الربط والتركيب: بدمج المعطيات نجد أن ...',
+        '• استغلال الوثيقة (الشكل أ): نلاحظ بالأرقام والمجالات أن ... ← استنتاج جزئي 1: ...',
+        '• الربط والتركيب: بدمج الاستنتاجات الجزئية نجد أن ...',
         '• المصادقة: وهذا يؤكّد صحّة الفرضية (...) وينفي الفرضية (...) لأنّ ...',
       ].join('\n'),
     };
@@ -139,7 +154,7 @@ function construireModeleRedaction(
       modele: [
         '• أوجه التشابه: يشترك ... و ... في ...',
         '• أوجه الاختلاف: بينما في ... نلاحظ ... على عكس ...',
-        '• الاستنتاج: يدلّ هذا الفرق على أن ...',
+        '• الاستنتاج: ومنه نستنتج أن ...',
       ].join('\n'),
     };
   }
@@ -221,7 +236,7 @@ export function preparerBoussoleConsigne(
       ? analyseXray.formulesGaranties
       : ficheVerbe?.checklist[0]
         ? [`${verbe}: ${ficheVerbe.checklist[0]} — ${ficheVerbe.checklist[1]}`]
-        : ['اربط كل ملاحظة باستنتاج واضح باستعمال: «نلاحظ… يدلّ على… ومنه نستنتج…».'];
+        : ['اربط كل ملاحظة مرقّمة باستنتاج واضح باستعمال: «نلاحظ بالأرقام… ومنه نستنتج…».'];
 
   const piegesAEviter =
     analyseXray.piegesAEviter.length > 0
@@ -268,6 +283,13 @@ export function preparerBoussoleConsigne(
     estTexteScientifique,
     estSchemaOuPlan,
     analyseXray,
+    segmentsAnatomie: analyseXray.segmentsAnatomie,
+    documentsDetectes: analyseXray.documentsDetectes,
+    figuresDetectees: analyseXray.figuresDetectees,
+    contraintesDetectees: analyseXray.contraintesDetectees,
+    operationsCachees: analyseXray.operationsCachees,
+    positionBacEstimee: analyseXray.positionBacEstimee,
+    checklistAvantEcrire: analyseXray.checklistAvantEcrire,
   };
 }
 

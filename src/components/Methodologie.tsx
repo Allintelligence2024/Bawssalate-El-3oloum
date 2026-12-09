@@ -1222,7 +1222,7 @@ export default function Methodologie({
                     : 'سبرينت 2 د قبل النوم · 5 فخاخ'}
                 </p>
                 <h3 className="font-naskh mt-1 text-sm font-black text-ink sm:text-base">
-                  سبرينت الورقة السريع (<BdiLtr>+1.25 ن</BdiLtr> في دقيقتين)
+                  سبرينت الورقة السريع (<BdiLtr>+1.25</BdiLtr> ن في دقيقتين)
                 </h3>
               </div>
               <button
@@ -1591,7 +1591,8 @@ export default function Methodologie({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-forest/25 bg-sage-soft/25 px-4 py-3">
           <div className="min-w-0">
             <p className="text-[11px] font-extrabold text-forest">
-              جسر الباك الحقيقي · <BdiLtr>{cibleBacActive.pointsProteges}</BdiLtr> محمية
+              جسر الباك الحقيقي ·{' '}
+              <BdiLtr>{cibleBacActive.pointsProteges.replace(/\s*ن$/, '')}</BdiLtr> ن محمية
             </p>
             <p className="text-xs font-bold text-ink">{cibleBacActive.labelBac}</p>
           </div>

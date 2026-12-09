@@ -60,6 +60,7 @@ import {
   XRayConsigneSheet,
   useXRayConsigneSheet,
 } from './methodologie/XRayConsigneSheet';
+import AnatomieConsigneXRay from './methodologie/AnatomieConsigneXRay';
 
 interface Props {
   sujet: SujetOfficiel;
@@ -620,50 +621,10 @@ export default function EntraineurSujet({
             })}
           </div>
 
-          {/* ── الخطوة 1: فكّ التعليمة ── */}
+          {/* ── الخطوة 1: فكّ التعليمة (التشريح الدقيق بـ 4 عدسات + خريطة 0.25 ن) ── */}
           {etapeBoussole === 1 && (
-            <div className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/65 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-extrabold text-forest">
-                  <Compass size={15} strokeWidth={2.4} aria-hidden="true" />
-                  تشريح البوصلة للتعليمة
-                </span>
-                <span
-                  className={`font-extrabold ${
-                    guide.typeTache === 'complexe' ? 'text-honey-ink' : 'text-forest'
-                  }`}
-                >
-                  {guide.libelleTypeTache}
-                </span>
-              </div>
-
-              <p className="text-xs leading-relaxed text-ink-soft">{guide.raisonTypeTache}</p>
-
-              {guide.alerteCameleon && (
-                <div className="flex items-start gap-2 rounded-xl border border-honey-line bg-honey-soft/75 p-3 text-xs font-bold leading-relaxed text-honey-ink">
-                  <AlertTriangle
-                    size={16}
-                    strokeWidth={2.4}
-                    className="mt-0.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{guide.alerteCameleon}</span>
-                </div>
-              )}
-
-              <div className="border-t border-line pt-3">
-                <p className="text-xs font-extrabold text-ink">خطّة ورقة الإجابة الرسمية:</p>
-                <ol className="mt-2 space-y-2 text-xs leading-relaxed text-ink-soft">
-                  {guide.planFeuilleExamen.map((etape, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sage-soft text-[11px] font-black text-forest tnum">
-                        {nb(i + 1)}
-                      </span>
-                      <span>{etape.replace(/^\d+\.\s*/, '')}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+            <div className="mt-4 space-y-3 rounded-2xl border border-line bg-cream/65 p-3.5 sm:p-4">
+              <AnatomieConsigneXRay analyse={guide.analyseXray} compact />
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button

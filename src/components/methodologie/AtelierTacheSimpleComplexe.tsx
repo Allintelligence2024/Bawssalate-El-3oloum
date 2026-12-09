@@ -1,14 +1,18 @@
 // مختبر «تعليمة مغلقة أم مفتوحة؟» — تدريب سريع على التمييز بين المهمة البسيطة والمهمة المركّبة وهيكلة الإجابة في البكالوريا.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   DEFIS_TACHES_METHODO,
   evaluerChoixTache,
   type TypeTache,
 } from '../../data/methodologie/kitfiMethodo';
 import { DEFIS_VERBES_CAMELEONS } from '../../data/methodologie/kitfiVague1';
+import { analyserConsigneBac } from '../../data/methodologie/analyseurConsigne';
+import { RubanAnatomieConsigne } from './AnatomieConsigneXRay';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
+import { enregistrerFuite, enregistrerReparationFuite } from '../../utils/radarFuites';
+import { BdiLtr } from '../BdiLtr';
 
 const LTR_ISOLATE = { direction: 'ltr', unicodeBidi: 'isolate' } as const;
 
@@ -41,10 +45,15 @@ export default function AtelierTacheSimpleComplexe({
   const [modeLangueCam, setModeLangueCam] = useState<'papier' | 'darja'>('papier');
 
   const defi = DEFIS_TACHES_METHODO[index];
+  const analyseDefi = useMemo(() => analyserConsigneBac(defi.consigne), [defi.consigne]);
   const resultat = choix ? evaluerChoixTache(defi, choix) : null;
   const estReussi = tachesReussies.includes(defi.id);
 
   const cameleon = DEFIS_VERBES_CAMELEONS[idxCam];
+  const analyseCameleon = useMemo(
+    () => analyserConsigneBac(cameleon.consigne),
+    [cameleon.consigne],
+  );
   const optCamChoisie = choixCam
     ? cameleon.options.find((o) => o.id === choixCam) ?? null
     : null;
@@ -56,8 +65,10 @@ export default function AtelierTacheSimpleComplexe({
     if (evalRes.ok) {
       sonJuste();
       onTacheReussie(defi.id);
+      enregistrerReparationFuite('verbes_action');
     } else {
       sonFaux();
+      enregistrerFuite('verbes_action', 'tache-simple-complexe', defi.consigne.slice(0, 60));
     }
   }
 
@@ -74,8 +85,10 @@ export default function AtelierTacheSimpleComplexe({
     if (opt?.estCorrect) {
       sonJuste();
       onCameleonReussi?.(cameleon.id);
+      enregistrerReparationFuite('verbes_action');
     } else {
       sonFaux();
+      enregistrerFuite('verbes_action', 'radar-cameleon', cameleon.verbe);
     }
   }
 
@@ -236,7 +249,11 @@ export default function AtelierTacheSimpleComplexe({
           </div>
 
           <blockquote className="font-naskh mt-3 rounded-2xl border border-forest/25 bg-bg/80 p-4 text-base font-extrabold leading-relaxed text-ink sm:text-lg">
-            «{defi.consigne}»
+            {resultat ? (
+              <RubanAnatomieConsigne segments={analyseDefi.segmentsAnatomie} />
+            ) : (
+              <>«{defi.consigne}»</>
+            )}
           </blockquote>
 
           {!choix && (
@@ -288,9 +305,20 @@ export default function AtelierTacheSimpleComplexe({
               </div>
 
               <div className="rounded-2xl border border-line bg-bg/60 p-4">
-                <h3 className="text-xs font-black text-forest">
-                  هيكل الإجابة المضمون في سلم التنقيط:
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-black text-forest">
+                    هيكل الإجابة المضمون في سلم التنقيط:
+                  </h3>
+                  <span className="tnum rounded-md bg-sage-soft px-2 py-0.5 text-[10.5px] font-black text-forest">
+                    {nb(defi.squelette.length)}{' '}
+                    {defi.type === 'complexe' ? 'خطوات مخفية' : 'خطوة مباشرة'} ·{' '}
+                    <BdiLtr>
+                      {analyseDefi.positionBacEstimee.tempsMin}–
+                      {analyseDefi.positionBacEstimee.tempsMax}
+                    </BdiLtr>{' '}
+                    د
+                  </span>
+                </div>
                 <ol className="mt-2.5 space-y-2 text-xs font-semibold leading-relaxed text-ink sm:text-sm">
                   {defi.squelette.map((etape, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
@@ -361,7 +389,11 @@ export default function AtelierTacheSimpleComplexe({
           </div>
 
           <blockquote className="font-naskh mt-3 rounded-2xl border border-forest/30 bg-sage-soft/30 p-4 text-base font-black leading-relaxed text-ink sm:text-lg">
-            «{cameleon.consigne}»
+            {optCamChoisie ? (
+              <RubanAnatomieConsigne segments={analyseCameleon.segmentsAnatomie} />
+            ) : (
+              <>«{cameleon.consigne}»</>
+            )}
           </blockquote>
 
           <p className="mt-4 text-xs font-extrabold text-ink">

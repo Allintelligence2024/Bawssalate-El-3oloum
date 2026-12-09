@@ -16,6 +16,45 @@ import type {
 } from '../../data/methodologie/moustakchifMethodo';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
+import { enregistrerFuite, enregistrerReparationFuite } from '../../utils/radarFuites';
+import { BdiLtr } from '../BdiLtr';
+
+type RoleMotCleSujet = {
+  label: string;
+  badgeClass: string;
+};
+
+function classifierRoleMotCle(texte: string, decodage = ''): RoleMotCleSujet {
+  if (/لغرض|لمعرفة|لتحديد|لتوضيح|بهدف|بغرض|لدراسة/.test(texte)) {
+    return {
+      label: 'هدف التمرين',
+      badgeClass: 'bg-honey-soft text-honey-ink border-honey-line/60',
+    };
+  }
+  if (/مشع|إشعاع|وسم|موسوم|نظير|تقنية|تجربة|حقن|وسط|تركيز|معاملة|قياس|مجهري|نسبة/.test(texte)) {
+    return {
+      label: 'قرينة تجريبية',
+      badgeClass: 'bg-paper text-ink border-line',
+    };
+  }
+  const full = `${texte} ${decodage}`;
+  if (/دواء|مضاد|مثبّط|مثبط|سمّ|سم |طفرة|خلل|مرض|سرطان|توقّف|توقف|تثبيط|انخفاض|شلل/.test(full)) {
+    return {
+      label: 'مادة / خلل',
+      badgeClass: 'bg-clay/12 text-clay border-clay/30',
+    };
+  }
+  if (/تقنية|إشعاع|وسم|تجربة|حقن|وسط|تركيز|معاملة|قياس|مجهري|نسبة/.test(decodage)) {
+    return {
+      label: 'قرينة تجريبية',
+      badgeClass: 'bg-paper text-ink border-line',
+    };
+  }
+  return {
+    label: 'ظاهرة / آلية',
+    badgeClass: 'bg-sage-soft text-forest border-forest/25',
+  };
+}
 
 const LTR_FLEX = { direction: 'ltr' } as const;
 
@@ -50,6 +89,7 @@ export default function AtelierSurligneur({
 }: Props) {
   const [index, setIndex] = useState(0);
   const [trouves, setTrouves] = useState<string[]>([]);
+  const [erreursClics, setErreursClics] = useState(0);
   const [dernierSeg, setDernierSeg] = useState<SegmentSurligneur | null>(null);
   const [choixObjectif, setChoixObjectif] = useState<'explicite' | 'implicite' | null>(null);
   const [brouillonProbleme, setBrouillonProbleme] = useState('');
@@ -62,6 +102,9 @@ export default function AtelierSurligneur({
   const objectifJuste = choixObjectif === cas.typeObjectif;
 
   const motsClesDecodes = cas.segments.filter((s) => s.estMotCle && trouves.includes(s.id));
+  const totalEssais = motsClesDecodes.length + erreursClics;
+  const precisionPct =
+    totalEssais > 0 ? Math.round((motsClesDecodes.length / totalEssais) * 100) : 100;
 
   // استخراج الكلمات المفتاحية القصيرة المتوقعة من المشكل النموذجي لتقييم صياغة التلميذ
   const motsAttendusProbleme = useMemo(() => {
@@ -81,6 +124,7 @@ export default function AtelierSurligneur({
     sonClic();
     setIndex(nouvelIndex);
     setTrouves([]);
+    setErreursClics(0);
     setDernierSeg(null);
     setChoixObjectif(null);
     setBrouillonProbleme('');
@@ -100,6 +144,7 @@ export default function AtelierSurligneur({
       }
     } else {
       sonFaux();
+      setErreursClics((n) => n + 1);
     }
   }
 
@@ -116,6 +161,7 @@ export default function AtelierSurligneur({
     if (type === cas.typeObjectif) {
       sonJuste();
       onReussi(cas.id);
+      enregistrerReparationFuite('verbes_action');
       onSauverIdee?.({
         id: `idee-surligneur-${cas.id}`,
         categorie: 'demarche578',
@@ -125,6 +171,7 @@ export default function AtelierSurligneur({
       });
     } else {
       sonFaux();
+      enregistrerFuite('verbes_action', 'surligneur-objectif', cas.titre);
     }
   }
 
@@ -328,32 +375,58 @@ export default function AtelierSurligneur({
             aria-label="هامش المسوّدة الحيّ"
             className="rounded-2xl border border-honey-line/80 bg-honey-soft/20 p-4 lg:col-span-2"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-honey-line/50 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-honey-line/50 pb-2">
               <p className="text-xs font-black text-honey-ink">هامش مسوّدتك الحيّ</p>
-              <span className="text-[11px] font-extrabold text-forest">
-                <RatioLtr a={motsClesDecodes.length} b={etat.total} />
-              </span>
+              <div className="flex items-center gap-2 text-[11px] font-extrabold">
+                {totalEssais > 0 && (
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 ${
+                      erreursClics === 0
+                        ? 'bg-sage-soft text-forest'
+                        : 'bg-paper text-honey-ink'
+                    }`}
+                    data-testid="surligneur-precision-badge"
+                  >
+                    دقّة <BdiLtr>{precisionPct}%</BdiLtr>
+                  </span>
+                )}
+                <span className="text-forest">
+                  <RatioLtr a={motsClesDecodes.length} b={etat.total} />
+                </span>
+              </div>
             </div>
 
             {motsClesDecodes.length === 0 ? (
               <p className="mt-3 text-xs font-semibold leading-relaxed text-mute">
-                كلّ كلمة مفتاحية تسطّرها في ورقة الموضوع ستُفكّ شفرتها العلمية هنا تلقائيًا تمامًا
-                كما يكتب الأستاذ ملاحظات الهامش في الدقائق الخمس الأولى.
+                كلّ كلمة مفتاحية تسطّرها في ورقة الموضوع ستُفكّ شفرتها العلمية هنا وتُصنّف حسب دورها
+                (ظاهرة · مادة/خلل · قرينة تجريبية · هدف).
               </p>
             ) : (
               <ol className="mt-3 space-y-2">
-                {motsClesDecodes.map((seg, idx) => (
-                  <li
-                    key={seg.id}
-                    className="rounded-xl border border-line bg-paper p-2.5 text-xs leading-relaxed"
-                  >
-                    <p className="font-black text-forest">
-                      <span className="tnum">{nb(idx + 1)}. </span>
-                      {seg.texte}
-                    </p>
-                    <p className="mt-0.5 text-[11.5px] font-medium text-ink-soft">{seg.decodage}</p>
-                  </li>
-                ))}
+                {motsClesDecodes.map((seg, idx) => {
+                  const role = classifierRoleMotCle(seg.texte, seg.decodage);
+                  return (
+                    <li
+                      key={seg.id}
+                      className="rounded-xl border border-line bg-paper p-2.5 text-xs leading-relaxed"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <p className="font-black text-forest">
+                          <span className="tnum">{nb(idx + 1)}. </span>
+                          {seg.texte}
+                        </p>
+                        <span
+                          className={`rounded-md border px-1.5 py-0.5 text-[10px] font-black ${role.badgeClass}`}
+                        >
+                          {role.label}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11.5px] font-medium text-ink-soft">
+                        {seg.decodage}
+                      </p>
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </aside>

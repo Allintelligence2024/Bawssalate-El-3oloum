@@ -11,7 +11,7 @@ import {
 } from '../../utils/xrayConsigneSegments';
 import { nb } from '../../utils/dates';
 import { sonClic } from '../../utils/son';
-import { ScientificText } from '../BdiLtr';
+import { BdiLtr, ScientificText } from '../BdiLtr';
 
 export interface SelectionXRayConsigne {
   consigneTexte: string;
@@ -122,35 +122,90 @@ export function XRayConsigneSheet({
         </div>
 
         <div className="mt-3.5 space-y-3.5 text-xs leading-relaxed">
-          {/* 1. نوع المهمّة ودور الفعل */}
+          {/* 1. نوع المهمّة ودور الفعل + النطاق والوقت */}
           <div className="rounded-2xl border border-forest/25 bg-sage-soft/30 p-3.5">
-            <p className="font-extrabold text-forest">
-              {estCue
-                ? 'إشارة مهمّة مركّبة (استغلال وثيقة إلزامي)'
-                : `المطلوب بدقّة عند «${ficheVerbe?.verbe ?? guide.verbePrincipal}»`}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-extrabold text-forest">
+                {estCue
+                  ? 'إشارة مهمّة مركّبة (استغلال وثيقة إلزامي)'
+                  : `المطلوب بدقّة عند «${ficheVerbe?.verbe ?? guide.verbePrincipal}»`}
+              </p>
+              {guide.positionBacEstimee.tempsMax > 0 && (
+                <span className="tnum rounded-md bg-paper px-2 py-0.5 text-[11px] font-black text-forest">
+                  <BdiLtr>
+                    {guide.positionBacEstimee.tempsMin}–{guide.positionBacEstimee.tempsMax}
+                  </BdiLtr>{' '}
+                  د
+                </span>
+              )}
+            </div>
             <p className="mt-1 font-semibold text-ink">
               {estCue
                 ? 'عبارة «باستغلالك للوثيقة / انطلاقًا من» تعني أنّ القفز للجواب المباشر من الحفظ يُسقط 70% من العلامة: ابدأ باستغلال كلّ شكل ثمّ استنتج ثمّ ركّب.'
                 : ficheVerbe?.roleExact ?? guide.raisonTypeTache}
             </p>
+            {(guide.figuresDetectees.length > 0 || guide.documentsDetectes.length > 0) && (
+              <p className="mt-2 border-t border-forest/15 pt-2 text-[11px] font-extrabold text-forest-deep">
+                السندات المطلوبة:{' '}
+                {Array.from(new Set([...guide.figuresDetectees, ...guide.documentsDetectes])).join(
+                  ' · ',
+                )}
+              </p>
+            )}
           </div>
 
-          {/* 2. الخطوات المرتّبة على ورقة الإجابة */}
+          {guide.alerteCameleon && (
+            <div className="rounded-2xl border border-honey-line bg-honey-soft/55 px-3.5 py-2.5 font-bold text-honey-ink">
+              {guide.alerteCameleon}
+            </div>
+          )}
+
+          {guide.contraintesDetectees.length > 0 && (
+            <div className="rounded-2xl border border-clay/30 bg-clay/8 px-3.5 py-2.5">
+              <p className="font-black text-clay">قيد دقيق في التعليمة:</p>
+              <p className="mt-0.5 font-semibold text-ink">
+                {guide.contraintesDetectees[0].label} — {guide.contraintesDetectees[0].reglePapier}
+              </p>
+            </div>
+          )}
+
+          {/* 2. الخطوات المرتّبة على ورقة الإجابة مع توزيع 0.25 ن */}
           <div>
-            <p className="font-black text-ink">الخطوات المرتّبة على ورقتك:</p>
+            <p className="font-black text-ink">
+              الخطوات المرتّبة على ورقتك وتوزيع الـ <BdiLtr>0.25</BdiLtr> ن:
+            </p>
             <ol className="mt-2 space-y-2">
-              {guide.planFeuilleExamen.slice(0, 4).map((etape, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2 rounded-xl border border-line bg-bg/70 px-3 py-2 text-ink"
-                >
-                  <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-forest text-[11px] font-black text-paper">
-                    {nb(idx + 1)}
-                  </span>
-                  <span className="font-semibold">{etape}</span>
-                </li>
-              ))}
+              {guide.operationsCachees.length > 0
+                ? guide.operationsCachees.slice(0, 4).map((op) => (
+                    <li
+                      key={op.ordre}
+                      className="flex items-start gap-2 rounded-xl border border-line bg-bg/70 px-3 py-2 text-ink"
+                    >
+                      <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-forest text-[11px] font-black text-paper">
+                        {nb(op.ordre)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="font-black">{op.titre}</span>
+                          <span className="tnum shrink-0 rounded bg-sage-soft px-1.5 py-0.5 text-[10px] font-black text-forest">
+                            <BdiLtr>{op.baremeEstime}</BdiLtr> ن
+                          </span>
+                        </div>
+                        <p className="mt-0.5 font-semibold text-ink-soft">{op.detail}</p>
+                      </div>
+                    </li>
+                  ))
+                : guide.planFeuilleExamen.slice(0, 4).map((etape, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 rounded-xl border border-line bg-bg/70 px-3 py-2 text-ink"
+                    >
+                      <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-forest text-[11px] font-black text-paper">
+                        {nb(idx + 1)}
+                      </span>
+                      <span className="font-semibold">{etape}</span>
+                    </li>
+                  ))}
             </ol>
           </div>
 

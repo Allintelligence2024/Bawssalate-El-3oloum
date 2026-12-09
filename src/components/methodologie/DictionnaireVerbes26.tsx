@@ -14,6 +14,7 @@ import {
   analyserConsigneBac,
   EXEMPLES_CONSIGNES_XRAY,
 } from '../../data/methodologie/analyseurConsigne';
+import AnatomieConsigneXRay from './AnatomieConsigneXRay';
 import { nb } from '../../utils/dates';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
 
@@ -324,103 +325,10 @@ export default function DictionnaireVerbes26({
             </div>
           </div>
 
-          {/* نتائج الأشعّة السينية للتعليمة */}
-          {analyseXray.scoreConfiance !== 'inconnu' ? (
-            <div className="space-y-3.5 border-t border-line pt-4" data-testid="xray-resultat">
-              {/* بطاقة الحكم: مغلقة أم مفتوحة + الأفعال المكتشفة */}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div
-                  className={`rounded-2xl border p-4 ${
-                    analyseXray.typeTache === 'complexe'
-                      ? 'border-honey-line bg-honey-soft/35'
-                      : 'border-forest/35 bg-sage-soft/45'
-                  }`}
-                >
-                  <p className="text-[11px] font-extrabold text-mute">تشخيص نوع المهمة:</p>
-                  <p
-                    className={`font-naskh mt-1 text-base font-black ${
-                      analyseXray.typeTache === 'complexe' ? 'text-honey-ink' : 'text-forest'
-                    }`}
-                  >
-                    {analyseXray.typeTache === 'complexe'
-                      ? 'مهمة مركّبة (تعليمة مفتوحة)'
-                      : 'مهمة بسيطة (تعليمة مغلقة)'}
-                  </p>
-                  <p className="mt-1.5 text-xs font-semibold leading-relaxed text-ink">
-                    {analyseXray.raisonTypeTache}
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-line bg-bg/70 p-4">
-                  <p className="text-[11px] font-extrabold text-mute">
-                    الأفعال الأدائية المكتشفة ({nb(analyseXray.verbesDetectes.length)}):
-                  </p>
-                  <div className="mt-2 space-y-2">
-                    {analyseXray.verbesDetectes.map((v) => (
-                      <div key={v.id} className="rounded-xl border border-forest/25 bg-paper px-3 py-2 text-xs">
-                        <p className="font-black text-forest">{v.verbe}</p>
-                        <p className="mt-0.5 font-semibold text-ink-soft">{v.roleExact}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* تنبيه الفعل الحِربائي إذا انطبق */}
-              {analyseXray.alerteCameleon && (
-                <div
-                  role="alert"
-                  className="rounded-2xl border-2 border-honey-line bg-honey-soft/50 p-3.5 text-xs font-extrabold leading-relaxed text-honey-ink"
-                >
-                  ⚠ {analyseXray.alerteCameleon}
-                </div>
-              )}
-
-              {/* خطّة ورقة الإجابة الجاهزة خطوة بخطوة */}
-              <div className="rounded-2xl border border-forest/35 bg-paper p-4">
-                <p className="text-xs font-black text-forest sm:text-sm">
-                  خطة ورقة إجابتك الجاهزة خطوة بخطوة (المسوّدة ← الورقة):
-                </p>
-                <ol className="mt-2.5 space-y-2">
-                  {analyseXray.planFeuilleExamen.map((etape, i) => (
-                    <li
-                      key={i}
-                      className="rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs font-bold leading-relaxed text-ink sm:text-sm"
-                    >
-                      {etape}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              {/* صيغ 20/20 المضمونة مقابل الفخاخ الممنوعة */}
-              {analyseXray.formulesGaranties.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-forest/30 bg-sage-soft/40 p-3.5 text-xs leading-relaxed">
-                    <p className="font-black text-forest">✓ صيغ مضمونة في سلم التنقيط:</p>
-                    <ul className="mt-1.5 space-y-1.5 font-semibold text-ink">
-                      {analyseXray.formulesGaranties.map((f, idx) => (
-                        <li key={idx}>• {f}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-2xl border border-clay/30 bg-clay/8 p-3.5 text-xs leading-relaxed">
-                    <p className="font-black text-clay">✕ فخاخ تُفقدك العلامة:</p>
-                    <ul className="mt-1.5 space-y-1.5 font-semibold text-ink">
-                      {analyseXray.piegesAEviter.map((p, idx) => (
-                        <li key={idx}>• {p}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-line bg-bg/50 p-5 text-center text-xs font-bold text-mute">
-              {analyseXray.raisonTypeTache}
-            </div>
-          )}
+          {/* نتائج الأشعّة السينية الدقيقة بـ 4 عدسات + خريطة 0.25 ن */}
+          <div className="border-t border-line pt-4">
+            <AnatomieConsigneXRay analyse={analyseXray} />
+          </div>
         </article>
       )}
 
