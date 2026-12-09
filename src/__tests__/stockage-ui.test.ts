@@ -50,7 +50,13 @@ describe('avertissement stockage au démarrage', () => {
   it('maintient l’avertissement pendant un écran plein écran', async () => {
     const compte = { email: 'eleve@example.com', motDePasse: 'hash', jeton: 'jeton', wilaya: '16', daira: '1', creeLe: '2026-11-17' };
     const sauvegarde = JSON.stringify({ ...etatVierge(), compte });
-    vi.stubGlobal('localStorage', { getItem: (k: string) => k === 'murajih_svt_v1' ? sauvegarde : null, setItem: () => { throw Error('quota'); }, removeItem: () => {} });
+    const passActifStub = JSON.stringify({ actif: true, saison: '2025-2026', expireLe: '2099-06-30' });
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) =>
+        k === 'murajih_svt_v1' ? sauvegarde : k === 'boussole_pass_bac_v1' ? passActifStub : null,
+      setItem: () => { throw Error('quota'); },
+      removeItem: () => {},
+    });
     vi.stubGlobal('sessionStorage', { getItem: (k: string) => k === 'kunz_session_v1' ? compte.email : '1', setItem: () => {}, removeItem: () => {} });
     await act(async () => { root.render(createElement(App)); });
     const bouton = Array.from(zone.querySelectorAll('button')).find(b => b.textContent === 'Ouvrir examen');

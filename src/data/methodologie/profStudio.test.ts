@@ -4,7 +4,7 @@
 // 3) تقييم إعادة التحرير الوزارية الحرّة (evaluerReecritureMinisterielle)
 // 4) محلّل تعليمة الباك الفوري (analyserConsigneBac)
 
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   CAS_ANALYSE_PROF,

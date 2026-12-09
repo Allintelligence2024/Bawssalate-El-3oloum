@@ -1,7 +1,14 @@
 // منهجية البوصلة — مسار ورقة البكالوريا في 4 خطوات موجّهة (اقرأ ← خطّط ← حرّر ← صحّح) + قاموس 26 فعلًا
 // يحافظ على فتح «مختبر الفضول» (Boussole) عند الدخول بدون modeInitial='niveaux'.
 import { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import Boussole from './Boussole';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutOuvrirVueMethodo,
+} from '../utils/passBac';
 import { IcoMethodologieBoussole, IcoRetour } from './Icones';
 import AtelierVerbes from './methodologie/AtelierVerbes';
 import AtelierDocuments from './methodologie/AtelierDocuments';
@@ -439,27 +446,50 @@ export default function Methodologie({
   onOuvrirUltimes,
   onOuvrirSujetBacCible,
 }: Props) {
-  const [vue, setVue] = useState<VueLabo>(() => {
-    if (lancerSprintDirect) return 'sprint';
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
+  const [vue, setVueBrut] = useState<VueLabo>(() => {
+    const actifInit = estPassBacActif();
+    if (lancerSprintDirect && peutOuvrirVueMethodo('sprint', actifInit)) return 'sprint';
     if (vueInitiale && VUES_DIRECTES_VALIDES.has(vueInitiale as VueLabo)) {
-      return vueInitiale as VueLabo;
+      if (peutOuvrirVueMethodo(vueInitiale, actifInit)) {
+        return vueInitiale as VueLabo;
+      }
     }
     return modeInitial === 'niveaux' ? 'hub' : 'boussole';
   });
+
+  const setVue = (cible: VueLabo) => {
+    if (!peutOuvrirVueMethodo(cible, passActif)) {
+      demanderPassBac('methodologie');
+      return;
+    }
+    setVueBrut(cible);
+  };
+
   useEffect(() => {
     if (lancerSprintDirect) {
-      setVue('sprint');
+      if (peutOuvrirVueMethodo('sprint', passActif)) {
+        setVueBrut('sprint');
+      } else {
+        demanderPassBac('methodologie');
+      }
       onSprintConsomme?.();
     }
-  }, [lancerSprintDirect, onSprintConsomme]);
+  }, [lancerSprintDirect, onSprintConsomme, passActif]);
   useEffect(() => {
     if (pisteInitiale) setEtapeHubActive(pisteInitiale);
   }, [pisteInitiale]);
   useEffect(() => {
     if (vueInitiale && VUES_DIRECTES_VALIDES.has(vueInitiale as VueLabo)) {
-      setVue(vueInitiale as VueLabo);
+      if (peutOuvrirVueMethodo(vueInitiale, passActif)) {
+        setVueBrut(vueInitiale as VueLabo);
+      } else {
+        demanderPassBac('methodologie');
+      }
     }
-  }, [vueInitiale]);
+  }, [vueInitiale, passActif]);
   useEffect(() => {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1103,6 +1133,7 @@ export default function Methodologie({
                         const c = compterOutil(outil.id);
                         const termine = c.total > 0 && c.faits >= c.total;
                         const cible = CIBLE_BAC_PAR_ATELIER[outil.id];
+                        const verrouille = !peutOuvrirVueMethodo(outil.id, passActif);
                         return (
                           <article
                             key={outil.id}
@@ -1114,11 +1145,16 @@ export default function Methodologie({
                                   {!afficherToutHub ? `المستوى ${nb(idxOutil + 1)} · ` : ''}
                                   {outil.sousTitre}
                                 </p>
-                                {cible && (
+                                {verrouille ? (
+                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-honey-line bg-honey-soft/70 px-1.5 py-0.5 text-[10px] font-black text-honey-ink">
+                                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                    <span>Pass Bac</span>
+                                  </span>
+                                ) : cible ? (
                                   <span className="shrink-0 rounded-md bg-sage-soft/70 px-1.5 py-0.5 text-[10px] font-black text-forest">
                                     <BdiLtr>{cible.pointsProteges.replace(/\s*ن$/, '')}</BdiLtr> ن
                                   </span>
-                                )}
+                                ) : null}
                               </div>
                               <h5 className="font-naskh mt-1 text-sm font-extrabold text-ink sm:text-base">
                                 {outil.titre}
@@ -1139,7 +1175,7 @@ export default function Methodologie({
                                 aria-label={`ابدأ ورشة ${outil.titre}`}
                                 className="btn btn-secondary min-h-[38px] px-3.5 text-xs font-extrabold"
                               >
-                                ابدأ الورشة ←
+                                {verrouille ? 'افتح بـ Pass Bac' : 'ابدأ الورشة ←'}
                               </button>
                             </div>
                           </article>
@@ -1154,9 +1190,16 @@ export default function Methodologie({
                               <p className="text-[11px] font-bold text-mute">
                                 خريطة التمرين <BdiLtr>5–7–8</BdiLtr> + لوح الأدلة الحيّ
                               </p>
-                              <span className="shrink-0 rounded-md bg-sage-soft px-1.5 py-0.5 text-[10px] font-black text-forest">
-                                <BdiLtr>+2.00</BdiLtr> ن
-                              </span>
+                              {!passActif ? (
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-honey-line bg-honey-soft/70 px-1.5 py-0.5 text-[10px] font-black text-honey-ink">
+                                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                  <span>Pass Bac</span>
+                                </span>
+                              ) : (
+                                <span className="shrink-0 rounded-md bg-sage-soft px-1.5 py-0.5 text-[10px] font-black text-forest">
+                                  <BdiLtr>+2.00</BdiLtr> ن
+                                </span>
+                              )}
                             </div>
                             <h5 className="font-naskh mt-1 text-sm font-extrabold text-ink sm:text-base">
                               محاكي التمرين الحقيقي (5–7–8 نقاط)
@@ -1175,7 +1218,7 @@ export default function Methodologie({
                               data-testid="btn-ouvrir-simulateur"
                               className="btn btn-secondary min-h-[38px] px-3.5 text-xs font-extrabold"
                             >
-                              ابدأ المحاكي ←
+                              {!passActif ? 'افتح بـ Pass Bac' : 'ابدأ المحاكي ←'}
                             </button>
                           </div>
                         </article>

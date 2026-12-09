@@ -7,10 +7,17 @@
 // Les énoncés ne sont pas inventés : `options[0]` d'un QCM est une affirmation juste,
 // les suivantes sont les distracteurs voulus par l'auteur (voir utils/fakh.ts).
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Lock } from 'lucide-react';
 import type { Etat } from '../types';
 import { UNITE_PAR_ID, UNITES } from '../data/programme';
 import { nb } from '../utils/dates';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutOuvrirPiegesUnite,
+} from '../utils/passBac';
 import {
   avancementSerie,
   compterFakhGlobal,
@@ -44,10 +51,16 @@ interface Props {
 type Phase = 'choix' | 'jeu' | 'bilan';
 
 export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, onFermer }: Props) {
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
   const jouables = useMemo(() => UNITES.filter((u) => serieFakh(u.id).length > 0), []);
-  const [uniteId, setUniteId] = useState<string | null>(
-    uniteInitiale && serieFakh(uniteInitiale).length > 0 ? uniteInitiale : null,
-  );
+  const [uniteId, setUniteId] = useState<string | null>(() => {
+    if (uniteInitiale && serieFakh(uniteInitiale).length > 0) {
+      return peutOuvrirPiegesUnite(uniteInitiale, estPassBacActif()) ? uniteInitiale : 'u1';
+    }
+    return null;
+  });
   const [phase, setPhase] = useState<Phase>('choix');
   const [index, setIndex] = useState(0);
   const [reponse, setReponse] = useState<boolean | null>(null);
@@ -59,6 +72,10 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
   const globalFakh = useMemo(() => compterFakhGlobal(), []);
 
   const demarrer = (id: string) => {
+    if (!peutOuvrirPiegesUnite(id, passActif)) {
+      demanderPassBac('pieges_88');
+      return;
+    }
     setUniteId(id);
     setIndex(0);
     setJustes(0);
@@ -120,15 +137,33 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
         <div className="flex flex-col gap-2">
           {jouables.map((u) => {
             const av = avancementSerie(etat, u.id);
+            const verrouillee = !peutOuvrirPiegesUnite(u.id, passActif);
             return (
               <div key={u.id} className="carte carte__ligne">
                 <span className="mention mention--vert tnum" aria-hidden="true">{nb(u.numero)}</span>
                 <div className="carte__texte mx-2 flex-1">
                   <p className="carte__titre">{u.titre}</p>
-                  <p className="petit doux">{formaterCompteurFakh(av.trouves, av.total)}</p>
+                  <p className="petit doux">
+                    {formaterCompteurFakh(av.trouves, av.total)}
+                    {verrouillee ? ' · Pass Bac' : ' · مجاني'}
+                  </p>
                 </div>
-                <button type="button" className="btn-mini" onClick={() => demarrer(u.id)}>
-                  {av.finie ? 'عاود' : 'ابدأ'}
+                <button
+                  type="button"
+                  data-testid={`fakh-start-${u.id}`}
+                  className="btn-mini inline-flex items-center gap-1"
+                  onClick={() => demarrer(u.id)}
+                >
+                  {verrouillee ? (
+                    <>
+                      <Lock className="h-3.5 w-3.5 text-honey-ink" aria-hidden="true" />
+                      <span>Pass Bac</span>
+                    </>
+                  ) : av.finie ? (
+                    'عاود'
+                  ) : (
+                    'ابدأ'
+                  )}
                 </button>
               </div>
             );

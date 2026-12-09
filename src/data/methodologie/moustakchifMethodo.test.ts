@@ -1,7 +1,7 @@
 // اختبارات وحدة حتمية لمنطق «مرافق المستكشف الصامت»، «رادار الوثيقة 15ث»،
 // «خريطة التمرين 5-7-8 ولوح الأدلة»، و«بنك أفكاري للباك».
 
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   basculerReviseeIdee,

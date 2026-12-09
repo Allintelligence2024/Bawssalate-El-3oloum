@@ -3,9 +3,16 @@
 // 2) النصّ الموجّه (تركيب لبنات 20/20 باللمس + باني النص العلمي + استوديو النص العلمي)
 // 3) التركيب الحرّ (وضعيات الـ 11 وحدة + جسر التمارين القصوى بالوثائق)
 
-import { useState } from 'react';
-import { ArrowRight, FileText, PenLine, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, FileText, Lock, PenLine, Sparkles } from 'lucide-react';
 import type { Etat, TexteScientifiqueProgres } from '../types';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutOuvrirExercicesUltimes,
+  peutOuvrirSynthesesLibres,
+} from '../utils/passBac';
 import type { SituationSynthese } from '../data/syntheses';
 import {
   chargerRedactionZeroPiegeReussis,
@@ -54,7 +61,22 @@ export default function LaboRedaction({
   onOuvrirUltimes,
   onFermer,
 }: Props) {
-  const [palier, setPalier] = useState<PalierRedaction>(palierInitial);
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
+  const [palier, setPalierBrut] = useState<PalierRedaction>(() => {
+    if (palierInitial === 'libre' && !peutOuvrirSynthesesLibres(estPassBacActif())) {
+      return 'guide';
+    }
+    return palierInitial;
+  });
+  const setPalier = (cible: PalierRedaction) => {
+    if (cible === 'libre' && !peutOuvrirSynthesesLibres(passActif)) {
+      demanderPassBac('syntheses_libres');
+      return;
+    }
+    setPalierBrut(cible);
+  };
   const [sousGuide, setSousGuide] = useState<SousModeGuide>('briques');
   const [modeMoustakchif, setModeMoustakchif] = useState<ModeMoustakchif>(() =>
     chargerModeMoustakchif(),
@@ -148,10 +170,19 @@ export default function LaboRedaction({
 
             <button
               type="button"
-              onClick={onOuvrirUltimes}
-              className="min-h-[38px] shrink-0 rounded-xl border border-forest/30 bg-sage-soft/50 px-2.5 text-[11px] font-extrabold text-forest hover:bg-sage-soft"
+              onClick={() => {
+                if (!peutOuvrirExercicesUltimes(passActif)) {
+                  demanderPassBac('ultimes');
+                  return;
+                }
+                onOuvrirUltimes();
+              }}
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-forest/30 bg-sage-soft/50 px-2.5 text-[11px] font-extrabold text-forest hover:bg-sage-soft"
             >
-              التمارين القصوى
+              {!peutOuvrirExercicesUltimes(passActif) && (
+                <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
+              )}
+              <span>التمارين القصوى</span>
             </button>
           </div>
 
@@ -169,6 +200,7 @@ export default function LaboRedaction({
               ] as const
             ).map(([id, label]) => {
               const actif = palier === id;
+              const verrouille = id === 'libre' && !peutOuvrirSynthesesLibres(passActif);
               return (
                 <button
                   key={id}
@@ -177,11 +209,14 @@ export default function LaboRedaction({
                   aria-selected={actif}
                   data-testid={`tab-labo-${id}`}
                   onClick={() => setPalier(id)}
-                  className={`min-h-[40px] rounded-xl px-2 text-xs font-extrabold whitespace-nowrap transition ${
+                  className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-2 text-xs font-extrabold whitespace-nowrap transition ${
                     actif ? 'bg-forest text-paper' : 'text-ink-soft hover:text-forest'
                   }`}
                 >
-                  {label}
+                  {verrouille && (
+                    <Lock className="h-3 w-3 shrink-0 text-honey-ink" aria-hidden="true" />
+                  )}
+                  <span>{label}</span>
                 </button>
               );
             })}

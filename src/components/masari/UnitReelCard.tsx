@@ -3,12 +3,18 @@
 // ومجسّم الوحدة ثلاثي الأبعاد المستيقظ تدريجياً، والمستكشف الأخضر التفاعلي (SVG).
 
 import { useMemo, useState } from 'react';
+import { Lock } from 'lucide-react';
 import {
   UNITE_PAR_ID,
   cleItem,
   titreItem,
   type ItemChemin,
 } from '../../data/programme';
+import {
+  demanderPassBac,
+  estPassBacActif,
+  peutOuvrirItemProgramme,
+} from '../../utils/passBac';
 import {
   CITATIONS_MASCOTTE,
   MASARI_UNITES,
@@ -47,6 +53,7 @@ interface Props {
   onAllerUniteSuivante?: () => void;
   onAllerDomaineSuivant?: () => void;
   onOuvrirExamenDemain?: (uniteId: string) => void;
+  passActif?: boolean;
   cardRef?: (el: HTMLElement | null) => void;
 }
 
@@ -139,8 +146,10 @@ export default function UnitReelCard({
   onAllerUniteSuivante,
   onAllerDomaineSuivant,
   onOuvrirExamenDemain,
+  passActif,
   cardRef,
 }: Props) {
+  const estPassActif = passActif ?? estPassBacActif();
   const unite = UNITE_PAR_ID[uniteId];
   const uniteMeta = MASARI_UNITES[uniteId];
   const items = useMemo(() => itemsUniteComplets(uniteId), [uniteId]);
@@ -361,6 +370,7 @@ export default function UnitReelCard({
           const statut = statuts[idx];
           const label = item.type === 'jalon' ? 'جسر الوحدة' : titreItem(item);
           const isPopped = popNodeCle === statut.cle;
+          const verrouille = !peutOuvrirItemProgramme(item, estPassActif);
 
           return (
             <div
@@ -372,7 +382,7 @@ export default function UnitReelCard({
                 transform: 'translate(-50%, -50%)',
               }}
             >
-              {statut.estFocal && (
+              {statut.estFocal && !verrouille && (
                 <div className="masari-start-pill" aria-hidden="true">
                   {statut.enCours ? 'تابع' : 'ابدأ'}
                 </div>
@@ -381,24 +391,34 @@ export default function UnitReelCard({
               <button
                 type="button"
                 data-testid={`masari-node-${statut.cle}`}
-                data-node-state={statut.state}
+                data-node-state={verrouille ? 'locked' : statut.state}
                 aria-label={`${label} — ${
-                  statut.state === 'golden'
-                    ? 'باك ذهبي'
-                    : statut.state === 'alive'
-                      ? 'محطة مكتملة'
-                      : statut.enCours
-                        ? 'جاري الإنجاز'
-                        : 'ابدأ المحطة'
+                  verrouille
+                    ? 'متاح ضمن Pass Bac'
+                    : statut.state === 'golden'
+                      ? 'باك ذهبي'
+                      : statut.state === 'alive'
+                        ? 'محطة مكتملة'
+                        : statut.enCours
+                          ? 'جاري الإنجاز'
+                          : 'ابدأ المحطة'
                 }`}
                 onClick={() => {
                   sonClic();
+                  if (verrouille) {
+                    demanderPassBac('programme');
+                    return;
+                  }
                   onSelectNoeud({ item, uniteId, statut });
                 }}
-                className={`masari-node-btn ${isPopped ? 'masari-pop-bloom' : ''}`}
+                className={`masari-node-btn ${isPopped ? 'masari-pop-bloom' : ''} ${
+                  verrouille ? 'opacity-80' : ''
+                }`}
               >
-                {statut.state === 'golden' && <span className="masari-golden-aura" aria-hidden="true" />}
-                {statut.estFocal && (
+                {statut.state === 'golden' && !verrouille && (
+                  <span className="masari-golden-aura" aria-hidden="true" />
+                )}
+                {statut.estFocal && !verrouille && (
                   <span
                     className="masari-current-ring"
                     style={{ '--masari-accent': domaineMeta.accent } as React.CSSProperties}
@@ -411,21 +431,32 @@ export default function UnitReelCard({
                   estJalon={statut.estJalon}
                   enCours={statut.enCours}
                 />
+                {verrouille && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -left-1 grid h-6 w-6 place-items-center rounded-lg border border-honey-line bg-honey-soft text-honey-ink shadow-xs"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                  </span>
+                )}
               </button>
 
               <div className="mt-0.5 max-w-[144px] rounded-full border border-line bg-paper px-2.5 py-0.5 text-center shadow-xs sm:max-w-[176px]">
                 <span
-                  className={`block truncate text-[10.5px] font-extrabold leading-tight sm:text-[11.5px] ${
-                    statut.state === 'golden'
-                      ? 'text-honey-ink'
-                      : statut.state === 'alive'
-                        ? 'text-forest'
-                        : statut.estJalon
-                          ? 'text-honey-ink'
-                          : 'text-ink-soft'
+                  className={`inline-flex max-w-full items-center gap-1 truncate text-[10.5px] font-extrabold leading-tight sm:text-[11.5px] ${
+                    verrouille
+                      ? 'text-mute'
+                      : statut.state === 'golden'
+                        ? 'text-honey-ink'
+                        : statut.state === 'alive'
+                          ? 'text-forest'
+                          : statut.estJalon
+                            ? 'text-honey-ink'
+                            : 'text-ink-soft'
                   }`}
                 >
-                  {statut.estJalon ? '🏆 جسر الوحدة' : label}
+                  {verrouille && <Lock className="h-2.5 w-2.5 shrink-0 text-honey-ink" aria-hidden="true" />}
+                  <span className="truncate">{statut.estJalon ? 'جسر الوحدة' : label}</span>
                 </span>
               </div>
             </div>

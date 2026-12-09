@@ -64,6 +64,7 @@ interface Props {
   onCreerCompte?: () => void;
   onMasquerInvitation?: () => void;
   onAllerExercices?: () => void;
+  passActif?: boolean;
 }
 
 const JOURS_COURTS_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
@@ -119,6 +120,7 @@ export default function Principal({
   onCreerCompte,
   onMasquerInvitation,
   onAllerExercices,
+  passActif = false,
 }: Props) {
   const [energie, setEnergie] = useState<Energie>('moyen');
   const [reposConfirme, setReposConfirme] = useState(false);
@@ -341,7 +343,7 @@ export default function Principal({
               </p>
             </div>
             <span className="shrink-0 whitespace-nowrap rounded-xl bg-honey-ink px-3.5 py-2 text-xs font-extrabold text-paper transition-transform group-hover:-translate-x-0.5">
-              أنقذني ←
+              {passActif ? 'أنقذني ←' : 'Pass Bac · أنقذني'}
             </span>
           </button>
         )}

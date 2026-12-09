@@ -24,8 +24,15 @@ import { calculerTendanceReadiness } from '../utils/readinessEngine';
 import { uniteDeLaClasse } from '../utils/moteur';
 import { UNITES } from '../data/programme';
 import { syncActive } from '../utils/sync';
+import { ShieldCheck, Sparkles } from 'lucide-react';
 import { BdiLtr } from './BdiLtr';
 import AnneauNoteBac from './AnneauNoteBac';
+import {
+  PRIX_PASS_BAC_DA,
+  chargerPassBac,
+  demanderPassBac,
+  type PassBacEtat,
+} from '../utils/passBac';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -73,6 +80,8 @@ interface Props {
   onOuvrirReadiness?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
   onAllerUniteMasari?: (uniteId: string) => void;
+  passBac?: PassBacEtat;
+  onOuvrirPassBac?: () => void;
 }
 
 async function exporterJson(paquet: unknown, nomFichier: string, titre: string): Promise<string> {
@@ -157,7 +166,11 @@ export default function Ana({
   onOuvrirReadiness,
   onChangerUniteDepart,
   onAllerUniteMasari,
+  passBac,
+  onOuvrirPassBac,
 }: Props) {
+  const passEtat = passBac ?? chargerPassBac();
+  const ouvrirPass = onOuvrirPassBac ?? (() => demanderPassBac('general'));
   const [voletLocal, setVoletLocal] = useState<'analyse' | 'reglages'>(voletInitial ?? 'analyse');
   const volet = voletInitial ?? voletLocal;
   const setVolet = (v: 'analyse' | 'reglages') => {
@@ -239,6 +252,59 @@ export default function Ana({
           تابع تطوّر نقطتك على 20، سجلّ أخطائك المنهجية، وتقدّمك في الوحدات الـ 11.
         </p>
       </header>
+
+      {/* بطاقة Pass Bac — 500 دج (واضحة وقابلة للتفعيل في أي لحظة) */}
+      <section
+        aria-label="حالة Pass Bac"
+        data-testid="ana-card-pass-bac"
+        className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+          passEtat.actif
+            ? 'border-forest/35 bg-sage-soft/35'
+            : 'border-honey-line bg-honey-soft/45'
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+              passEtat.actif ? 'bg-forest text-paper' : 'bg-honey-ink text-paper'
+            }`}
+            aria-hidden="true"
+          >
+            {passEtat.actif ? (
+              <ShieldCheck className="h-5 w-5" />
+            ) : (
+              <Sparkles className="h-5 w-5" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <p className="font-naskh text-sm font-black text-ink">
+              {passEtat.actif
+                ? 'Pass Bac مفعّل بالكامل ✓'
+                : `النسخة المجانية (عطلة الشتاء) · Pass Bac بـ ${nb(PRIX_PASS_BAC_DA)} دج`}
+            </p>
+            <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
+              {passEtat.actif ? (
+                <>
+                  كل الوحدات الـ 11، المواضيع الـ 30، والورشات مفتوحة حتى{' '}
+                  <BdiLtr className="tnum font-bold text-ink">{passEtat.expireLe}</BdiLtr>
+                </>
+              ) : (
+                'دفعة واحدة حتى جوان 2026: الوحدات 3–11، 30 موضوع باك، 88 فخًّا، ووضع «عندي فرض غدًا».'
+              )}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          data-testid="ana-btn-pass-bac"
+          onClick={ouvrirPass}
+          className={`btn min-h-[42px] shrink-0 px-3.5 text-xs font-extrabold whitespace-nowrap ${
+            passEtat.actif ? 'btn-secondary' : 'btn-primary'
+          }`}
+        >
+          {passEtat.actif ? 'إدارة التفعيل' : `تفعيل Pass Bac (${nb(PRIX_PASS_BAC_DA)} دج)`}
+        </button>
+      </section>
 
       {/* قسمان فقط بدل ثلاثة: تحليل أدائي + إعداداتي */}
       <nav

@@ -116,10 +116,32 @@ function precacheManifest(): Plugin {
         /^assets\/textesScientifiques-/,
         /^assets\/youtubeCompanion-/,
       ];
-      const assets = Object.keys(bundle)
+      // On ne précache dans la coquille que les assets de démarrage réellement chargés
+      // par index.html (entrée + imports statiques transitifs + CSS) ; tous les écrans
+      // chargés paresseusement (`React.lazy`) restent mis en cache à la volée par `public/sw.js`
+      // dès la première ouverture, garantissant le budget « Lite » (≤ 2,25 Mio).
+      const startupAssets = new Set<string>();
+      const visiterChunk = (fileName: string) => {
+        if (startupAssets.has(fileName)) return;
+        const item = bundle[fileName];
+        if (!item) return;
+        startupAssets.add(fileName);
+        if (item.type === 'chunk') {
+          for (const imp of item.imports) visiterChunk(imp);
+          const meta = (item as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata;
+          if (meta?.importedCss) {
+            for (const css of meta.importedCss) startupAssets.add(css);
+          }
+        }
+      };
+      for (const [fileName, item] of Object.entries(bundle)) {
+        if (item.type === 'chunk' && item.isEntry) visiterChunk(fileName);
+      }
+      const assets = [...startupAssets]
         .filter((f) => /^assets\/.+\.(js|css)$/.test(f))
         .filter((f) => !HORS_PRECACHE.some((r) => r.test(f)))
-        .sort().map((f) => `/${f}`);
+        .sort()
+        .map((f) => `/${f}`);
       const assetsContenu = Object.keys(bundle)
         .filter((f) => /^assets\/(schemasSvt|illustrationsLegacy(?:\.gen)?|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(f))
         .sort();

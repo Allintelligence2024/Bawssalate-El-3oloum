@@ -11,9 +11,16 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Lock,
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutOuvrirTexteScientifique,
+} from '../utils/passBac';
 import {
   SUJETS_TEXTE_SCIENTIFIQUE,
   type SujetTexteScientifique,
@@ -61,12 +68,19 @@ export default function BaniTexteScientifique({
   onEnregistrerProgres,
   onFermer,
 }: Props) {
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
   const initial = useMemo(() => {
-    if (uniteInitiale) {
+    const actifInit = estPassBacActif();
+    if (uniteInitiale && peutOuvrirTexteScientifique(uniteInitiale, actifInit)) {
       const found = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.uniteId === uniteInitiale);
       if (found) return found.id;
     }
-    if (etat.onboarding?.uniteDepart) {
+    if (
+      etat.onboarding?.uniteDepart &&
+      peutOuvrirTexteScientifique(etat.onboarding.uniteDepart, actifInit)
+    ) {
       const found = SUJETS_TEXTE_SCIENTIFIQUE.find(
         (s) => s.uniteId === etat.onboarding?.uniteDepart,
       );
@@ -418,6 +432,10 @@ export default function BaniTexteScientifique({
                 aria-selected={actif}
                 onClick={() => {
                   sonClic();
+                  if (!peutOuvrirTexteScientifique(u.id, passActif)) {
+                    demanderPassBac('textes_scientifiques');
+                    return;
+                  }
                   setFiltreUnite(u.id);
                   const premier = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.uniteId === u.id);
                   if (premier) changerSujet(premier.id);
@@ -425,16 +443,27 @@ export default function BaniTexteScientifique({
                 className={`min-h-[42px] shrink-0 rounded-xl border px-3 py-1.5 text-right text-xs font-extrabold transition-colors ${
                   actif
                     ? 'border-forest bg-forest text-paper'
-                    : 'border-line bg-paper text-ink-soft hover:border-forest/50'
+                    : !peutOuvrirTexteScientifique(u.id, passActif)
+                      ? 'border-line bg-bg/70 text-mute hover:border-honey-line'
+                      : 'border-line bg-paper text-ink-soft hover:border-forest/50'
                 }`}
               >
-                <span className="block">الوحدة {nb(u.numero)}</span>
+                <span className="inline-flex items-center gap-1">
+                  {!peutOuvrirTexteScientifique(u.id, passActif) && (
+                    <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
+                  )}
+                  <span>الوحدة {nb(u.numero)}</span>
+                </span>
                 <span
                   className={`tnum block text-[10px] font-bold ${
                     actif ? 'text-paper/85' : 'text-mute'
                   }`}
                 >
-                  {u.count > 1 ? `${nb(u.count)} مواضيع` : titreCourtSansCoupure(u.titre)}
+                  {!peutOuvrirTexteScientifique(u.id, passActif)
+                    ? 'Pass Bac'
+                    : u.count > 1
+                      ? `${nb(u.count)} مواضيع`
+                      : titreCourtSansCoupure(u.titre)}
                 </span>
               </button>
             );

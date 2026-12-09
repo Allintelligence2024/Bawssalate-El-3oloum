@@ -175,9 +175,13 @@ describe('invitation au compte depuis الرئيسية', () => {
     await monter(createElement(Principal, { ...base, etat: avance, onCreerCompte: creer, onMasquerInvitation: plusTard }));
     const texte = zone!.textContent ?? '';
     expect(texte).toContain('أوّل انتصار');
-    await clic(parTexte('أنشئ حسابي')!);
+    const btnCreer = parTexte('أنشئ حسابي') ?? parTexte('سجّل اسمي وولايتي');
+    expect(btnCreer).toBeTruthy();
+    await clic(btnCreer!);
     expect(creer).toHaveBeenCalledTimes(1);
-    await clic(parTexte('نكمّل بلا حساب')!);
+    const btnPlusTard = parTexte('نكمّل بلا حساب') ?? parTexte('نكمّل هكذا');
+    expect(btnPlusTard).toBeTruthy();
+    await clic(btnPlusTard!);
     expect(plusTard).toHaveBeenCalledTimes(1);
 
     await act(async () => root!.unmount());

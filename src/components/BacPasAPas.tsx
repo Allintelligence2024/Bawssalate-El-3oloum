@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from 'react';
 import type { Etat } from '../types';
-import type { ExerciceOfficiel, SujetOfficiel } from '../data/sujetsOfficiels';
+import { SUJETS_OFFICIELS, type ExerciceOfficiel, type SujetOfficiel } from '../data/sujetsOfficiels';
 import { UNITES } from '../data/programme';
 import { nb } from '../utils/dates';
 import { IcoRetour, IcoVerifie } from './Icones';
@@ -21,8 +21,10 @@ import {
 
 interface Props {
   etat: Etat;
-  sujet: SujetOfficiel;
-  exercice: ExerciceOfficiel;
+  sujet?: SujetOfficiel;
+  exercice?: ExerciceOfficiel;
+  sujetId?: string;
+  exerciceNumero?: number;
   onEtape: (cle: string, qualite: QualiteEtape) => void;
   onTermine: (cle: string) => void;
   onCarnetFaute: (f: { contexte: string; enonce: string; donne: string; diagnostic: string }) => void;
@@ -35,9 +37,46 @@ const QUALITES: { q: QualiteEtape; label: string; sous: string }[] = [
   { q: 0, label: 'ما عرفتش', sous: '+0' },
 ];
 
-export default function BacPasAPas({
+export default function BacPasAPas(props: Props) {
+  const sujetResolu = props.sujet ?? SUJETS_OFFICIELS.find((s) => s.id === props.sujetId);
+  const exerciceResolu =
+    props.exercice ?? sujetResolu?.exercices.find((e) => e.numero === props.exerciceNumero);
+
+  if (!sujetResolu || !exerciceResolu) {
+    return (
+      <div dir="rtl" className="mx-auto max-w-3xl px-4 py-8">
+        <p className="petit doux">تعذّر فتح هذا التمرين الرسمي.</p>
+        <button type="button" className="btn-mini mt-3" onClick={props.onFermer}>
+          → رجوع إلى مواضيع الباك
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <BacPasAPasInterne
+      etat={props.etat}
+      sujet={sujetResolu}
+      exercice={exerciceResolu}
+      onEtape={props.onEtape}
+      onTermine={props.onTermine}
+      onCarnetFaute={props.onCarnetFaute}
+      onFermer={props.onFermer}
+    />
+  );
+}
+
+function BacPasAPasInterne({
   etat, sujet, exercice, onEtape, onTermine, onCarnetFaute, onFermer,
-}: Props) {
+}: {
+  etat: Etat;
+  sujet: SujetOfficiel;
+  exercice: ExerciceOfficiel;
+  onEtape: (cle: string, qualite: QualiteEtape) => void;
+  onTermine: (cle: string) => void;
+  onCarnetFaute: (f: { contexte: string; enonce: string; donne: string; diagnostic: string }) => void;
+  onFermer: () => void;
+}) {
   const etapes = useMemo(() => etapesDe(sujet, exercice), [sujet, exercice]);
   const [index, setIndex] = useState(() => {
     const premier = etapes.findIndex((e) => etat.bacEtapes?.[e.cle] === undefined);

@@ -14,6 +14,7 @@ import {
   Compass,
   FileText,
   Flame,
+  Lock,
   PenLine,
 } from 'lucide-react';
 import type { Etat } from '../types';
@@ -64,6 +65,7 @@ interface Props {
   ouvertRappel3q?: boolean;
   onTravailEffectue?: () => void;
   onOuvrirLecon?: (lessonId: string) => void;
+  passActif?: boolean;
 }
 
 type OngletV2 = 'manhajia' | 'bac';
@@ -131,6 +133,7 @@ export default function Tadarobati({
   ouvertRappel3q,
   onTravailEffectue,
   onOuvrirLecon,
+  passActif = false,
 }: Props) {
   const [onglet, setOngletState] = useState<OngletV2>(() => {
     try {
@@ -276,45 +279,58 @@ export default function Tadarobati({
             </div>
 
             <div className="grid min-w-0 gap-3 sm:grid-cols-2" data-testid="pistes-reflexes-4">
-              {PISTES_REFLEXE_4.map((piste) => (
-                <button
-                  key={piste.id}
-                  type="button"
-                  data-testid={`piste-reflexe-${piste.id}`}
-                  onClick={() =>
-                    ouvrirAteliers({
-                      piste: piste.id,
-                      ...(piste.vueParDefaut ? { vue: piste.vueParDefaut } : {}),
-                    })
-                  }
-                  className="carte carte-interactive group flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden p-4 text-right hover:border-forest hover:bg-sage-soft/25"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="tnum font-naskh text-sm font-black text-forest">
-                        المسار {piste.numero}
+              {PISTES_REFLEXE_4.map((piste) => {
+                const estPisteDecouverte = piste.id === 'etape1';
+                const verrouillee = !passActif && !estPisteDecouverte;
+                return (
+                  <button
+                    key={piste.id}
+                    type="button"
+                    data-testid={`piste-reflexe-${piste.id}`}
+                    onClick={() =>
+                      ouvrirAteliers({
+                        piste: piste.id,
+                        ...(piste.vueParDefaut ? { vue: piste.vueParDefaut } : {}),
+                      })
+                    }
+                    className="carte carte-interactive group flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden p-4 text-right hover:border-forest hover:bg-sage-soft/25"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="tnum font-naskh text-sm font-black text-forest">
+                          المسار {piste.numero}
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-mute">
+                          {verrouillee ? (
+                            <>
+                              <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
+                              <span className="text-honey-ink">Pass Bac</span>
+                            </>
+                          ) : passActif ? (
+                            <span className="text-forest">مفتوح · Pass Bac</span>
+                          ) : (
+                            'مجاني · ورشة اكتشاف'
+                          )}
+                        </span>
+                      </div>
+                      <h3 className="font-naskh mt-1 text-base font-black text-ink">
+                        {piste.titre}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                        {piste.sousTitre}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex min-w-0 items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-mute">
+                        {piste.ladder}
                       </span>
-                      <span className="shrink-0 text-[11px] font-bold text-mute">
-                        3 مستويات متدرّجة
+                      <span className="shrink-0 text-xs font-extrabold text-forest transition-transform group-hover:-translate-x-0.5">
+                        {verrouillee ? 'استكشف ←' : 'تدرّب ←'}
                       </span>
                     </div>
-                    <h3 className="font-naskh mt-1 text-base font-black text-ink">
-                      {piste.titre}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                      {piste.sousTitre}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex min-w-0 items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-                    <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-mute">
-                      {piste.ladder}
-                    </span>
-                    <span className="shrink-0 text-xs font-extrabold text-forest transition-transform group-hover:-translate-x-0.5">
-                      تدرّب ←
-                    </span>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

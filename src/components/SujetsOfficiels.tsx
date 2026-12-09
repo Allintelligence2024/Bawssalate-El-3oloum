@@ -14,9 +14,17 @@ import {
   Eye,
   EyeOff,
   LineChart,
+  Lock,
   Search,
   X,
 } from 'lucide-react';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutLancerSimulation4h30,
+  peutOuvrirSujetBac,
+} from '../utils/passBac';
 import { DUREE_BAC_MIN } from '../utils/simulation';
 import {
   ANNEES_STRUCTUREES,
@@ -112,6 +120,7 @@ function Sujet({
   etat,
   onPasseOutreSujet,
   onOuvrirBriques,
+  onOuvrirGuide,
   simulationDirecte,
 }: {
   sujet: SujetOfficiel;
@@ -119,7 +128,7 @@ function Sujet({
   onChangerMode: (m: 'boussole' | 'lecture') => void;
   exoActif: number;
   onChangerExo: (n: number) => void;
-} & Omit<Props, 'onFermer' | 'onOuvrirPasAPas' | 'onOuvrirGuide' | 'travaillees'>) {
+} & Omit<Props, 'onFermer' | 'onOuvrirPasAPas' | 'travaillees'>) {
   const peutEntrainer = Boolean(
     estEntrainable(sujet.id) && onEvaluerConsigne && onBrouillonConsigne,
   );
@@ -191,6 +200,10 @@ function Sujet({
           <button
             type="button"
             onClick={() => {
+              if (!peutLancerSimulation4h30(estPassBacActif())) {
+                demanderPassBac('simulation');
+                return;
+              }
               setLancerSimu(true);
               onChangerMode('boussole');
             }}
@@ -237,33 +250,47 @@ function Sujet({
       ) : (
         /* الوضع 2: ورقة الموضوع المنظّمة (تبويبات التمارين الثلاثة + بوصلة فورية لكل تعليمة) */
         <div className="space-y-3.5">
-          {/* سطر تعريفي نظيف + زر عناصر الإجابة (بلا ملاحظات تقنية داخلية) */}
+          {/* سطر تعريفي نظيف + مدّة الامتحان الرسمية + زر الموضوع كاملًا / عناصر الإجابة */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-mute">
             <span className={figures.length > 0 ? 'font-bold text-forest-deep' : ''}>
               {figures.length > 0
                 ? `${nb(figures.length)} وثائق مرسومة للقراءة المباشرة`
-                : 'موضوع نصّي منظّم للتدريب'}
+                : 'موضوع نصّي منظّم للتدريب'}{' '}
+              · <span className="tnum">المدّة: {nb(Math.floor(DUREE_BAC_MIN / 60))} سا {nb(DUREE_BAC_MIN % 60)} د</span>
             </span>
 
-            {corrige && (
-              <button
-                type="button"
-                onClick={() => setMontrerReponses((v) => !v)}
-                aria-pressed={montrerReponses}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
-                  montrerReponses
-                    ? 'border-forest bg-sage-soft/70 text-forest-deep'
-                    : 'border-line bg-paper text-ink-soft hover:border-forest/40'
-                }`}
-              >
-                {montrerReponses ? (
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{montrerReponses ? 'إخفاء عناصر الإجابة' : 'إظهار عناصر الإجابة'}</span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {onOuvrirGuide && (
+                <button
+                  type="button"
+                  onClick={() => onOuvrirGuide(sujet.id)}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-forest/30 bg-sage-soft/50 px-3 text-xs font-extrabold text-forest-deep transition-colors hover:bg-sage-soft"
+                >
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>الموضوع كاملًا</span>
+                </button>
+              )}
+
+              {corrige && (
+                <button
+                  type="button"
+                  onClick={() => setMontrerReponses((v) => !v)}
+                  aria-pressed={montrerReponses}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                    montrerReponses
+                      ? 'border-forest bg-sage-soft/70 text-forest-deep'
+                      : 'border-line bg-paper text-ink-soft hover:border-forest/40'
+                  }`}
+                >
+                  {montrerReponses ? (
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{montrerReponses ? 'إخفاء عناصر الإجابة' : 'إظهار عناصر الإجابة'}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* تبويبات التمارين الثلاثة */}
@@ -563,18 +590,28 @@ export default function SujetsOfficiels({
   travaillees,
   simulationDirecte,
 }: Props) {
-  // دمج الأوضاع المتكرّرة في وضعين فقط مع الإبقاء على خصائص الواجهة متوافقة
+  // الإبقاء على خصائص الواجهة متوافقة
   void onOuvrirPasAPas;
-  void onOuvrirGuide;
   void travaillees;
 
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
   const initialNav = lireNavSession();
-  const [annee, setAnnee] = useState<number>(
-    typeof initialNav.annee === 'number' && ANNEES_STRUCTUREES.includes(initialNav.annee)
-      ? initialNav.annee
-      : ANNEES_STRUCTUREES[0],
-  );
-  const [sujetId, setSujetId] = useState<string | null>(initialNav.sujetId ?? null);
+  const [annee, setAnnee] = useState<number>(() => {
+    const cand =
+      typeof initialNav.annee === 'number' && ANNEES_STRUCTUREES.includes(initialNav.annee)
+        ? initialNav.annee
+        : ANNEES_STRUCTUREES[0];
+    if (!estPassBacActif() && cand !== 2026) return 2026;
+    return cand;
+  });
+  const [sujetId, setSujetId] = useState<string | null>(() => {
+    if (!estPassBacActif() && initialNav.sujetId && !peutOuvrirSujetBac(initialNav.sujetId, false)) {
+      return '2026-1';
+    }
+    return initialNav.sujetId ?? null;
+  });
   const [filtreFigures, setFiltreFigures] = useState<boolean>(
     Boolean(initialNav.filtreFigures),
   );
@@ -722,12 +759,22 @@ export default function SujetsOfficiels({
                     const aFig = SUJETS_OFFICIELS.some(
                       (s) => s.annee === a && aDesFigures(s.id),
                     );
+                    const anneeContientGratuit = SUJETS_OFFICIELS.some(
+                      (s) => s.annee === a && peutOuvrirSujetBac(s.id, passActif),
+                    );
+                    const verrouillee = !anneeContientGratuit;
                     const actif = a === anneeActive;
                     return (
                       <button
                         key={a}
                         type="button"
+                        data-testid={`sujets-annee-${a}`}
                         onClick={() => {
+                          if (verrouillee) {
+                            setSelecteurOuvert(false);
+                            demanderPassBac('sujets_bac');
+                            return;
+                          }
                           setAnnee(a);
                           setSujetId(null);
                           setExoActif(1);
@@ -736,11 +783,18 @@ export default function SujetsOfficiels({
                         className={`flex min-h-[40px] flex-col items-center justify-center rounded-xl border px-1.5 py-1 text-xs font-extrabold tnum transition-colors ${
                           actif
                             ? 'border-forest bg-forest text-paper'
-                            : 'border-line bg-cream text-ink-soft hover:border-forest/50'
+                            : verrouillee
+                              ? 'border-line bg-bg/70 text-mute hover:border-honey-line'
+                              : 'border-line bg-cream text-ink-soft hover:border-forest/50'
                         }`}
                       >
-                        <span>{nb(a)}</span>
-                        {aFig && (
+                        <span className="inline-flex items-center gap-1">
+                          {verrouillee && (
+                            <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
+                          )}
+                          <span>{nb(a)}</span>
+                        </span>
+                        {aFig && !verrouillee && (
                           <span
                             className={`text-[9.5px] font-bold ${
                               actif ? 'text-paper/80' : 'text-forest'
@@ -763,11 +817,17 @@ export default function SujetsOfficiels({
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {deAnnee.map((s) => {
                     const estActif = sujet?.id === s.id;
+                    const verrouille = !peutOuvrirSujetBac(s.id, passActif);
                     return (
                       <button
                         key={s.id}
                         type="button"
                         onClick={() => {
+                          if (verrouille) {
+                            setSelecteurOuvert(false);
+                            demanderPassBac('sujets_bac');
+                            return;
+                          }
                           setSujetId(s.id);
                           setExoActif(s.exercices[0]?.numero ?? 1);
                           setSelecteurOuvert(false);
@@ -776,14 +836,21 @@ export default function SujetsOfficiels({
                         className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
                           estActif
                             ? 'border-forest bg-sage-soft/70 text-forest-deep'
-                            : 'border-line bg-cream text-ink-soft hover:border-forest/50'
+                            : verrouille
+                              ? 'border-line bg-bg/70 text-mute hover:border-honey-line'
+                              : 'border-line bg-cream text-ink-soft hover:border-forest/50'
                         }`}
                       >
-                        <span>
-                          الموضوع {nb(s.numero)}
-                          {plusieursSessions ? ` · ${s.session}` : ''}
+                        <span className="inline-flex items-center gap-1">
+                          {verrouille && (
+                            <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
+                          )}
+                          <span>
+                            الموضوع {nb(s.numero)}
+                            {plusieursSessions ? ` · ${s.session}` : ''}
+                          </span>
                         </span>
-                        {aDesFigures(s.id) && (
+                        {aDesFigures(s.id) && !verrouille && (
                           <span className="mt-0.5 text-[10px] font-bold text-forest">
                             مزوّد بوثائق مرسومة
                           </span>
@@ -817,6 +884,7 @@ export default function SujetsOfficiels({
               etat={etat}
               onPasseOutreSujet={onPasseOutreSujet}
               onOuvrirBriques={onOuvrirBriques}
+              onOuvrirGuide={onOuvrirGuide}
               simulationDirecte={simulationDirecte}
             />
           ) : (

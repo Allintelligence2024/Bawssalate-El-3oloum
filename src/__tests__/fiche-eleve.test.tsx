@@ -36,7 +36,7 @@ describe('ملفّي — la fiche A4', () => {
       nom: 'أمينة',
       compte: { email: 'amina@example.invalid', motDePasse: '', jeton: 'j', wilaya: '31', daira: '01', creeLe: '2026-09-01' },
       progression: {
-        a: { statut: 'terminee' as const, phases: [1, 2, 3, 4, 5, 6], minutes: 60, repetitions: 1, intervalle: 2, facilite: 2.5 },
+        'd1-u1-l1-expression-genique': { statut: 'terminee' as const, phases: [1, 2, 3, 4, 5, 6], minutes: 60, repetitions: 1, intervalle: 2, facilite: 2.5 },
       },
     };
     const el = await rendre(etat);
@@ -44,8 +44,8 @@ describe('ملفّي — la fiche A4', () => {
     expect(texte).toContain('أمينة');
     expect(texte).toContain(`1 من ${TOTAL_LECONS}`);
     expect(texte).toContain('وهران');
-    // Anti-anxiété : la fiche le dit elle-même, et n'affiche jamais « /20 ».
-    expect(texte).toContain('لا علامة على 20');
+    // Anti-anxiété : la fiche rappelle que c'est un suivi personnel et n'affiche aucun « /20 » sans examen Readiness.
+    expect(texte).toContain('ورقة عمل شخصية للمتابعة الذاتية');
     expect(texte).not.toContain('/20');
   });
 

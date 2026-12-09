@@ -3,11 +3,18 @@
 // 2) 20 د اختبار الجاهزية (/20 على سلم 5·7·8 الرسمي)
 // 3) 4 سا 30 د باك كامل (محاكاة ورقة البكالوريا الرسمية بالورقة والقلم)
 
-import { useState } from 'react';
-import { ArrowRight, Clock, FileCheck2, Timer } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Clock, FileCheck2, Lock, Timer } from 'lucide-react';
 import type { BilanExamen, Etat, ExamenReadinessRecord } from '../types';
 import type { Qualite } from '../utils/srs';
 import { nb } from '../utils/dates';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutFaireTestReadiness,
+  peutLancerSimulation4h30,
+} from '../utils/passBac';
 import { BdiLtr } from './BdiLtr';
 import ExamBlanc from './ExamBlanc';
 import ExamenReadiness from './ExamenReadiness';
@@ -45,7 +52,18 @@ export default function SalleExamen({
   onOuvrirLaboRedaction,
   onOuvrirSimulation4h30,
 }: Props) {
-  const [preset, setPreset] = useState<PresetExamen>(presetInitial);
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
+  const readinessAutorise = peutFaireTestReadiness(etat, passActif);
+  const simuAutorisee = peutLancerSimulation4h30(passActif);
+
+  const [preset, setPreset] = useState<PresetExamen>(() => {
+    if (presetInitial === 'readiness20' && !peutFaireTestReadiness(etat, estPassBacActif())) {
+      return 'menu';
+    }
+    return presetInitial;
+  });
 
   if (preset === 'rapide10') {
     return (
@@ -138,7 +156,13 @@ export default function SalleExamen({
           <button
             type="button"
             data-testid="preset-exam-20m"
-            onClick={() => setPreset('readiness20')}
+            onClick={() => {
+              if (!readinessAutorise) {
+                demanderPassBac('readiness');
+                return;
+              }
+              setPreset('readiness20');
+            }}
             className="carte group flex flex-col justify-between border-forest/35 bg-sage-soft/25 p-4 text-right transition hover:border-forest sm:p-5"
           >
             <div className="flex items-start justify-between gap-3">
@@ -147,8 +171,15 @@ export default function SalleExamen({
                   <FileCheck2 className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-xs font-extrabold text-forest">
-                    <BdiLtr>20</BdiLtr> دقيقة · سلم <BdiLtr>5 · 7 · 8</BdiLtr> الرسمي
+                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
+                    <span>
+                      <BdiLtr>20</BdiLtr> دقيقة · سلم <BdiLtr>5 · 7 · 8</BdiLtr> الرسمي
+                    </span>
+                    {!readinessAutorise && (
+                      <span className="inline-flex items-center gap-0.5 text-honey-ink">
+                        · <Lock className="h-3 w-3" aria-hidden="true" /> Pass Bac
+                      </span>
+                    )}
                   </p>
                   <h2 className="font-naskh text-lg font-black text-ink">
                     اختبار الجاهزية <BdiLtr>(/20)</BdiLtr>
@@ -162,15 +193,17 @@ export default function SalleExamen({
                     <BdiLtr>{dernierReadiness.noteSur20.toFixed(2)} / 20</BdiLtr>
                   </>
                 ) : (
-                  'تقييم صادق'
+                  '1 مجاني'
                 )}
               </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm">
-              قياس حقيقي على 20 يكشف أكبر سببين لتسرّب نقاطك ويرسم منحنى تطوّرك «قبل ← بعد».
+              {readinessAutorise
+                ? 'قياس حقيقي على 20 يكشف أكبر سببين لتسرّب نقاطك ويرسم منحنى تطوّرك «قبل ← بعد».'
+                : 'أنجزتَ اختبارك المجاني. فعّل Pass Bac لإعادة الاختبار بلا حدود حتى جوان.'}
             </p>
             <span className="mt-3 text-xs font-extrabold text-forest">
-              ابدأ اختبار الجاهزية (/20) ←
+              {readinessAutorise ? 'ابدأ اختبار الجاهزية (/20) ←' : 'افتح بـ Pass Bac ←'}
             </span>
           </button>
 
@@ -178,7 +211,13 @@ export default function SalleExamen({
           <button
             type="button"
             data-testid="preset-exam-4h30"
-            onClick={onOuvrirSimulation4h30}
+            onClick={() => {
+              if (!simuAutorisee) {
+                demanderPassBac('simulation');
+                return;
+              }
+              onOuvrirSimulation4h30();
+            }}
             className="carte group flex flex-col justify-between p-4 text-right transition hover:border-forest hover:bg-sage-soft/25 sm:p-5"
           >
             <div className="flex items-start justify-between gap-3">
@@ -187,8 +226,15 @@ export default function SalleExamen({
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-xs font-extrabold text-honey-ink">
-                    <BdiLtr>4</BdiLtr> سا <BdiLtr>30</BdiLtr> د · ورقة مزدوجة وقلم
+                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-honey-ink">
+                    <span>
+                      <BdiLtr>4</BdiLtr> سا <BdiLtr>30</BdiLtr> د · ورقة مزدوجة وقلم
+                    </span>
+                    {!simuAutorisee && (
+                      <span className="inline-flex items-center gap-0.5">
+                        · <Lock className="h-3 w-3" aria-hidden="true" /> Pass Bac
+                      </span>
+                    )}
                   </p>
                   <h2 className="font-naskh text-lg font-black text-ink">
                     محاكاة البكالوريا الكاملة
@@ -202,7 +248,7 @@ export default function SalleExamen({
               الانتهاء على ورقتك.
             </p>
             <span className="mt-3 text-xs font-extrabold text-forest">
-              افتح محاكاة 4 سا 30 د ←
+              {simuAutorisee ? 'افتح محاكاة 4 سا 30 د ←' : 'افتح بـ Pass Bac ←'}
             </span>
           </button>
         </div>

@@ -11,6 +11,13 @@ import {
 } from '../../utils/xrayConsigneSegments';
 import { nb } from '../../utils/dates';
 import { sonClic } from '../../utils/son';
+import {
+  demanderPassBac,
+  enregistrerUsageXRayAujourdhui,
+  estPassBacActif,
+  peutUtiliserXRay,
+  usagesXRayAujourdhui,
+} from '../../utils/passBac';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 
 export interface SelectionXRayConsigne {
@@ -251,7 +258,17 @@ export function useXRayConsigneSheet() {
   const [selection, setSelection] = useState<SelectionXRayConsigne | null>(null);
   return {
     selectionXRay: selection,
-    ouvrirXRay: (sel: SelectionXRayConsigne) => setSelection(sel),
+    ouvrirXRay: (sel: SelectionXRayConsigne) => {
+      const actif = estPassBacActif();
+      if (!peutUtiliserXRay(usagesXRayAujourdhui(), actif)) {
+        demanderPassBac('xray');
+        return;
+      }
+      if (!actif) {
+        enregistrerUsageXRayAujourdhui();
+      }
+      setSelection(sel);
+    },
     fermerXRay: () => setSelection(null),
   };
 }

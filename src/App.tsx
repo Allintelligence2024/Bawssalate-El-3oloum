@@ -31,7 +31,6 @@ import { CLE_RESTAURATION, restaurationEnAttente, type CarnetBoussole } from './
 import { ajouterJours, aujourdhui } from './utils/dates';
 import { cloturerSeance, debutSemaine, modeIntensifActif, uniteDeLaClasse } from './utils/moteur';
 import type { NiveauMaitrise } from './utils/entrainement';
-import { SUJETS_OFFICIELS } from './data/sujetsOfficiels';
 import { demarrerRevueCroisee, terminerRevueCroisee } from './utils/revueCroisee';
 import { avancementDefi, choisirDefi, consoliderDefi } from './utils/defis';
 import { delaiAvantEnvoi, envoyerSnapshot, syncActive, doitDemanderConsentement, suspendreSync, reprendreSync } from './utils/sync';
@@ -90,7 +89,6 @@ const AtelierImmunite = lazy(() => import('./components/AtelierImmunite'));
 const AtelierOrogenese = lazy(() => import('./components/AtelierOrogenese'));
 const AtelierStructureTerre = lazy(() => import('./components/AtelierStructureTerre'));
 const MoteurAtelierCarte = lazy(() => import('./components/MoteurAtelierCarte'));
-import { atelierCarteParId } from './data/ateliersCartes';
 const Mindmap = lazy(() => import('./components/Mindmap'));
 const Diagnostic = lazy(() => import('./components/Diagnostic'));
 const Recherche = lazy(() => import('./components/Recherche'));
@@ -106,7 +104,27 @@ const OnboardingRapide = lazy(() => import('./components/OnboardingRapide'));
 const LaboRedaction = lazy(() => import('./components/LaboRedaction'));
 const SalleExamen = lazy(() => import('./components/SalleExamen'));
 const Session3MinMix = lazy(() => import('./components/Session3MinMix'));
+const ModalPassBac = lazy(() => import('./components/ModalPassBac'));
 import type { EtapeParcoursMethodo } from './data/methodologie/kitfiPro';
+import {
+  abonnerDemandePassBac,
+  abonnerPassBac,
+  chargerPassBac,
+  enregistrerSession3MinAujourdhui,
+  estAudioUniteGratuit,
+  estJalonGratuit,
+  estLeconGratuite,
+  peutFaireTestReadiness,
+  peutLancerSession3Min,
+  peutLancerSimulation4h30,
+  peutOuvrirExercicesUltimes,
+  peutOuvrirItemProgramme,
+  peutOuvrirModeSurvie,
+  peutOuvrirSynthesesLibres,
+  usagesSession3MinAujourdhui,
+  type PassBacEtat,
+  type RaisonPassBac,
+} from './utils/passBac';
 import { decoderDefiDepuisSearch, type DefiAmi } from './utils/defiPartage';
 import Inscription from './components/Inscription';
 import BaguetteXp from './components/BaguetteXp';
@@ -377,8 +395,23 @@ function AppInterne() {
       // ignore
     }
   };
+  const [passBac, setPassBac] = useState<PassBacEtat>(() => chargerPassBac());
+  const [modalPassBac, setModalPassBac] = useState<RaisonPassBac | null>(null);
+  const passActif = passBac.actif;
+  const ouvrirPassBac = (raison: RaisonPassBac = 'general') => setModalPassBac(raison);
+
+  useEffect(() => {
+    const unsubEtat = abonnerPassBac(setPassBac);
+    const unsubDemande = abonnerDemandePassBac((raison) => setModalPassBac(raison));
+    return () => {
+      unsubEtat();
+      unsubDemande();
+    };
+  }, []);
+
   const lancerAudioEtFakh = (uniteId: string) => {
-    const piste = audioPourUnite(uniteId);
+    const uniteEffective = passActif || estAudioUniteGratuit(uniteId) ? uniteId : 'u1';
+    const piste = audioPourUnite(uniteEffective);
     if (piste && audioGlobal) {
       const url = urlAudioMourchid(piste.fichier);
       if (url) {
@@ -392,7 +425,7 @@ function AppInterne() {
         });
       }
     }
-    setMode({ type: 'fakh', uniteId });
+    setMode({ type: 'fakh', uniteId: passActif ? uniteId : 'u1' });
   };
   const [etat, setEtat] = useState<Etat>(() => chargerEtat());
   const [blocageRestauration, setBlocageRestauration] = useState<'locale' | 'autre' | null>(
@@ -821,6 +854,10 @@ function AppInterne() {
   // ───────────── فتح بنود الطريق ─────────────
 
   function ouvrirItem(item: ItemChemin): void {
+    if (!peutOuvrirItemProgramme(item, passActif)) {
+      ouvrirPassBac('programme');
+      return;
+    }
     if (item.type === 'jalon') {
       setMode({ type: 'jalon', uniteId: item.uniteId });
       return;
@@ -835,6 +872,74 @@ function AppInterne() {
     setLeconLue(false);
     // مسار الدرس السريع (3 خطوات مباشرة · ~8 دقائق) دون شاشة تمهيدية زائدة.
     setMode({ type: 'protocole', lessonId: item.id });
+  }
+
+  function ouvrirLeconProtegee(lessonId: string, retour?: Mode): void {
+    if (!passActif && !estLeconGratuite(lessonId)) {
+      ouvrirPassBac('programme');
+      return;
+    }
+    setMode({ type: 'lecture', lessonId, retour });
+  }
+
+  function ouvrirJalonProtege(uniteId: string): void {
+    if (!passActif && !estJalonGratuit(uniteId)) {
+      ouvrirPassBac('programme');
+      return;
+    }
+    setMode({ type: 'jalon', uniteId });
+  }
+
+  function ouvrirUltimesProtege(): void {
+    if (!peutOuvrirExercicesUltimes(passActif)) {
+      ouvrirPassBac('ultimes');
+      return;
+    }
+    setMode({ type: 'ultimes' });
+  }
+
+  function ouvrirSujetsBacProtege(simulationDirecte?: boolean): void {
+    if (simulationDirecte && !peutLancerSimulation4h30(passActif)) {
+      ouvrirPassBac('simulation');
+      return;
+    }
+    setMode({ type: 'sujetsBac', simulationDirecte });
+  }
+
+  function ouvrirReadinessProtege(uniteId?: string): void {
+    if (!peutFaireTestReadiness(etat, passActif)) {
+      ouvrirPassBac('readiness');
+      return;
+    }
+    setMode({ type: 'readiness', uniteId });
+  }
+
+  function ouvrirModeSurvieProtege(uniteId?: string): void {
+    if (!peutOuvrirModeSurvie(passActif)) {
+      ouvrirPassBac('mode_survie');
+      return;
+    }
+    setMode({ type: 'examenDemain', uniteId });
+  }
+
+  function ouvrirSynthesesLibresProtege(): void {
+    if (!peutOuvrirSynthesesLibres(passActif)) {
+      ouvrirPassBac('syntheses_libres');
+      return;
+    }
+    setMode({ type: 'choixSynthese' });
+  }
+
+  function ouvrirSession3MinProtegee(type: 'session3MinMix' | 'sprint3min', zen?: boolean): void {
+    if (!peutLancerSession3Min(usagesSession3MinAujourdhui(), passActif)) {
+      ouvrirPassBac('session_3min');
+      return;
+    }
+    if (type === 'sprint3min') {
+      setMode({ type: 'sprint3min', zen });
+    } else {
+      setMode({ type: 'session3MinMix' });
+    }
   }
 
   // ───────────── ouverture depuis la الخريطة الذهنية ─────────────
@@ -1140,6 +1245,18 @@ function AppInterne() {
     : <BandeauReprise onOuvrir={() => setRepriseVisible(true)} />);
   const ecranInerte = Boolean(blocageRestauration && repriseVisible);
 
+  const noeudModalPassBac = modalPassBac !== null ? (
+    <Suspense fallback={null}>
+      <ModalPassBac
+        ouvert
+        raison={modalPassBac}
+        passEtat={passBac}
+        onFermer={() => setModalPassBac(null)}
+        onActive={(e) => setPassBac(e)}
+      />
+    </Suspense>
+  ) : null;
+
   if (mode) {
     // كل الشاشات أدناه كسولة التحميل (P3.6): Suspense واحد يغلّفها جميعًا
     return <>
@@ -1151,6 +1268,7 @@ function AppInterne() {
         </ErrorBoundary>
         <MiniLecteurAudio enModePleinEcran={true} />
       </div>
+      {noeudModalPassBac}
     </>;
   }
 
@@ -1389,17 +1507,15 @@ function AppInterne() {
       );
     }
     if (mode.type === 'atelierCarte') {
-      const spec = atelierCarteParId(mode.atelierId);
-      if (!spec) return null;
       return (
         <>
           <MoteurAtelierCarte
-            key={spec.id}
-            spec={spec}
-            fait={Boolean(etat.ateliers?.[spec.id])}
-            onTerminer={() => onTerminerAtelier(spec.id)}
+            key={mode.atelierId}
+            atelierId={mode.atelierId}
+            fait={Boolean(etat.ateliers?.[mode.atelierId])}
+            onTerminer={() => onTerminerAtelier(mode.atelierId)}
             onFermer={() => setMode(null)}
-            onVoirLecon={() => setOuverteLecon(spec.lessonId)}
+            onVoirLeconId={(lessonId) => setOuverteLecon(lessonId)}
           />
           {lecteurAtelier}
         </>
@@ -1541,7 +1657,8 @@ function AppInterne() {
           modeZenInitial={Boolean(mode.zen)}
           onItemReussi={onItemReussi}
           onFermer={() => setMode(null)}
-          onTermine={() =>
+          onTermine={() => {
+            enregistrerSession3MinAujourdhui();
             setEtat((prev) => {
               const auj = aujourdhui();
               const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -1550,8 +1667,8 @@ function AppInterne() {
                 journal,
                 sprints3Min: [...(prev.sprints3Min ?? []), new Date().toISOString()].slice(-60),
               };
-            })
-          }
+            });
+          }}
         />
       );
     }
@@ -1646,23 +1763,11 @@ function AppInterne() {
       );
     }
     if (mode.type === 'bacPasAPas') {
-      const sujet = SUJETS_OFFICIELS.find((s) => s.id === mode.sujetId);
-      const exercice = sujet?.exercices.find((e) => e.numero === mode.exercice);
-      if (!sujet || !exercice) {
-        return (
-          <div dir="rtl" className="mx-auto max-w-3xl px-4 py-8">
-            <p className="petit doux">تعذّر فتح هذا التمرين الرسمي.</p>
-            <button type="button" className="btn-mini mt-3" onClick={() => setMode({ type: 'sujetsBac' })}>
-              → رجوع إلى مواضيع الباك
-            </button>
-          </div>
-        );
-      }
       return (
         <BacPasAPas
           etat={etat}
-          sujet={sujet}
-          exercice={exercice}
+          sujetId={mode.sujetId}
+          exerciceNumero={mode.exercice}
           onEtape={(cle, qualite) => {
             coach.signalerTravailEffectue();
             setEtat((prev) => ({
@@ -1739,7 +1844,7 @@ function AppInterne() {
         <ModeExamenDemain
           etat={etat}
           uniteInitiale={mode.uniteId}
-          onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
+          onOuvrirReadiness={(uniteId) => ouvrirReadinessProtege(uniteId)}
           onFermer={() => setMode(null)}
         />
       );
@@ -1752,6 +1857,10 @@ function AppInterne() {
           uniteInitiale={mode.uniteId}
           onEnregistrerTexteScientifique={onEnregistrerTexteScientifique}
           onChoisirSynthese={(s: SituationSynthese) => {
+            if (!peutOuvrirSynthesesLibres(passActif)) {
+              ouvrirPassBac('syntheses_libres');
+              return;
+            }
             setMode({
               type: 'synthese',
               uniteId: s.id.toUpperCase(),
@@ -1763,7 +1872,7 @@ function AppInterne() {
               retour: { type: 'laboRedaction', palier: 'libre' },
             });
           }}
-          onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+          onOuvrirUltimes={ouvrirUltimesProtege}
           onFermer={() => setMode(null)}
         />
       );
@@ -1784,7 +1893,7 @@ function AppInterne() {
             setOnglet('manhajia');
           }}
           onOuvrirLaboRedaction={() => setMode({ type: 'laboRedaction', palier: 'guide' })}
-          onOuvrirSimulation4h30={() => setMode({ type: 'sujetsBac', simulationDirecte: true })}
+          onOuvrirSimulation4h30={() => ouvrirSujetsBacProtege(true)}
         />
       );
     }
@@ -1794,9 +1903,16 @@ function AppInterne() {
           etat={etat}
           onFermer={() => setMode(null)}
           onOuvrirFakhComplet={() => setMode({ type: 'fakh' })}
-          onOuvrirSprintComplet={() => setMode({ type: 'sprint3min' })}
-          onOuvrirKouest={(lessonId) => setMode({ type: 'kouest', lessonId })}
+          onOuvrirSprintComplet={() => ouvrirSession3MinProtegee('sprint3min')}
+          onOuvrirKouest={(lessonId) => {
+            if (!passActif && !estLeconGratuite(lessonId)) {
+              ouvrirPassBac('programme');
+              return;
+            }
+            setMode({ type: 'kouest', lessonId });
+          }}
           onSessionTerminee={() => {
+            enregistrerSession3MinAujourdhui();
             coach.signalerTravailEffectue();
             setEtat((prev) => {
               const auj = aujourdhui();
@@ -1976,10 +2092,11 @@ function AppInterne() {
       {pret && onglet === 'principal' && (
         <Principal
           etat={etat}
+          passActif={passActif}
           onOuvrirItem={ouvrirItem}
           onDemarrerRevision={(lessonIds) => setMode({ type: 'revision', lessonIds })}
-          onVoirUnite={(uniteId) => setMode({ type: 'jalon', uniteId })}
-          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
+          onVoirUnite={ouvrirJalonProtege}
+          onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId)}
           onBasculerJourPlan30={(cle) =>
             setEtat((prev) => {
               const courant = prev.plan30Jours?.fait ?? [];
@@ -1989,17 +2106,17 @@ function AppInterne() {
               return { ...prev, plan30Jours: { fait } };
             })
           }
-          onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
-          onOuvrirSujetsBac={(simulationDirecte) => setMode({ type: 'sujetsBac', simulationDirecte })}
+          onOuvrirUltimes={ouvrirUltimesProtege}
+          onOuvrirSujetsBac={ouvrirSujetsBacProtege}
           onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
           onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
-          onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
-          onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
+          onOuvrirReadiness={ouvrirReadinessProtege}
+          onOuvrirExamenDemain={ouvrirModeSurvieProtege}
           onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
           onLancerAudioEtFakh={(uniteId) => lancerAudioEtFakh(uniteId)}
           onRelancerOnboarding={() => setOnboardingActif(true)}
           onDefi60={() => setMode({ type: 'defi60' })}
-          onSprint3Min={(zen) => setMode({ type: 'sprint3min', zen })}
+          onSprint3Min={(zen) => ouvrirSession3MinProtegee('sprint3min', zen)}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
           onFakh={(uniteId) => setMode({ type: 'fakh', uniteId })}
           onBriques={() => setMode({ type: 'briques' })}
@@ -2012,9 +2129,10 @@ function AppInterne() {
         <Suspense fallback={<ChargementEcran />}>
           <Masari
             etat={etat}
+            passActif={passActif}
             uniteFocus={uniteFocusMasari}
             onOuvrirItem={ouvrirItem}
-            onVoirUnite={(uniteId) => setMode({ type: 'jalon', uniteId })}
+            onVoirUnite={ouvrirJalonProtege}
             onMarquerNoeudOr={(cle) =>
               setEtat((prev) => ({
                 ...prev,
@@ -2027,7 +2145,7 @@ function AppInterne() {
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
             onChangerUniteDepart={changerUniteDepart}
-            onOuvrirExamenDemain={(uniteId) => setMode({ type: 'examenDemain', uniteId })}
+            onOuvrirExamenDemain={ouvrirModeSurvieProtege}
             onOuvrirLaboCuriosite={() => {
               setOrigineMethodo('masari');
               setOnglet('methodo');
@@ -2040,18 +2158,25 @@ function AppInterne() {
         <Suspense fallback={<ChargementEcran />}>
           <Tadarobati
             etat={etat}
+            passActif={passActif}
             ouvertRappel3q={rappel3qOuvert}
             onTravailEffectue={() => {
               setRappel3qOuvert(false);
               coach.signalerTravailEffectue();
             }}
-            onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
+            onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId)}
             onResultatKafaa={onResultatKafaa}
             onChoisirDefi={(type) => setEtat((prev) => choisirDefi(prev, type))}
-            onDemarrerKouest={(lessonId) => setMode({ type: 'kouest', lessonId })}
-            onOuvrirSession3Min={() => setMode({ type: 'session3MinMix' })}
+            onDemarrerKouest={(lessonId) => {
+              if (!passActif && !estLeconGratuite(lessonId)) {
+                ouvrirPassBac('programme');
+                return;
+              }
+              setMode({ type: 'kouest', lessonId });
+            }}
+            onOuvrirSession3Min={() => ouvrirSession3MinProtegee('session3MinMix')}
             onDefi60={() => setMode({ type: 'defi60' })}
-            onSprint3Min={() => setMode({ type: 'sprint3min' })}
+            onSprint3Min={() => ouvrirSession3MinProtegee('sprint3min')}
             onAllerExercices={() => ouvrirExercices('tadarobati')}
             onDemarrerRevueCroisee={() => {
               const { etat: suivant, lessonIds } = demarrerRevueCroisee(etat);
@@ -2059,13 +2184,13 @@ function AppInterne() {
               setEtat(suivant);
               setMode({ type: 'revision', lessonIds, croisee: true });
             }}
-            onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
-            onOuvrirSujetsBac={(simulationDirecte) => setMode({ type: 'sujetsBac', simulationDirecte })}
+            onOuvrirUltimes={ouvrirUltimesProtege}
+            onOuvrirSujetsBac={ouvrirSujetsBacProtege}
             onOuvrirLaboRedaction={() => setMode({ type: 'laboRedaction', palier: 'phrase' })}
             onOuvrirSalleExamen={() => setMode({ type: 'salleExamen', preset: 'menu' })}
             onOuvrirExamBlanc={() => setMode({ type: 'examBlanc' })}
             onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
-            onOuvrirReadiness={(uniteId) => setMode({ type: 'readiness', uniteId })}
+            onOuvrirReadiness={ouvrirReadinessProtege}
             onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
             onOuvrirMethodo={() => {
               setOrigineMethodo('tadarobati');
@@ -2076,7 +2201,7 @@ function AppInterne() {
               setOnglet('manhajia');
             }}
             onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
-            onOuvrirSyntheses={() => setMode({ type: 'choixSynthese' })}
+            onOuvrirSyntheses={ouvrirSynthesesLibresProtege}
             onOuvrirAteliersCartes={() => ouvrirExercices('tadarobati', 'ateliers')}
             onOuvrirSchemas={() => setMode({ type: 'schemas' })}
             onOuvrirFakh={() => setMode({ type: 'fakh' })}
@@ -2100,14 +2225,14 @@ function AppInterne() {
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}
             onBoussoleEvent={onBoussoleEvent}
-            onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+            onOuvrirUltimes={ouvrirUltimesProtege}
             onOuvrirSujetBacCible={(sujetId, exoNum) => {
               try {
                 sessionStorage.setItem('kunz_sujets_nav_v1', JSON.stringify({ sujetId, exoNum }));
               } catch {
                 // تجاهل
               }
-              setMode({ type: 'sujetsBac' });
+              ouvrirSujetsBacProtege(false);
             }}
           />
         </Suspense>
@@ -2130,11 +2255,11 @@ function AppInterne() {
               onOuvrirOrogenese={() => setMode({ type: 'orogenese' })}
               onOuvrirStructureTerre={() => setMode({ type: 'structureTerre' })}
               onOuvrirMethodo={() => setOnglet('manhajia')}
-              onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+              onOuvrirUltimes={ouvrirUltimesProtege}
               onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
               onOuvrirSchemas={() => setMode({ type: 'schemas' })}
-              onOuvrirSyntheses={() => setMode({ type: 'choixSynthese' })}
-              onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
+              onOuvrirSyntheses={ouvrirSynthesesLibresProtege}
+              onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId)}
             />
           </Suspense>
         </>
@@ -2149,14 +2274,14 @@ function AppInterne() {
             onOuvrirMourchid={() => setMode({ type: 'mourchid' })}
             onBoussoleEvent={onBoussoleEvent}
             onOuvrirBriques={() => setMode({ type: 'briques', uniteId: 'u1' })}
-            onOuvrirUltimes={() => setMode({ type: 'ultimes' })}
+            onOuvrirUltimes={ouvrirUltimesProtege}
             onOuvrirSujetBacCible={(sujetId, exoNum) => {
               try {
                 sessionStorage.setItem('kunz_sujets_nav_v1', JSON.stringify({ sujetId, exoNum }));
               } catch {
                 // تجاهل
               }
-              setMode({ type: 'sujetsBac' });
+              ouvrirSujetsBacProtege(false);
             }}
           />
         </Suspense>
@@ -2165,6 +2290,8 @@ function AppInterne() {
         <Suspense fallback={<ChargementEcran />}>
         <Ana
           etat={etat}
+          passBac={passBac}
+          onOuvrirPassBac={() => ouvrirPassBac('general')}
           carnet={etat.carnet ?? []}
           onEffacerCarnet={onEffacerCarnet}
           onNom={(nom) => setEtat((prev) => ({ ...prev, nom }))}
@@ -2184,7 +2311,7 @@ function AppInterne() {
           }}
           onTailleTexte={(tailleTexte) => setEtat((prev) => ({ ...prev, tailleTexte }))}
           onOuvrirDiagnostic={() => setAfficheDiagnostic(true)}
-          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
+          onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId)}
           onDemarrerRevision={(lessonIds) => setMode({ type: 'revision', lessonIds })}
           onBasculerFavori={basculerFavori}
           onRappel={(rappel) => setEtat((prev) => ({ ...prev, rappel }))}
@@ -2192,8 +2319,8 @@ function AppInterne() {
           onOuvrirConfidentialite={() => setMode({ type: 'confidentialite' })}
           onOuvrirFiche={() => setMode({ type: 'fiche' })}
           evaluationsEntraineur={etat.maitriseSujets}
-          onOuvrirEntraineur={() => setMode({ type: 'sujetsBac' })}
-          onOuvrirReadiness={() => setMode({ type: 'readiness' })}
+          onOuvrirEntraineur={() => ouvrirSujetsBacProtege(false)}
+          onOuvrirReadiness={() => ouvrirReadinessProtege()}
           onChangerUniteDepart={changerUniteDepart}
           voletInitial={voletAna}
           onChangerVolet={changerVoletAna}
@@ -2256,6 +2383,7 @@ function AppInterne() {
       {pret && <BandeauMiseAJourPwa masque={Boolean(mode)} />}
       </>
     </div>
+    {noeudModalPassBac}
   </>;
 }
 

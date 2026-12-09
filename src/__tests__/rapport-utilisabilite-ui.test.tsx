@@ -110,14 +110,15 @@ describe('B1 — un invité entre vraiment dans l’application', () => {
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’invité').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('مهمّة اليوم');
+    expect(texte).toContain('حصّة اليوم');
+    expect(texte).toContain('واش راك دير درك؟');
     localStorage.clear();
     sessionStorage.clear();
   });
 });
 
 describe('B2 — une seule action principale sur l’accueil', () => {
-  it('la mission du jour passe en premier sur الرئيسية et une seule entrée commence par « ابدأ »', async () => {
+  it('la séance adaptative du jour et le sélecteur d’énergie vivent sur الرئيسية sans كويست اليوم', async () => {
     const etat = migrerEtat({});
     await monter(
       <Principal
@@ -129,15 +130,13 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte.indexOf('مهمّة اليوم'), 'carte mission absente').toBeGreaterThan(-1);
-    expect(texte, 'le quiz vit sur la porte تدريباتي').not.toContain('كويست اليوم');
-
-    const demarrages = boutons().filter((b) => (b.textContent ?? '').trim().startsWith('ابدأ'));
-    expect(demarrages).toHaveLength(1);
-    expect(demarrages[0].textContent).toMatch(/ابدأ \d+ دقائق/);
+    expect(texte.indexOf('حصّة اليوم'), 'carte séance adaptative absente').toBeGreaterThan(-1);
+    expect(texte, 'le quiz vit sur la porte الباك والمنهجية').not.toContain('كويست اليوم');
+    expect(zone!.querySelector('[aria-label="حصّة اليوم"]')).toBeTruthy();
+    expect(zone!.querySelector('[aria-label="كيف حالك اليوم"]')).toBeTruthy();
   });
 
-  it('le quiz du jour et les التمارين القصوى vivent ensemble sur تدريباتي, sans امتحان تجريبي', async () => {
+  it('la porte الباك والمنهجية regroupe جلسة 3 د يومية et les 2 onglets المنهجية / الباك, sans امتحان تجريبي', async () => {
     const etat = migrerEtat({});
     await monter(
       <Tadarobati
@@ -153,14 +152,15 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte.indexOf('كويست اليوم'), 'carte kouest absente').toBeGreaterThan(-1);
-    expect(texte.indexOf('التمارين القصوى'), 'section التمارين القصوى absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('جلسة 3 د يومية'), 'barre جلسة 3 د يومية absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('المنهجية'), 'onglet المنهجية absent').toBeGreaterThan(-1);
+    expect(texte.indexOf('الباك'), 'onglet الباك absent').toBeGreaterThan(-1);
     expect(texte, 'امتحان تجريبي doit être retiré').not.toContain('امتحان تجريبي');
   });
 });
 
 describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire', () => {
-  it('une installation neuve ouvre الرئيسية avec la carte du guide, sans péage', async () => {
+  it('une installation neuve ouvre الرئيسية directement, sans péage', async () => {
     localStorage.clear();
     sessionStorage.clear();
     const { readFileSync } = await import('node:fs');
@@ -173,8 +173,8 @@ describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire'
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’entrée').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('المستكشف يفتح الحصة');
-    expect(texte).toContain('مهمّة اليوم');
+    expect(texte).toContain('حصّة اليوم');
+    expect(texte).toContain('واش راك دير درك؟');
     localStorage.clear();
     sessionStorage.clear();
   });

@@ -5,7 +5,7 @@
 // - نفس المسار المتوقّع في 3 مراحل سريعة (~3 د): ابنِ الخريطة ← اربط الفكرة ← تثبيت سريع + بطاقة الخريطة الصوتية.
 
 import { useEffect, useRef, useState } from 'react';
-import type { AtelierCarteSpec } from '../data/ateliersCartes';
+import { atelierCarteParId, type AtelierCarteSpec } from '../data/ateliersCartes';
 import {
   choisirCarteNoeud,
   creerEtatAtelier,
@@ -25,21 +25,46 @@ import CarteAtelierSvg from './CarteAtelierSvg';
 import MascotteKunz from './MascotteKunz';
 
 interface Props {
+  spec?: AtelierCarteSpec;
+  atelierId?: string;
+  fait?: boolean;
+  onFermer: () => void;
+  onTerminer: () => void;
+  onVoirLecon?: () => void;
+  onVoirLeconId?: (lessonId: string) => void;
+}
+
+const ETIQUETTES_ETAPES = ['ابنِ الخريطة', 'اربط الفكرة', 'تثبيت والبطاقة'] as const;
+
+export default function MoteurAtelierCarte(props: Props) {
+  const specResolue = props.spec ?? (props.atelierId ? atelierCarteParId(props.atelierId) : undefined);
+  if (!specResolue) return null;
+  return (
+    <MoteurAtelierCarteInterne
+      spec={specResolue}
+      fait={props.fait}
+      onFermer={props.onFermer}
+      onTerminer={props.onTerminer}
+      onVoirLecon={
+        props.onVoirLecon ??
+        (props.onVoirLeconId ? () => props.onVoirLeconId!(specResolue.lessonId) : undefined)
+      }
+    />
+  );
+}
+
+function MoteurAtelierCarteInterne({
+  spec,
+  onFermer,
+  onTerminer,
+  onVoirLecon,
+}: {
   spec: AtelierCarteSpec;
   fait?: boolean;
   onFermer: () => void;
   onTerminer: () => void;
   onVoirLecon?: () => void;
-}
-
-const ETIQUETTES_ETAPES = ['ابنِ الخريطة', 'اربط الفكرة', 'تثبيت والبطاقة'] as const;
-
-export default function MoteurAtelierCarte({
-  spec,
-  onFermer,
-  onTerminer,
-  onVoirLecon,
-}: Props) {
+}) {
   const [etat, setEtat] = useState(() => creerEtatAtelier(spec));
   const [enLectureAudio, setEnLectureAudio] = useState(false);
   const applaudissementJoue = useRef(false);

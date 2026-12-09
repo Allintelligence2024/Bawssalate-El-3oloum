@@ -54,7 +54,7 @@ export default function ExercicesUltimes({ etat, onItemReussi, onFermer }: Props
             <span className="block h-4 w-4" aria-hidden="true">
               <IcoRetour />
             </span>
-            <span>رجوع إلى الباك والمنهجية</span>
+            <span>رجوع إلى التدريبات والمنهجية</span>
           </button>
           <span className="tnum rounded-full border border-forest/30 bg-sage-soft px-3 py-1 text-xs font-extrabold text-forest-deep">
             أنجزت {nb(nbReussis)} من {nb(EXERCICES_ULTIMES.length)}

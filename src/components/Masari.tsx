@@ -35,6 +35,7 @@ interface Props {
   onChangerUniteDepart?: (uniteId: string) => void;
   onOuvrirExamenDemain?: (uniteId: string) => void;
   uniteFocus?: string | null;
+  passActif?: boolean;
 }
 
 interface BurstEffect {
@@ -55,6 +56,7 @@ export default function Masari({
   onChangerUniteDepart,
   onOuvrirExamenDemain,
   uniteFocus,
+  passActif,
 }: Props) {
   const faits = useMemo(() => CHEMIN.filter((i) => itemFait(etat, i)).length, [etat]);
   const pourcent = Math.round((faits / Math.max(CHEMIN.length, 1)) * 100);
@@ -407,7 +409,7 @@ export default function Masari({
                 </span>
               </span>
               <div className="min-w-0">
-                <p className="font-naskh truncate text-xs font-black text-ink">ورشات الخرائط</p>
+                <p className="font-naskh truncate text-xs font-black text-ink">الخرائط الذهنية</p>
                 <p className="truncate text-[10.5px] font-bold text-mute">30 خريطة تفاعلية</p>
               </div>
             </button>
@@ -447,6 +449,7 @@ export default function Masari({
                 onAllerUniteSuivante={() => scrollToUnit(uIdx + 1)}
                 onAllerDomaineSuivant={allerDomaineSuivant}
                 onOuvrirExamenDemain={onOuvrirExamenDemain}
+                passActif={passActif}
                 cardRef={(el) => {
                   cardRefs.current[uniteId] = el;
                 }}

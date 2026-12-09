@@ -3,6 +3,7 @@
 // lourd (leçons, laboratoire Boussole, PDF) ne l'est que si l'élève le demande, et son poids
 // lui est annoncé avant de commencer — sur un forfait mobile, ce n'est pas un détail.
 import { useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
 import {
   etatHorsLigne,
   etatMedias,
@@ -13,6 +14,12 @@ import {
   type EtatMedias,
 } from '../utils/pwa';
 import { ecrireDataSaver4G, lireDataSaver4G, surChangementDataSaver } from '../utils/dataSaver';
+import {
+  abonnerPassBac,
+  demanderPassBac,
+  estPassBacActif,
+  peutTelechargerAudiosHorsLigne,
+} from '../utils/passBac';
 import { BoutonInstallerPwa } from './BoutonInstallerPwa';
 
 /** En Mo, arrondi au dixième : plus lisible qu'un nombre d'octets, plus honnête qu'un arrondi entier. */
@@ -28,6 +35,7 @@ export default function CarteHorsLigne() {
   const [erreur, setErreur] = useState(false);
   const [quotaInsuffisant, setQuotaInsuffisant] = useState(false);
   const [dataSaver, setDataSaver] = useState<boolean>(() => lireDataSaver4G());
+  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
 
   async function verifier() {
     try {
@@ -69,6 +77,10 @@ export default function CarteHorsLigne() {
   }
 
   async function telechargerMedias(pack: 'images' | 'audios') {
+    if (pack === 'audios' && !peutTelechargerAudiosHorsLigne(passActif)) {
+      demanderPassBac('audios_hors_ligne');
+      return;
+    }
     setOccupe(pack);
     setErreur(false);
     setQuotaInsuffisant(false);
@@ -106,7 +118,12 @@ export default function CarteHorsLigne() {
 
   useEffect(() => {
     void verifier();
-    return surChangementDataSaver(setDataSaver);
+    const unsubDataSaver = surChangementDataSaver(setDataSaver);
+    const unsubPass = abonnerPassBac((e) => setPassActif(e.actif));
+    return () => {
+      unsubDataSaver();
+      unsubPass();
+    };
   }, []);
 
   function basculerDataSaver() {
@@ -259,13 +276,20 @@ export default function CarteHorsLigne() {
                   type="button"
                   disabled={occupé !== null || medias.audiosPresents === medias.audiosTotal}
                   onClick={() => void telechargerMedias('audios')}
-                  className="btn btn-ghost min-h-[44px] border border-line px-3 text-xs font-bold"
+                  className="btn btn-ghost inline-flex min-h-[44px] items-center gap-1.5 border border-line px-3 text-xs font-bold"
                 >
-                  {occupé === 'audios'
-                    ? 'جارٍ تنزيل الصوتيات…'
-                    : medias.audiosPresents === medias.audiosTotal
-                      ? 'الصوتيات مكتملة'
-                      : 'تنزيل الصوتيات الكاملة'}
+                  {!passActif && medias.audiosPresents < medias.audiosTotal && (
+                    <Lock className="h-3.5 w-3.5 text-honey-ink" aria-hidden="true" />
+                  )}
+                  <span>
+                    {occupé === 'audios'
+                      ? 'جارٍ تنزيل الصوتيات…'
+                      : medias.audiosPresents === medias.audiosTotal
+                        ? 'الصوتيات مكتملة'
+                        : passActif
+                          ? 'تنزيل الصوتيات الكاملة'
+                          : 'Pass Bac · الصوتيات الكاملة'}
+                  </span>
                 </button>
               </div>
             )}

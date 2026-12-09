@@ -2,8 +2,6 @@
 // السجلّ المركزي الوحيد لمفاتيح وحدات V2/V3 (المنهجية، مختبر الفضول، وضع الإنقاذ، والتوجيه الذكي).
 // مصدر الحقيقة الموحّد لـ «مستواي»، XP، التصدير الاحتياطي (paquetExportComplet)، والاستيراد، والتصفير الكامل.
 
-import { calculerStatsMethodoUnifiees } from '../data/methodologie/statsMethodoUnifiees';
-
 export const CLES_V2 = [
   'kunz_methodo_kitfi_v1',
   'boussole_sprint_methodo_v1',
@@ -75,15 +73,71 @@ export function viderDonneesV2(): void {
   }
 }
 
+function compterTableauStrings(brut: string | null): number {
+  if (!brut) return 0;
+  try {
+    const parsed: unknown = JSON.parse(brut);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string').length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function compterChampsTableaux(brut: string | null, champs: readonly string[]): number {
+  if (!brut) return 0;
+  try {
+    const parsed: unknown = JSON.parse(brut);
+    if (!parsed || typeof parsed !== 'object') return 0;
+    const obj = parsed as Record<string, unknown>;
+    let n = 0;
+    for (const champ of champs) {
+      const val = obj[champ];
+      if (Array.isArray(val)) {
+        n += val.filter((x) => typeof x === 'string').length;
+      }
+    }
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * يحسب عدد أنشطة وحدات V2 المنجزة (ورشات المنهجية الموحّدة + بطاقات مختبر الفضول)
- * بشكل حتمي وآمن في المتصفح والاختبارات، لتغذية `xpDe` و`detailXp` دون تباين.
+ * بشكل حتمي وآمن في المتصفح والاختبارات دون استيراد ملفات البيانات الثقيلة، لتغذية `xpDe` و`detailXp`.
  */
 export function compterActivitesV2(): number {
   if (typeof localStorage === 'undefined') return 0;
   let total = 0;
   try {
-    total += calculerStatsMethodoUnifiees().faits;
+    total += compterChampsTableaux(localStorage.getItem('kunz_labo_reponse_v1'), [
+      'verbesReussis',
+      'documentsFaits',
+      'copiesFaites',
+    ]);
+    total += compterChampsTableaux(localStorage.getItem('kunz_methodo_kitfi_v1'), [
+      'tachesReussies',
+      'schemasQuizReussis',
+    ]);
+    total += compterChampsTableaux(localStorage.getItem('boussole_kitfi_pro_v1'), [
+      'surligneurReussis',
+      'squelettesReussis',
+      'studioTextesReussis',
+      'rayonsXReussis',
+      'traducteurReussis',
+    ]);
+    total += compterChampsTableaux(localStorage.getItem('boussole_kitfi_vague1_v1'), [
+      'cameleonsReussis',
+      'clausesReussies',
+      'conclusionsReussies',
+      'validationsReussies',
+      'plansDoublesReussis',
+      'duosReussis',
+    ]);
+    total += compterTableauStrings(localStorage.getItem('boussole_analyse_prof_v1'));
+    total += compterTableauStrings(localStorage.getItem('boussole_radar_doc_v1'));
+    total += compterTableauStrings(localStorage.getItem('boussole_redaction_zero_piege_v1'));
+    total += compterTableauStrings(localStorage.getItem('boussole_scenarios_temps_bac_v1'));
   } catch {
     // تجاهل آمن
   }

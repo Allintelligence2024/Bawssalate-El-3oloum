@@ -73,8 +73,10 @@ describe('l’écran de fierté', () => {
     expect(texte).toContain('بطاقة الدرس');
     expect(texte).toContain('24 نوفمبر');
     expect(texte).not.toMatch(/%/);
-    // le visuel du guide est bien branché (clair + sombre, un seul visible en CSS)
-    expect(zone!.querySelectorAll('img').length).toBe(2);
+    // le visuel du guide unifié (/mascotte.webp) est bien branché
+    const imgs = zone!.querySelectorAll('img');
+    expect(imgs.length).toBe(1);
+    expect(imgs[0].getAttribute('src')).toContain('mascotte.webp');
   });
 
   it('montre la carte en un clic, puis la cache', async () => {
