@@ -328,7 +328,7 @@ export default function ArbreAnalyse({
               <button
                 type="button"
                 onClick={lancerActionRecommandee}
-                className="btn btn-primary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs"
+                className="btn btn-secondary min-h-[44px] shrink-0 whitespace-nowrap px-4 text-xs"
               >
                 نفّذ الخطوة
               </button>

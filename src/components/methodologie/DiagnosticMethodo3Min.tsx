@@ -3,7 +3,6 @@
 
 import { useState } from 'react';
 import {
-  CAPSULES_SNV,
   QUESTIONS_DIAGNOSTIC_METHODO,
   calculerResultatDiagnostic,
   type ResultatDiagnosticMethodo,
@@ -105,10 +104,8 @@ export default function DiagnosticMethodo3Min({
 
   const resultatActif = resultatLocal ?? resultatExistant;
 
-  // شاشة النتيجة النهائية + خطّة التدخّل
   if (!enCours && resultatActif) {
     const ordreEtapes: EtapeParcoursMethodo[] = ['etape1', 'etape2', 'etape3', 'etape4'];
-    const capsule = CAPSULES_SNV[resultatActif.scoreTotal % CAPSULES_SNV.length];
 
     return (
       <section
@@ -252,48 +249,31 @@ export default function DiagnosticMethodo3Min({
             </div>
           )}
         </div>
-
-        {/* كبسولة تحفيزية «علّمتني SNV أن…» */}
-        <aside className="rounded-2xl border border-honey-line bg-honey-soft/45 px-4 py-3.5 text-xs leading-relaxed">
-          <p className="font-black text-honey-ink">
-            علّمتني العلوم الطبيعية ({capsule.concept})
-          </p>
-          <p className="mt-1 font-semibold text-ink">{capsule.citation}</p>
-        </aside>
       </section>
     );
   }
 
-  // شاشة الأسئلة الثمانية التفاعلية
+  // شاشة الأسئلة الثمانية التفاعلية — تبدأ فورًا بالسؤال 1 دون مقدّمة مطوّلة
   const bonneOption = question.options.find((o) => o.estCorrect);
   const estJuste = choixCourant !== null && bonneOption?.id === choixCourant;
   const pctProgression = Math.round(((index + (choixCourant ? 1 : 0)) / total) * 100);
 
   return (
     <section
-      className="space-y-4"
+      className="space-y-3"
       aria-label="تشخيص المنهجية السريع في 3 دقائق"
       data-testid="diagnostic-methodo-3min"
     >
-      {/* الترويسة وشريط التقدّم */}
-      <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>تشخيص المنهجية في 3 دقائق · 8 فخاخ حقيقية من البكالوريا</span>
-          <span dir="ltr" className="tnum inline-block font-extrabold text-forest">
-            {nb(index + 1)} / {nb(total)}
-          </span>
-        </div>
-
-        <h2 className="font-naskh mt-1.5 text-lg font-black text-ink sm:text-xl">
-          اكتشف الخطوة التي تضيّع لك أكبر عدد من النقاط
-        </h2>
-
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-paper" aria-hidden="true">
+      <div className="flex items-center gap-3">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line/70" aria-hidden="true">
           <div
             className="h-full rounded-full bg-forest transition-all duration-300"
             style={{ width: `${pctProgression}%` }}
           />
         </div>
+        <span dir="ltr" className="tnum text-xs font-extrabold text-forest">
+          {nb(index + 1)} / {nb(total)}
+        </span>
       </div>
 
       {/* بطاقة السؤال الحالي */}

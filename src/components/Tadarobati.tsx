@@ -300,32 +300,30 @@ export default function Tadarobati({
                         <span className="tnum font-naskh text-sm font-black text-forest">
                           المسار {piste.numero}
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-mute">
-                          {verrouillee ? (
-                            <>
-                              <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
-                              <span className="text-honey-ink">Pass Bac</span>
-                            </>
-                          ) : passActif ? (
-                            <span className="text-forest">مفتوح · Pass Bac</span>
-                          ) : (
-                            'مجاني · ورشة اكتشاف'
-                          )}
-                        </span>
+                        {verrouillee ? (
+                          <Lock
+                            className="h-3.5 w-3.5 shrink-0 text-honey-ink"
+                            aria-label="يتطلّب Pass Bac"
+                          />
+                        ) : (
+                          <span className="shrink-0 text-[11px] font-bold text-mute">
+                            {passActif ? 'مفتوح' : 'مجاني'}
+                          </span>
+                        )}
                       </div>
                       <h3 className="font-naskh mt-1 text-base font-black text-ink">
                         {piste.titre}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                      <p className="mt-1 line-clamp-1 text-xs text-ink-soft">
                         {piste.sousTitre}
                       </p>
                     </div>
-                    <div className="mt-3 flex min-w-0 items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                    <div className="mt-2.5 flex min-w-0 items-center justify-between gap-2 border-t border-line/70 pt-2">
                       <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-mute">
                         {piste.ladder}
                       </span>
                       <span className="shrink-0 text-xs font-extrabold text-forest transition-transform group-hover:-translate-x-0.5">
-                        {verrouillee ? 'استكشف ←' : 'تدرّب ←'}
+                        تدرّب ←
                       </span>
                     </div>
                   </button>
@@ -440,7 +438,7 @@ export default function Tadarobati({
                   <span>سلّم التحرير: الجملة ← النصّ الموجّه ← التركيب الحرّ</span>
                 </span>
                 <span className="tnum font-bold text-mute">
-                  5 ن + 15 ن
+                  <BdiLtr>5 ن + 15 ن</BdiLtr>
                 </span>
               </div>
 
@@ -448,8 +446,8 @@ export default function Tadarobati({
                 مختبر التحرير والوثائق
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-ink-soft sm:text-sm">
-                مكان واحد لإتقان الصياغة العلمية والنصّ العلمي (5ن) والتمارين بالوثائق — باللمس أو
-                التحرير المتدرّج.
+                مكان واحد لإتقان الصياغة العلمية والنصّ العلمي (<BdiLtr>5 ن</BdiLtr>) والتمارين
+                بالوثائق — باللمس أو التحرير المتدرّج.
               </p>
 
               <div className="mt-4 flex flex-wrap gap-2">
@@ -461,7 +459,7 @@ export default function Tadarobati({
                       ? onOuvrirLaboRedaction()
                       : onOuvrirBaniTexte?.(etat.onboarding?.uniteDepart)
                   }
-                  className="btn btn-primary min-h-[44px] flex-1 text-xs font-extrabold sm:text-sm"
+                  className="btn btn-secondary min-h-[44px] flex-1 text-xs font-extrabold sm:text-sm"
                 >
                   افتح مختبر التحرير ←
                 </button>

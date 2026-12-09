@@ -95,7 +95,11 @@ export default function SalleExamen({
   const nbExamBlancs = etat.examens?.length ?? 0;
 
   return (
-    <div dir="rtl" className="min-h-dvh bg-bg pb-24 text-ink" data-testid="salle-examen">
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-[90] overflow-y-auto bg-bg pb-16 text-ink"
+      data-testid="salle-examen"
+    >
       <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-2.5">
           <button
@@ -176,9 +180,10 @@ export default function SalleExamen({
                       <BdiLtr>20</BdiLtr> دقيقة · سلم <BdiLtr>5 · 7 · 8</BdiLtr> الرسمي
                     </span>
                     {!readinessAutorise && (
-                      <span className="inline-flex items-center gap-0.5 text-honey-ink">
-                        · <Lock className="h-3 w-3" aria-hidden="true" /> Pass Bac
-                      </span>
+                      <Lock
+                        className="h-3.5 w-3.5 text-honey-ink"
+                        aria-label="يتطلّب Pass Bac"
+                      />
                     )}
                   </p>
                   <h2 className="font-naskh text-lg font-black text-ink">
@@ -198,13 +203,9 @@ export default function SalleExamen({
               </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm">
-              {readinessAutorise
-                ? 'قياس حقيقي على 20 يكشف أكبر سببين لتسرّب نقاطك ويرسم منحنى تطوّرك «قبل ← بعد».'
-                : 'أنجزتَ اختبارك المجاني. فعّل Pass Bac لإعادة الاختبار بلا حدود حتى جوان.'}
+              قياس حقيقي على <BdiLtr>20</BdiLtr> يكشف أكبر سببين لتسرّب نقاطك ويرسم منحنى تطوّرك.
             </p>
-            <span className="mt-3 text-xs font-extrabold text-forest">
-              {readinessAutorise ? 'ابدأ اختبار الجاهزية (/20) ←' : 'افتح بـ Pass Bac ←'}
-            </span>
+            <span className="mt-3 text-xs font-extrabold text-forest">ابدأ الاختبار ←</span>
           </button>
 
           {/* 3. 4 سا 30 د — باك كامل */}
@@ -231,9 +232,7 @@ export default function SalleExamen({
                       <BdiLtr>4</BdiLtr> سا <BdiLtr>30</BdiLtr> د · ورقة مزدوجة وقلم
                     </span>
                     {!simuAutorisee && (
-                      <span className="inline-flex items-center gap-0.5">
-                        · <Lock className="h-3 w-3" aria-hidden="true" /> Pass Bac
-                      </span>
+                      <Lock className="h-3.5 w-3.5" aria-label="يتطلّب Pass Bac" />
                     )}
                   </p>
                   <h2 className="font-naskh text-lg font-black text-ink">
@@ -244,12 +243,10 @@ export default function SalleExamen({
               <span className="tnum text-xs font-bold text-mute">30 موضوعًا</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm">
-              عِش أجواء القاعة الرسمية مع مواضيع 2013–2026، مؤقّت هادئ، وتصحيح سطرًا بسطر بعد
-              الانتهاء على ورقتك.
+              مواضيع <BdiLtr>2013–2026</BdiLtr> بمؤقّت هادئ وتصحيح سطرًا بسطر بعد الانتهاء على
+              ورقتك.
             </p>
-            <span className="mt-3 text-xs font-extrabold text-forest">
-              {simuAutorisee ? 'افتح محاكاة 4 سا 30 د ←' : 'افتح بـ Pass Bac ←'}
-            </span>
+            <span className="mt-3 text-xs font-extrabold text-forest">افتح المحاكاة ←</span>
           </button>
         </div>
       </main>

@@ -104,23 +104,10 @@ export default function AtelierTacheSimpleComplexe({
       aria-label="مختبر تعليمة مغلقة أم مفتوحة ورادار الأفعال الحربائية"
       data-testid="atelier-tache-simple-complexe"
     >
-      {/* الترويسة ومبدّل التبويبين */}
-      <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>منهجية البكالوريا الحديثة · تفكيك التعليمة</span>
-          <bdi dir="ltr" style={LTR_ISOLATE} className="tnum inline-block font-extrabold text-forest">
-            {nb(tachesReussies.length + cameleonsReussis.length)} /{' '}
-            {nb(DEFIS_TACHES_METHODO.length + DEFIS_VERBES_CAMELEONS.length)}
-          </bdi>
-        </div>
-
-        <h2 className="font-naskh mt-1 text-lg font-extrabold text-ink sm:text-xl">
-          مغلقة أم مفتوحة؟ + رادار الأفعال الحِربائية
-        </h2>
-
-        {/* تبويبان داخليان */}
+      {/* شريط مبدّل مضغوط + تنقّل خطوة بخطوة */}
+      <div className="space-y-2">
         <div
-          className="mt-3 grid grid-cols-2 gap-2"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-bg/70 p-1"
           role="tablist"
           aria-label="أوضاع مختبر فكّ التعليمة"
         >
@@ -132,24 +119,12 @@ export default function AtelierTacheSimpleComplexe({
               sonClic();
               setOnglet('taches');
             }}
-            className={`min-h-[44px] rounded-xl border px-3 py-2 text-center text-xs font-extrabold transition ${
-              onglet === 'taches'
-                ? 'border-forest bg-forest text-on-primary shadow-sm'
-                : 'border-line bg-paper text-ink-soft hover:border-forest/40 hover:text-ink'
+            className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition ${
+              onglet === 'taches' ? 'bg-paper text-forest shadow-sm' : 'text-ink-soft hover:text-ink'
             }`}
           >
-            <span className="block">1. مغلقة أم مفتوحة؟</span>
-            <bdi
-              dir="ltr"
-              style={LTR_ISOLATE}
-              className={`tnum block text-[10.5px] font-bold ${
-                onglet === 'taches' ? 'text-on-primary/85' : 'text-mute'
-              }`}
-            >
-              {nb(tachesReussies.length)} / {nb(DEFIS_TACHES_METHODO.length)}
-            </bdi>
+            مغلقة أم مفتوحة؟
           </button>
-
           <button
             type="button"
             role="tab"
@@ -158,80 +133,53 @@ export default function AtelierTacheSimpleComplexe({
               sonClic();
               setOnglet('cameleons');
             }}
-            className={`min-h-[44px] rounded-xl border px-3 py-2 text-center text-xs font-extrabold transition ${
+            className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition ${
               onglet === 'cameleons'
-                ? 'border-forest bg-forest text-on-primary shadow-sm'
-                : 'border-line bg-paper text-ink-soft hover:border-forest/40 hover:text-ink'
+                ? 'bg-paper text-forest shadow-sm'
+                : 'text-ink-soft hover:text-ink'
             }`}
           >
-            <span className="block">2. رادار الأفعال الحِربائية</span>
-            <bdi
-              dir="ltr"
-              style={LTR_ISOLATE}
-              className={`tnum block text-[10.5px] font-bold ${
-                onglet === 'cameleons' ? 'text-on-primary/85' : 'text-mute'
-              }`}
-            >
-              {nb(cameleonsReussis.length)} / {nb(DEFIS_VERBES_CAMELEONS.length)}
-            </bdi>
+            الأفعال الحِربائية
           </button>
         </div>
 
-        {/* شريط التنقّل السريع للتبويب النشط */}
-        {onglet === 'taches' ? (
-          <div
-            className="mt-3 grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap"
-            role="group"
-            aria-label="اختيار التعليمة"
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-1.5 text-xs">
+          <button
+            type="button"
+            disabled={onglet === 'taches' ? index === 0 : idxCam === 0}
+            onClick={() =>
+              onglet === 'taches'
+                ? allerA(Math.max(0, index - 1))
+                : allerCameleon(Math.max(0, idxCam - 1))
+            }
+            className="min-h-[32px] rounded-lg border border-line bg-bg px-2.5 font-extrabold text-ink-soft disabled:opacity-40"
           >
-            {DEFIS_TACHES_METHODO.map((d, i) => {
-              const fait = tachesReussies.includes(d.id);
-              const actif = i === index;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => allerA(i)}
-                  aria-current={actif ? 'step' : undefined}
-                  className={`tnum flex h-8 min-w-[32px] items-center justify-center rounded-lg border px-2 text-xs font-extrabold transition ${
-                    actif
-                      ? 'border-forest bg-forest text-on-primary'
-                      : fait
-                        ? 'border-forest/40 bg-sage-soft text-forest'
-                        : 'border-line bg-paper text-mute hover:border-forest/40 hover:text-ink'
-                  }`}
-                >
-                  {nb(i + 1)}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="اختيار الفعل الحربائي">
-            {DEFIS_VERBES_CAMELEONS.map((c, i) => {
-              const fait = cameleonsReussis.includes(c.id);
-              const actif = i === idxCam;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => allerCameleon(i)}
-                  aria-current={actif ? 'step' : undefined}
-                  className={`min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold transition ${
-                    actif
-                      ? 'border-forest bg-forest text-on-primary'
-                      : fait
-                        ? 'border-forest/40 bg-sage-soft text-forest'
-                        : 'border-line bg-paper text-mute hover:border-forest/40 hover:text-ink'
-                  }`}
-                >
-                  {fait ? '✓ ' : ''}
-                  {nb(i + 1)}. {c.verbe}
-                </button>
-              );
-            })}
-          </div>
-        )}
+            السابق
+          </button>
+          <span className="font-extrabold text-ink">
+            <BdiLtr className="tnum">
+              {onglet === 'taches'
+                ? `${nb(index + 1)} / ${nb(DEFIS_TACHES_METHODO.length)}`
+                : `${nb(idxCam + 1)} / ${nb(DEFIS_VERBES_CAMELEONS.length)}`}
+            </BdiLtr>
+          </span>
+          <button
+            type="button"
+            disabled={
+              onglet === 'taches'
+                ? index >= DEFIS_TACHES_METHODO.length - 1
+                : idxCam >= DEFIS_VERBES_CAMELEONS.length - 1
+            }
+            onClick={() =>
+              onglet === 'taches'
+                ? allerA(Math.min(DEFIS_TACHES_METHODO.length - 1, index + 1))
+                : allerCameleon(Math.min(DEFIS_VERBES_CAMELEONS.length - 1, idxCam + 1))
+            }
+            className="min-h-[32px] rounded-lg border border-line bg-bg px-2.5 font-extrabold text-ink-soft disabled:opacity-40"
+          >
+            التالي
+          </button>
+        </div>
       </div>
 
       {/* محتوى التبويب 1: مغلقة أم مفتوحة؟ */}

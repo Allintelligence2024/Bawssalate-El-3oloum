@@ -138,9 +138,9 @@ test('البيانات التجريبية المهيكلة في المصادقة
   }
 });
 
-test('خريطة GPS الموحّدة والإحصاء الموحّد (141 معلمًا) + جسور الباك', () => {
+test('خريطة GPS الموحّدة والإحصاء الموحّد (140 معلمًا = مجموع المراحل الـ 4 بدقّة) + جسور الباك', () => {
   const stats = calculerStatsMethodoUnifiees();
-  assert.equal(stats.total, 141);
+  assert.equal(stats.total, 140);
   assert.equal(stats.faits, 0);
 
   const gpsAvant = calculerCarteGpsMethodo(null);

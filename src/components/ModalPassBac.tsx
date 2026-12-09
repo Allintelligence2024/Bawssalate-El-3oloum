@@ -168,7 +168,7 @@ export default function ModalPassBac({
       onClick={(e) => {
         if (e.target === e.currentTarget) onFermer();
       }}
-      className="fixed inset-0 z-[95] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[98] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
       <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-line bg-paper p-5 pb-7 shadow-2xl sm:rounded-3xl sm:p-6">
         {/* مقبض السحب للهاتف */}

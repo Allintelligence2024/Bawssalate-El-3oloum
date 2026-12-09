@@ -29,8 +29,6 @@ import { DUREE_BAC_MIN } from '../utils/simulation';
 import {
   ANNEES_STRUCTUREES,
   SUJETS_OFFICIELS,
-  frequenceUnites,
-  frequenceVerbes,
   type SujetOfficiel,
 } from '../data/sujetsOfficiels';
 import { situationDeUnite, type SituationSynthese } from '../data/syntheses';
@@ -634,8 +632,6 @@ export default function SujetsOfficiels({
   );
   const sujet = deAnnee.find((s) => s.id === sujetId) ?? deAnnee[0];
   const plusieursSessions = new Set(deAnnee.map((s) => s.session)).size > 1;
-  const verbes = frequenceVerbes().slice(0, 8);
-  const unites = Object.entries(frequenceUnites()).sort((a, b) => b[1] - a[1]);
 
   useEffect(() => {
     sauverNavSession({
@@ -648,7 +644,7 @@ export default function SujetsOfficiels({
   }, [anneeActive, sujet?.id, filtreFigures, mode, exoActif]);
 
   return (
-    <div dir="rtl" className="flex min-h-dvh flex-col bg-cream">
+    <div dir="rtl" className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-cream">
       {/* ترويسة واحدة مضغوطة (سطر واحد فقط على الهاتف) */}
       <header className="sticky top-0 z-20 border-b border-line bg-paper px-3 py-2 sm:px-4">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
@@ -699,7 +695,7 @@ export default function SujetsOfficiels({
       {/* نافذة اختيار الدورة والموضوع */}
       {selecteurOuvert && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="اختر دورة البكالوريا والموضوع"
@@ -890,42 +886,6 @@ export default function SujetsOfficiels({
           ) : (
             <p className="text-sm text-mute">لا موضوع مطابق لهذا الفلتر.</p>
           )}
-
-          {/* إحصائيات ما يتكرّر في الباك — مطوية بهدوء في الأسفل */}
-          <details className="card group p-4">
-            <summary className="flex min-h-[36px] cursor-pointer list-none items-center justify-between gap-2 text-xs font-extrabold text-ink-soft">
-              <span>
-                إحصائيات ما يتكرّر في {nb(SUJETS_OFFICIELS.length)} موضوع بكالوريا (
-                {nb(ANNEES_STRUCTUREES[ANNEES_STRUCTUREES.length - 1])}–
-                {nb(ANNEES_STRUCTUREES[0])})
-              </span>
-              <ChevronDown
-                className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-
-            <div className="mt-3 space-y-3 border-t border-line pt-3">
-              <div>
-                <p className="text-xs font-extrabold text-ink">الأفعال الإجرائية الأكثر طلبًا</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-soft tnum">
-                  {verbes.map((v) => `${v.verbe} (×${nb(v.n)})`).join(' · ')}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs font-extrabold text-ink">الوحدات الأكثر حضورًا</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-soft tnum">
-                  {unites
-                    .map(([u, n]) => `${titreUnite(u).split(' — ')[0]} (×${nb(n)})`)
-                    .join(' · ')}
-                </p>
-              </div>
-              <p className="text-[11px] leading-relaxed text-mute">
-                للتوجيه لا للتنبّؤ — البرنامج والسلّم تطوّرا عبر الدورات (سلّم 5 · 7 · 8 مُعتمد منذ
-                2017).
-              </p>
-            </div>
-          </details>
         </div>
       </main>
     </div>

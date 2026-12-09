@@ -103,7 +103,7 @@ export default function LaboRedaction({
 
   if (palier === 'libre') {
     return (
-      <div dir="rtl" className="min-h-dvh bg-cream">
+      <div dir="rtl" className="fixed inset-0 z-[90] overflow-y-auto bg-cream">
         <div className="sticky top-0 z-30 border-b border-line bg-paper/95 px-3 py-2 backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
             <button
@@ -149,7 +149,11 @@ export default function LaboRedaction({
   }
 
   return (
-    <div dir="rtl" className="min-h-dvh bg-bg pb-24 text-ink" data-testid="labo-redaction">
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-[90] overflow-y-auto bg-bg pb-16 text-ink"
+      data-testid="labo-redaction"
+    >
       {/* ترويسة مضغوطة + مبدّل المستويات الثلاثة */}
       <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto max-w-3xl px-3.5 py-2.5 sm:px-5">

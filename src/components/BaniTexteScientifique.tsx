@@ -1,18 +1,21 @@
 // src/components/BaniTexteScientifique.tsx
-// باني النص العلمي (التمرين الأول — 5 نقاط مضمونة في البكالوريا)
-// 100% محلي دون إنترنت: دليل البناء خطوة بخطوة + محلّل الكلمات المفتاحية والروابط والهيكلة
-// (مقدّمة · طرح المشكل (؟) · عرض بالآليات · خاتمة) + كشف الحشو + مقارنة بالنموذج.
+// باني النص العلمي ومختبر الوثائق — داخل <FocusShell> الصافي:
+// • اختيار الوحدة والموضوع مطوي في زر «الوحدة X ▾» بالشريط العلوي (صفر جدران شرائح)
+// • دليل البناء مطوي افتراضيًا ويُفتح عند الطلب فقط
+// • يبدأ الطالب بالكتابة مباشرة فوق الطيّ
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
   FileText,
   Lock,
   Sparkles,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -36,7 +39,7 @@ import {
 import { nb } from '../utils/dates';
 import { sonApplaudissement, sonClic, sonJuste } from '../utils/son';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
-import { IcoRetour } from './Icones';
+import FocusShell from './FocusShell';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
 import { BdiLtr, ScientificText } from './BdiLtr';
 
@@ -48,19 +51,6 @@ interface Props {
 }
 
 const LTR_ISOLATE = { direction: 'ltr', unicodeBidi: 'isolate' } as const;
-
-function titreCourtSansCoupure(titre: string, maxChars = 18): string {
-  const propre = titre.trim();
-  if (propre.length <= maxChars) return propre;
-  const mots = propre.split(/\s+/);
-  let res = '';
-  for (const m of mots) {
-    const essai = res ? `${res} ${m}` : m;
-    if (essai.length > maxChars && res) break;
-    res = essai;
-  }
-  return res || propre;
-}
 
 export default function BaniTexteScientifique({
   etat,
@@ -91,24 +81,23 @@ export default function BaniTexteScientifique({
 
   const [modeAtelier, setModeAtelier] = useState<'texte' | 'document'>('texte');
   const [sujetId, setSujetId] = useState<string>(initial);
+  const [selecteurOuvert, setSelecteurOuvert] = useState(false);
+
   const sujet: SujetTexteScientifique =
     SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.id === sujetId) ?? SUJETS_TEXTE_SCIENTIFIQUE[0];
-  const [filtreUnite, setFiltreUnite] = useState<string>(sujet.uniteId);
 
   const unitesDisponibles = useMemo(() => {
-    const map = new Map<string, { id: string; numero: number; titre: string; count: number }>();
+    const map = new Map<
+      string,
+      { id: string; numero: number; titre: string; sujets: SujetTexteScientifique[] }
+    >();
     for (const s of SUJETS_TEXTE_SCIENTIFIQUE) {
       const ex = map.get(s.uniteId);
-      if (ex) ex.count += 1;
-      else map.set(s.uniteId, { id: s.uniteId, numero: s.uniteNumero, titre: s.uniteTitre, count: 1 });
+      if (ex) ex.sujets.push(s);
+      else map.set(s.uniteId, { id: s.uniteId, numero: s.uniteNumero, titre: s.uniteTitre, sujets: [s] });
     }
     return Array.from(map.values()).sort((a, b) => a.numero - b.numero);
   }, []);
-
-  const sujetsFiltres = useMemo(
-    () => SUJETS_TEXTE_SCIENTIFIQUE.filter((s) => s.uniteId === filtreUnite),
-    [filtreUnite],
-  );
 
   // حالة مختبر تحليل الوثيقة والفرضية
   const [casDocId, setCasDocId] = useState<string>(CAS_ANALYSE_DOCUMENT[0].id);
@@ -123,17 +112,10 @@ export default function BaniTexteScientifique({
   const [texte, setTexte] = useState<string>(
     () => etat.textesScientifiques?.[initial]?.dernierTexte ?? '',
   );
-  const [guideOuvert, setGuideOuvert] = useState<boolean>(true);
+  // مطوي افتراضيًا حتى يبدأ التحرير فوق الطيّ فورًا
+  const [guideOuvert, setGuideOuvert] = useState<boolean>(false);
   const [modeleVisible, setModeleVisible] = useState<boolean>(false);
   const [rapportValide, setRapportValide] = useState<RapportAnalyseTexte | null>(null);
-  const conteneurRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = conteneurRef.current;
-    if (el && typeof el.scrollTo === 'function') {
-      el.scrollTo({ top: 0, behavior: 'auto' });
-    }
-  }, [modeAtelier]);
 
   function changerSujet(nouvelId: string) {
     sonClic();
@@ -141,6 +123,7 @@ export default function BaniTexteScientifique({
     setTexte(etat.textesScientifiques?.[nouvelId]?.dernierTexte ?? '');
     setRapportValide(null);
     setModeleVisible(false);
+    setSelecteurOuvert(false);
   }
 
   const gabaritReference = useMemo(
@@ -155,7 +138,6 @@ export default function BaniTexteScientifique({
     [sujet.guidePlan.intro, sujet.guidePlan.probleme],
   );
 
-  // تحليل حيّ خفيف لعدد الكلمات وتلميح البنية أثناء الكتابة (يرفض القالب الفارغ)
   const analyseLive = useMemo(
     () =>
       analyserTexteScientifique(texte, sujet.concepts, {
@@ -208,42 +190,39 @@ export default function BaniTexteScientifique({
     }
   }
 
-  return (
-    <div
-      ref={conteneurRef}
-      dir="rtl"
-      className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
-      data-testid="bani-texte-scientifique"
+  const boutonSelecteur = (
+    <button
+      type="button"
+      data-testid="bani-selecteur-btn"
+      onClick={() => setSelecteurOuvert(true)}
+      className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-bg px-2.5 text-[11px] font-extrabold text-ink transition hover:border-forest"
     >
-      <div className="mx-auto max-w-3xl px-4 pb-20 pt-5">
-        {/* ترويسة ثابتة ونظيفة */}
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onFermer}
-            className="btn-mini min-h-[44px] px-3"
-          >
-            <span className="block h-4 w-4">
-              <IcoRetour />
-            </span>
-            <span>رجوع</span>
-          </button>
-          <p className="text-xs font-extrabold text-forest">
-            التمرين الأول · 5 نقاط · تحليل محلي 100%
-          </p>
-        </div>
+      <span>
+        {modeAtelier === 'texte'
+          ? `الوحدة ${nb(sujet.uniteNumero)}`
+          : `وثيقة ${nb(casDoc.uniteNumero)}`}
+      </span>
+      <ChevronDown className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+    </button>
+  );
 
-        <header className="mb-4">
-          <p className="oeil">
-            التحرير العلمي · منهجية <BdiLtr>ONEC</BdiLtr> · {nb(SUJETS_TEXTE_SCIENTIFIQUE.length)}{' '}
-            موضوعًا + وثائق
-          </p>
-          <h1 className="titre-1 mt-0.5">باني النص العلمي ومختبر الوثائق</h1>
-          <p className="petit doux mt-1">
-            اكتب فقرتك العلمية أو تحليلك لوثيقة مرسومة كما في ورقة البكالوريا — تقييم محلي فوري
-            للكلمات المفتاحية والهيكلة والشاهد بلا إنترنت.
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2" role="tablist" aria-label="اختر نوع التحرير">
+  return (
+    <>
+      <FocusShell
+        titre="مختبر التحرير"
+        onQuitter={onFermer}
+        actionGauche={boutonSelecteur}
+        onAide={modeAtelier === 'texte' ? () => setGuideOuvert((v) => !v) : undefined}
+        aideLabel="دليل بناء النص العلمي"
+        testId="bani-texte-scientifique"
+      >
+        <div className="space-y-3.5">
+          {/* مبدّل مضغوط: النص العلمي | تحليل وثيقة */}
+          <div
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-bg/70 p-1"
+            role="tablist"
+            aria-label="نوع التحرير"
+          >
             <button
               type="button"
               role="tab"
@@ -252,13 +231,13 @@ export default function BaniTexteScientifique({
                 sonClic();
                 setModeAtelier('texte');
               }}
-              className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+              className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition-colors ${
                 modeAtelier === 'texte'
-                  ? 'border-forest bg-forest text-paper'
-                  : 'border-line bg-paper text-ink-soft hover:border-forest/45'
+                  ? 'bg-paper text-forest shadow-sm'
+                  : 'text-ink-soft hover:text-ink'
               }`}
             >
-              النص العلمي ({nb(SUJETS_TEXTE_SCIENTIFIQUE.length)} موضوعًا · 5 ن)
+              النص العلمي (<BdiLtr>5</BdiLtr> ن)
             </button>
             <button
               type="button"
@@ -269,573 +248,466 @@ export default function BaniTexteScientifique({
                 sonClic();
                 setModeAtelier('document');
               }}
-              className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+              className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition-colors ${
                 modeAtelier === 'document'
-                  ? 'border-forest bg-forest text-paper'
-                  : 'border-line bg-paper text-ink-soft hover:border-forest/45'
+                  ? 'bg-paper text-forest shadow-sm'
+                  : 'text-ink-soft hover:text-ink'
               }`}
             >
-              تحليل وثيقة وفرضية ({nb(CAS_ANALYSE_DOCUMENT.length)} وثائق)
+              تحليل وثيقة وفرضية
             </button>
           </div>
-        </header>
 
-        {modeAtelier === 'document' ? (
-          <section className="space-y-4" data-testid="labo-analyse-document">
-            <div className="flex flex-wrap gap-1.5">
-              {CAS_ANALYSE_DOCUMENT.map((c) => {
-                const actif = c.id === casDoc.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      sonClic();
-                      setCasDocId(c.id);
-                      setTexteDoc('');
-                      setRapportDoc(null);
-                      setModeleDocVisible(false);
-                    }}
-                    className={`chip text-xs font-bold ${
-                      actif ? 'border-forest bg-forest text-paper' : 'bg-paper text-ink-soft'
-                    }`}
-                  >
-                    الوحدة {nb(c.uniteNumero)} · {c.typeExercice === 'hypothese' ? 'فرضية' : 'تحليل'}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="carte p-4 sm:p-5">
-              <p className="oeil">
-                الوحدة {nb(casDoc.uniteNumero)} ·{' '}
-                {casDoc.typeExercice === 'hypothese' ? 'تحليل + اقتراح فرضية' : 'تحليل مقارن + استنتاج'}
-              </p>
-              <h2 className="font-naskh mt-1 text-lg font-black text-ink">{casDoc.titre}</h2>
-              <div className="mt-3">
-                <SchemasUltimesSvg id={casDoc.schemaId} />
-              </div>
-              <div className="mt-3 rounded-xl border border-forest/25 bg-sage-soft/40 p-3">
-                <p className="text-xs font-extrabold text-forest">التعليمة</p>
-                <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
+          {modeAtelier === 'document' ? (
+            <section className="space-y-3.5" data-testid="labo-analyse-document">
+              <div className="carte p-4">
+                <p className="text-[11px] font-extrabold text-forest">
+                  الوحدة {nb(casDoc.uniteNumero)} ·{' '}
+                  {casDoc.typeExercice === 'hypothese'
+                    ? 'تحليل + فرضية'
+                    : 'تحليل مقارن + استنتاج'}
+                </p>
+                <h2 className="font-naskh mt-1 text-base font-black text-ink">{casDoc.titre}</h2>
+                <div className="mt-2.5">
+                  <SchemasUltimesSvg id={casDoc.schemaId} />
+                </div>
+                <p className="mt-2.5 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-xs font-bold leading-relaxed text-ink">
                   <ScientificText text={casDoc.consigne} />
                 </p>
-              </div>
 
-              <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     sonClic();
                     setTexteDoc(casDoc.amorceAr);
                   }}
-                  className="btn-mini text-xs font-bold text-forest"
+                  className="btn-mini mt-2.5 text-xs font-bold text-forest"
                 >
-                  أدرج هيكل الجملة المنهجية ←
+                  + أدرج هيكل الجملة المنهجية
                 </button>
+
+                <textarea
+                  data-testid="labo-doc-input"
+                  value={texteDoc}
+                  onChange={(e) => setTexteDoc(e.target.value)}
+                  rows={5}
+                  dir="rtl"
+                  spellCheck={false}
+                  placeholder="اكتب تحليلك للوثيقة مع القيم والشاهد ثمّ الاستنتاج…"
+                  className="mt-2.5 w-full rounded-xl border border-line bg-bg p-3 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
+                />
+
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    data-testid="labo-doc-eval-btn"
+                    onClick={() => {
+                      sonClic();
+                      const r = evaluerAnalyseDocument(texteDoc, casDoc);
+                      setRapportDoc(r);
+                      if (r.noteSur3 >= 2.25) sonJuste();
+                    }}
+                    className="btn btn-primary min-h-[44px] flex-1 text-xs font-extrabold"
+                  >
+                    قيّم إجابتي ←
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModeleDocVisible((v) => !v)}
+                    className="btn btn-secondary min-h-[44px] px-3.5 text-xs font-extrabold"
+                  >
+                    {modeleDocVisible ? 'إخفاء النموذج' : 'النموذج'}
+                  </button>
+                </div>
+
+                {rapportDoc && (
+                  <div className="mt-3.5 rounded-xl border border-forest/30 bg-sage-soft/25 p-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-forest">تقييم المنهجية</span>
+                      <span
+                        dir="ltr"
+                        style={LTR_ISOLATE}
+                        className="tnum text-base font-black text-ink"
+                      >
+                        {rapportDoc.noteSur3.toFixed(2)} / 3
+                      </span>
+                    </div>
+                    <p className="mt-1 font-bold text-ink">{rapportDoc.conseilPrincipal}</p>
+                    <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+                      {rapportDoc.criteres.map((cr) => (
+                        <div
+                          key={cr.id}
+                          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-bold ${
+                            cr.ok
+                              ? 'border-forest/35 bg-paper text-forest-deep'
+                              : 'border-clay/35 bg-clay/8 text-clay'
+                          }`}
+                        >
+                          {cr.ok ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{cr.labelAr}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {rapportDoc.manquants.length > 0 && (
+                      <p className="mt-2 text-[11px] font-bold text-clay">
+                        مفاهيم ناقصة (<BdiLtr>{nb(rapportDoc.motsPresents)}/{nb(rapportDoc.motsTotal)}</BdiLtr>):{' '}
+                        {rapportDoc.manquants.join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {modeleDocVisible && (
+                  <div className="mt-3 rounded-xl border border-gold/40 bg-gold-soft/25 p-3.5 text-xs leading-relaxed text-ink">
+                    <p className="font-extrabold text-forest-deep">صياغة نموذجية</p>
+                    <p className="mt-1 whitespace-pre-line">{casDoc.modeleAr}</p>
+                  </div>
+                )}
               </div>
+            </section>
+          ) : (
+            <>
+              {/* بطاقة التعليمة الموجزة */}
+              <section className="carte p-4">
+                <p className="text-[11px] font-extrabold text-forest">
+                  الوحدة {nb(sujet.uniteNumero)} · {sujet.uniteTitre}
+                </p>
+                <h2 className="font-naskh mt-1 text-base font-black text-ink sm:text-lg">
+                  <ScientificText text={sujet.titre} />
+                </h2>
+                <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-xs font-bold leading-relaxed text-ink sm:text-sm">
+                  <ScientificText text={sujet.consigne} />
+                </p>
+              </section>
 
-              <textarea
-                data-testid="labo-doc-input"
-                value={texteDoc}
-                onChange={(e) => setTexteDoc(e.target.value)}
-                rows={6}
-                dir="rtl"
-                spellCheck={false}
-                placeholder="اكتب تحليلك للوثيقة مع القيم والشاهد ثمّ الاستنتاج أو الفرضية…"
-                className="mt-3 w-full rounded-xl border border-line bg-bg p-3.5 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
-              />
+              {/* دليل البناء (مطوي افتراضيًا — يُفتح بزر ؟ أو النقر) */}
+              {guideOuvert && (
+                <section className="carte space-y-2.5 border-forest/25 bg-paper p-4 text-xs leading-relaxed">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 font-extrabold text-forest">
+                      <BookOpen className="h-4 w-4" aria-hidden="true" />
+                      <span>دليل البناء السريع</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setGuideOuvert(false)}
+                      className="text-xs font-bold text-mute hover:text-ink"
+                    >
+                      إخفاء
+                    </button>
+                  </div>
+                  <p className="text-ink-soft">
+                    <strong className="text-ink">المشكل: </strong>
+                    {sujet.guidePlan.probleme}
+                  </p>
+                  <ul className="list-disc space-y-1 ps-5 text-ink-soft">
+                    {sujet.guidePlan.pointsCles.map((pt, idx) => (
+                      <li key={idx}>{pt}</li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => insererGabarit('intro')}
+                      className="btn-mini min-h-[36px] text-xs"
+                    >
+                      + مقدّمة ومشكل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insererGabarit('corps')}
+                      className="btn-mini min-h-[36px] text-xs"
+                    >
+                      + روابط العرض
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insererGabarit('conclusion')}
+                      className="btn-mini min-h-[36px] text-xs"
+                    >
+                      + خاتمة
+                    </button>
+                  </div>
+                </section>
+              )}
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  data-testid="labo-doc-eval-btn"
-                  onClick={() => {
-                    sonClic();
-                    const r = evaluerAnalyseDocument(texteDoc, casDoc);
-                    setRapportDoc(r);
-                    if (r.noteSur3 >= 2.25) sonJuste();
+              {/* محرّر النص العلمي */}
+              <section className="carte p-4">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                  <label htmlFor="bani-texte-area" className="font-extrabold text-ink">
+                    نصّك العلمي
+                  </label>
+                  <span className="tnum font-bold text-mute">{nb(analyseLive.nbMots)} كلمة</span>
+                </div>
+
+                <textarea
+                  id="bani-texte-area"
+                  data-testid="bani-textarea"
+                  value={texte}
+                  onChange={(e) => {
+                    setTexte(e.target.value);
+                    if (rapportValide) setRapportValide(null);
                   }}
-                  className="btn btn-primary min-h-[44px] flex-1 text-xs"
-                >
-                  قيّم صياغتي المنهجية الآن ←
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModeleDocVisible((v) => !v)}
-                  className="btn btn-secondary min-h-[44px] px-4 text-xs"
-                >
-                  {modeleDocVisible ? 'أخفِ الإجابة النموذجية' : 'قارن بالنموذج'}
-                </button>
-              </div>
+                  rows={8}
+                  dir="rtl"
+                  spellCheck={false}
+                  placeholder="مقدّمة ← مشكل (؟) ← عرض بالآليات والروابط السببية ← خلاصة…"
+                  className="w-full rounded-2xl border border-line bg-bg p-3.5 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
+                />
 
-              {rapportDoc && (
-                <div className="mt-4 rounded-xl border border-forest/30 bg-sage-soft/25 p-4 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-forest">تقييم المنهجية المحلي</span>
-                    <span dir="ltr" style={LTR_ISOLATE} className="tnum text-base font-black text-ink">
-                      {rapportDoc.noteSur3.toFixed(2)} / 3
+                {analyseLive.estGabaritNonComplete && (
+                  <p
+                    role="status"
+                    className="mt-2 rounded-xl border border-honey-line bg-honey-soft/70 px-3 py-2 text-xs font-bold text-honey-ink"
+                  >
+                    أكمل فراغات القالب بجملك العلمية لبدء الفحص.
+                  </p>
+                )}
+
+                {/* مؤشّر البنية الأربع */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold">
+                  {(
+                    [
+                      ['مقدّمة', analyseLive.structure.introduction],
+                      ['مشكل (؟)', analyseLive.structure.probleme],
+                      ['عرض', analyseLive.structure.corps],
+                      ['خاتمة', analyseLive.structure.conclusion],
+                    ] as const
+                  ).map(([label, ok]) => (
+                    <span
+                      key={label}
+                      className={`inline-flex items-center gap-1 ${ok ? 'text-forest' : 'text-mute'}`}
+                    >
+                      {ok ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                      )}
+                      <span>{label}</span>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-3.5 flex gap-2">
+                  <button
+                    type="button"
+                    data-testid="bani-analyser-btn"
+                    onClick={lancerAnalyse}
+                    disabled={analyseLive.nbMots < 5}
+                    className="btn btn-primary inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 text-xs font-extrabold disabled:opacity-50"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span>قيّم نصّي</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sonClic();
+                      setModeleVisible((v) => !v);
+                    }}
+                    className="btn btn-secondary inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3.5 text-xs font-extrabold"
+                  >
+                    {modeleVisible ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{modeleVisible ? 'إخفاء' : 'النموذج'}</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* تقرير التقييم المحلي */}
+              {rapport && (
+                <section
+                  className="carte space-y-3.5 border-forest/35 bg-paper p-4"
+                  data-testid="bani-rapport"
+                  aria-label="تقرير تقييم النص العلمي"
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
+                    <p className="text-sm font-bold text-ink">{rapport.verdictAr}</p>
+                    <span
+                      dir="ltr"
+                      style={LTR_ISOLATE}
+                      className="font-naskh tnum shrink-0 rounded-xl bg-sage-soft/55 px-3 py-1 text-xl font-black text-forest"
+                    >
+                      {rapport.noteEstimeeSur5.toFixed(2)} / 5
                     </span>
                   </div>
-                  <p className="mt-1.5 font-bold text-ink">{rapportDoc.conseilPrincipal}</p>
-                  <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
-                    {rapportDoc.criteres.map((cr) => (
+
+                  {rapport.estHachou && (
+                    <div className="flex items-start gap-2 rounded-xl border border-clay/40 bg-clay/10 p-3 text-xs font-bold text-clay">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>كُشف حشو مصطلحات — اربطها في جمل سببية متماسكة.</span>
+                    </div>
+                  )}
+
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {rapport.concepts.map((c) => (
                       <div
-                        key={cr.id}
-                        className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-bold ${
-                          cr.ok
-                            ? 'border-forest/35 bg-paper text-forest-deep'
-                            : 'border-clay/35 bg-clay/8 text-clay'
+                        key={c.id}
+                        className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                          c.present
+                            ? 'border-forest/35 bg-sage-soft/35 text-ink'
+                            : 'border-clay/35 bg-clay/8 text-ink'
                         }`}
                       >
-                        {cr.ok ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {c.present ? (
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
                         ) : (
-                          <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-clay" aria-hidden="true" />
                         )}
-                        <span>{cr.labelAr}</span>
+                        <span className="font-bold">{c.labelAr}</span>
                       </div>
                     ))}
                   </div>
-                  {rapportDoc.manquants.length > 0 && (
-                    <p className="mt-2.5 text-[11px] font-bold text-clay">
-                      مفاهيم علمية ناقصة ({nb(rapportDoc.motsPresents)}/{nb(rapportDoc.motsTotal)}):{' '}
-                      {rapportDoc.manquants.join(' · ')}
-                    </p>
+
+                  {rapport.conseilsAr.length > 0 && (
+                    <ul className="list-disc space-y-1 rounded-xl bg-honey-soft/45 p-3 ps-6 text-xs text-ink">
+                      {rapport.conseilsAr.map((c, idx) => (
+                        <li key={idx}>{c}</li>
+                      ))}
+                    </ul>
                   )}
-                </div>
+
+                  {rapport.noteEstimeeSur5 >= 2.5 && (
+                    <BoutonPartagerCarte
+                      donnees={{
+                        badgeAr: 'باني النص العلمي · التمرين 1',
+                        titreAr: sujet.titre,
+                        scorePrincipal: `${rapport.noteEstimeeSur5.toFixed(2)} / 5`,
+                        sousTitreAr: `كشفتُ ${nb(rapport.presents)} من ${nb(rapport.totalConcepts)} مفاهيم`,
+                        detailsAr: [`الوحدة ${nb(sujet.uniteNumero)} · ${sujet.uniteTitre}`],
+                        accent: rapport.noteEstimeeSur5 >= 4 ? 'honey' : 'forest',
+                      }}
+                      nomFichier={`bousala-texte-${sujet.uniteId}.png`}
+                    />
+                  )}
+                </section>
               )}
 
-              {modeleDocVisible && (
-                <div className="mt-3 rounded-xl border border-gold/40 bg-gold-soft/25 p-3.5 text-xs leading-relaxed text-ink">
-                  <p className="font-extrabold text-forest-deep">صياغة نموذجية (ONEC)</p>
-                  <p className="mt-1.5 whitespace-pre-line">{casDoc.modeleAr}</p>
-                </div>
-              )}
-            </div>
-          </section>
-        ) : (
-        <>
-        {/* شريط اختيار الوحدة (يغطّي جميع الوحدات u1–u7 وu9–u11) */}
-        <div
-          className="mb-2.5 flex gap-1.5 overflow-x-auto pb-1"
-          role="tablist"
-          aria-label="اختر وحدة النص العلمي"
-        >
-          {unitesDisponibles.map((u) => {
-            const actif = u.id === filtreUnite;
-            return (
-              <button
-                key={u.id}
-                type="button"
-                role="tab"
-                aria-selected={actif}
-                onClick={() => {
-                  sonClic();
-                  if (!peutOuvrirTexteScientifique(u.id, passActif)) {
-                    demanderPassBac('textes_scientifiques');
-                    return;
-                  }
-                  setFiltreUnite(u.id);
-                  const premier = SUJETS_TEXTE_SCIENTIFIQUE.find((s) => s.uniteId === u.id);
-                  if (premier) changerSujet(premier.id);
-                }}
-                className={`min-h-[42px] shrink-0 rounded-xl border px-3 py-1.5 text-right text-xs font-extrabold transition-colors ${
-                  actif
-                    ? 'border-forest bg-forest text-paper'
-                    : !peutOuvrirTexteScientifique(u.id, passActif)
-                      ? 'border-line bg-bg/70 text-mute hover:border-honey-line'
-                      : 'border-line bg-paper text-ink-soft hover:border-forest/50'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1">
-                  {!peutOuvrirTexteScientifique(u.id, passActif) && (
-                    <Lock className="h-3 w-3 text-honey-ink" aria-hidden="true" />
-                  )}
-                  <span>الوحدة {nb(u.numero)}</span>
-                </span>
-                <span
-                  className={`tnum block text-[10px] font-bold ${
-                    actif ? 'text-paper/85' : 'text-mute'
-                  }`}
-                >
-                  {!peutOuvrirTexteScientifique(u.id, passActif)
-                    ? 'Pass Bac'
-                    : u.count > 1
-                      ? `${nb(u.count)} مواضيع`
-                      : titreCourtSansCoupure(u.titre)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* اختيار الموضوع داخل الوحدة إن كان فيها أكثر من موضوع */}
-        {sujetsFiltres.length > 1 && (
-          <div className="mb-4 flex flex-wrap gap-1.5">
-            {sujetsFiltres.map((s, idx) => {
-              const actif = s.id === sujet.id;
-              const prog = etat.textesScientifiques?.[s.id];
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => changerSujet(s.id)}
-                  className={`chip text-xs font-bold ${
-                    actif
-                      ? 'border-forest bg-sage-soft/70 text-forest-deep'
-                      : 'bg-paper text-ink-soft'
-                  }`}
-                >
-                  الموضوع {nb(idx + 1)}: {s.titre.slice(0, 34)}…
-                  {prog && (
-                    <span className="ms-1 tnum text-[10px] text-forest">
-                      ({prog.meilleurScore5.toFixed(1)}/5)
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* بطاقة السياق والتعليمة */}
-        <section className="carte mb-4 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-            <span>
-              الوحدة {nb(sujet.uniteNumero)} · {sujet.uniteTitre}
-            </span>
-            <span className="tnum font-extrabold text-honey-ink">
-              {nb(sujet.concepts.length)} مصطلحات مفتاحية · 5 نقاط
-            </span>
-          </div>
-          <h2 className="font-naskh mt-2 text-xl font-black text-ink">
-            <ScientificText text={sujet.titre} />
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            <ScientificText text={sujet.contexte} />
-          </p>
-          <div className="mt-3 rounded-xl border border-forest/25 bg-sage-soft/40 p-3">
-            <p className="text-xs font-extrabold text-forest">التعليمة الرسمية</p>
-            <p className="mt-1 text-sm font-bold leading-relaxed text-ink">
-              <ScientificText text={sujet.consigne} />
-            </p>
-          </div>
-        </section>
-
-        {/* دليل البناء خطوة بخطوة (مطوي/مفتوح لمن يتجمّد أمام الورقة البيضاء) */}
-        <section className="carte mb-4 p-4">
-          <button
-            type="button"
-            onClick={() => setGuideOuvert((v) => !v)}
-            aria-expanded={guideOuvert}
-            className="flex min-h-[40px] w-full items-center justify-between gap-2 text-right"
-          >
-            <span className="inline-flex items-center gap-2 text-sm font-extrabold text-ink">
-              <BookOpen className="h-4 w-4 text-forest" aria-hidden="true" />
-              <span>دليل البناء خطوة بخطوة (إذا تجمّدت أمام الورقة)</span>
-            </span>
-            <span className="text-xs font-bold text-forest">
-              {guideOuvert ? 'إخفاء' : 'إظهار'}
-            </span>
-          </button>
-
-          {guideOuvert && (
-            <div className="mt-3 space-y-2.5 border-t border-line pt-3 text-xs leading-relaxed">
-              <div>
-                <p className="font-extrabold text-forest">1. المقدّمة + طرح المشكل (0.75 ن)</p>
-                <p className="mt-0.5 text-ink-soft">{sujet.guidePlan.intro}</p>
-                <p className="mt-0.5 font-bold text-ink">المشكل: {sujet.guidePlan.probleme}</p>
-              </div>
-              <div>
-                <p className="font-extrabold text-forest">2. عناصر العرض الأساسية (3.25 ن + 0.5 ن روابط)</p>
-                <ul className="mt-1 list-disc space-y-1 ps-5 text-ink-soft">
-                  {sujet.guidePlan.pointsCles.map((pt, idx) => (
-                    <li key={idx}>{pt}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="font-extrabold text-forest">3. الخاتمة الموجزة (0.5 ن)</p>
-                <p className="mt-0.5 text-ink-soft">{sujet.guidePlan.conclusion}</p>
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => insererGabarit('intro')}
-                  className="btn-mini min-h-[40px] text-xs"
-                >
-                  + أضف قالب المقدّمة والمشكل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => insererGabarit('corps')}
-                  className="btn-mini min-h-[40px] text-xs"
-                >
-                  + أضف روابط العرض
-                </button>
-                <button
-                  type="button"
-                  onClick={() => insererGabarit('conclusion')}
-                  className="btn-mini min-h-[40px] text-xs"
-                >
-                  + أضف بداية الخاتمة
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* محرّر النص العلمي */}
-        <section className="carte mb-4 p-4 sm:p-5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="bani-texte-area" className="text-xs font-extrabold text-ink">
-              نصّك العلمي — باللغة العربية والرموز{' '}
-              <BdiLtr>(ADN · ARNm · ATP · pH)</BdiLtr>
-            </label>
-            <span className="tnum text-xs font-bold text-mute">
-              {nb(analyseLive.nbMots)} كلمة
-            </span>
-          </div>
-
-          <textarea
-            id="bani-texte-area"
-            data-testid="bani-textarea"
-            value={texte}
-            onChange={(e) => {
-              setTexte(e.target.value);
-              if (rapportValide) setRapportValide(null);
-            }}
-            rows={10}
-            dir="rtl"
-            spellCheck={false}
-            placeholder="اكتب المقدّمة ثمّ اطرح المشكل العلمي (؟)، بعدها اشرح الآلية في العرض باستعمال الروابط السببية (لأنّ، ممّا يؤدّي إلى، وبالتالي)، واختم بـ «خلاصة: …»"
-            className="w-full rounded-2xl border border-line bg-bg p-4 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
-          />
-
-          {analyseLive.estGabaritNonComplete && (
-            <p
-              role="status"
-              className="mt-2.5 rounded-xl border border-honey-line bg-honey-soft/75 px-3 py-2 text-xs font-extrabold text-honey-ink"
-            >
-              قالب مُدرج — أكمل الفراغات بجملك العلمية ليبدأ فحص الهيكلة والمفاهيم المفتاحية.
-            </p>
-          )}
-
-          {/* شريط مؤشّر فوري للبنية الأربعة أثناء الكتابة */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold">
-            {(
-              [
-                ['مقدّمة', analyseLive.structure.introduction],
-                ['طرح المشكل (؟)', analyseLive.structure.probleme],
-                ['عرض بالآليات', analyseLive.structure.corps],
-                ['خاتمة', analyseLive.structure.conclusion],
-              ] as const
-            ).map(([label, ok]) => (
-              <span
-                key={label}
-                className={`inline-flex items-center gap-1 ${
-                  ok ? 'text-forest' : 'text-mute'
-                }`}
-              >
-                {ok ? (
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <XCircle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
-                )}
-                <span>{label}</span>
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              data-testid="bani-analyser-btn"
-              onClick={lancerAnalyse}
-              disabled={analyseLive.nbMots < 5}
-              className="btn btn-primary inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 text-sm disabled:opacity-50"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>قيّم نصّي واكشف الكلمات الناقصة</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                sonClic();
-                setModeleVisible((v) => !v);
-              }}
-              className="btn btn-secondary inline-flex min-h-[46px] items-center justify-center gap-2 px-4 text-xs font-extrabold"
-            >
-              {modeleVisible ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{modeleVisible ? 'أخفِ النموذج' : 'قارن بالنموذج الكامل'}</span>
-            </button>
-          </div>
-          {analyseLive.nbMots < 5 && (
-            <p className="mt-2 text-xs text-mute">
-              اكتب 5 كلمات على الأقل لتفعيل التحليل المحلي وكشف الكلمات المفتاحية.
-            </p>
-          )}
-        </section>
-
-        {/* بطاقة تقرير التحليل المحلي */}
-        {rapport && (
-          <section
-            className="carte mb-4 border-forest/35 bg-paper p-5"
-            data-testid="bani-rapport"
-            aria-label="تقرير تقييم النص العلمي"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
-              <div>
-                <p className="oeil">تقدير محلّي على سلم التمرين الأول (0.25 ن)</p>
-                <p className="mt-1 text-sm font-bold text-ink">{rapport.verdictAr}</p>
-              </div>
-              <div className="rounded-2xl border border-forest/30 bg-sage-soft/50 px-4 py-2 text-center">
-                <span
-                  dir="ltr"
-                  style={LTR_ISOLATE}
-                  className="font-naskh tnum block text-2xl font-black text-forest"
-                >
-                  {rapport.noteEstimeeSur5.toFixed(2)} / 5
-                </span>
-                <span className="text-[11px] font-bold text-mute">تقدير تدريبي</span>
-              </div>
-            </div>
-
-            {rapport.estHachou && (
-              <div className="mt-3 flex items-start gap-2 rounded-xl border border-clay/40 bg-clay/10 p-3 text-xs font-bold text-clay">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  كُشف «حشو مصطلحات» — سرد الكلمات بفواصل دون جمل علمية متماسكة يحدّ النقطة بـ
-                  1.5/5 كحدّ أقصى.
-                </span>
-              </div>
-            )}
-
-            {/* شبكة الكلمات المفتاحية: خضراء (موجودة) وحمراء (ناقصة) */}
-            <div className="mt-4">
-              <div className="mb-2 flex items-baseline justify-between gap-2">
-                <h3 className="text-sm font-extrabold text-ink">
-                  الكلمات والمفاهيم المفتاحية في سلم المصحّح
-                </h3>
-                <span className="tnum text-xs font-extrabold text-forest">
-                  {nb(rapport.presents)} من {nb(rapport.totalConcepts)} موجودة
-                </span>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {rapport.concepts.map((c) => (
-                  <div
-                    key={c.id}
-                    className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs ${
-                      c.present
-                        ? 'border-forest/35 bg-sage-soft/40 text-ink'
-                        : 'border-clay/35 bg-clay/8 text-ink'
-                    }`}
-                  >
-                    {c.present ? (
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-forest"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <XCircle
-                        className="mt-0.5 h-4 w-4 shrink-0 text-clay"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="font-extrabold">{c.labelAr}</p>
-                      <p className={`mt-0.5 text-[11px] font-bold ${c.present ? 'text-forest' : 'text-clay'}`}>
-                        {c.present ? `موجودة ✓ (${c.termeTrouve})` : 'غائبة — أضفها لرفع النقطة'}
-                      </p>
-                    </div>
+              {modeleVisible && (
+                <section className="carte border-honey-line bg-paper p-4" aria-label="النموذج الكامل">
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-honey-ink">
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                    <span>النص النموذجي (للمقارنة)</span>
                   </div>
-                ))}
+                  <div className="whitespace-pre-line text-sm leading-relaxed text-ink">
+                    {sujet.modeleComplet}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </FocusShell>
+
+      {/* نافذة تغيير الوحدة / الموضوع المطويّة في الشريط العلوي */}
+      {selecteurOuvert && (
+        <div
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="تغيير موضوع التحرير"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelecteurOuvert(false);
+          }}
+        >
+          <div
+            dir="rtl"
+            className="max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-paper p-4 shadow-2xl sm:rounded-3xl"
+          >
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h2 className="font-naskh text-base font-black text-ink">
+                {modeAtelier === 'texte' ? 'اختر موضوع النص العلمي' : 'اختر الوثيقة'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSelecteurOuvert(false)}
+                aria-label="إغلاق"
+                className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink-soft"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {modeAtelier === 'texte' ? (
+              <div className="mt-3 space-y-3">
+                {unitesDisponibles.map((u) => {
+                  const verrouille = !peutOuvrirTexteScientifique(u.id, passActif);
+                  return (
+                    <div key={u.id} className="space-y-1">
+                      <p className="flex items-center justify-between text-xs font-extrabold text-forest">
+                        <span>
+                          الوحدة {nb(u.numero)} · {u.titre}
+                        </span>
+                        {verrouille && <Lock className="h-3.5 w-3.5 text-honey-ink" aria-hidden="true" />}
+                      </p>
+                      <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+                        {u.sujets.map((s) => {
+                          const actif = s.id === sujet.id;
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                if (verrouille) {
+                                  setSelecteurOuvert(false);
+                                  demanderPassBac('textes_scientifiques');
+                                  return;
+                                }
+                                changerSujet(s.id);
+                              }}
+                              className={`flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-right text-xs font-bold transition hover:bg-bg/70 ${
+                                actif ? 'bg-sage-soft/40 text-forest' : 'bg-paper text-ink'
+                              }`}
+                            >
+                              <span className="truncate">{s.titre}</span>
+                              {actif && <span className="font-black text-forest">✓</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
-
-            {/* الروابط السببية المكتشفة */}
-            <div className="mt-4 rounded-xl border border-line bg-bg p-3 text-xs">
-              <p className="font-extrabold text-ink">
-                الروابط العلمية والمنطقية المكتشفة ({nb(rapport.structure.connecteursTrouves.length)})
-              </p>
-              <p className="mt-1 text-ink-soft">
-                {rapport.structure.connecteursTrouves.length > 0
-                  ? rapport.structure.connecteursTrouves.join(' · ')
-                  : 'لم تُستعمل روابط سببية بعد — أضف: لأنّ · ممّا يؤدّي إلى · بفضل · وبالتالي.'}
-              </p>
-            </div>
-
-            {/* نصائح فورية */}
-            {rapport.conseilsAr.length > 0 && (
-              <div className="mt-4 rounded-xl border border-honey-line bg-honey-soft/50 p-3.5 text-xs">
-                <p className="font-extrabold text-honey-ink">كيف ترفع هذه الإجابة الآن؟</p>
-                <ul className="mt-1.5 list-disc space-y-1 ps-5 leading-relaxed text-ink">
-                  {rapport.conseilsAr.map((c, idx) => (
-                    <li key={idx}>{c}</li>
-                  ))}
-                </ul>
+            ) : (
+              <div className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line">
+                {CAS_ANALYSE_DOCUMENT.map((c) => {
+                  const actif = c.id === casDoc.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        sonClic();
+                        setCasDocId(c.id);
+                        setTexteDoc('');
+                        setRapportDoc(null);
+                        setModeleDocVisible(false);
+                        setSelecteurOuvert(false);
+                      }}
+                      className={`flex min-h-[48px] w-full items-center justify-between gap-2 px-3.5 py-2.5 text-right text-xs font-bold ${
+                        actif ? 'bg-sage-soft/40 text-forest' : 'bg-paper text-ink'
+                      }`}
+                    >
+                      <span className="truncate">
+                        الوحدة {nb(c.uniteNumero)} · {c.titre}
+                      </span>
+                      {actif && <span className="font-black text-forest">✓</span>}
+                    </button>
+                  );
+                })}
               </div>
             )}
-
-            {/* الفخاخ الشائعة لهذه الوحدة */}
-            <div className="mt-4 rounded-xl border border-clay/30 bg-clay/5 p-3.5 text-xs">
-              <p className="font-extrabold text-clay">فخّان يضيّعان نقاط التمرين الأول هنا</p>
-              <ul className="mt-1.5 list-disc space-y-1 ps-5 leading-relaxed text-ink-soft">
-                {sujet.pieges.map((p, idx) => (
-                  <li key={idx}>{p}</li>
-                ))}
-              </ul>
-            </div>
-
-            <p className="mt-3 text-[11px] leading-relaxed text-mute">
-              ملاحظة شفّافة: هذا التحليل محلّي بالكلمات المفتاحية والهيكلة لمساعدتك على كشف
-              الثغرات قبل الامتحان، وليس بديلًا عن تصحيح الأستاذ البشري.
-            </p>
-
-            {/* بطاقة المشاركة إذا كانت النتيجة مشجّعة */}
-            {rapport.noteEstimeeSur5 >= 2.5 && (
-              <div className="mt-4">
-                <BoutonPartagerCarte
-                  donnees={{
-                    badgeAr: 'باني النص العلمي · التمرين 1',
-                    titreAr: sujet.titre,
-                    scorePrincipal: `${rapport.noteEstimeeSur5.toFixed(2)} / 5`,
-                    sousTitreAr: `كشفتُ ${nb(rapport.presents)} من ${nb(rapport.totalConcepts)} كلمات مفتاحية`,
-                    detailsAr: [
-                      rapport.structureComplete
-                        ? 'الهيكلة الكاملة: مقدّمة · مشكل · عرض · خاتمة ✓'
-                        : 'قيد تحسين هيكلة النص العلمي',
-                      `الوحدة ${nb(sujet.uniteNumero)} · ${sujet.uniteTitre}`,
-                    ],
-                    accent: rapport.noteEstimeeSur5 >= 4 ? 'honey' : 'forest',
-                  }}
-                  nomFichier={`bousala-texte-${sujet.uniteId}.png`}
-                />
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* النص العلمي النموذجي الكامل (اختياري للمقارنة) */}
-        {modeleVisible && (
-          <section className="carte border-honey-line bg-paper p-5" aria-label="النص العلمي النموذجي">
-            <div className="mb-2 flex items-center gap-2 text-xs font-extrabold text-honey-ink">
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>النص العلمي النموذجي الكامل (للمقارنة لا للحفظ الحرفي)</span>
-            </div>
-            <div className="whitespace-pre-line text-sm leading-relaxed text-ink">
-              {sujet.modeleComplet}
-            </div>
-          </section>
-        )}
-        </>
-        )}
-      </div>
-    </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

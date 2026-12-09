@@ -191,51 +191,29 @@ export default function AtelierSurligneur({
       aria-label="المسطّر الذكي لفكّ شفرة السياق وبناء المشكل العلمي"
       data-testid="atelier-surligneur"
     >
-      {/* الترويسة والتنقّل السريع بين الوضعيات */}
-      <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold text-mute">
-              <span>الخطوة 1 · طاولة قراءة الموضوع بقلم الأستاذ</span>
-              <span aria-hidden="true"> · </span>
-              <span className="tnum">{nb(CAS_SURLIGNEUR.length)} وضعيات بكالوريا</span>
-            </p>
-            <h2 className="font-naskh mt-1 text-lg font-extrabold text-ink sm:text-xl">
-              المسطّر الذكي + هامش المسوّدة + صياغة المشكل العلمي
-            </h2>
-            <p className="mt-1 text-xs font-semibold leading-relaxed text-ink-soft sm:text-sm">
-              ① سطّر الكلمات المشفّرة في السياق ليمتلئ هامش مسوّدتك آليًا ← ② صنّف الهدف (صريح/ضمني) ←
-              ③ صُغ المشكل العلمي بيدك وتحقّق منه بمدقّق الأستاذ.
-            </p>
-          </div>
-          <div className="shrink-0 text-left text-xs font-extrabold text-forest">
-            متقَن: <RatioLtr a={reussis.length} b={CAS_SURLIGNEUR.length} />
-          </div>
+      {/* شريط تنقّل مضغوط بين الوضعيات */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs">
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={() => changerCas(Math.max(0, index - 1))}
+          className="min-h-[34px] rounded-lg border border-line bg-bg px-2.5 font-extrabold text-ink-soft transition hover:border-forest disabled:opacity-40"
+        >
+          السابق
+        </button>
+        <div className="flex items-center gap-2 font-extrabold text-ink">
+          <span>وضعية</span>
+          <RatioLtr a={index + 1} b={CAS_SURLIGNEUR.length} />
+          {estDejaReussi && <span className="text-forest">✓</span>}
         </div>
-
-        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="اختيار وضعية السياق">
-          {CAS_SURLIGNEUR.map((c, i) => {
-            const fait = reussis.includes(c.id);
-            const actif = i === index;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => changerCas(i)}
-                aria-current={actif ? 'step' : undefined}
-                className={`tnum flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border px-2.5 text-xs font-extrabold transition ${
-                  actif
-                    ? 'border-forest bg-forest text-on-primary'
-                    : fait
-                      ? 'border-forest/40 bg-sage-soft text-forest'
-                      : 'border-line bg-paper text-mute hover:border-forest/40 hover:text-ink'
-                }`}
-              >
-                {nb(i + 1)}
-              </button>
-            );
-          })}
-        </div>
+        <button
+          type="button"
+          disabled={index >= CAS_SURLIGNEUR.length - 1}
+          onClick={() => changerCas(Math.min(CAS_SURLIGNEUR.length - 1, index + 1))}
+          className="min-h-[34px] rounded-lg border border-line bg-bg px-2.5 font-extrabold text-ink-soft transition hover:border-forest disabled:opacity-40"
+        >
+          التالي
+        </button>
       </div>
 
       {/* مرافق المستكشف الصامت (الخطوة 1: فكّ السياق وصياغة المشكل) */}

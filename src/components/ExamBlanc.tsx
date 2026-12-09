@@ -242,7 +242,7 @@ export default function ExamBlanc({
 
   if (ecran === 'consignes') {
     return (
-      <div className="fixed inset-0 z-50 overflow-auto bg-cream">
+      <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
         <div className="mx-auto max-w-2xl px-5 py-8">
           <button onClick={onFermer} className="btn btn-ghost mb-6">
             <span className="block h-5 w-5">
@@ -300,7 +300,7 @@ export default function ExamBlanc({
 
   if (ecran === 'chargement') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-cream">
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-cream">
         <p className="text-sm text-mute">نُجهِّز أسئلة الامتحان…</p>
       </div>
     );
@@ -311,7 +311,7 @@ export default function ExamBlanc({
     const decalage = (qIndex * 2 + qTentatives + 1) % item.o.length;
     const ordre = rotation(item.o.length, decalage);
     return (
-      <div className="fixed inset-0 z-50 overflow-auto bg-cream">
+      <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
         <div className="mx-auto max-w-2xl px-5 py-8">
           <button onClick={onFermer} className="btn btn-ghost mb-6">
             <span className="block h-5 w-5">
@@ -389,7 +389,7 @@ export default function ExamBlanc({
     const ordre = rotation(3, decalage);
     const barreaux = [0, 1, 2, 3].map((k) => k < etape || (k === etape && etapeFaite));
     return (
-      <div className="fixed inset-0 z-50 overflow-auto bg-cream">
+      <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
         <div className="mx-auto max-w-2xl px-5 py-8">
           <button onClick={onFermer} className="btn btn-ghost mb-6">
             <span className="block h-5 w-5">
@@ -493,7 +493,7 @@ export default function ExamBlanc({
   const toutJuste = totalFaux === 0;
   const barreauxFinaux = [0, 1, 2, 3].map((k) => k <= etape);
   return (
-    <div className="fixed inset-0 z-50 overflow-auto bg-cream">
+    <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
       <div className="mx-auto max-w-2xl px-5 py-8">
         <section className="card p-6">
           <p className="eyebrow">نتيجة الامتحان التجريبي</p>

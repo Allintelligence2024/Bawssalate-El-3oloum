@@ -455,7 +455,6 @@ export default function UnitReelCard({
                             : 'text-ink-soft'
                   }`}
                 >
-                  {verrouille && <Lock className="h-2.5 w-2.5 shrink-0 text-honey-ink" aria-hidden="true" />}
                   <span className="truncate">{statut.estJalon ? 'جسر الوحدة' : label}</span>
                 </span>
               </div>

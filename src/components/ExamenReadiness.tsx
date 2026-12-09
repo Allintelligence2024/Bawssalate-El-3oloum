@@ -30,7 +30,7 @@ import { noterReponse } from '../utils/stats';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
 import { creerDonneesCarteFierteReadiness } from '../utils/cartePartage';
 import FigureSujet from './FigureSujet';
-import { IcoRetour } from './Icones';
+import FocusShell from './FocusShell';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
 import { BdiLtr, ScientificText } from './BdiLtr';
 
@@ -276,42 +276,35 @@ export default function ExamenReadiness({
     );
   }
 
-  return (
-    <div
-      ref={conteneurRef}
-      dir="rtl"
-      className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
-      data-testid="examen-readiness"
-    >
-      <div className="mx-auto max-w-3xl px-4 pb-16 pt-3">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <button type="button" onClick={onFermer} className="btn-mini min-h-[40px] px-3">
-            <span className="block h-4 w-4">
-              <IcoRetour />
-            </span>
-            <span>رجوع</span>
-          </button>
-          {phase !== 'setup' && phase !== 'bilan' && chronoActif && (
-            <span className="tnum inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-soft">
-              <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-              <span>{formatChrono(secondes)}</span>
-            </span>
-          )}
-        </div>
+  const progressionActive =
+    phase === 'ex1'
+      ? { actuel: 1, total: 3 }
+      : phase === 'ex2'
+        ? { actuel: 2, total: 3 }
+        : phase === 'ex3'
+          ? { actuel: 3, total: 3 }
+          : undefined;
 
-        {/* ═══════════════ شاشة الإعداد (مضغوطة ليظهر زر البدء فوق الطيّ على 390×844) ═══════════════ */}
+  const badgeChrono =
+    phase !== 'setup' && phase !== 'bilan' && chronoActif ? (
+      <span className="tnum inline-flex items-center gap-1 text-xs font-extrabold text-ink-soft">
+        <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+        <BdiLtr>{formatChrono(secondes)}</BdiLtr>
+      </span>
+    ) : undefined;
+
+  return (
+    <FocusShell
+      titre="اختبار الجاهزية (/20)"
+      progression={progressionActive}
+      onQuitter={onFermer}
+      actionGauche={badgeChrono}
+      testId="examen-readiness"
+    >
+      <div ref={conteneurRef} className="space-y-4">
+        {/* ═══════════════ شاشة الإعداد المضغوطة فوق الطيّ ═══════════════ */}
         {phase === 'setup' && (
           <section className="space-y-3">
-            <header>
-              <p className="oeil">قياس حقيقي اختياري · سلّم 5 · 7 · 8 الرسمي</p>
-              <h1 className="font-naskh mt-0.5 text-xl font-black text-ink sm:text-2xl">
-                اختبار جاهزية الباك <BdiLtr>(/20)</BdiLtr>
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                تريد دليلًا ملموسًا أنّ مستواك ارتفع فعلًا من <BdiLtr>7/20</BdiLtr>؟ هذا الاختبار
-                يقيّمك على 20 بسلّم البكالوريا ويرسم منحنى تقدّمك «قبل ← بعد».
-              </p>
-            </header>
 
             {tendance.total > 0 && (
               <div className="carte border-forest/30 bg-sage-soft/30 p-3.5">
@@ -437,14 +430,10 @@ export default function ExamenReadiness({
 
         {/* ═══════════════ التمرين 1 (5 نقاط) ═══════════════ */}
         {phase === 'ex1' && sujet && (
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="oeil">التمرين 1 من 3 · استرجاع المعارف والنص العلمي</p>
-                <h2 className="font-naskh text-xl font-black text-ink">{sujet.labelPortee}</h2>
-              </div>
-              <span className="tnum text-xs font-extrabold text-honey-ink">5 نقاط</span>
-            </div>
+          <section className="space-y-3.5">
+            <h2 className="font-naskh text-base font-black text-ink">
+              التمرين 1 · {sujet.labelPortee} (<BdiLtr>5</BdiLtr> ن)
+            </h2>
 
             {renderBlocQcm(sujet.questionsConnaissance)}
 
@@ -494,16 +483,10 @@ export default function ExamenReadiness({
 
         {/* ═══════════════ التمرين 2 (7 نقاط) ═══════════════ */}
         {phase === 'ex2' && sujet && (
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="oeil">التمرين 2 من 3 · المنهجية واستغلال الوثائق</p>
-                <h2 className="font-naskh text-xl font-black text-ink">
-                  فكّ التعليمة وحماية النقاط على الورقة
-                </h2>
-              </div>
-              <span className="tnum text-xs font-extrabold text-honey-ink">7 نقاط</span>
-            </div>
+          <section className="space-y-3.5">
+            <h2 className="font-naskh text-base font-black text-ink">
+              التمرين 2 · المنهجية واستغلال الوثائق (<BdiLtr>7</BdiLtr> ن)
+            </h2>
 
             {renderBlocQcm(sujet.questionsMethodologie)}
 
@@ -532,16 +515,10 @@ export default function ExamenReadiness({
 
         {/* ═══════════════ التمرين 3 (8 نقاط) ═══════════════ */}
         {phase === 'ex3' && sujet && (
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="oeil">التمرين 3 من 3 · الاستدلال العلمي وصيد الفخاخ</p>
-                <h2 className="font-naskh text-xl font-black text-ink">
-                  مسعى علمي وتفسير نتائج تجريبية
-                </h2>
-              </div>
-              <span className="tnum text-xs font-extrabold text-honey-ink">8 نقاط</span>
-            </div>
+          <section className="space-y-3.5">
+            <h2 className="font-naskh text-base font-black text-ink">
+              التمرين 3 · الاستدلال العلمي (<BdiLtr>8</BdiLtr> ن)
+            </h2>
 
             {renderBlocQcm(sujet.questionsRaisonnement)}
 
@@ -775,6 +752,6 @@ export default function ExamenReadiness({
           </section>
         )}
       </div>
-    </div>
+    </FocusShell>
   );
 }
