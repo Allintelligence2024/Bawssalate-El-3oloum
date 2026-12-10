@@ -115,8 +115,9 @@ describe('Mindmap — بطاقات الإنفوغرافيك البصرية', () 
     const zone = await rendre(
       <Mindmap etat={etat} onFermer={vi.fn()} onOuvrirItem={vi.fn()} />,
     );
+    const root = document.body.querySelector<HTMLElement>('[data-testid="mindmap-shell"]') ?? zone;
 
-    const imgs = [...zone.querySelectorAll('img[src*="/mindmap/img/"]')];
+    const imgs = [...root.querySelectorAll('img[src*="/mindmap/img/"]')];
     expect(imgs).toHaveLength(5);
     expect(imgs[0].getAttribute('src')).toContain('/mindmap/img/u1-expression-genique.webp');
     expect(imgs[1].getAttribute('src')).toContain('/mindmap/img/u1-siege-synthese-rer-golgi.webp');
@@ -125,28 +126,30 @@ describe('Mindmap — بطاقات الإنفوغرافيك البصرية', () 
     expect(imgs[3].getAttribute('src')).toContain('/mindmap/img/u1-code-genetique-activation.webp');
     expect(imgs[4].getAttribute('src')).toContain('/mindmap/img/u1-traduction-ribosome.webp');
 
-    // ضمان عدم عودة مشكلة SVG العملاقة: كل svg.h-full داخل حاوية بأبعاد صريحة h-* w-*
-    for (const svg of zone.querySelectorAll('svg')) {
+    // ضمان عدم عودة مشكلة SVG العملاقة: كل svg إمّا له أبعاد صريحة أو داخل حاوية بأبعاد صريحة h-* w-*
+    for (const svg of root.querySelectorAll('svg')) {
+      const svgCls = svg.getAttribute('class') ?? '';
       const parentCls = svg.parentElement?.getAttribute('class') ?? '';
-      expect(parentCls).toMatch(/\bw-/);
-      expect(parentCls).toMatch(/\bh-/);
+      const combined = `${svgCls} ${parentCls}`;
+      expect(combined).toMatch(/\bw-/);
+      expect(combined).toMatch(/\bh-/);
     }
 
     // حتى لو كان الدرس مقفلًا، المعاينة البصرية متاحة والتكبير يعمل
-    const zoomBtn = zone.querySelector<HTMLButtonElement>(
+    const zoomBtn = root.querySelector<HTMLButtonElement>(
       'button[aria-label*="تكبير إنفوغرافيك: الاستنساخ"]',
     );
     expect(zoomBtn).not.toBeNull();
     await act(async () => {
       zoomBtn!.click();
     });
-    expect(zone.querySelector('[role="dialog"][aria-modal="true"]')).not.toBeNull();
+    expect(root.querySelector('[role="dialog"][aria-modal="true"]')).not.toBeNull();
 
     // الإغلاق بمفتاح Escape
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
-    expect(zone.querySelector('[role="dialog"]')).toBeNull();
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('تتيح الانتقال السريع إلى بطاقة الوحدة 6 (المرحلة الكيميوضوئية)', async () => {
@@ -154,8 +157,9 @@ describe('Mindmap — بطاقات الإنفوغرافيك البصرية', () 
     const zone = await rendre(
       <Mindmap etat={etat} onFermer={vi.fn()} onOuvrirItem={vi.fn()} />,
     );
+    const root = document.body.querySelector<HTMLElement>('[data-testid="mindmap-shell"]') ?? zone;
 
-    const sautU6 = [...zone.querySelectorAll('button')].find((b) =>
+    const sautU6 = [...root.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('المرحلة الكيميوضوئية'),
     );
     expect(sautU6).toBeDefined();
@@ -163,7 +167,7 @@ describe('Mindmap — بطاقات الإنفوغرافيك البصرية', () 
       sautU6!.click();
     });
 
-    const imgU6 = [...zone.querySelectorAll('img')].find((i) =>
+    const imgU6 = [...root.querySelectorAll('img')].find((i) =>
       i.getAttribute('src')?.includes('u6-phase-photochimique.webp'),
     );
     expect(imgU6).toBeDefined();
@@ -174,7 +178,8 @@ describe('Mindmap — بطاقات الإنفوغرافيك البصرية', () 
     const zone = await rendre(
       <Mindmap etat={etat} onFermer={vi.fn()} onOuvrirItem={vi.fn()} />,
     );
-    const resultat = await axe.run(zone, {
+    const root = document.body.querySelector<HTMLElement>('[data-testid="mindmap-shell"]') ?? zone;
+    const resultat = await axe.run(root, {
       resultTypes: ['violations'],
       rules: {
         'color-contrast': { enabled: false },

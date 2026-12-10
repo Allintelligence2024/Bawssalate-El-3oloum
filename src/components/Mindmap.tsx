@@ -16,8 +16,8 @@ import { itemFait, itemVerrouille, leconsUniteFaites } from '../utils/moteur';
 import { nb } from '../utils/dates';
 import { ACCENTS } from '../utils/accents';
 import CarteMindmapLecon from './CarteMindmapLecon';
-import { IcoCarte, IcoPont, IcoRetour, IcoVerifie, IcoVerrou } from './Icones';
-import MascotteKunz from './MascotteKunz';
+import FocusShell from './FocusShell';
+import { IcoPont, IcoVerifie, IcoVerrou } from './Icones';
 
 interface Props {
   etat: Etat;
@@ -271,42 +271,17 @@ export default function Mindmap({ etat, onFermer, onOuvrirItem }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-cream" dir="rtl">
-      <header className="sticky top-0 z-20 border-b border-line bg-paper px-4 pb-3 pt-4">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <button
-            type="button"
-            onClick={onFermer}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-mute transition-colors hover:bg-sage-soft"
-            aria-label="رجوع"
-          >
-            <span className="block h-5 w-5">
-              <IcoRetour />
-            </span>
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] text-mute">المفتاح البصري للبرنامج</p>
-            <h1 className="truncate text-base font-bold">الخريطة الذهنية</h1>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sage px-2.5 py-1 text-[11px] font-bold text-forest-deep">
-            <span className="block h-3.5 w-3.5 shrink-0">
-              <IcoCarte />
-            </span>
-            خريطة
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 pb-12 pt-4">
-        <MascotteKunz
-          compact
-          message="هذه خريطتنا كاملة! المجال الأخضر للبروتينات، الذهبي للطاقة، والطيني للأرض. استكشف البطاقات البصرية المصوّرة للمقارنة السريعة والمراجعة قبل فتح كل درس."
-        />
-
-        {/* شريط انتقال سريع نحو نماذج البطاقات البصرية الثلاثة */}
+    <FocusShell
+      testId="mindmap-shell"
+      titre="الخريطة الذهنية"
+      onQuitter={onFermer}
+      maxWidthClass="max-w-3xl"
+    >
+      <div className="space-y-5 pb-6">
+        {/* شريط انتقال سريع نحو البطاقات البصرية الجاهزة */}
         <section
-          aria-label="نماذج البطاقات البصرية الجاهزة"
-          className="mt-4 rounded-2xl border border-honey-line/70 bg-gold-soft/45 p-3.5"
+          aria-label="البطاقات البصرية الجاهزة"
+          className="rounded-2xl border border-honey-line/70 bg-gold-soft/40 p-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-extrabold text-honey-ink">
@@ -369,7 +344,7 @@ export default function Mindmap({ etat, onFermer, onOuvrirItem }: Props) {
             );
           })}
         </div>
-      </main>
-    </div>
+      </div>
+    </FocusShell>
   );
 }

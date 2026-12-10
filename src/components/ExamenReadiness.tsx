@@ -28,7 +28,7 @@ import { noterReponse } from '../utils/stats';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
 import { creerDonneesCarteFierteReadiness } from '../utils/cartePartage';
 import FigureSujet from './FigureSujet';
-import { IcoRetour } from './Icones';
+import FocusShell from './FocusShell';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
 import { BdiLtr, ScientificText } from './BdiLtr';
 
@@ -245,7 +245,9 @@ export default function ExamenReadiness({
                 <span className="text-forest">
                   {nb(idx + 1)}. {q.tagAr}
                 </span>
-                <span className="tnum text-honey-ink">{nb(q.bareme)} ن</span>
+                <span className="tnum text-honey-ink">
+                  <BdiLtr>{nb(q.bareme)}</BdiLtr> ن
+                </span>
               </div>
               {q.schemaId && (
                 <div className="mt-2.5" data-testid="readiness-visual-doc">
@@ -288,28 +290,47 @@ export default function ExamenReadiness({
     );
   }
 
+  const etapeActuelle = phase === 'ex1' ? 1 : phase === 'ex2' ? 2 : 3;
+  const titreShell =
+    phase === 'bilan'
+      ? 'نتيجة اختبار الجاهزية'
+      : phase === 'ex1'
+        ? 'اختبار الجاهزية · التمرين 1'
+        : phase === 'ex2'
+          ? 'اختبار الجاهزية · التمرين 2'
+          : 'اختبار الجاهزية · التمرين 3';
+
   return (
-    <div
-      ref={conteneurRef}
-      dir="rtl"
-      className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
-      data-testid="examen-readiness"
+    <FocusShell
+      testId="examen-readiness"
+      titre={titreShell}
+      progression={phase !== 'bilan' ? { actuel: etapeActuelle, total: 3 } : undefined}
+      onQuitter={onFermer}
+      maxWidthClass="max-w-3xl"
+      actionGauche={
+        phase !== 'bilan' ? (
+          <button
+            type="button"
+            onClick={() => setChronoActif((v) => !v)}
+            aria-pressed={chronoActif}
+            title={chronoActif ? 'إخفاء المؤقّت' : 'إظهار المؤقّت'}
+            className="tnum inline-flex h-9 items-center gap-1 rounded-xl border border-line bg-bg px-2 text-xs font-extrabold text-ink-soft hover:border-forest"
+          >
+            <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+            <BdiLtr>{chronoActif ? formatChrono(secondes) : 'بلا مؤقّت'}</BdiLtr>
+          </button>
+        ) : undefined
+      }
     >
-      <div className="mx-auto max-w-3xl px-4 pb-16 pt-3">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div ref={conteneurRef} className="space-y-3 pb-6">
+        {phase !== 'bilan' && (
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onFermer} className="btn-mini min-h-[40px] px-3">
-              <span className="block h-4 w-4">
-                <IcoRetour />
-              </span>
-              <span>رجوع</span>
-            </button>
             <select
               data-testid="readiness-scope-select"
               aria-label="نطاق الاختبار"
               value={portee}
               onChange={(e) => demarrer(e.target.value as PorteeReadiness, uniteChoisie)}
-              className="min-h-[40px] rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
+              className="min-h-[38px] rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
             >
               <option value="unite">وحدة محدّدة</option>
               <option value="trimestre">الفصل الأول</option>
@@ -321,7 +342,7 @@ export default function ExamenReadiness({
                 aria-label="تغيير الوحدة"
                 value={uniteChoisie}
                 onChange={(e) => demarrer('unite', e.target.value)}
-                className="min-h-[40px] max-w-[165px] truncate rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none sm:max-w-[230px]"
+                className="min-h-[38px] min-w-0 flex-1 truncate rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
               >
                 {UNITES.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -330,36 +351,6 @@ export default function ExamenReadiness({
                 ))}
               </select>
             )}
-          </div>
-
-          {phase !== 'bilan' && (
-            <button
-              type="button"
-              onClick={() => setChronoActif((v) => !v)}
-              aria-pressed={chronoActif}
-              title={chronoActif ? 'إخفاء المؤقّت' : 'إظهار المؤقّت'}
-              className="tnum inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft hover:border-forest"
-            >
-              <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-              <span>{chronoActif ? formatChrono(secondes) : 'بلا مؤقّت'}</span>
-            </button>
-          )}
-        </div>
-
-        {/* شريط تقدّم نحيف للأجزاء الـ 3 */}
-        {phase !== 'bilan' && (
-          <div className="mb-4 grid grid-cols-3 gap-1.5" aria-hidden="true">
-            {(['ex1', 'ex2', 'ex3'] as const).map((step, i) => {
-              const currentIdx = phase === 'ex1' ? 0 : phase === 'ex2' ? 1 : 2;
-              return (
-                <span
-                  key={step}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i < currentIdx ? 'bg-forest' : i === currentIdx ? 'bg-gold' : 'bg-line'
-                  }`}
-                />
-              );
-            })}
           </div>
         )}
 
@@ -383,7 +374,9 @@ export default function ExamenReadiness({
                   <FileText className="h-4 w-4" aria-hidden="true" />
                   <span>النص العلمي المختصر (تحليل محلي 100%)</span>
                 </span>
-                <span className="tnum text-honey-ink">3.5 ن</span>
+                <span className="tnum text-honey-ink">
+                  <BdiLtr>3.5</BdiLtr> ن
+                </span>
               </div>
               <h3 className="font-naskh mt-2 text-base font-extrabold text-ink">
                 {sujet.miniTexte.titre}
@@ -703,6 +696,6 @@ export default function ExamenReadiness({
           </section>
         )}
       </div>
-    </div>
+    </FocusShell>
   );
 }

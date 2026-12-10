@@ -1287,6 +1287,7 @@ function AppInterne() {
         <Suspense fallback={<ChargementEcran />}>
           <Methodologie
             modeInitial="niveaux"
+            uniteInitiale={etat.onboarding?.uniteDepart}
             onFermer={() => setMode(null)}
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}
@@ -2197,6 +2198,7 @@ function AppInterne() {
           <Methodologie
             key={`${methodoCible?.piste ?? 'all'}-${methodoCible?.vue ?? 'hub'}`}
             modeInitial="niveaux"
+            uniteInitiale={etat.onboarding?.uniteDepart}
             enPagePrincipale
             pisteInitiale={methodoCible?.piste}
             vueInitiale={methodoCible?.vue}
@@ -2251,6 +2253,7 @@ function AppInterne() {
       {pret && onglet === 'methodo' && (
         <Suspense fallback={<ChargementEcran />}>
           <Methodologie
+            uniteInitiale={etat.onboarding?.uniteDepart}
             onFermer={() => setOnglet(origineMethodo)}
             onResultatKafaa={onResultatKafaa}
             onCarnetFaute={onCarnetFaute}

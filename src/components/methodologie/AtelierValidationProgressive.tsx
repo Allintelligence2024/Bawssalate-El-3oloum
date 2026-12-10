@@ -3,7 +3,6 @@
 
 import { useState } from 'react';
 import {
-  CAPSULES_SNV,
   CAS_VALIDATION_PROGRESSIVE,
   evaluerEtapeValidation,
   type StatutHypothese,
@@ -89,8 +88,6 @@ export default function AtelierValidationProgressive({
       setEtapeIndex(etapeIndex + 1);
     }
   }
-
-  const capsule = CAPSULES_SNV[(casIndex + 2) % CAPSULES_SNV.length];
 
   return (
     <section
@@ -389,13 +386,6 @@ export default function AtelierValidationProgressive({
                 {cas.astuceDarja}
               </p>
             )}
-
-            <aside className="rounded-xl border border-honey-line bg-honey-soft/45 px-3.5 py-2.5 text-xs leading-relaxed">
-              <strong className="text-honey-ink">
-                علّمتني العلوم الطبيعية ({capsule.concept}):{' '}
-              </strong>
-              <span className="font-semibold text-ink">{capsule.citation}</span>
-            </aside>
 
             <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
               {onEtapeSuivante && (

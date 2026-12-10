@@ -23,6 +23,7 @@ import {
 } from '../utils/adaptatif';
 import { BdiLtr, ScientificText } from './BdiLtr';
 import { ChoixUnique } from './Communs';
+import FocusShell from './FocusShell';
 import { IcoRetour } from './Icones';
 
 interface Props {
@@ -134,7 +135,12 @@ export default function Exercices({
     const b = bilanAdaptatif(vue.adaptatif);
     const marches = Array.from({ length: vue.adaptatif.max - vue.adaptatif.min + 1 }, (_, k) => (vue.adaptatif.min + k) as 1 | 2 | 3);
     return (
-      <div className="mx-auto max-w-3xl px-4 pb-28 pt-8">
+      <FocusShell
+        testId="exercices-bilan-shell"
+        titre={vue.portee.axe.titre}
+        onQuitter={() => setVue({ type: 'liste' })}
+        maxWidthClass="max-w-3xl"
+      >
         <section className="card p-6">
           <p className="eyebrow">حصيلة الجولة · {vue.portee.axe.titre}</p>
           <h1 className="font-naskh mt-2 text-2xl font-black leading-tight">{b.phrase}</h1>
@@ -168,7 +174,7 @@ export default function Exercices({
             </button>
           </div>
         </section>
-      </div>
+      </FocusShell>
     );
   }
 
@@ -525,24 +531,20 @@ function Seance({ vue, onItemReussi, onReponse, onSuivant, onOuvrirCours, onArre
   const dernier = numero >= TAILLE_JOUR;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-28 pt-8">
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <button type="button" onClick={onArreter} className="btn btn-ghost px-3 py-1.5 text-xs">
-          ← إنهاء الجولة
-        </button>
-        <p className="text-sm font-bold text-mute">
-          {nb(numero)} من {nb(TAILLE_JOUR)} · الدرجة {NOM_MARCHE[vue.adaptatif.niveau]}
-        </p>
-      </header>
-
-      <div className="h-1.5 overflow-hidden rounded-full bg-sage/40" aria-hidden="true">
-        <div
-          className="h-full rounded-full bg-forest transition-[width]"
-          style={{ width: `${((numero - 1) / TAILLE_JOUR) * 100}%` }}
-        />
-      </div>
-
-      <div className="card mt-6 p-6">
+    <FocusShell
+      testId="exercices-seance-shell"
+      titre={vue.portee.axe.titre}
+      progression={{ actuel: numero, total: TAILLE_JOUR }}
+      onQuitter={onArreter}
+      labelQuitter="إنهاء الجولة"
+      maxWidthClass="max-w-3xl"
+      actionGauche={
+        <span className="rounded-lg bg-bg px-2 py-1 text-[11px] font-extrabold text-mute">
+          {NOM_MARCHE[vue.adaptatif.niveau]}
+        </span>
+      }
+    >
+      <div className="card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           {item.def ? (
             <span className="chip border-gold/50 bg-gold-soft/40 text-[10px] font-bold text-forest-deep">
@@ -606,6 +608,6 @@ function Seance({ vue, onItemReussi, onReponse, onSuivant, onOuvrirCours, onArre
           </button>
         )}
       </div>
-    </div>
+    </FocusShell>
   );
 }

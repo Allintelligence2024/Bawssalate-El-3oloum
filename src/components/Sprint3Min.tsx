@@ -7,7 +7,9 @@ import type { Etat } from '../types';
 import { aujourdhui, nb } from '../utils/dates';
 import { composerSprint3Min } from '../utils/sprint3Min';
 import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
-import { IcoAide, IcoChrono, IcoRetour, IcoVerifie } from './Icones';
+import { IcoAide, IcoChrono, IcoVerifie } from './Icones';
+import FocusShell from './FocusShell';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -95,54 +97,35 @@ export default function Sprint3Min({
   const progressionPct = items.length > 0 ? Math.round(((index + (choix ? 1 : 0)) / items.length) * 100) : 0;
 
   return (
-    <div dir="rtl" className="min-h-dvh bg-bg pb-12">
-      {/* شريط علوي هادئ */}
-      <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
-          <button
-            type="button"
-            onClick={onFermer}
-            aria-label="رجوع"
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink-soft hover:border-forest"
-          >
-            <span className="block h-4 w-4">
-              <IcoRetour />
-            </span>
-            <span>رجوع</span>
-          </button>
-
-          <div className="text-center">
-            <p className="text-xs font-extrabold text-forest-deep">سبرينت ٣ دقائق</p>
-            <p className="tnum text-[11px] font-bold text-mute">
-              {termine ? `${nb(items.length)} / ${nb(items.length)}` : `${nb(index + 1)} من ${nb(items.length)}`}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setModeZen((z) => !z)}
-            aria-pressed={modeZen}
-            className={`flex h-11 min-w-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
-              modeZen
-                ? 'border-forest bg-sage-soft text-forest-deep'
-                : 'border-line bg-paper text-ink-soft hover:border-forest'
-            }`}
-          >
-            <span className="block h-4 w-4">
-              <IcoChrono />
-            </span>
-            <span className="tnum">{modeZen ? 'بلا ضغط' : formatMinuteur(secondes)}</span>
-          </button>
-        </div>
-        <div className="h-1 w-full bg-line">
-          <div
-            className="h-full bg-forest transition-all duration-300"
-            style={{ width: `${progressionPct}%` }}
-          />
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-2xl px-4 pt-6">
+    <FocusShell
+      testId="sprint-3min-shell"
+      titre="سبرينت 3 دقائق"
+      progression={{
+        actuel: termine ? items.length : index + 1,
+        total: items.length,
+        pct: progressionPct,
+      }}
+      onQuitter={onFermer}
+      maxWidthClass="max-w-2xl"
+      actionGauche={
+        <button
+          type="button"
+          onClick={() => setModeZen((z) => !z)}
+          aria-pressed={modeZen}
+          className={`flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition ${
+            modeZen
+              ? 'border-forest bg-sage-soft text-forest-deep'
+              : 'border-line bg-bg text-ink-soft hover:border-forest'
+          }`}
+        >
+          <span className="block h-3.5 w-3.5">
+            <IcoChrono />
+          </span>
+          <BdiLtr className="tnum">{modeZen ? 'بلا ضغط' : formatMinuteur(secondes)}</BdiLtr>
+        </button>
+      }
+    >
+      <div className="pt-1">
         {!termine && courant && (
           <section className="carte space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
@@ -261,7 +244,7 @@ export default function Sprint3Min({
             </div>
           </section>
         )}
-      </main>
-    </div>
+      </div>
+    </FocusShell>
   );
 }

@@ -1,15 +1,15 @@
 // منهجية البوصلة — مسار ورقة البكالوريا في 4 خطوات موجّهة (اقرأ ← خطّط ← حرّر ← صحّح) + قاموس 26 فعلًا
 // يحافظ على فتح «مختبر الفضول» (Boussole) عند الدخول بدون modeInitial='niveaux'.
 import { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, Lock, SlidersHorizontal } from 'lucide-react';
 import Boussole from './Boussole';
+import FocusShell from './FocusShell';
 import {
   abonnerPassBac,
   demanderPassBac,
   estPassBacActif,
   peutOuvrirVueMethodo,
 } from '../utils/passBac';
-import { IcoMethodologieBoussole, IcoRetour } from './Icones';
 import AtelierVerbes from './methodologie/AtelierVerbes';
 import AtelierDocuments from './methodologie/AtelierDocuments';
 import AtelierCorrecteur from './methodologie/AtelierCorrecteur';
@@ -33,7 +33,6 @@ import BanqueIdeesBac from './methodologie/BanqueIdeesBac';
 import AtelierRedactionZeroPiege from './methodologie/AtelierRedactionZeroPiege';
 import AtelierGestionTempsBac from './methodologie/AtelierGestionTempsBac';
 import AtelierBriquesReponse from './methodologie/AtelierBriquesReponse';
-import CarteRadarFuites from './CarteRadarFuites';
 import {
   chargerBriquesV2Reussis,
   DEFIS_BRIQUES_REPONSE,
@@ -55,7 +54,6 @@ import {
   DEFIS_TACHES_METHODO,
   QUIZ_SCHEMAS_3,
   sauvegarderProgresKitfi,
-  VERBES_ADAIYA_26,
   type ProgresKitfi,
 } from '../data/methodologie/kitfiMethodo';
 import {
@@ -66,14 +64,11 @@ import {
   type ProgresKitfiPro,
 } from '../data/methodologie/kitfiPro';
 import {
-  CAPSULES_SNV,
-  FILIERES_BAC,
   calculerStatsVague1,
   chargerDiagnosticMethodo,
   chargerFiliereBac,
   chargerProgresVague1,
   sauvegarderDiagnosticMethodo,
-  sauvegarderFiliereBac,
   sauvegarderProgresVague1,
   type FiliereBac,
   type ProgresKitfiVague1,
@@ -98,7 +93,6 @@ import {
   basculerReviseeIdee,
   chargerIdeesBac,
   chargerModeMoustakchif,
-  CONSEIL_MOUSTAKCHIF_ETAPE,
   enregistrerIdeeBacDansListe,
   GUIDE_MOUSTAKCHIF_ATELIER,
   sauvegarderIdeesBac,
@@ -125,29 +119,20 @@ import {
   SCENARIOS_TEMPS_BAC,
 } from '../data/methodologie/gestionTempsBac';
 import {
-  calculerCarteGpsMethodo,
+  calculerHeroUniqueMethodo,
+  calculerSnapshotCompteursMethodo,
   CIBLE_BAC_PAR_ATELIER,
 } from '../data/methodologie/statsMethodoUnifiees';
+import {
+  calculerRadarFuites,
+  chargerRadarFuites,
+  EVENT_RADAR_FUITES_MAJ,
+  type DiagnosticRadarFuites,
+} from '../utils/radarFuites';
 import { BdiLtr } from './BdiLtr';
 import { nb } from '../utils/dates';
 import type { Qualite } from '../utils/srs';
 import type { BoussoleAttemptEvent } from '../types/boussoleBridge';
-
-const LTR_FLEX = { direction: 'ltr' } as const;
-
-function Ratio({ faits, total, className = '' }: { faits: number; total: number; className?: string }) {
-  return (
-    <span
-      dir="ltr"
-      style={LTR_FLEX}
-      className={`tnum inline-flex flex-row items-center gap-1 ${className}`}
-    >
-      <span>{nb(faits)}</span>
-      <span>/</span>
-      <span>{nb(total)}</span>
-    </span>
-  );
-}
 
 interface Props {
   onFermer: () => void;
@@ -181,6 +166,7 @@ interface Props {
   onOuvrirBriques?: () => void;
   onOuvrirUltimes?: () => void;
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: number) => void;
+  uniteInitiale?: string;
 }
 
 type VueLabo =
@@ -230,33 +216,33 @@ const ETAPES_PARCOURS: MetaEtape[] = [
   {
     id: 'etape1',
     numero: '01',
-    titreCourt: '1. اقرأ الموضوع',
-    titreComplet: 'اقرأ السياق وفكّ التعليمة بقلم ملوّن',
-    momentPapier: 'الدقائق 0–10 على ورقة الموضوع',
+    titreCourt: '1. اقرأ',
+    titreComplet: 'فكّ السياق والتعليمة',
+    momentPapier: 'الدقائق الأولى',
     outilParDefaut: 'surligneur',
   },
   {
     id: 'etape2',
     numero: '02',
-    titreCourt: '2. خطّط واستغلّ',
-    titreComplet: 'اقرأ المنحنى كأستاذ وارسم خطّة الحلّ بدقّة',
-    momentPapier: 'المسوّدة واستغلال الوثائق بالأرقام',
+    titreCourt: '2. استغلّ',
+    titreComplet: 'استغلال الوثائق والمنحنيات',
+    momentPapier: 'المسوّدة بالأرقام',
     outilParDefaut: 'radarDoc',
   },
   {
     id: 'etape3',
     numero: '03',
-    titreCourt: '3. حرّر وارسم',
-    titreComplet: 'حرّر نصّك العلمي واضبط رسومك ومخطّطاتك',
-    momentPapier: 'التحرير النظيف على ورقة الإجابة',
+    titreCourt: '3. حرّر',
+    titreComplet: 'النص العلمي والرسوم',
+    momentPapier: 'ورقة الإجابة',
     outilParDefaut: 'studioTexte',
   },
   {
     id: 'etape4',
     numero: '04',
-    titreCourt: '4. صحّح واضمن 20',
-    titreComplet: 'راجع بعين المصحّح واحمِ كلّ 0.25 نقطة',
-    momentPapier: 'المراجعة الأخيرة قبل تسليم الورقة',
+    titreCourt: '4. صحّح',
+    titreComplet: 'المراجعة بعين المصحّح',
+    momentPapier: 'قبل التسليم',
     outilParDefaut: 'rayonsX',
   },
 ];
@@ -266,136 +252,124 @@ const OUTILS_PARCOURS: MetaOutil[] = [
   {
     id: 'surligneur',
     etape: 'etape1',
-    titre: 'المسطّر الذكي + صياغة المشكل',
-    sousTitre: 'هامش المسوّدة الحيّ + مدقّق المشكل',
-    description: 'سطّر الكلمات المشفّرة ليمتلئ هامش مسوّدتك، ثم صُغ المشكل العلمي بيدك بتقييم فوري.',
-    estNouveau: true,
+    titre: 'المسطّر الذكي والمشكل',
+    sousTitre: 'تسطير الكلمات',
+    description: 'سطّر المعطيات المفتاحية وصُغ المشكل العلمي.',
   },
   {
     id: 'taches',
     etape: 'etape1',
-    titre: 'مغلقة أم مفتوحة؟ + أفعال فخّ',
-    sousTitre: 'بسيطة مقابل مركّبة · أفعال حسب السياق',
-    description: 'اكشف الخطوات المخفية في التعليمة المفتوحة والأفعال التي يتبدّل معناها حسب السياق.',
-    estNouveau: true,
+    titre: 'مغلقة أم مفتوحة؟',
+    sousTitre: 'نوع التعليمة',
+    description: 'ميّز خطوات التعليمة المفتوحة وتجنّب الفخّ.',
   },
   {
     id: 'verbes',
     etape: 'etape1',
     titre: 'فكّ التعليمة السريع',
     sousTitre: 'الأفعال المتقاربة',
-    description: 'ميّز بسرعة بين حلّل ≠ فسّر، استخرج ≠ حدّد، قارن ≠ استنتج.',
+    description: 'فرّق بين حلّل وفسّر، قارن واستنتج.',
   },
   // الخطوة 2
   {
     id: 'radarDoc',
     etape: 'etape2',
-    titre: 'رادار الوثيقة في 15 ثانية',
-    sousTitre: 'الشاهد ← القاموس (أعمدة≠منحنى) ← فقط',
-    description: 'تدرّب بقيادة المستكشف على فحص أيّ وثيقة بكالوريا في 3 نقرات وتفادي فخّ الأعمدة المنفصلة والتعميم الزائد.',
-    estNouveau: true,
+    titre: 'رادار الوثيقة السريع',
+    sousTitre: 'فحص الوثيقة',
+    description: 'افحص أيّ وثيقة بكالوريا في 3 خطوات.',
   },
   {
     id: 'briques',
     etape: 'etape2',
-    titre: 'لبنات جواب الباك باللمس (الحزام 2)',
-    sousTitre: 'حلّل · فسّر · صادق · نص علمي في 45ث',
-    description: 'ركّب فقرة 20/20 باللمس عبر 6–8 لبنات علمية وتجنّب لبنات الفخّ — بلا كتابة طويلة على الهاتف.',
-    estNouveau: true,
+    titre: 'لبنات الجواب باللمس',
+    sousTitre: 'بناء الفقرة',
+    description: 'ركّب فقرة 20/20 باللمس دون كتابة طويلة.',
   },
   {
     id: 'analyseProf',
     etape: 'etape2',
-    titre: 'مختبر التحليل الحقيقي على المنحنى',
-    sousTitre: 'نقر المنحنى + تصحيح وزاري 2.00ن',
-    description: 'انقر النقاط الحرجة فوق منحنى بكالوريا حقيقي، وحرّر التحليل الرباعي مع رادار الكلمات الممنوعة وتنقيط الأستاذ المباشر.',
-    estNouveau: true,
+    titre: 'التحليل على المنحنى',
+    sousTitre: 'قراءة المنحنى',
+    description: 'انقر النقاط الحرجة وحرّر التحليل الرباعي.',
   },
   {
     id: 'squelettes',
     etape: 'etape2',
-    titre: 'مهندس الهياكل الفارغة',
-    sousTitre: 'خطة الحلّ في 30 ثانية',
-    description: 'انظر لهيكل الوثائق والتعليمة ورتّب خطة المسوّدة الصحيحة قبل الغرق في التفاصيل.',
+    titre: 'هياكل خطّة الحلّ',
+    sousTitre: 'تنظيم المسوّدة',
+    description: 'رتّب خطوات الحلّ قبل كتابة الإجابة.',
   },
   {
     id: 'conclusions',
     etape: 'etape2',
-    titre: 'مصنع الاستنتاج والعلاقة ≠ التفسير',
-    sousTitre: 'فصل التفكيك عن العلاقة والتفسير · فخّ «يدلّ على»',
-    description: 'افصل بدقة بين التفكيك والعلاقة والتفسير، وتدرّب على صياغة استنتاج 20/20 دون إعادة وصف للأرقام.',
-    estNouveau: true,
+    titre: 'الاستنتاج والعلاقة',
+    sousTitre: 'ضبط الاستنتاج',
+    description: 'افصل التفكيك عن العلاقة وتجنّب «يدلّ على».',
   },
   {
     id: 'validation',
     etape: 'etape2',
-    titre: 'المصادقة التدريجية على الفرضيات',
-    sousTitre: 'شكلًا بعد شكل · الجزء II',
-    description: 'احسم مصير كلّ فرضية (تُؤكَّد ✓ / قيد الانتظار ؟ / تُنفى ✕) خطوة بخطوة وصولًا للتركيب النهائي.',
-    estNouveau: true,
+    titre: 'المصادقة على الفرضيات',
+    sousTitre: 'تأكيد ونفي',
+    description: 'احسم مصير كلّ فرضية شكلًا بعد شكل.',
   },
   {
     id: 'documents',
     etape: 'etape2',
-    titre: 'مختبر الوثائق وبناء الجواب',
-    sousTitre: 'وثائق الـ 11 وحدة',
-    description: 'افحص منحنيات وجداول حقيقية من كل الوحدات وركّب جوابًا مضمونًا مع سلم التنقيط.',
+    titre: 'مختبر الوثائق الكامل',
+    sousTitre: 'وثائق الوحدات',
+    description: 'تدرّب على منحنيات وجداول مع سلم التنقيط.',
   },
   // الخطوة 3
+  {
+    id: 'redactionZeroPiege',
+    etape: 'etape3',
+    titre: 'محرّر الجملة الوزارية',
+    sousTitre: 'تنظيف الصياغة',
+    description: 'أصلِح جملًا مليئة بفخاخ المصحّح بيدك.',
+  },
   {
     id: 'studioTexte',
     etape: 'etape3',
     titre: 'استوديو النص العلمي',
-    sousTitre: 'شطب الدخلاء ← ترتيب العرض بالروابط',
-    description: 'اشطب الأفكار الدخيلة، رتّب فقرات العرض زمنيًا (↑/↓) مع الروابط المنطقية وابنِ ورقة 20/20.',
-  },
-  {
-    id: 'redactionZeroPiege',
-    etape: 'etape3',
-    titre: 'محرّر الجملة الوزارية بلا فخاخ',
-    sousTitre: 'رادار البشير + كتفي + أيوب الحيّ',
-    description: 'أصلِح مسوّدات مليئة بفخاخ البكالوريا بيدك أمام 4 مؤشّرات صامتة حتى تبلغ صياغة 20/20.',
-    estNouveau: true,
+    sousTitre: 'بناء النص',
+    description: 'اشطب الدخلاء ورتّب العرض بالروابط المنطقية.',
   },
   {
     id: 'schemas3',
     etape: 'etape3',
-    titre: 'باني المخطط المزدوج الحيّ + الـ 3 رسوم',
-    sousTitre: 'لوح رسم حيّ للجزء III · وظيفي · تفسيري',
-    description: 'وزّع البطاقات وشاهد المخطط المزدوج (طبيعي | خلل/دواء) يُرسم حيًّا أمامك بأسهمه وعلامات التثبيط.',
-    estNouveau: true,
+    titre: 'المخطّط المزدوج والرسوم',
+    sousTitre: 'الجزء III',
+    description: 'ابنِ مخطّطًا مزدوجًا وفرّق بين الرسوم الثلاثة.',
   },
   // الخطوة 4
   {
     id: 'rayonsX',
     etape: 'etape4',
-    titre: 'قلم الأستاذ المصحّح 0.25ن',
-    sousTitre: 'قدّر العلامة بنفسك وقارن بسلم الوزارة',
-    description: 'انزل مكان الأستاذ المصحّح: امنح كلّ جملة علامتها بقلمك الأحمر ثم قارن دقّتك بسلم التنقيط الرسمي.',
-    estNouveau: true,
-  },
-  {
-    id: 'gestionTemps',
-    etape: 'etape4',
-    titre: 'بوصلة وقت القاعة (4سا30) + 5 قرارات',
-    sousTitre: 'توقيت أ. شاوش + خطة إنقاذ التأخّر',
-    description: 'اضبط توزيع وقت التمارين 5–7–8، اختبر خطة إنقاذ التأخّر، وتدرّب على 5 مواقف حقيقية داخل القاعة.',
-    estNouveau: true,
+    titre: 'قلم الأستاذ المصحّح',
+    sousTitre: 'تقدير النقطة',
+    description: 'انزل مكان المصحّح وقدّر كلّ 0.25 نقطة.',
   },
   {
     id: 'traducteur',
     etape: 'etape4',
     titre: 'مترجم المصطلح الوزاري',
-    sousTitre: 'حرّر بيدك + مدقّق وزاري فوري',
-    description: 'أعد صياغة العبارات المرفوضة بيدك بمساعدة المصطلحات العلمية والمدقّق الوزاري المباشر.',
-    estNouveau: true,
+    sousTitre: 'استبدال الممنوع',
+    description: 'حوّل العبارات المرفوضة إلى صياغة وزارية.',
+  },
+  {
+    id: 'gestionTemps',
+    etape: 'etape4',
+    titre: 'بوصلة وقت القاعة',
+    sousTitre: 'إدارة 4سا30',
+    description: 'وزّع وقتك على التمارين وعالج التأخّر.',
   },
   {
     id: 'correcteur',
     etape: 'etape4',
     titre: 'عين المصحّح',
-    sousTitre: 'اصطياد أخطاء أوراق التلاميذ',
-    description: 'صحّح نسخًا حقيقية واصطد الأخطاء الأربعة القاتلة قبل أن تقع فيها يوم الامتحان.',
+    sousTitre: 'أخطاء الأوراق',
+    description: 'اصطد الأخطاء القاتلة في نسخ التلاميذ.',
   },
 ];
 
@@ -445,6 +419,7 @@ export default function Methodologie({
   onBoussoleEvent,
   onOuvrirUltimes,
   onOuvrirSujetBacCible,
+  uniteInitiale,
 }: Props) {
   const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
   useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
@@ -507,6 +482,9 @@ export default function Methodologie({
     chargerBriquesV2Reussis(),
   );
   const [filiere, setFiliere] = useState<FiliereBac>(() => chargerFiliereBac());
+  const [radarFuites, setRadarFuites] = useState<DiagnosticRadarFuites>(() =>
+    calculerRadarFuites(chargerRadarFuites()),
+  );
   const [diagnostic, setDiagnostic] = useState<ResultatDiagnosticMethodo | null>(() =>
     chargerDiagnosticMethodo(),
   );
@@ -530,9 +508,28 @@ export default function Methodologie({
   const [etapeHubActive, setEtapeHubActive] = useState<EtapeParcoursMethodo>(
     pisteInitiale ?? 'etape1',
   );
-  const [afficherToutHub, setAfficherToutHub] = useState(false);
+  const [afficherExtrasEtape, setAfficherExtrasEtape] = useState(false);
+  const [menuOutilsOuvert, setMenuOutilsOuvert] = useState(false);
   const [carnetPocheOuvert, setCarnetPocheOuvert] = useState(false);
-  const [idxCapsule, setIdxCapsule] = useState(0);
+
+  useEffect(() => {
+    const majRadar = () => setRadarFuites(calculerRadarFuites(chargerRadarFuites()));
+    const majFiliere = () => setFiliere(chargerFiliereBac());
+    window.addEventListener(EVENT_RADAR_FUITES_MAJ, majRadar);
+    window.addEventListener('filiere-bac-maj', majFiliere);
+    window.addEventListener('storage', majRadar);
+    window.addEventListener('storage', majFiliere);
+    return () => {
+      window.removeEventListener(EVENT_RADAR_FUITES_MAJ, majRadar);
+      window.removeEventListener('filiere-bac-maj', majFiliere);
+      window.removeEventListener('storage', majRadar);
+      window.removeEventListener('storage', majFiliere);
+    };
+  }, []);
+
+  useEffect(() => {
+    setAfficherExtrasEtape(false);
+  }, [etapeHubActive]);
 
   function majProgres(modif: (prev: ProgresLaboReponse) => ProgresLaboReponse) {
     setProgres((prev) => {
@@ -564,11 +561,6 @@ export default function Methodologie({
       sauvegarderProgresVague1(suivant);
       return suivant;
     });
-  }
-
-  function changerFiliere(f: FiliereBac) {
-    setFiliere(f);
-    sauvegarderFiliereBac(f);
   }
 
   function enregistrerDiagnostic(res: ResultatDiagnosticMethodo) {
@@ -718,6 +710,7 @@ export default function Methodologie({
         onAteliers={() => setVue('hub')}
         onUltimes={onOuvrirUltimes}
         onBoussoleEvent={onBoussoleEvent}
+        uniteInitiale={uniteInitiale}
       />
     );
   }
@@ -726,102 +719,64 @@ export default function Methodologie({
   const statsPro = calculerStatsKitfiPro(progresPro);
   const statsVague1 = calculerStatsVague1(progresVague1);
 
-  const faitsKitfi =
-    progresKitfi.tachesReussies.length + progresKitfi.schemasQuizReussis.length;
-  const totalKitfi = DEFIS_TACHES_METHODO.length + QUIZ_SCHEMAS_3.length;
+  const snapshot = calculerSnapshotCompteursMethodo({
+    surligneurFaits: statsPro.surligneurFaits,
+    surligneurTotal: statsPro.surligneurTotal,
+    tachesReussies: progresKitfi.tachesReussies.length,
+    tachesTotal: DEFIS_TACHES_METHODO.length,
+    cameleonsFaits: statsVague1.cameleonsFaits,
+    cameleonsTotal: statsVague1.cameleonsTotal,
+    verbesFaits: stats.verbesFaits,
+    verbesTotal: stats.verbesTotal,
+    radarFaits: radarReussis.length,
+    radarTotal: CAS_RADAR_DOCUMENTS.length,
+    briquesFaits: briquesV2Reussis.length,
+    briquesTotal: DEFIS_BRIQUES_REPONSE.length,
+    analyseProfFaits: analysesProfReussies.length,
+    analyseProfTotal: CAS_ANALYSE_PROF.length,
+    squelettesFaits: statsPro.squelettesFaits,
+    squelettesTotal: statsPro.squelettesTotal,
+    clausesFaites: statsVague1.clausesFaites,
+    clausesTotal: statsVague1.clausesTotal,
+    conclusionsFaites: statsVague1.conclusionsFaites,
+    conclusionsTotal: statsVague1.conclusionsTotal,
+    validationsFaites: statsVague1.validationsFaites,
+    validationsTotal: statsVague1.validationsTotal,
+    documentsFaits: stats.documentsFaits,
+    documentsTotal: stats.documentsTotal,
+    studioFaits: statsPro.studioFaits,
+    studioTotal: statsPro.studioTotal,
+    redactionZeroFaits: redactionZeroReussis.length,
+    redactionZeroTotal: CAS_REDACTION_ZERO_PIEGE.length,
+    schemasQuizFaits: progresKitfi.schemasQuizReussis.length,
+    schemasQuizTotal: QUIZ_SCHEMAS_3.length,
+    plansDoublesFaits: statsVague1.plansDoublesFaits,
+    plansDoublesTotal: statsVague1.plansDoublesTotal,
+    rayonsXFaits: statsPro.rayonsXFaits,
+    rayonsXTotal: statsPro.rayonsXTotal,
+    tempsFaits: tempsReussis.length,
+    tempsTotal: SCENARIOS_TEMPS_BAC.length,
+    traducteurFaits: statsPro.traducteurFaits,
+    traducteurTotal: statsPro.traducteurTotal,
+    copiesFaites: stats.copiesFaites,
+    copiesTotal: stats.copiesTotal,
+  });
 
-  const totalFaitsUnifie =
-    stats.totalFaits +
-    faitsKitfi +
-    statsPro.totalFaits +
-    statsVague1.totalFaits +
-    analysesProfReussies.length +
-    radarReussis.length +
-    redactionZeroReussis.length +
-    tempsReussis.length;
-  const totalGlobalUnifie =
-    stats.totalGlobal +
-    totalKitfi +
-    statsPro.totalGlobal +
-    statsVague1.totalGlobal +
-    CAS_ANALYSE_PROF.length +
-    CAS_RADAR_DOCUMENTS.length +
-    CAS_REDACTION_ZERO_PIEGE.length +
-    SCENARIOS_TEMPS_BAC.length;
-  const pctUnifie =
-    totalGlobalUnifie > 0 ? Math.round((totalFaitsUnifie / totalGlobalUnifie) * 100) : 0;
-
-  const carteGps = calculerCarteGpsMethodo(diagnostic);
-  const configFiliere = FILIERES_BAC[filiere];
-  const capsuleActive = CAPSULES_SNV[idxCapsule % CAPSULES_SNV.length];
+  const carteGps = calculerHeroUniqueMethodo(radarFuites, diagnostic);
 
   function compterOutil(id: MetaOutil['id']): { faits: number; total: number } {
-    switch (id) {
-      case 'surligneur':
-        return { faits: statsPro.surligneurFaits, total: statsPro.surligneurTotal };
-      case 'taches':
-        return {
-          faits: progresKitfi.tachesReussies.length + statsVague1.cameleonsFaits,
-          total: DEFIS_TACHES_METHODO.length + statsVague1.cameleonsTotal,
-        };
-      case 'verbes':
-        return { faits: stats.verbesFaits, total: stats.verbesTotal };
-      case 'radarDoc':
-        return { faits: radarReussis.length, total: CAS_RADAR_DOCUMENTS.length };
-      case 'briques':
-        return { faits: briquesV2Reussis.length, total: DEFIS_BRIQUES_REPONSE.length };
-      case 'analyseProf':
-        return { faits: analysesProfReussies.length, total: CAS_ANALYSE_PROF.length };
-      case 'squelettes':
-        return { faits: statsPro.squelettesFaits, total: statsPro.squelettesTotal };
-      case 'conclusions':
-        return {
-          faits: statsVague1.clausesFaites + statsVague1.conclusionsFaites,
-          total: statsVague1.clausesTotal + statsVague1.conclusionsTotal,
-        };
-      case 'validation':
-        return {
-          faits: statsVague1.validationsFaites,
-          total: statsVague1.validationsTotal,
-        };
-      case 'documents':
-        return { faits: stats.documentsFaits, total: stats.documentsTotal };
-      case 'studioTexte':
-        return { faits: statsPro.studioFaits, total: statsPro.studioTotal };
-      case 'redactionZeroPiege':
-        return { faits: redactionZeroReussis.length, total: CAS_REDACTION_ZERO_PIEGE.length };
-      case 'schemas3':
-        return {
-          faits: progresKitfi.schemasQuizReussis.length + statsVague1.plansDoublesFaits,
-          total: QUIZ_SCHEMAS_3.length + statsVague1.plansDoublesTotal,
-        };
-      case 'rayonsX':
-        return { faits: statsPro.rayonsXFaits, total: statsPro.rayonsXTotal };
-      case 'gestionTemps':
-        return { faits: tempsReussis.length, total: SCENARIOS_TEMPS_BAC.length };
-      case 'traducteur':
-        return { faits: statsPro.traducteurFaits, total: statsPro.traducteurTotal };
-      case 'correcteur':
-        return { faits: stats.copiesFaites, total: stats.copiesTotal };
-    }
+    return snapshot.parOutil[id];
   }
 
   function compterEtape(etapeId: EtapeParcoursMethodo): { faits: number; total: number } {
-    const outils = OUTILS_PARCOURS.filter((o) => o.etape === etapeId);
-    return outils.reduce(
-      (acc, o) => {
-        const c = compterOutil(o.id);
-        return { faits: acc.faits + c.faits, total: acc.total + c.total };
-      },
-      { faits: 0, total: 0 },
-    );
+    return snapshot.parEtape[etapeId];
   }
 
   function titreVueActive(v: VueLabo): string {
     if (v === 'diagnostic') return 'تشخيص نقطة ضعفك (3 د)';
     if (v === 'sprint') return 'سبرينت 2 د (5 فخاخ)';
-    if (v === 'simulateur') return 'خريطة التمرين 5–7–8';
-    if (v === 'dictionnaire') return 'محلّل التعليمة X-Ray + 26 فعلًا';
+    if (v === 'simulateur') return 'محاكي التمرين 5–7–8';
+    if (v === 'dictionnaire') return 'محلّل التعليمة X-Ray';
     return OUTILS_PARCOURS.find((o) => o.id === v)?.titre ?? 'ورشة المنهجية';
   }
 
@@ -837,10 +792,6 @@ export default function Methodologie({
   const enModeFocus = vue !== 'hub';
   const cibleBacActive = CIBLE_BAC_PAR_ATELIER[vue];
   const progresFocus = enModeFocus ? progresVueActive(vue) : { faits: 0, total: 1 };
-  const pctFocus =
-    progresFocus.total > 0
-      ? Math.min(100, Math.round((progresFocus.faits / progresFocus.total) * 100))
-      : 0;
   const ideeGuideActive =
     vue in GUIDE_MOUSTAKCHIF_ATELIER
       ? GUIDE_MOUSTAKCHIF_ATELIER[vue as VueAtelierGuide].ideeVault
@@ -849,454 +800,274 @@ export default function Methodologie({
     ideeGuideActive && ideesBac.some((it) => it.id === ideeGuideActive.id),
   );
 
-  const contenu = (
+  const tousOutilsEtapeActive = OUTILS_PARCOURS.filter((o) => o.etape === etapeHubActive);
+  const outilsPrincipauxEtape = LADDER_PAR_ETAPE[etapeHubActive]
+    .map((id) => tousOutilsEtapeActive.find((o) => o.id === id))
+    .filter((o): o is MetaOutil => Boolean(o));
+  const outilsExtrasEtape = tousOutilsEtapeActive.filter(
+    (o) => !LADDER_PAR_ETAPE[etapeHubActive].includes(o.id),
+  );
+  const outilsAffiches = afficherExtrasEtape
+    ? [...outilsPrincipauxEtape, ...outilsExtrasEtape]
+    : outilsPrincipauxEtape;
+
+  const modalesAuxiliaires = (
     <>
-      {/* شريط التركيز المدمج (48px) داخل أي ورشة: يزيل التكدّس العلوي ويضع الورشة مباشرة في الشاشة الأولى */}
-      {enModeFocus && (
-        <div
-          data-testid="methodo-focus-bar"
-          className={`sticky z-20 -mx-4 mb-3 border-b border-line bg-paper/95 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border ${
-            enPagePrincipale ? 'top-14' : 'top-0'
-          }`}
-        >
-          <div className="flex h-12 items-center justify-between gap-2 px-3">
-            <button
-              type="button"
-              onClick={() => setVue('hub')}
-              data-testid="btn-retour-hub-focus"
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-line bg-bg px-2.5 text-xs font-extrabold text-ink transition hover:border-forest hover:text-forest"
-            >
-              <span aria-hidden="true">→</span>
-              <span>خريطة المنهجية</span>
-            </button>
+      <CarnetPocheMethodo
+        ouvert={carnetPocheOuvert}
+        onFermer={() => setCarnetPocheOuvert(false)}
+      />
+      <BanqueIdeesBac
+        ouvert={banqueIdeesOuverte}
+        onFermer={() => setBanqueIdeesOuverte(false)}
+        idees={ideesBac}
+        onAjouterIdeePersonnelle={ajouterIdeePersonnelle}
+        onBasculerRevisee={basculerIdeeRevisee}
+        onSupprimerPersonnelle={supprimerIdeePerso}
+      />
+    </>
+  );
 
-            <p className="font-naskh min-w-0 flex-1 truncate whitespace-nowrap [text-wrap:nowrap] text-center text-xs font-black text-ink sm:text-sm">
-              {titreVueActive(vue)}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setCarnetPocheOuvert(true)}
-              data-testid="btn-carnet-poche-focus"
-              className="min-h-[36px] shrink-0 rounded-xl border border-forest/30 bg-sage-soft/55 px-2.5 text-[11px] font-extrabold text-forest transition hover:bg-sage-soft"
-            >
-              كراس الجيب
-            </button>
-          </div>
-          <div className="h-[3px] w-full overflow-hidden bg-line/50" aria-hidden="true">
-            <div
-              className="h-full bg-forest transition-all duration-300"
-              style={{ width: `${Math.max(8, pctFocus)}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* الشريط العلوي المدمج (48px) في واجهة GPS الرئيسية */}
-      {!enModeFocus && enPagePrincipale && (
-        <header
-          data-testid="methodo-hub-topbar"
-          className="mb-3 flex min-h-[48px] items-center justify-between gap-2 border-b border-line pb-2.5"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={onFermer}
-              data-testid="btn-retour-methodo-hub"
-              aria-label="رجوع إلى المنهجية والمختبر"
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-forest"
-            >
-              <span aria-hidden="true">→</span>
-              <span>رجوع</span>
-            </button>
-            <h1 className="font-naskh truncate text-base font-black text-ink sm:text-lg">
-              منهجية البوصلة
-            </h1>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCarnetPocheOuvert(true)}
-              data-testid="btn-carnet-poche"
-              className="min-h-[38px] rounded-xl border border-forest/30 bg-sage-soft/55 px-2.5 text-[11px] font-extrabold text-forest transition hover:bg-sage-soft"
-            >
-              كراس الجيب
-            </button>
-            <button
-              type="button"
-              onClick={() => setBanqueIdeesOuverte(true)}
-              data-testid="btn-banque-idees"
-              className="min-h-[38px] rounded-xl border border-honey-line bg-honey-soft/55 px-2.5 text-[11px] font-extrabold text-honey-ink transition hover:bg-honey-soft"
-            >
-              بنكي ({nb(ideesBac.length)})
-            </button>
-          </div>
-        </header>
-      )}
-
-      {/* واجهة GPS الرئيسية المبسّطة: رادار تسرب النقاط + مسار 4 خطوات خطّية (L1 → L2 → L3) */}
-      {vue === 'hub' && (
-        <div className="space-y-4" data-testid="methodo-hub-4steps">
-          {/* المنطقة 1: رادار تسرب النقاط الحيّ */}
-          <CarteRadarFuites
-            compact
-            onReparerFuite={(cible) => {
-              setEtapeHubActive(cible.pisteCible);
-              if (VUES_DIRECTES_VALIDES.has(cible.vueCible as VueLabo)) {
-                setVue(cible.vueCible as VueLabo);
-              }
-            }}
-            onLancerSession3Min={() => setVue('sprint')}
-          />
-
-          {/* المنطقة 1ب: شريط الشعبة والتقدّم الموحّد */}
-          <section
-            data-testid="carte-gps-methodo"
-            className="carte border-forest/25 bg-paper p-4"
+  const hubContenu = (
+    <div className="space-y-4" data-testid="methodo-hub-4steps">
+      {/* 1. الشريط العلوي المدمج (48px) مع قائمة الأدوات الثانوية */}
+      <header
+        data-testid="methodo-hub-topbar"
+        className="relative flex min-h-[48px] items-center justify-between gap-2 border-b border-line pb-2.5"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onFermer}
+            data-testid="btn-retour-methodo-hub"
+            aria-label="رجوع إلى الباك والمنهجية"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-forest"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                className="inline-flex rounded-xl border border-line bg-paper p-0.5 text-[11px] font-extrabold"
-                role="group"
-                aria-label="اختيار الشعبة"
-              >
-                {(['se', 'math'] as FiliereBac[]).map((f) => {
-                  const actif = filiere === f;
-                  return (
-                    <button
-                      key={f}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => changerFiliere(f)}
-                      className={`min-h-[32px] rounded-lg px-2.5 transition ${
-                        actif
-                          ? 'bg-forest text-on-primary shadow-sm'
-                          : 'text-ink-soft hover:text-ink'
-                      }`}
-                    >
-                      {FILIERES_BAC[f].label}
-                    </button>
-                  );
-                })}
-              </div>
+            <span aria-hidden="true">→</span>
+            <span>رجوع</span>
+          </button>
+          <h1 className="font-naskh truncate text-base font-black text-ink sm:text-lg">
+            منهجية البوصلة
+          </h1>
+        </div>
 
-              <div className="flex items-center gap-2 text-xs font-extrabold text-forest">
-                <Ratio faits={totalFaitsUnifie} total={totalGlobalUnifie} />
-                <span className="tnum rounded-lg bg-paper px-2 py-0.5 text-[11px] text-forest">
-                  {nb(pctUnifie)}%
-                </span>
-              </div>
-            </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCarnetPocheOuvert(true)}
+            data-testid="btn-carnet-poche"
+            className="min-h-[40px] rounded-xl border border-forest/30 bg-sage-soft/55 px-2.5 text-xs font-extrabold text-forest transition hover:bg-sage-soft"
+          >
+            كراس الجيب
+          </button>
+          <button
+            type="button"
+            onClick={() => setMenuOutilsOuvert((v) => !v)}
+            data-testid="btn-menu-outils-methodo"
+            aria-expanded={menuOutilsOuvert}
+            aria-label="أدوات إضافية للمنهجية"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-ink"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>أدوات</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuOutilsOuvert ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
 
-            <div className="mt-3 rounded-2xl border border-forest/20 bg-paper p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] font-extrabold text-forest">{carteGps.badge}</p>
-                <span className="rounded-lg bg-honey-soft px-2 py-0.5 text-[11px] font-black text-honey-ink">
-                  <BdiLtr>{carteGps.pointsVal}</BdiLtr>
-                </span>
-              </div>
-
-              <h2 className="font-naskh mt-1 text-base font-black text-ink sm:text-lg">
-                {carteGps.titre}
-              </h2>
-              <p className="mt-1 text-xs font-semibold leading-relaxed text-ink-soft">
-                {carteGps.description}
-              </p>
-
-              <button
-                type="button"
-                onClick={() => setVue(carteGps.cibleVue as VueLabo)}
-                data-testid="cta-principal-methodo"
-                className="btn btn-primary mt-3 min-h-[46px] w-full px-5 text-xs font-extrabold sm:text-sm"
-              >
-                {carteGps.ctaLabel}
-              </button>
-            </div>
-
-            {/* شريط توقيت الشعبة الموحّد + شريط التقدّم */}
-            <div
-              className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-paper/90 px-3 py-2 text-[11px]"
-              data-testid="filiere-exam-strip"
-            >
-              <span className="font-extrabold text-ink">
-                {configFiliere.dureeTotale} · معامل {nb(configFiliere.coefficient)}
-              </span>
-              <span className="font-bold text-forest">
-                {configFiliere.exercices
-                  .map((ex) => `${ex.numero} (${ex.temps})`)
-                  .join(' · ')}
-              </span>
-            </div>
-
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-paper" aria-hidden="true">
-              <div
-                className="h-full rounded-full bg-forest transition-all duration-300"
-                style={{ width: `${pctUnifie}%` }}
-              />
-            </div>
-          </section>
-
-          {/* المنطقة 2: مسار ورقة البكالوريا في 4 خطوات (يظهر فوق خطّ الطيّ ويفتح خطوة واحدة فقط بوضوح) */}
-          <section className="space-y-3" aria-label="ورشات الخطوات الأربع">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-naskh text-base font-black text-ink">
-                مسار ورقة البكالوريا (4 خطوات)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAfficherToutHub((v) => !v)}
-                className="min-h-[34px] rounded-xl border border-line bg-paper px-3 text-[11px] font-extrabold text-ink-soft transition hover:border-forest hover:text-ink"
-              >
-                {afficherToutHub ? 'خطوة واحدة فقط' : `كلّ الورشات (${nb(OUTILS_PARCOURS.length)})`}
-              </button>
-            </div>
-
-            {!afficherToutHub && (
-              <div
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                role="tablist"
-                aria-label="تصفية ورشات المنهجية حسب الخطوة"
-              >
-                {ETAPES_PARCOURS.map((etape) => {
-                  const actif = etapeHubActive === etape.id;
-                  const c = compterEtape(etape.id);
-                  return (
-                    <button
-                      key={etape.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={actif}
-                      onClick={() => setEtapeHubActive(etape.id)}
-                      className={`min-h-[52px] rounded-2xl border px-3 py-2 text-right transition ${
-                        actif
-                          ? 'border-forest bg-forest text-on-primary shadow-sm'
-                          : 'border-line bg-paper text-ink hover:border-forest/45 hover:bg-sage-soft/30'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1 text-[11px] font-extrabold">
-                        <span className={actif ? 'text-on-primary/85' : 'text-forest'}>
-                          {etape.numero}
-                        </span>
-                        <Ratio
-                          faits={c.faits}
-                          total={c.total}
-                          className={actif ? 'text-on-primary/85' : 'text-mute'}
-                        />
-                      </div>
-                      <span className="mt-0.5 block text-xs font-black">{etape.titreCourt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="space-y-4">
-              {(afficherToutHub
-                ? ETAPES_PARCOURS
-                : ETAPES_PARCOURS.filter((e) => e.id === etapeHubActive)
-              ).map((etape) => {
-                const tousOutils = OUTILS_PARCOURS.filter((o) => o.etape === etape.id);
-                const outils = afficherToutHub
-                  ? tousOutils
-                  : LADDER_PAR_ETAPE[etape.id]
-                      .map((id) => tousOutils.find((o) => o.id === id))
-                      .filter((o): o is MetaOutil => Boolean(o));
-                const statsEtape = compterEtape(etape.id);
-                return (
-                  <div key={etape.id} className="space-y-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-                      <div className="flex items-baseline gap-2">
-                        <span className="tnum font-naskh text-lg font-black text-forest">
-                          {etape.numero}
-                        </span>
-                        <div>
-                          <h4 className="font-naskh text-sm font-black text-ink sm:text-base">
-                            {etape.titreComplet}
-                          </h4>
-                          <p className="text-[11px] font-semibold text-forest">
-                            {CONSEIL_MOUSTAKCHIF_ETAPE[etape.id].resume}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-xs font-extrabold text-forest">
-                        <Ratio faits={statsEtape.faits} total={statsEtape.total} />
-                      </span>
-                    </div>
-
-                    <div
-                      className={`grid gap-3 ${
-                        outils.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                      }`}
-                    >
-                      {outils.map((outil, idxOutil) => {
-                        const c = compterOutil(outil.id);
-                        const termine = c.total > 0 && c.faits >= c.total;
-                        const cible = CIBLE_BAC_PAR_ATELIER[outil.id];
-                        const verrouille = !peutOuvrirVueMethodo(outil.id, passActif);
-                        return (
-                          <article
-                            key={outil.id}
-                            className="carte flex flex-col justify-between p-4"
-                          >
-                            <div>
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-[11px] font-bold text-mute">
-                                  {!afficherToutHub ? `المستوى ${nb(idxOutil + 1)} · ` : ''}
-                                  {outil.sousTitre}
-                                </p>
-                                {verrouille ? (
-                                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-honey-line bg-honey-soft/70 px-1.5 py-0.5 text-[10px] font-black text-honey-ink">
-                                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                                    <span>Pass Bac</span>
-                                  </span>
-                                ) : cible ? (
-                                  <span className="shrink-0 rounded-md bg-sage-soft/70 px-1.5 py-0.5 text-[10px] font-black text-forest">
-                                    <BdiLtr>{cible.pointsProteges.replace(/\s*ن$/, '')}</BdiLtr> ن
-                                  </span>
-                                ) : null}
-                              </div>
-                              <h5 className="font-naskh mt-1 text-sm font-extrabold text-ink sm:text-base">
-                                {outil.titre}
-                              </h5>
-                              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                                {outil.description}
-                              </p>
-                            </div>
-
-                            <div className="mt-3 flex items-center justify-between gap-2 pt-1">
-                              <span className="text-xs font-extrabold text-forest">
-                                {termine ? '✓ ' : ''}
-                                <Ratio faits={c.faits} total={c.total} />
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setVue(outil.id)}
-                                aria-label={`ابدأ ورشة ${outil.titre}`}
-                                className="btn btn-secondary min-h-[38px] px-3.5 text-xs font-extrabold"
-                              >
-                                {verrouille ? 'افتح بـ Pass Bac' : 'ابدأ الورشة ←'}
-                              </button>
-                            </div>
-                          </article>
-                        );
-                      })}
-
-                      {/* محاكي التمرين الكامل 5–7–8 مدمج بوضوح داخل الخطوة 4 */}
-                      {etape.id === 'etape4' && (
-                        <article className="carte flex flex-col justify-between border-forest/25 bg-sage-soft/20 p-4">
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-[11px] font-bold text-mute">
-                                خريطة التمرين <BdiLtr>5–7–8</BdiLtr> + لوح الأدلة الحيّ
-                              </p>
-                              {!passActif ? (
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-honey-line bg-honey-soft/70 px-1.5 py-0.5 text-[10px] font-black text-honey-ink">
-                                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                                  <span>Pass Bac</span>
-                                </span>
-                              ) : (
-                                <span className="shrink-0 rounded-md bg-sage-soft px-1.5 py-0.5 text-[10px] font-black text-forest">
-                                  <BdiLtr>+2.00</BdiLtr> ن
-                                </span>
-                              )}
-                            </div>
-                            <h5 className="font-naskh mt-1 text-sm font-extrabold text-ink sm:text-base">
-                              محاكي التمرين الحقيقي (5–7–8 نقاط)
-                            </h5>
-                            <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                              تدرّب على ربط الوثائق وبناء مسار حلّ كامل لتمرين بكالوريا قبل الورقة الرسمية.
-                            </p>
-                          </div>
-                          <div className="mt-3 flex items-center justify-between gap-2 pt-1">
-                            <span className="text-xs font-extrabold text-forest">
-                              <Ratio faits={simReussis.length} total={EXERCICES_SIMULATEUR_BAC.length} />
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setVue('simulateur')}
-                              data-testid="btn-ouvrir-simulateur"
-                              className="btn btn-secondary min-h-[38px] px-3.5 text-xs font-extrabold"
-                            >
-                              {!passActif ? 'افتح بـ Pass Bac' : 'ابدأ المحاكي ←'}
-                            </button>
-                          </div>
-                        </article>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* المنطقة 3: أداتان سريعتان فقط (محلّل X-Ray + سبرينت 2 د) */}
-          <section className="grid gap-3 sm:grid-cols-2" aria-label="أدوات المراجعة السريعة">
-            <article className="carte flex flex-col justify-between border-forest/25 bg-bg/80 p-4">
-              <div>
-                <p className="text-[11px] font-bold text-mute">
-                  مرجع فوري · {nb(VERBES_ADAIYA_26.length)} فعلًا أدائيًا ·{' '}
-                  <Ratio
-                    faits={statsVague1.duosFaits}
-                    total={statsVague1.duosTotal}
-                    className="font-extrabold text-forest"
-                  />{' '}
-                  ثنائية
-                </p>
-                <h3 className="font-naskh mt-1 text-sm font-black text-ink sm:text-base">
-                  محلّل تعليمة الباك الفوري (X-Ray) + قاموس 26 فعلًا
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVue('dictionnaire')}
-                data-testid="btn-ouvrir-xray"
-                className="btn btn-secondary mt-3 min-h-[40px] w-full px-4 text-xs font-extrabold"
-              >
-                افتح محلّل التعليمة ←
-              </button>
-            </article>
-
-            <article className="carte flex flex-col justify-between border-honey-line/80 bg-honey-soft/20 p-4">
-              <div>
-                <p className="text-[11px] font-bold text-honey-ink">
-                  {statsSprint.sprintsTermines > 0
-                    ? `أفضل نتيجة ${nb(statsSprint.meilleurScore)}/5 · تدريب يومي`
-                    : 'سبرينت 2 د قبل النوم · 5 فخاخ'}
-                </p>
-                <h3 className="font-naskh mt-1 text-sm font-black text-ink sm:text-base">
-                  سبرينت الورقة السريع (<BdiLtr>+1.25</BdiLtr> ن في دقيقتين)
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVue('sprint')}
-                data-testid="btn-ouvrir-sprint"
-                className="btn btn-secondary mt-3 min-h-[40px] w-full px-4 text-xs font-extrabold"
-              >
-                ابدأ سبرينت 2 د ←
-              </button>
-            </article>
-          </section>
-
-          {/* كبسولة تحفيزية لطيفة «علّمتني العلوم الطبيعية» (بلا أرقام صفحات مسرّبة) */}
-          <aside className="flex flex-col gap-2.5 rounded-2xl border border-honey-line bg-honey-soft/40 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1 text-xs leading-relaxed">
-              <p className="font-black text-honey-ink">
-                علّمتني العلوم الطبيعية ({capsuleActive.concept})
-              </p>
-              <p className="mt-1 font-semibold text-ink">{capsuleActive.citation}</p>
-            </div>
+        {menuOutilsOuvert && (
+          <div
+            data-testid="menu-outils-methodo"
+            className="absolute left-0 top-[54px] z-30 w-60 rounded-2xl border border-line bg-paper p-2 shadow-lg"
+          >
             <button
               type="button"
-              onClick={() => setIdxCapsule((i) => (i + 1) % CAPSULES_SNV.length)}
-              className="min-h-[36px] shrink-0 rounded-xl border border-honey-line bg-paper px-3 text-xs font-extrabold text-honey-ink transition hover:bg-honey-soft"
+              data-testid="btn-banque-idees"
+              onClick={() => {
+                setMenuOutilsOuvert(false);
+                setBanqueIdeesOuverte(true);
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
             >
-              كبسولة أخرى ↻
+              <span>بنك أفكاري للباك</span>
+              <BdiLtr className="tnum text-[11px] text-forest">{nb(ideesBac.length)}</BdiLtr>
             </button>
-          </aside>
+            <button
+              type="button"
+              data-testid="btn-ouvrir-xray"
+              onClick={() => {
+                setMenuOutilsOuvert(false);
+                setVue('dictionnaire');
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+            >
+              <span>محلّل التعليمة X-Ray</span>
+              <ChevronLeft className="h-4 w-4 text-mute" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="btn-ouvrir-sprint"
+              onClick={() => {
+                setMenuOutilsOuvert(false);
+                setVue('sprint');
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+            >
+              <span>سبرينت 2 د (5 فخاخ)</span>
+              <ChevronLeft className="h-4 w-4 text-mute" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="btn-ouvrir-simulateur"
+              onClick={() => {
+                setMenuOutilsOuvert(false);
+                setVue('simulateur');
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+            >
+              <span>محاكي التمرين 5–7–8</span>
+              {!passActif ? (
+                <Lock className="h-3.5 w-3.5 text-honey-ink" aria-hidden="true" />
+              ) : (
+                <ChevronLeft className="h-4 w-4 text-mute" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* 2. بطاقة البطل الوحيدة (مصدر واحد بلا تضارب، وزرّ أخضر وحيد) */}
+      <section
+        data-testid="carte-gps-methodo"
+        className="carte border-forest/30 bg-paper p-4 sm:p-5"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-extrabold text-forest">{carteGps.badge}</p>
+          <span
+            className={`tnum rounded-lg px-2 py-0.5 text-xs font-black ${
+              carteGps.source === 'radar'
+                ? 'bg-clay-soft/60 text-clay'
+                : 'bg-honey-soft text-honey-ink'
+            }`}
+          >
+            <BdiLtr>{carteGps.pointsVal.replace(/\s*ن$/, '')}</BdiLtr> ن
+          </span>
         </div>
-      )}
+
+        <h2 className="font-naskh mt-1.5 text-lg font-black leading-snug text-ink">
+          {carteGps.titre}
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+          {carteGps.description}
+        </p>
+
+        <button
+          type="button"
+          onClick={() => {
+            setEtapeHubActive(carteGps.cibleEtape);
+            setVue(carteGps.cibleVue as VueLabo);
+          }}
+          data-testid="cta-principal-methodo"
+          className="btn btn-primary mt-3.5 min-h-[48px] w-full px-5 text-sm font-extrabold"
+        >
+          {carteGps.ctaLabel}
+        </button>
+      </section>
+
+      {/* 3. المسار في 4 خطوات نظيفة (بلا مقامات ضخمة ولا تكرار شارات) */}
+      <section className="space-y-3" aria-label="مسار ورقة البكالوريا">
+        <div
+          className="grid grid-cols-4 gap-1.5"
+          role="tablist"
+          aria-label="خطوات ورقة البكالوريا"
+        >
+          {ETAPES_PARCOURS.map((etape) => {
+            const actif = etapeHubActive === etape.id;
+            const c = compterEtape(etape.id);
+            const etapeFinie = c.total > 0 && c.faits >= c.total;
+            return (
+              <button
+                key={etape.id}
+                type="button"
+                role="tab"
+                aria-selected={actif}
+                onClick={() => setEtapeHubActive(etape.id)}
+                className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-black transition ${
+                  actif
+                    ? 'border-forest bg-forest text-on-primary shadow-sm'
+                    : 'border-line bg-paper text-ink hover:border-forest/45'
+                }`}
+              >
+                <span className="truncate">{etape.titreCourt}</span>
+                {etapeFinie && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2" role="list">
+          {outilsAffiches.map((outil) => {
+            const c = compterOutil(outil.id);
+            const termine = c.total > 0 && c.faits >= c.total;
+            const verrouille = !peutOuvrirVueMethodo(outil.id, passActif);
+            return (
+              <button
+                key={outil.id}
+                type="button"
+                role="listitem"
+                onClick={() => setVue(outil.id)}
+                aria-label={`${outil.titre}${verrouille ? ' — Pass Bac' : ''}`}
+                className="carte flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-right transition hover:border-forest"
+              >
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-naskh truncate text-sm font-black text-ink sm:text-base">
+                    {outil.titre}
+                  </h3>
+                  <p className="mt-0.5 truncate text-xs text-ink-soft">
+                    {outil.description}
+                  </p>
+                </div>
+
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-bg text-ink-soft">
+                  {termine ? (
+                    <Check className="h-4.5 w-4.5 text-forest" aria-label="منجزة" />
+                  ) : verrouille ? (
+                    <Lock className="h-4 w-4 text-honey-ink" aria-label="Pass Bac" />
+                  ) : (
+                    <ChevronLeft className="h-4.5 w-4.5 text-forest" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {outilsExtrasEtape.length > 0 && (
+          <button
+            type="button"
+            data-testid="btn-toggle-extras-etape"
+            onClick={() => setAfficherExtrasEtape((v) => !v)}
+            className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-paper/70 px-3 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-ink"
+          >
+            <span>
+              {afficherExtrasEtape
+                ? 'إخفاء الورشات الإضافية'
+                : `ورشات إضافية (${nb(outilsExtrasEtape.length)})`}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${afficherExtrasEtape ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+      </section>
+    </div>
+  );
+
+  const atelierActifContenu = (
+    <>
 
       {/* جسر الفوز بعد إنجاز عنصر في الورشة: النقاط المحمية + حفظ بلمسة + تطبيق فوري على سؤال باك حقيقي */}
       {enModeFocus && victoireVue === vue && cibleBacActive && (
@@ -1629,113 +1400,48 @@ export default function Methodologie({
           }}
         />
       )}
-      {/* شريط تطبيق سريع على سؤال باك حقيقي أسفل كل ورشة في وضع التركيز */}
-      {enModeFocus && cibleBacActive && onOuvrirSujetBacCible && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-forest/25 bg-sage-soft/25 px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-[11px] font-extrabold text-forest">
-              جسر الباك الحقيقي ·{' '}
-              <BdiLtr>{cibleBacActive.pointsProteges.replace(/\s*ن$/, '')}</BdiLtr> ن محمية
-            </p>
-            <p className="text-xs font-bold text-ink">{cibleBacActive.labelBac}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              onOuvrirSujetBacCible(cibleBacActive.sujetId, cibleBacActive.exoNum)
-            }
-            data-testid="btn-footer-apply-bac"
-            className="btn btn-secondary min-h-[38px] px-3.5 text-xs font-extrabold"
-          >
-            طبّقها على سؤال باك حقيقي ←
-          </button>
-        </div>
-      )}
-
-      {/* كراس الجيب المنهجي الفوري (متاح من أيّ ورشة دون فقدان التقدّم) */}
-      <CarnetPocheMethodo
-        ouvert={carnetPocheOuvert}
-        onFermer={() => setCarnetPocheOuvert(false)}
-      />
-
-      {/* بنك أفكاري للباك — الأفكار المكرّرة والفخاخ المصطادة */}
-      <BanqueIdeesBac
-        ouvert={banqueIdeesOuverte}
-        onFermer={() => setBanqueIdeesOuverte(false)}
-        idees={ideesBac}
-        onAjouterIdeePersonnelle={ajouterIdeePersonnelle}
-        onBasculerRevisee={basculerIdeeRevisee}
-        onSupprimerPersonnelle={supprimerIdeePerso}
-      />
     </>
   );
 
+  if (enModeFocus) {
+    return (
+      <>
+        <FocusShell
+          testId="methodo-focus-shell"
+          titre={titreVueActive(vue)}
+          progression={
+            progresFocus.total > 0
+              ? { actuel: progresFocus.faits, total: progresFocus.total }
+              : undefined
+          }
+          onQuitter={() => setVue('hub')}
+          labelQuitter="العودة إلى مسار المنهجية"
+          onAide={() => setCarnetPocheOuvert(true)}
+          aideLabel="كراس الجيب المنهجي"
+          maxWidthClass="max-w-3xl"
+        >
+          {atelierActifContenu}
+        </FocusShell>
+        {modalesAuxiliaires}
+      </>
+    );
+  }
+
   if (enPagePrincipale) {
     return (
-      <div
-        dir="rtl"
-        className={`mx-auto max-w-4xl px-4 pb-28 sm:px-6 lg:pb-12 ${
-          enModeFocus ? 'pt-0' : 'pt-2.5'
-        }`}
-      >
-        {contenu}
+      <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-2.5 sm:px-6 lg:pb-12">
+        {hubContenu}
+        {modalesAuxiliaires}
       </div>
     );
   }
 
   return (
     <div dir="rtl" className="min-h-dvh bg-bg pb-20 text-ink">
-      {/* شريط علوي موحّد عند الفتح المستقل (يُخفى في وضع التركيز لأنّ شريط التركيز يحلّ محلّه) */}
-      {!enModeFocus && (
-        <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2.5">
-            <button
-              type="button"
-              onClick={onFermer}
-              aria-label="رجوع"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-paper text-ink transition hover:border-forest"
-            >
-              <IcoRetour />
-            </button>
-
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-forest/25 bg-sage-soft text-forest"
-                aria-hidden="true"
-              >
-                <span className="block h-5 w-5">
-                  <IcoMethodologieBoussole />
-                </span>
-              </span>
-              <h1 className="font-naskh truncate text-base font-extrabold text-ink sm:text-lg">
-                منهجية البوصلة
-              </h1>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCarnetPocheOuvert(true)}
-                className="min-h-[38px] rounded-xl border border-forest/30 bg-sage-soft/50 px-2.5 text-xs font-extrabold text-forest transition hover:bg-sage-soft"
-              >
-                كراس الجيب
-              </button>
-              <button
-                type="button"
-                onClick={() => setBanqueIdeesOuverte(true)}
-                data-testid="btn-banque-idees-standalone"
-                className="min-h-[38px] rounded-xl border border-honey-line bg-honey-soft/50 px-2.5 text-xs font-extrabold text-honey-ink transition hover:bg-honey-soft"
-              >
-                بنكي ({nb(ideesBac.length)})
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-
-      <main className={`mx-auto max-w-4xl px-4 sm:px-6 ${enModeFocus ? 'pt-0' : 'pt-3'}`}>
-        {contenu}
+      <main className="mx-auto max-w-3xl px-4 pt-3 sm:px-6">
+        {hubContenu}
       </main>
+      {modalesAuxiliaires}
     </div>
   );
 }

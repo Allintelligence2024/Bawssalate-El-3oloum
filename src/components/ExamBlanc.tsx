@@ -16,7 +16,8 @@ import { sonFaux, sonJuste } from '../utils/son';
 import type { Qualite } from '../utils/srs';
 import { choisirEnqueteExamBlanc, type EnqueteBac } from '../data/enquetesBac';
 import BadgeRelecture from './BadgeRelecture';
-import { IcoRetour } from './Icones';
+import FocusShell from './FocusShell';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -98,12 +99,12 @@ export default function ExamBlanc({
 
   const reussis = new Set(Object.keys(etat.drills ?? {}));
 
-  /** شارة الوقت المنقضي — تظهر في كل شاشات الامتحان حين يكون المؤقّت مفعَّلًا. */
+  /** شارة الوقت المنقضي — تظهر في الشريط العلوي لـ FocusShell حين يكون المؤقّت مفعَّلًا. */
   const badgeChrono = chronoActif ? (
-    <p className="mt-1 text-xs text-mute" aria-live="off">
-      ⏱️ الوقت المنقضي: {formatChrono(seconde)}
-    </p>
-  ) : null;
+    <BdiLtr className="tnum rounded-lg border border-line bg-bg px-2 py-1 text-xs font-extrabold text-mute">
+      {formatChrono(seconde)}
+    </BdiLtr>
+  ) : undefined;
 
   async function demarrerExamen(): Promise<void> {
     setEcran('chargement');
@@ -242,67 +243,61 @@ export default function ExamBlanc({
 
   if (ecran === 'consignes') {
     return (
-      <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
-        <div className="mx-auto max-w-2xl px-5 py-8">
-          <button onClick={onFermer} className="btn btn-ghost mb-6">
-            <span className="block h-5 w-5">
-              <IcoRetour />
-            </span>
-            رجوع إلى الباك والمنهجية
-          </button>
-          <section className="card p-6">
-            <p className="eyebrow">وظيفة شاملة</p>
-            <h2 className="font-naskh mt-2 text-2xl font-bold">الامتحان التجريبي</h2>
-            <p className="mt-3 text-sm leading-relaxed text-mute">
-              امتحان على نمط بكالوريا علوم تجريبية يغطي البرنامج كله. لا نسبة مئوية ولا عدّ تنازلي:
-              خذ وقتك. الخطأ رسالة لطيفة ثم إعادة محاولة، ولن يُكشف الجواب الصحيح قبل أن تصيبه
-              بنفسك.
-            </p>
-            <label className="mt-4 flex items-start gap-3 rounded-2xl border border-line bg-paper p-4 text-sm">
-              <input
-                type="checkbox"
-                checked={chronoActif}
-                onChange={(e) => setChronoActif(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-line"
-              />
-              <span>
-                <span className="block font-bold">أريد قياس وقتي (اختياري)</span>
-                <span className="block text-mute">
-                  يظهر الوقت المنقضي بهدوء أثناء الامتحان ويُذكر في الحصيلة. لا عدّ تنازلي، لا إنذار،
-                  ولا مقارنة بأحد — يمكنك إلغاؤه هنا في أي وقت قبل البدء.
-                </span>
-              </span>
-            </label>
-            <div className="mt-6 space-y-4">
-              <div className="rounded-2xl border border-line bg-paper p-4">
-                <p className="font-bold">التمرين الأول · استرجاع المعارف</p>
-                <p className="mt-1 text-sm text-mute">
-                  {nb(NB_QCM)} أسئلة اختيار من المجالات الثلاثة، مأخوذة من بنك التدريبات
-                  (سؤالان لكل مجال).
-                </p>
-              </div>
-              <div className="rounded-2xl border border-line bg-paper p-4">
-                <p className="font-bold">التمرين الثاني · استغلال وثيقتين</p>
-                <p className="mt-1 text-sm text-mute">
-                  استقصاء موجَّه في {nb(enquete.etapes.length)} مراحل: سند ثم تحليل ثم ربط ثم
-                  استنتاج. تُرفَع درجة البارم أمامك كلما تقدَّمت.
-                </p>
-              </div>
+      <FocusShell
+        testId="exam-blanc-shell"
+        titre="الامتحان التجريبي"
+        onQuitter={onFermer}
+        maxWidthClass="max-w-2xl"
+      >
+        <section className="card space-y-4 p-5">
+          <div>
+            <p className="eyebrow">وظيفة شاملة · بلا ضغط</p>
+            <h2 className="font-naskh mt-1 text-xl font-black">الامتحان التجريبي</h2>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="rounded-xl border border-line bg-bg/60 p-3">
+              <p className="font-extrabold text-ink">1. استرجاع المعارف ({nb(NB_QCM)} أسئلة)</p>
+              <p className="mt-0.5 text-mute">سؤالان لكل مجال من البرنامج.</p>
             </div>
-            <button onClick={demarrerExamen} className="btn btn-primary mt-6 w-full">
-              ابدأ الامتحان
-            </button>
-          </section>
-        </div>
-      </div>
+            <div className="rounded-xl border border-line bg-bg/60 p-3">
+              <p className="font-extrabold text-ink">
+                2. استغلال وثيقتين ({nb(enquete.etapes.length)} مراحل)
+              </p>
+              <p className="mt-0.5 text-mute">سند ← تحليل ← ربط ← استنتاج.</p>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2.5 rounded-xl border border-line bg-paper p-3 text-xs font-bold text-ink">
+            <input
+              type="checkbox"
+              checked={chronoActif}
+              onChange={(e) => setChronoActif(e.target.checked)}
+              className="h-4 w-4 rounded border-line"
+            />
+            <span>إظهار الوقت المنقضي (اختياري)</span>
+          </label>
+
+          <button onClick={demarrerExamen} className="btn btn-primary min-h-[48px] w-full text-sm">
+            ابدأ الامتحان ←
+          </button>
+        </section>
+      </FocusShell>
     );
   }
 
   if (ecran === 'chargement') {
     return (
-      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-cream">
-        <p className="text-sm text-mute">نُجهِّز أسئلة الامتحان…</p>
-      </div>
+      <FocusShell
+        testId="exam-blanc-shell"
+        titre="الامتحان التجريبي"
+        onQuitter={onFermer}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="py-16 text-center">
+          <p className="text-sm font-bold text-mute">نُجهِّز أسئلة الامتحان…</p>
+        </div>
+      </FocusShell>
     );
   }
 
@@ -311,26 +306,15 @@ export default function ExamBlanc({
     const decalage = (qIndex * 2 + qTentatives + 1) % item.o.length;
     const ordre = rotation(item.o.length, decalage);
     return (
-      <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
-        <div className="mx-auto max-w-2xl px-5 py-8">
-          <button onClick={onFermer} className="btn btn-ghost mb-6">
-            <span className="block h-5 w-5">
-              <IcoRetour />
-            </span>
-            مغادرة الامتحان
-          </button>
-          <p className="eyebrow">التمرين الأول · استرجاع المعارف</p>
-          {badgeChrono}
-          <p className="mt-1 text-sm text-mute">
-            السؤال {nb(qIndex + 1)} من {nb(fileQcm.length)}
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-line">
-            <div
-              className="h-full bg-forest transition-[width]"
-              style={{ width: `${((qIndex + 1) / fileQcm.length) * 100}%` }}
-            />
-          </div>
-          <section className="card mt-6 p-6">
+      <FocusShell
+        testId="exam-blanc-shell"
+        titre="التمرين 1 · المعارف"
+        progression={{ actuel: qIndex + 1, total: fileQcm.length }}
+        onQuitter={onFermer}
+        actionGauche={badgeChrono}
+        maxWidthClass="max-w-2xl"
+      >
+        <section className="card p-5 sm:p-6">
             <h3 className="font-naskh text-lg font-bold leading-relaxed">{item.q}</h3>
             <div className="mt-4 grid gap-2" role="radiogroup" aria-label="خيارات السؤال">
               {ordre.map((src, aff) => {
@@ -377,9 +361,8 @@ export default function ExamBlanc({
                 </button>
               </div>
             )}
-          </section>
-        </div>
-      </div>
+        </section>
+      </FocusShell>
     );
   }
 
@@ -389,18 +372,17 @@ export default function ExamBlanc({
     const ordre = rotation(3, decalage);
     const barreaux = [0, 1, 2, 3].map((k) => k < etape || (k === etape && etapeFaite));
     return (
-      <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
-        <div className="mx-auto max-w-2xl px-5 py-8">
-          <button onClick={onFermer} className="btn btn-ghost mb-6">
-            <span className="block h-5 w-5">
-              <IcoRetour />
-            </span>
-            مغادرة الامتحان
-          </button>
-          <p className="eyebrow">التمرين الثاني · استغلال وثيقتين</p>
-          {badgeChrono}
-          <h2 className="font-naskh mt-2 text-2xl font-bold">{enquete.titre}</h2>
-          <p className="mt-2 text-sm text-mute">{enquete.situation}</p>
+      <FocusShell
+        testId="exam-blanc-shell"
+        titre="التمرين 2 · الوثائق"
+        progression={{ actuel: etape + 1, total: enquete.etapes.length }}
+        onQuitter={onFermer}
+        actionGauche={badgeChrono}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="space-y-3">
+          <h2 className="font-naskh text-lg font-black">{enquete.titre}</h2>
+          <p className="text-xs leading-relaxed text-mute">{enquete.situation}</p>
           <div className="mt-3">
             <BadgeRelecture review={enquete.review} source={enquete.sourceBac} />
           </div>
@@ -483,7 +465,7 @@ export default function ExamBlanc({
             )}
           </section>
         </div>
-      </div>
+      </FocusShell>
     );
   }
 
@@ -493,9 +475,13 @@ export default function ExamBlanc({
   const toutJuste = totalFaux === 0;
   const barreauxFinaux = [0, 1, 2, 3].map((k) => k <= etape);
   return (
-    <div className="fixed inset-0 z-[90] overflow-auto bg-cream">
-      <div className="mx-auto max-w-2xl px-5 py-8">
-        <section className="card p-6">
+    <FocusShell
+      testId="exam-blanc-shell"
+      titre="نتيجة الامتحان"
+      onQuitter={onFermer}
+      maxWidthClass="max-w-2xl"
+    >
+      <section className="card p-6">
           <p className="eyebrow">نتيجة الامتحان التجريبي</p>
           <h2 className="font-naskh mt-2 text-2xl font-bold">أنهيت الامتحان</h2>
           <div className="mt-4 rounded-2xl bg-sage-soft p-4">
@@ -538,8 +524,7 @@ export default function ExamBlanc({
               رجوع إلى الباك والمنهجية
             </button>
           </div>
-        </section>
-      </div>
-    </div>
+      </section>
+    </FocusShell>
   );
 }

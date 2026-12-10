@@ -116,11 +116,13 @@ export default function Boussole({
   onAteliers,
   onUltimes,
   onBoussoleEvent,
+  uniteInitiale,
 }: {
   onFermer?: () => void;
   onAteliers: () => void;
   onUltimes?: () => void;
   onBoussoleEvent?: (evt: BoussoleAttemptEvent) => void;
+  uniteInitiale?: string;
 }) {
   return (
     <LaboratoireCuriosite
@@ -128,6 +130,7 @@ export default function Boussole({
       onAteliers={onAteliers}
       onUltimes={onUltimes}
       onBoussoleEvent={onBoussoleEvent}
+      uniteInitiale={uniteInitiale}
     />
   );
 }

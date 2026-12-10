@@ -438,7 +438,9 @@ export default function Ana({
             data-testid="ana-btn-pass-bac"
             onClick={ouvrirPass}
             className={`btn min-h-[42px] shrink-0 px-3.5 text-xs font-extrabold whitespace-nowrap ${
-              passEtat.actif ? 'btn-secondary' : 'btn-primary'
+              passEtat.actif
+                ? 'btn-secondary'
+                : 'border border-honey-line bg-honey text-ink hover:brightness-95'
             }`}
           >
             {passEtat.actif ? 'إدارة التفعيل' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}

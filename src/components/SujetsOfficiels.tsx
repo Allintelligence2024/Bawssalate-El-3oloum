@@ -13,7 +13,6 @@ import {
   Compass,
   Eye,
   EyeOff,
-  LineChart,
   Lock,
   Search,
   X,
@@ -33,7 +32,7 @@ import {
 } from '../data/sujetsOfficiels';
 import { situationDeUnite, type SituationSynthese } from '../data/syntheses';
 import { corrigeDe, type PartieCorrigee } from '../data/sujetsCorriges';
-import { aDesFigures, figuresDe, SUJETS_AVEC_FIGURES } from '../data/figuresSujets';
+import { aDesFigures, figuresDe } from '../data/figuresSujets';
 import FigureSujet from './FigureSujet';
 import EntraineurSujet from './EntraineurSujet';
 import { ScientificText } from './BdiLtr';
@@ -644,50 +643,40 @@ export default function SujetsOfficiels({
   }, [anneeActive, sujet?.id, filtreFigures, mode, exoActif]);
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-cream">
-      {/* ترويسة واحدة مضغوطة (سطر واحد فقط على الهاتف) */}
-      <header className="sticky top-0 z-20 border-b border-line bg-paper px-3 py-2 sm:px-4">
-        <div className="mx-auto flex max-w-3xl items-center gap-2">
+    <div
+      dir="rtl"
+      data-focus-shell="true"
+      data-testid="sujets-officiels-shell"
+      className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-cream"
+    >
+      {/* ترويسة واحدة مضغوطة (48px فقط على الهاتف) */}
+      <header className="sticky top-0 z-20 border-b border-line bg-paper px-3 py-1.5 sm:px-4">
+        <div className="mx-auto flex h-10 max-w-3xl items-center gap-2">
           <button
             type="button"
             onClick={onFermer}
+            data-testid="sujets-exit"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-ink-soft transition-colors hover:bg-sage-soft hover:text-forest"
             aria-label="رجوع"
           >
             <ArrowRight className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
 
-          {/* زر اختيار الدورة والموضوع (يفتح نافذة اختيار نظيفة) */}
+          {/* زر اختيار الدورة والموضوع (يفتح نافذة اختيار نظيفة تشمل فلتر الوثائق) */}
           <button
             type="button"
+            data-testid="sujets-picker-btn"
             onClick={() => setSelecteurOuvert(true)}
             aria-expanded={selecteurOuvert}
             aria-label="تغيير دورة البكالوريا والموضوع"
             className="flex h-9 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-line bg-cream px-3 text-xs font-extrabold text-ink transition-colors hover:border-forest/50"
           >
             <span className="truncate tnum">
-              دورة {nb(anneeActive)} · الموضوع {sujet ? nb(sujet.numero) : '1'}
+              باك {nb(anneeActive)} · م{sujet ? nb(sujet.numero) : '1'}
               {sujet && plusieursSessions ? ` (${sujet.session})` : ''}
+              {filtreFigures ? ' · بوثائق' : ''}
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 text-forest" aria-hidden="true" />
-          </button>
-
-          {/* فلتر سريع للمواضيع المزوّدة بوثائق مرسومة */}
-          <button
-            type="button"
-            onClick={() => {
-              setFiltreFigures((v) => !v);
-              setSujetId(null);
-            }}
-            aria-pressed={filtreFigures}
-            className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors ${
-              filtreFigures
-                ? 'border-forest bg-forest text-paper'
-                : 'border-forest/30 bg-sage-soft/50 text-forest-deep hover:bg-sage-soft'
-            }`}
-          >
-            <LineChart className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>بوثائق ({nb(SUJETS_AVEC_FIGURES.length)})</span>
           </button>
         </div>
       </header>

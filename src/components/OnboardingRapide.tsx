@@ -11,6 +11,7 @@ import type { ObstaclePrincipal, OnboardingProfile } from '../types';
 import { nb } from '../utils/dates';
 import { uniteDeLaClasse } from '../utils/moteur';
 import { sonClic } from '../utils/son';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   onTerminer: (profil: OnboardingProfile, lancerSprint: boolean) => void;
@@ -222,12 +223,6 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
               {(() => {
                 const u = UNITES.find((x) => x.id === uniteDepart);
                 const numU = u ? `الوحدة ${nb(u.numero)}` : 'وحدتك';
-                const labelCta =
-                  obstacle === 'oubli'
-                    ? `ابدأ فحص كسر وهم اليوتيوب (${numU} · 5 د) ←`
-                    : obstacle === 'redaction'
-                      ? `ابدأ باني النص العلمي (${numU} · 5 ن) ←`
-                      : `ابدأ سبرينت الورقة السريع (+1.25 ن في دقيقتين) ←`;
                 return (
                   <button
                     type="button"
@@ -236,7 +231,17 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
                     className="btn btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 text-sm"
                   >
                     <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{labelCta}</span>
+                    <span>
+                      {obstacle === 'oubli' ? (
+                        `ابدأ فحص كسر وهم اليوتيوب (${numU} · 5 د) ←`
+                      ) : obstacle === 'redaction' ? (
+                        `ابدأ باني النص العلمي (${numU} · 5 ن) ←`
+                      ) : (
+                        <>
+                          ابدأ سبرينت الورقة السريع (<BdiLtr>+1.25</BdiLtr> ن في دقيقتين) ←
+                        </>
+                      )}
+                    </span>
                   </button>
                 );
               })()}

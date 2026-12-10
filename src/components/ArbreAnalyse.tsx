@@ -151,7 +151,7 @@ function AnneauProgression({
               <BdiLtr>{nb(pct)}%</BdiLtr>
             </span>
             <span className="tnum mt-0.5 text-[10px] font-bold text-mute">
-              <BdiLtr>{nb(faits)} / {nb(total)}</BdiLtr>
+              {faits === 0 ? 'البداية' : `${nb(faits)} منجز`}
             </span>
           </>
         )}

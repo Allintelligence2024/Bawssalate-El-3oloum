@@ -118,3 +118,52 @@ test('Unified Methodologie hero never contradicts itself: radar wins over diagno
   assert.equal(fromRadar.cibleVue, metaFuite.vueCible);
   assert.equal(fromRadar.pointsVal, '-1.25 ن');
 });
+
+test('Zero-Clutter Law 1 & 4: Methodologie hub has 1 hero, no duplicate radar/filiere/quote/PassBac bloat', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('src/components/Methodologie.tsx', 'utf8');
+
+  assert.match(src, /calculerSnapshotCompteursMethodo/);
+  assert.match(src, /calculerHeroUniqueMethodo/);
+  assert.match(src, /<FocusShell/);
+  assert.doesNotMatch(src, /CarteRadarFuites/, 'Duplicate radar hero must stay deleted');
+  assert.doesNotMatch(src, /علّمتني العلوم الطبيعية/, 'Motivational quote banner must stay deleted');
+  assert.doesNotMatch(src, /filiere-exam-strip/, 'Filiere toggle belongs in Settings, not Methodologie hub');
+  assert.doesNotMatch(src, /افتح بـ Pass Bac/, 'Never duplicate Pass Bac badge + button on workshop rows');
+
+  const reglagesSrc = readFileSync('src/components/ReglagesParcours.tsx', 'utf8');
+  assert.match(reglagesSrc, /settings-filiere-card/);
+  assert.match(reglagesSrc, /btn-filiere-\$\{f\}/);
+  assert.match(reglagesSrc, /\['se',\s*'math'\]/);
+});
+
+test('Zero-Clutter Law 2 & 3: Active tools run distraction-free inside FocusShell with zero tutorial clutter', async () => {
+  const { readFileSync } = await import('node:fs');
+  const focusShellTools = [
+    'src/components/Fakh.tsx',
+    'src/components/Sprint3Min.tsx',
+    'src/components/ExamenReadiness.tsx',
+    'src/components/ExamBlanc.tsx',
+    'src/components/Exercices.tsx',
+    'src/components/LaboratoireCuriosite.tsx',
+    'src/components/Mindmap.tsx',
+    'src/components/BaniTexteScientifique.tsx',
+    'src/components/SyntheseLibre.tsx',
+  ];
+
+  for (const file of focusShellTools) {
+    const src = readFileSync(file, 'utf8');
+    assert.match(src, /<FocusShell/, `${file} must wrap active sessions in FocusShell`);
+  }
+
+  const sujetsSrc = readFileSync('src/components/SujetsOfficiels.tsx', 'utf8');
+  assert.match(sujetsSrc, /data-focus-shell="true"/);
+
+  const laboSrc = readFileSync('src/components/LaboratoireCuriosite.tsx', 'utf8');
+  assert.doesNotMatch(laboSrc, /ETAPES_SIMPLES/, '3-step tutorial clutter must stay deleted in interactive lab');
+  assert.match(laboSrc, /uniteInitiale/, 'Interactive lab must pre-select student active lycée unit');
+
+  const validationSrc = readFileSync('src/components/methodologie/AtelierValidationProgressive.tsx', 'utf8');
+  assert.doesNotMatch(validationSrc, /علّمتني العلوم الطبيعية/);
+});
+

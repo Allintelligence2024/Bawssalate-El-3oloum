@@ -175,7 +175,7 @@ export default function Tadarobati({
               type="button"
               data-testid="btn-open-methodologie-hero"
               onClick={() => ouvrirAteliers()}
-              className="btn btn-primary min-h-[46px] flex-1 text-sm font-extrabold"
+              className="btn btn-secondary min-h-[46px] flex-1 border-forest/40 text-sm font-extrabold text-forest"
             >
               <span>ابدأ مسار المنهجية</span>
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />

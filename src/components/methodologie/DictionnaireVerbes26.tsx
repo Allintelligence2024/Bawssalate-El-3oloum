@@ -101,23 +101,10 @@ export default function DictionnaireVerbes26({
       aria-label="مختبر الأفعال الأدائية الـ 26 ومحلّل تعليمات البكالوريا"
       data-testid="dictionnaire-verbes-26"
     >
-      {/* الترويسة ومبدّل التبويبات الثلاثة */}
-      <div className="carte border-forest/25 bg-sage-soft/30 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-mute">
-          <span>مختبر الأفعال الأدائية · منهجية أ. كتفي 2023</span>
-          {onglet === 'duos' ? (
-            <RatioLtr a={duosReussis.length} b={DUOS_VERBES_PIEGES.length} className="font-extrabold text-forest" />
-          ) : (
-            <span className="tnum font-extrabold text-forest">26 فعلًا أدائيًا</span>
-          )}
-        </div>
-
-        <h2 className="font-naskh mt-1 text-lg font-extrabold text-ink sm:text-xl">
-          مختبر الـ 26 فعلًا: محلّل التعليمة الفوري (X-Ray) + القاموس + الثنائيات
-        </h2>
-
+      {/* مبدّل التبويبات الثلاثة المضغوط فوق الطيّ مباشرة */}
+      <div className="space-y-2.5">
         <div
-          className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3"
+          className="grid grid-cols-3 gap-1.5 rounded-xl border border-line bg-bg/70 p-1"
           role="tablist"
           aria-label="أقسام مختبر الأفعال الأدائية"
         >
@@ -129,20 +116,13 @@ export default function DictionnaireVerbes26({
               sonClic();
               setOnglet('xray');
             }}
-            className={`min-h-[46px] rounded-xl border px-3 py-2 text-center text-xs font-extrabold transition ${
+            className={`min-h-[40px] rounded-lg px-2 text-center text-xs font-extrabold transition ${
               onglet === 'xray'
-                ? 'border-forest bg-forest text-on-primary shadow-sm'
-                : 'border-line bg-paper text-ink-soft hover:border-forest/40 hover:text-ink'
+                ? 'bg-forest text-on-primary shadow-sm'
+                : 'text-ink-soft hover:text-ink'
             }`}
           >
-            <span className="block">1. محلّل التعليمة (X-Ray)</span>
-            <span
-              className={`block text-[10.5px] font-bold ${
-                onglet === 'xray' ? 'text-on-primary/85' : 'text-mute'
-              }`}
-            >
-              اكتب أي تعليمة ← خطّتك فورًا
-            </span>
+            محلّل X-Ray
           </button>
 
           <button
@@ -153,20 +133,13 @@ export default function DictionnaireVerbes26({
               sonClic();
               setOnglet('verbes26');
             }}
-            className={`min-h-[46px] rounded-xl border px-3 py-2 text-center text-xs font-extrabold transition ${
+            className={`min-h-[40px] rounded-lg px-2 text-center text-xs font-extrabold transition ${
               onglet === 'verbes26'
-                ? 'border-forest bg-forest text-on-primary shadow-sm'
-                : 'border-line bg-paper text-ink-soft hover:border-forest/40 hover:text-ink'
+                ? 'bg-forest text-on-primary shadow-sm'
+                : 'text-ink-soft hover:text-ink'
             }`}
           >
-            <span className="block">2. قاموس الـ 26 فعلًا</span>
-            <span
-              className={`block text-[10.5px] font-bold ${
-                onglet === 'verbes26' ? 'text-on-primary/85' : 'text-mute'
-              }`}
-            >
-              بحث فوري + صيغة مضمونة
-            </span>
+            قاموس 26 فعلًا
           </button>
 
           <button
@@ -177,22 +150,20 @@ export default function DictionnaireVerbes26({
               sonClic();
               setOnglet('duos');
             }}
-            className={`min-h-[46px] rounded-xl border px-3 py-2 text-center text-xs font-extrabold transition ${
+            className={`flex min-h-[40px] items-center justify-center gap-1 rounded-lg px-2 text-center text-xs font-extrabold transition ${
               onglet === 'duos'
-                ? 'border-forest bg-forest text-on-primary shadow-sm'
-                : 'border-line bg-paper text-ink-soft hover:border-forest/40 hover:text-ink'
+                ? 'bg-forest text-on-primary shadow-sm'
+                : 'text-ink-soft hover:text-ink'
             }`}
           >
-            <span className="block">3. ثنائيات الخلط القاتل</span>
-            <span className="mt-0.5 flex justify-center">
-              <RatioLtr
-                a={duosReussis.length}
-                b={DUOS_VERBES_PIEGES.length}
-                className={`text-[10.5px] font-bold ${
-                  onglet === 'duos' ? 'text-on-primary/85' : 'text-mute'
-                }`}
-              />
-            </span>
+            <span>ثنائيات</span>
+            <RatioLtr
+              a={duosReussis.length}
+              b={DUOS_VERBES_PIEGES.length}
+              className={`text-[10.5px] font-bold ${
+                onglet === 'duos' ? 'text-on-primary/85' : 'text-mute'
+              }`}
+            />
           </button>
         </div>
 
