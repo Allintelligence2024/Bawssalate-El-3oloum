@@ -3,6 +3,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { CLE_ETAT } from '../utils/storage';
 import { aujourdhui } from '../utils/dates';
+import { estErreurImportDynamique } from '../utils/lazyRetry';
 
 interface Props {
   children: ReactNode;
@@ -12,6 +13,7 @@ interface Props {
 interface State {
   enErreur: boolean;
   exportEffectue: boolean;
+  erreurChargement?: boolean;
 }
 
 /** Retire systématiquement compte, motDePasse, jeton et consentements de tout export de secours. */
@@ -62,7 +64,10 @@ function telechargerSecoursLocal(): boolean {
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { enErreur: false, exportEffectue: false };
 
-  static getDerivedStateFromError(): State {
+  static getDerivedStateFromError(error?: unknown): State {
+    if (estErreurImportDynamique(error)) {
+      return { enErreur: true, exportEffectue: false, erreurChargement: true };
+    }
     return { enErreur: true, exportEffectue: false };
   }
 
@@ -71,7 +76,11 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   reessayer = () => {
-    this.setState({ enErreur: false, exportEffectue: false });
+    if (this.state.erreurChargement) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ enErreur: false, exportEffectue: false, erreurChargement: undefined });
     if (this.props.onRetour) {
       this.props.onRetour();
     } else {
@@ -86,15 +95,18 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render(): ReactNode {
     if (!this.state.enErreur) return this.props.children;
+    const estChargement = Boolean(this.state.erreurChargement);
     return (
       <main dir="rtl" role="alert" className="grid min-h-dvh place-items-center bg-cream px-4 py-8">
         <section className="card w-full max-w-md p-6 text-right">
           <p className="eyebrow">بوصلة العلوم</p>
           <h1 className="font-naskh mt-1 text-2xl font-black text-forest-deep">
-            توقّف العرض مؤقّتًا
+            {estChargement ? 'تعذّر تحميل هذه الشاشة مؤقّتًا' : 'توقّف العرض مؤقّتًا'}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-            حدث خلل غير متوقّع في هذه الشاشة. بياناتك وتقدّمك المحفوظ على هذا الجهاز لم يُمسّا.
+            {estChargement
+              ? 'ربّما وُجد تحديث جديد للتطبيق أو انقطع الاتصال لحظة تحميل الشاشة. بياناتك وتقدّمك المحفوظ آمنة تمامًا؛ أعد تحميل الصفحة للمتابعة.'
+              : 'حدث خلل غير متوقّع في هذه الشاشة. بياناتك وتقدّمك المحفوظ على هذا الجهاز لم يُمسّا.'}
           </p>
           <div className="mt-5 flex flex-col gap-2.5">
             <button
@@ -102,7 +114,11 @@ export default class ErrorBoundary extends Component<Props, State> {
               onClick={this.reessayer}
               className="btn btn-primary w-full text-sm"
             >
-              {this.props.onRetour ? 'العودة إلى الشاشة السابقة' : 'إعادة فتح التطبيق'}
+              {estChargement
+                ? 'تحديث الصفحة والمتابعة'
+                : this.props.onRetour
+                  ? 'العودة إلى الشاشة السابقة'
+                  : 'إعادة فتح التطبيق'}
             </button>
             <button
               type="button"

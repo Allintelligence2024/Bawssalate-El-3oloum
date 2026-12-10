@@ -4,12 +4,13 @@
 //   - تحترم «قاعدة الصوت الواحد»: الجسر البشري أو المعجم أو الدعوة الهادئة (لا تتزاحم أبدًا)
 //   - النقر على زرّ «المستكشف» يفتح المعجم السقراطي السريع، ومنه جسر مباشر للمحادثة الكاملة.
 
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
 import type { DecisionRelais, InvitationMoustakchif } from '../utils/invitationMoustakchif';
+import { lazyAvecReessai } from '../utils/lazyRetry';
 import { IcoFermer } from './Icones';
 import RelaisMoustakchif from './RelaisMoustakchif';
 
-const GlossaireMoustakchif = lazy(() => import('./GlossaireMoustakchif'));
+const GlossaireMoustakchif = lazyAvecReessai(() => import('./GlossaireMoustakchif'));
 
 interface Props {
   enSessionActive: boolean;

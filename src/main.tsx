@@ -1,14 +1,17 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import AtelierDesign from './components/AtelierDesign';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Capacitor } from '@capacitor/core';
 import { adresseRetourVerification } from './utils/identiteSync';
+import { installerGardePrechargementVite, lazyAvecReessai } from './utils/lazyRetry';
 import { enregistrerServiceWorker } from './utils/pwa';
 import './index.css';
 
-const VerificationSync = lazy(() => import('./components/VerificationSync'));
+installerGardePrechargementVite();
+
+const VerificationSync = lazyAvecReessai(() => import('./components/VerificationSync'));
 const configVerification = (() => {
   const { VITE_VERIFICATION_SYNC, VITE_VERIFICATION_ORIGINE, VITE_VERIFICATION_AUTH_URL, VITE_VERIFICATION_AUTH_CLE } = import.meta.env;
   if (VITE_VERIFICATION_SYNC !== 'true' || Capacitor.isNativePlatform() || !VITE_VERIFICATION_ORIGINE || !VITE_VERIFICATION_AUTH_URL || !VITE_VERIFICATION_AUTH_CLE) return null;

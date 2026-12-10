@@ -83,7 +83,6 @@ function precacheManifest(): Plugin {
         /^assets\/pointsCarteLecon-/,
         /^assets\/TiroirBoussole-/,
         /^assets\/attenduVerbes-/,
-        /^assets\/SujetGuide-/,
         /^assets\/supabase-/,
         /^assets\/Methodologie-/,
         /^assets\/ExamBlanc-/,
@@ -226,6 +225,23 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   plugins: [react(), tailwindcss(), precacheManifest()],
+  optimizeDeps: {
+    // Pré-bundling en dev de toutes les dépendances utilisées par les écrans lazy
+    // afin d'éviter une ré-optimisation en cours de session (504 Outdated Optimize Dep)
+    // quand HMR est désactivé dans l'aperçu.
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'lucide-react',
+      'zod',
+      '@capacitor/core',
+      '@capacitor/filesystem',
+      '@capacitor/share',
+      '@noble/hashes/sha256',
+      '@noble/hashes/pbkdf2',
+    ],
+  },
   server: { host: true, port: 3000, allowedHosts: true },
   build: {
     target: 'es2022',

@@ -2,7 +2,8 @@
 // تصميم حديث، ترفيهي، أصوات تفاعل، تأثيرات تصفيق.
 // كل الحالة في localStorage. لا خادم، لا تحليلات، لا تبعات ثقيلة.
 
-import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
+import { lazyAvecReessai } from './utils/lazyRetry';
 import type {
   BilanExamen,
   CarteKafaa,
@@ -53,58 +54,58 @@ import {
   remonterEnHaut,
 } from './utils/navigationHelpers';
 import Principal from './components/Principal';
-const Masari = lazy(() => import('./components/Masari'));
-const Exercices = lazy(() => import('./components/Exercices'));
-// Methodologie est l'écran le plus lourd (~190 kB source) : chargé à la demande (React.lazy).
-const Methodologie = lazy(() => import('./components/Methodologie'));
-const Tadarobati = lazy(() => import('./components/Tadarobati'));
-const ExercicesUltimes = lazy(() => import('./components/ExercicesUltimes'));
-const Kouest = lazy(() => import('./components/Kouest'));
-const FicheEleve = lazy(() => import('./components/FicheEleve'));
-const Fakh = lazy(() => import('./components/Fakh'));
+const Masari = lazyAvecReessai(() => import('./components/Masari'));
+const Exercices = lazyAvecReessai(() => import('./components/Exercices'));
+// Methodologie est l'écran le plus lourd (~190 kB source) : chargé à la demande (lazyAvecReessai).
+const Methodologie = lazyAvecReessai(() => import('./components/Methodologie'));
+const Tadarobati = lazyAvecReessai(() => import('./components/Tadarobati'));
+const ExercicesUltimes = lazyAvecReessai(() => import('./components/ExercicesUltimes'));
+const Kouest = lazyAvecReessai(() => import('./components/Kouest'));
+const FicheEleve = lazyAvecReessai(() => import('./components/FicheEleve'));
+const Fakh = lazyAvecReessai(() => import('./components/Fakh'));
 import { ListeDonneesSync } from './components/CarteSync';
 // P3.6 — écrans plein écran chargés à la demande : ils tirent les gros fichiers de données
 // (lessonGoldSummaries, qcmLecons) qui n'ont rien à faire dans le chunk de démarrage.
-const SyntheseLibre = lazy(() => import('./components/SyntheseLibre'));
-const Ana = lazy(() => import('./components/Ana'));
-const ProtocoleRunner = lazy(() => import('./components/ProtocoleRunner'));
+const SyntheseLibre = lazyAvecReessai(() => import('./components/SyntheseLibre'));
+const Ana = lazyAvecReessai(() => import('./components/Ana'));
+const ProtocoleRunner = lazyAvecReessai(() => import('./components/ProtocoleRunner'));
 // v0.11 — la leçon en six pas, la réparation, et la méthode 1-2-3 : trois écrans paresseux
 // (budget hors-ligne : rien de tout cela n'entre dans le chunk de démarrage).
-const MicroNoeuds = lazy(() => import('./components/MicroNoeuds'));
+const MicroNoeuds = lazyAvecReessai(() => import('./components/MicroNoeuds'));
 // Fin des six nœuds : la fierté (Phase 3) — chargée seulement le jour où un élève termine.
-const EcranFierte = lazy(() => import('./components/EcranFierte'));
-const JourneeReparation = lazy(() => import('./components/JourneeReparation'));
-const EcranBriques = lazy(() => import('./components/EcranBriques'));
-const Defi60 = lazy(() => import('./components/Defi60'));
-const Sprint3Min = lazy(() => import('./components/Sprint3Min'));
-const SessionRevision = lazy(() => import('./components/SessionRevision'));
-const Confidentialite = lazy(() => import('./components/Confidentialite'));
-const Mourchid = lazy(() => import('./components/Mourchid'));
-const SchemaALegender = lazy(() => import('./components/SchemaALegender'));
-const ChoixSynthese = lazy(() => import('./components/ChoixSynthese'));
-const JalonUnite = lazy(() => import('./components/JalonUnite'));
-const LecteurLecon = lazy(() => import('./components/LecteurLecon'));
-const AtelierDomaine1 = lazy(() => import('./components/AtelierDomaine1'));
-const AtelierImmunite = lazy(() => import('./components/AtelierImmunite'));
-const AtelierOrogenese = lazy(() => import('./components/AtelierOrogenese'));
-const AtelierStructureTerre = lazy(() => import('./components/AtelierStructureTerre'));
-const MoteurAtelierCarte = lazy(() => import('./components/MoteurAtelierCarte'));
-const Mindmap = lazy(() => import('./components/Mindmap'));
-const Diagnostic = lazy(() => import('./components/Diagnostic'));
-const Recherche = lazy(() => import('./components/Recherche'));
-const Flashcards = lazy(() => import('./components/Flashcards'));
-const SujetsOfficiels = lazy(() => import('./components/SujetsOfficiels'));
-const ExamBlanc = lazy(() => import('./components/ExamBlanc'));
-const BacPasAPas = lazy(() => import('./components/BacPasAPas'));
-const BaniTexteScientifique = lazy(() => import('./components/BaniTexteScientifique'));
-const ExamenReadiness = lazy(() => import('./components/ExamenReadiness'));
-const ModeYoutubeCompanion = lazy(() => import('./components/ModeYoutubeCompanion'));
-const ModeExamenDemain = lazy(() => import('./components/ModeExamenDemain'));
-const OnboardingRapide = lazy(() => import('./components/OnboardingRapide'));
-const LaboRedaction = lazy(() => import('./components/LaboRedaction'));
-const SalleExamen = lazy(() => import('./components/SalleExamen'));
-const Session3MinMix = lazy(() => import('./components/Session3MinMix'));
-const ModalPassBac = lazy(() => import('./components/ModalPassBac'));
+const EcranFierte = lazyAvecReessai(() => import('./components/EcranFierte'));
+const JourneeReparation = lazyAvecReessai(() => import('./components/JourneeReparation'));
+const EcranBriques = lazyAvecReessai(() => import('./components/EcranBriques'));
+const Defi60 = lazyAvecReessai(() => import('./components/Defi60'));
+const Sprint3Min = lazyAvecReessai(() => import('./components/Sprint3Min'));
+const SessionRevision = lazyAvecReessai(() => import('./components/SessionRevision'));
+const Confidentialite = lazyAvecReessai(() => import('./components/Confidentialite'));
+const Mourchid = lazyAvecReessai(() => import('./components/Mourchid'));
+const SchemaALegender = lazyAvecReessai(() => import('./components/SchemaALegender'));
+const ChoixSynthese = lazyAvecReessai(() => import('./components/ChoixSynthese'));
+const JalonUnite = lazyAvecReessai(() => import('./components/JalonUnite'));
+const LecteurLecon = lazyAvecReessai(() => import('./components/LecteurLecon'));
+const AtelierDomaine1 = lazyAvecReessai(() => import('./components/AtelierDomaine1'));
+const AtelierImmunite = lazyAvecReessai(() => import('./components/AtelierImmunite'));
+const AtelierOrogenese = lazyAvecReessai(() => import('./components/AtelierOrogenese'));
+const AtelierStructureTerre = lazyAvecReessai(() => import('./components/AtelierStructureTerre'));
+const MoteurAtelierCarte = lazyAvecReessai(() => import('./components/MoteurAtelierCarte'));
+const Mindmap = lazyAvecReessai(() => import('./components/Mindmap'));
+const Diagnostic = lazyAvecReessai(() => import('./components/Diagnostic'));
+const Recherche = lazyAvecReessai(() => import('./components/Recherche'));
+const Flashcards = lazyAvecReessai(() => import('./components/Flashcards'));
+const SujetsOfficiels = lazyAvecReessai(() => import('./components/SujetsOfficiels'));
+const ExamBlanc = lazyAvecReessai(() => import('./components/ExamBlanc'));
+const BacPasAPas = lazyAvecReessai(() => import('./components/BacPasAPas'));
+const BaniTexteScientifique = lazyAvecReessai(() => import('./components/BaniTexteScientifique'));
+const ExamenReadiness = lazyAvecReessai(() => import('./components/ExamenReadiness'));
+const ModeYoutubeCompanion = lazyAvecReessai(() => import('./components/ModeYoutubeCompanion'));
+const ModeExamenDemain = lazyAvecReessai(() => import('./components/ModeExamenDemain'));
+const OnboardingRapide = lazyAvecReessai(() => import('./components/OnboardingRapide'));
+const LaboRedaction = lazyAvecReessai(() => import('./components/LaboRedaction'));
+const SalleExamen = lazyAvecReessai(() => import('./components/SalleExamen'));
+const Session3MinMix = lazyAvecReessai(() => import('./components/Session3MinMix'));
+const ModalPassBac = lazyAvecReessai(() => import('./components/ModalPassBac'));
 import type { EtapeParcoursMethodo } from './data/methodologie/kitfiPro';
 import {
   abonnerDemandePassBac,

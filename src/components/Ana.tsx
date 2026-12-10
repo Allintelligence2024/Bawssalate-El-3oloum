@@ -425,7 +425,10 @@ export default function Ana({
                     <BdiLtr className="tnum font-bold text-ink">{passEtat.expireLe}</BdiLtr>
                   </>
                 ) : (
-                  'الوحدات 3–11، 30 موضوع باك، 88 فخًّا، وخطة الإنقاذ حتى جوان 2026.'
+                  <>
+                    الوحدات <BdiLtr>3–11</BdiLtr>، 30 موضوع باك، 88 فخًّا، وخطة الإنقاذ حتى جوان{' '}
+                    <BdiLtr>2026</BdiLtr>
+                  </>
                 )}
               </p>
             </div>

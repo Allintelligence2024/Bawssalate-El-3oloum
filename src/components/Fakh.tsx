@@ -204,6 +204,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
 
   return (
     <div dir="rtl" className="mx-auto max-w-2xl px-4 pb-28 pt-5" data-testid="fakh-jeu">
+      <h1 className="sr-only">صيّاد الفخاخ · {unite.titre}</h1>
       {/* شريط علوي موحّد: خروج + مبدّل وحدة سريع + عدّاد 5 أسئلة */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <button type="button" className="btn-mini shrink-0" onClick={onFermer}>
