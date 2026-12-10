@@ -3,7 +3,10 @@ dist/
 *.tsbuildinfo
 .vite/
 .DS_Store
+Thumbs.db
 *.log
+bousala-sauvegarde*.json
+carnet-failles*.json
 __pycache__/
 *.pyc
 
@@ -66,3 +69,6 @@ audit-v2-*.md
 
 # Dossier d'audit interne (rapports, matrice, prompts) — jamais versionné.
 /audit/
+audit-reports/
+.aistudio/
+.playwright-cli/

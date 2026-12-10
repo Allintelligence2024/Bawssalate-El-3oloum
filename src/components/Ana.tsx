@@ -1,11 +1,12 @@
-// أنا — شاشة مبسّطة من قسمين واضحين فقط:
-//   1. «تحليل أدائي»: شجرة تحليل تفاعلية موحّدة (المجالات ← الوحدات، الإجابات، الكفاءات، الأولويات والأخطاء).
-//   2. «إعداداتي»: الهوية وتاريخ الباك، تفضيلات المراجعة، العمل دون إنترنت، الحساب والمزامنة، النسخة الاحتياطية، وإعادة الضبط.
+// مستواي — تحليل الأداء مباشرةً، و«إعداداتي» خلف أيقونة الإعدادات في الترويسة:
+//   • شاشة «مستواي»: الجاهزية (/20) + «وحدتي في الليسي» (حصريًّا هنا) + Pass Bac + تحليل الأداء.
+//   • شاشة «إعداداتي»: مطويّة بـ hidden لحماية الاستعادة والمزامنة وحالة الاسم.
 
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { ArrowRight, BookMarked, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Etat, FauteCarnet, Objectif, TailleTexte } from '../types';
 import { EtatIllisible, paquetExportComplet, RestaurationEnAttente } from '../utils/storage';
 import { lireSauvegarde, normaliserSauvegarde, TAILLE_MAX_SAUVEGARDE } from '../utils/backup';
@@ -24,7 +25,6 @@ import { calculerTendanceReadiness } from '../utils/readinessEngine';
 import { uniteDeLaClasse } from '../utils/moteur';
 import { UNITES } from '../data/programme';
 import { syncActive } from '../utils/sync';
-import { ArrowRight, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import { BdiLtr } from './BdiLtr';
 import AnneauNoteBac from './AnneauNoteBac';
 import {
@@ -33,12 +33,6 @@ import {
   demanderPassBac,
   type PassBacEtat,
 } from '../utils/passBac';
-import {
-  FILIERES_BAC,
-  chargerFiliereBac,
-  sauvegarderFiliereBac,
-  type FiliereBac,
-} from '../data/methodologie/kitfiVague1';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -73,6 +67,8 @@ interface Props {
   onObjectif: (o: Objectif) => void;
   onModeIntensif: (m: 'auto' | 'on' | 'off') => void;
   onTailleTexte: (t: TailleTexte) => void;
+  theme?: 'light' | 'dark';
+  onChangerTheme?: (t: 'light' | 'dark') => void;
   onOuvrirDiagnostic: () => void;
   onOuvrirLecon: (lessonId: string) => void;
   onDemarrerRevision: (lessonIds: string[]) => void;
@@ -159,6 +155,8 @@ export default function Ana({
   onObjectif,
   onModeIntensif,
   onTailleTexte,
+  theme,
+  onChangerTheme,
   onOuvrirDiagnostic,
   onOuvrirLecon,
   onDemarrerRevision,
@@ -183,11 +181,6 @@ export default function Ana({
     setVoletLocal(v);
     onChangerVolet?.(v);
   };
-  const [filiere, setFiliere] = useState<FiliereBac>(() => chargerFiliereBac());
-  const choisirFiliere = (f: FiliereBac) => {
-    setFiliere(f);
-    sauvegarderFiliereBac(f);
-  };
   const [confirme, setConfirme] = useState(false);
   const carnetAvantEffacement = useRef<string | null>(null);
   const boutonEffacement = useRef<HTMLButtonElement>(null);
@@ -207,6 +200,8 @@ export default function Ana({
   const niveau = niveauDe(xp);
   const jours = joursConsecutifsAvecBouclier(etat.journal, etat.rythmeBienveillant?.joursRepos);
   const wilaya = etat.compte ? WILAYA_PAR_CODE[etat.compte.wilaya] : undefined;
+  const uniteActuelle = etat.onboarding?.uniteDepart ?? uniteDeLaClasse() ?? 'u3';
+  const tendance = calculerTendanceReadiness(etat.examensReadiness);
 
   async function importerFichier(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     const fichier = e.target.files?.[0];
@@ -255,154 +250,199 @@ export default function Ana({
   }
 
   return (
-    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-6 lg:pb-12">
-      <header className="mb-4 flex items-center justify-between gap-3">
+    <div dir="rtl" className="mx-auto max-w-3xl px-4 pb-28 pt-5 lg:pb-12">
+      {/* الترويسة: عنوان الشاشة + زرّ الإعدادات في الزاوية (بلا شريط تبويبات) */}
+      <header className="stagger-item mb-5 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="oeil">
-            {volet === 'reglages' ? 'الهوية · الشعبة · النسخة الاحتياطية' : 'نقطتك وتقدّمك الحقيقي'}
-          </p>
-          <h1 className="titre-1 mt-0.5">{volet === 'reglages' ? 'إعداداتي' : 'مستواي'}</h1>
+          <p className="oeil">{volet === 'analyse' ? 'تقدّمك الفعلي' : 'تخصيص الحساب والجهاز'}</p>
+          <h1 className="titre-1 mt-1">{volet === 'analyse' ? 'مستواي' : 'إعداداتي'}</h1>
         </div>
-
         <button
           type="button"
-          data-testid="ana-btn-settings"
-          aria-label={volet === 'reglages' ? 'رجوع إلى مستواي' : 'إعداداتي'}
-          aria-pressed={volet === 'reglages'}
-          onClick={() => setVolet(volet === 'reglages' ? 'analyse' : 'reglages')}
-          className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink transition hover:border-forest hover:text-forest"
+          data-testid="btn-toggle-settings"
+          aria-label={volet === 'analyse' ? 'إعداداتي' : 'رجوع إلى مستواي'}
+          onClick={() => setVolet(volet === 'analyse' ? 'reglages' : 'analyse')}
+          className={`carte-interactive group inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl border border-line bg-paper text-xs font-extrabold text-ink hover:border-forest/55 hover:text-forest ${
+            volet === 'analyse' ? 'w-11 px-0' : 'px-3.5'
+          }`}
         >
-          {volet === 'reglages' ? (
-            <>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              <span>رجوع</span>
-            </>
+          {volet === 'analyse' ? (
+            <Settings
+              className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45"
+              aria-hidden="true"
+            />
           ) : (
             <>
-              <Settings className="h-4 w-4 text-forest" aria-hidden="true" />
-              <span>إعداداتي</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <span>مستواي</span>
             </>
           )}
         </button>
       </header>
 
-      {/* بطاقة Pass Bac — 500 دج (سطر هادئ بزر ثانوي لحفظ قاعدة الزر الرئيسي الوحيد) */}
-      <section
-        aria-label="حالة Pass Bac"
-        data-testid="ana-card-pass-bac"
-        className={`mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 ${
-          passEtat.actif
-            ? 'border-forest/35 bg-sage-soft/35'
-            : 'border-honey-line bg-honey-soft/45'
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
-              passEtat.actif ? 'bg-forest text-paper' : 'bg-honey-ink text-paper'
-            }`}
-            aria-hidden="true"
-          >
-            {passEtat.actif ? (
-              <ShieldCheck className="h-4.5 w-4.5" />
-            ) : (
-              <Sparkles className="h-4.5 w-4.5" />
-            )}
-          </span>
-          <div className="min-w-0">
-            <p className="font-naskh text-sm font-black text-ink">
-              {passEtat.actif
-                ? 'Pass Bac مفعّل بالكامل ✓'
-                : `Pass Bac · ${nb(PRIX_PASS_BAC_DA)} دج (حتى جوان 2026)`}
-            </p>
-            <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
-              {passEtat.actif ? (
-                <>
-                  كل الوحدات والمواضيع مفتوحة حتى{' '}
-                  <BdiLtr className="tnum font-bold text-ink">{passEtat.expireLe}</BdiLtr>
-                </>
-              ) : (
-                'افتح الوحدات 3–11، 30 موضوع باك، ووضع «عندي فرض غدًا».'
-              )}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          data-testid="ana-btn-pass-bac"
-          onClick={ouvrirPass}
-          className="btn btn-secondary min-h-[40px] shrink-0 px-3 text-xs font-extrabold whitespace-nowrap"
-        >
-          {passEtat.actif ? 'إدارة' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}
-        </button>
-      </section>
-
-      {/* ═══ القسم 1: شجرة تحليل الأداء الموحّدة ═══ */}
+      {/* ═══ القسم 1: مستواي (تحليل الأداء + وحدتي في الليسي + Pass Bac) ═══ */}
       <div hidden={volet !== 'analyse'} className="space-y-4">
-        {/* بطاقة جاهزية الباك (/20) + مواضيع الباك الـ 30 */}
-        {(() => {
-          const tendance = calculerTendanceReadiness(etat.examensReadiness);
-          return (
-            <section className="card border-forest/30 bg-sage-soft/25 p-4" aria-label="جاهزية الباك">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <AnneauNoteBac noteSur20={tendance.derniereNote} taille={54} />
-                  <div className="min-w-0">
-                    <p className="eyebrow">
-                      دليل تقدّمك الحقيقي · سلّم <BdiLtr>5 / 7 / 8</BdiLtr>
-                    </p>
-                    <p className="font-naskh mt-0.5 text-lg font-black text-ink">
-                      {tendance.derniereNote !== null ? (
-                        <>
-                          آخر جاهزية:{' '}
-                          <BdiLtr className="tnum">{tendance.derniereNote.toFixed(2)} / 20</BdiLtr>
-                        </>
-                      ) : (
-                        'قس مستواك الحقيقي على 20 (اختياري)'
-                      )}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-soft">
-                      {tendance.delta !== null ? (
-                        <>
-                          تطوّرك من أول اختبار (
-                          <BdiLtr className="tnum">{tendance.premiereNote?.toFixed(2)}</BdiLtr>) إلى
-                          اليوم:{' '}
-                          <BdiLtr className="tnum">
-                            {tendance.delta >= 0
-                              ? `+${tendance.delta.toFixed(2)}`
-                              : tendance.delta.toFixed(2)}
-                          </BdiLtr>{' '}
-                          ن
-                        </>
-                      ) : (
-                        'ارسم منحنى «قبل ← بعد» خاصًّا بك وتابع مواضيع البكالوريا الرسمية الـ 30.'
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {onOuvrirReadiness && (
-                    <button
-                      type="button"
-                      onClick={onOuvrirReadiness}
-                      className="btn btn-primary min-h-[42px] px-3.5 text-xs"
-                    >
-                      اختبار الجاهزية <BdiLtr>(/20)</BdiLtr>
-                    </button>
+        {/* 1. بطاقة جاهزية الباك (/20) */}
+        <section
+          className="card stagger-item stagger-1 border-forest/30 bg-sage-soft/25 p-4"
+          aria-label="جاهزية الباك"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <AnneauNoteBac noteSur20={tendance.derniereNote} taille={54} />
+              <div className="min-w-0">
+                <p className="eyebrow">
+                  جاهزية الباك · سلّم <BdiLtr>5 / 7 / 8</BdiLtr>
+                </p>
+                <p className="font-naskh mt-0.5 text-lg font-black text-ink">
+                  {tendance.derniereNote !== null ? (
+                    <>
+                      آخر نقطة:{' '}
+                      <BdiLtr className="tnum">{tendance.derniereNote.toFixed(2)} / 20</BdiLtr>
+                    </>
+                  ) : (
+                    'قس مستواك على 20'
                   )}
-                  <button
-                    type="button"
-                    onClick={onOuvrirEntraineur}
-                    className="btn btn-secondary min-h-[42px] px-3.5 text-xs"
-                  >
-                    مواضيع الباك (30)
-                  </button>
-                </div>
+                </p>
+                <p className="mt-0.5 text-xs text-ink-soft">
+                  {tendance.delta !== null ? (
+                    <>
+                      التطوّر منذ أول اختبار:{' '}
+                      <BdiLtr className="tnum">
+                        {tendance.delta >= 0
+                          ? `+${tendance.delta.toFixed(2)}`
+                          : tendance.delta.toFixed(2)}
+                      </BdiLtr>{' '}
+                      ن
+                    </>
+                  ) : (
+                    'اختبار سريع في 10 د لتحديد نقاطك ومكامن الضعف.'
+                  )}
+                </p>
               </div>
-            </section>
-          );
-        })()}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {onOuvrirReadiness && (
+                <button
+                  type="button"
+                  onClick={onOuvrirReadiness}
+                  className="btn btn-primary min-h-[42px] px-3.5 text-xs"
+                >
+                  اختبار الجاهزية <BdiLtr>(/20)</BdiLtr>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOuvrirEntraineur}
+                className="btn btn-secondary min-h-[42px] px-3.5 text-xs"
+              >
+                مواضيع الباك (30)
+              </button>
+            </div>
+          </div>
+        </section>
 
+        {/* 2. لوحة «وحدتي في الليسي» — موجودة حصريًّا هنا في مستواي */}
+        <section
+          data-testid="mostaway-unit-panel"
+          aria-label="وحدتي في الليسي"
+          className="card stagger-item stagger-2 p-4"
+        >
+          <div className="flex items-start gap-3">
+            <span
+              className="icon-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest"
+              aria-hidden="true"
+            >
+              <BookMarked className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <label
+                htmlFor="mostaway-unit-select"
+                className="font-naskh block text-sm font-black text-ink"
+              >
+                وحدتي في الليسي
+              </label>
+              <p className="mt-0.5 text-xs font-semibold text-ink-soft">
+                تُوجّه بها حصّة اليوم والاختبارات تلقائيًّا
+              </p>
+            </div>
+          </div>
+          <select
+            id="mostaway-unit-select"
+            data-testid="mostaway-unit-select"
+            value={uniteActuelle}
+            onChange={(e) => onChangerUniteDepart?.(e.target.value)}
+            disabled={!onChangerUniteDepart}
+            className="field mt-3 min-h-[44px] w-full text-sm font-bold disabled:opacity-70"
+          >
+            {UNITES.map((u) => (
+              <option key={u.id} value={u.id}>
+                الوحدة {nb(u.numero)} · {u.titre}
+              </option>
+            ))}
+          </select>
+        </section>
+
+        {/* 3. بطاقة Pass Bac (500 دج) */}
+        <section
+          aria-label="حالة Pass Bac"
+          data-testid="ana-card-pass-bac"
+          className={`stagger-item stagger-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+            passEtat.actif
+              ? 'border-forest/35 bg-sage-soft/35'
+              : 'border-honey-line bg-honey-soft/45'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`icon-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                passEtat.actif ? 'bg-forest text-paper' : 'bg-honey-ink text-paper'
+              }`}
+              aria-hidden="true"
+            >
+              {passEtat.actif ? (
+                <ShieldCheck className="h-5 w-5" />
+              ) : (
+                <Sparkles className="h-5 w-5" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="font-naskh text-sm font-black text-ink">
+                {passEtat.actif ? (
+                  <>
+                    <BdiLtr>Pass Bac</BdiLtr> مفعّل بالكامل ✓
+                  </>
+                ) : (
+                  <>
+                    <BdiLtr>Pass Bac</BdiLtr> · {nb(PRIX_PASS_BAC_DA)} دج دفعة واحدة
+                  </>
+                )}
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
+                {passEtat.actif ? (
+                  <>
+                    مفتوح بالكامل حتى{' '}
+                    <BdiLtr className="tnum font-bold text-ink">{passEtat.expireLe}</BdiLtr>
+                  </>
+                ) : (
+                  'الوحدات 3–11، 30 موضوع باك، 88 فخًّا، وخطة الإنقاذ حتى جوان 2026.'
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="ana-btn-pass-bac"
+            onClick={ouvrirPass}
+            className={`btn min-h-[42px] shrink-0 px-3.5 text-xs font-extrabold whitespace-nowrap ${
+              passEtat.actif ? 'btn-secondary' : 'btn-primary'
+            }`}
+          >
+            {passEtat.actif ? 'إدارة التفعيل' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}
+          </button>
+        </section>
+
+        {/* 4. تحليل الأداء التفصيلي */}
         <ArbreAnalyse
           etat={etat}
           carnet={carnet}
@@ -462,62 +502,9 @@ export default function Ana({
           {etat.dateBac && (
             <p className="mt-2 text-[11px] text-mute tnum">
               {formatJourAr(etat.dateBac)} · يتبقّى{' '}
-              {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على امتحانك —
-              خُطّط بهدوء، يومًا بيوم.
+              {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على الباك.
             </p>
           )}
-          {onChangerUniteDepart && (
-            <div className="mt-3 border-t border-line pt-3">
-              <label htmlFor="ana-unit-depart" className="block text-xs font-bold text-ink-soft">
-                وحدتي الحالية في الليسي (توجيه مساري وخطة 30 يومًا)
-              </label>
-              <select
-                id="ana-unit-depart"
-                value={etat.onboarding?.uniteDepart ?? uniteDeLaClasse() ?? 'u3'}
-                onChange={(e) => onChangerUniteDepart(e.target.value)}
-                className="field mt-1.5 min-h-[44px] w-full text-sm font-bold"
-              >
-                {UNITES.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    الوحدة {nb(u.numero)} · {u.titre}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* شعبة البكالوريا (علوم تجريبية | رياضيات) — نُقلت من شاشة المنهجية لإبقائها نقية */}
-          <div className="mt-3 border-t border-line pt-3" data-testid="ana-filiere-selector">
-            <p className="text-xs font-bold text-ink-soft">شعبة البكالوريا وتوزيع الوقت</p>
-            <div
-              role="group"
-              aria-label="اختر شعبة البكالوريا"
-              className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-bg p-1"
-            >
-              {(['se', 'math'] as const).map((id) => {
-                const cfg = FILIERES_BAC[id];
-                const actif = filiere === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={actif}
-                    data-testid={`ana-filiere-${id}`}
-                    onClick={() => choisirFiliere(id)}
-                    className={`min-h-[40px] rounded-lg px-2 text-xs font-extrabold transition ${
-                      actif ? 'bg-forest text-paper' : 'text-ink-soft hover:text-forest'
-                    }`}
-                  >
-                    {cfg.label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-[11px] font-semibold text-mute">
-              المعامل <BdiLtr>{FILIERES_BAC[filiere].coefficient}</BdiLtr> ·{' '}
-              <BdiLtr>{FILIERES_BAC[filiere].dureeTotale}</BdiLtr>
-            </p>
-          </div>
         </section>
 
         {/* تفضيلات المراجعة والتذكير */}
@@ -526,6 +513,8 @@ export default function Ana({
           onObjectif={onObjectif}
           onModeIntensif={onModeIntensif}
           onTailleTexte={onTailleTexte}
+          theme={theme}
+          onChangerTheme={onChangerTheme}
         />
         <ReglageRappel etat={etat} onChanger={onRappel} />
 
@@ -539,10 +528,10 @@ export default function Ana({
             <p className="mt-2 text-sm font-bold">أنت في وضع الزائر</p>
             <p className="mt-1 text-xs leading-relaxed text-mute">
               {syncActive()
-                ? 'كل تقدّمك ومسوّداتك محفوظة على هذا الجهاز فقط، بلا بريد ولا كلمة مرور. الحساب اختياري: يضيف مزامنة اختيارية لملخّص تقدّمك ولا يُرسل شيئًا دون موافقتك.'
-                : 'كل تقدّمك ومسوّداتك محفوظة على هذا الجهاز فقط، بلا بريد ولا كلمة مرور. لنقل تقدّمك إلى هاتف آخر استعمل «تصدير نسختي» أدناه؛ وإنشاء ملفّ محلي يبقى اختياريًّا (لإضافة ولايتك ودائرتك في «ملفّي A4»).'}
+                ? 'تقدّمك محفوظ محليًّا. الحساب اختياري لمزامنة تقدّمك بين أجهزتك.'
+                : 'تقدّمك محفوظ على هذا الجهاز فقط. استعمل «تصدير نسختي» لنقله إلى هاتف آخر.'}
             </p>
-            <button type="button" onClick={onCreerCompte} className="btn btn-secondary mt-4 min-h-[44px] w-full text-sm">
+            <button type="button" onClick={onCreerCompte} className="btn btn-primary mt-4 min-h-[44px] w-full text-sm">
               {syncActive() ? 'أنشئ حسابًا' : 'أنشئ ملفًّا محليًّا (اختياري)'}
             </button>
           </section>
@@ -583,7 +572,7 @@ export default function Ana({
                   تسجيل الخروج
                 </button>
                 <p className="mt-2 text-xs leading-relaxed text-mute">
-                  تسجيل الخروج لا يمسح المسوّدات. دفتر البوصلة مشترك بين مستخدمي هذا المتصفّح وغير مرتبط بالحساب؛ امسحه قبل تسليم جهاز مشترك.
+                  تسجيل الخروج لا يمسح المسوّدات المحفوظة على هذا المتصفّح.
                 </p>
               </>
             )}
@@ -598,15 +587,14 @@ export default function Ana({
           className="card w-full p-5 text-start transition-colors hover:border-forest"
         >
           <p className="eyebrow">الخصوصية · الأسئلة الشائعة · عن التطبيق</p>
-          <p className="mt-1 text-sm font-bold">ما يحدث لبياناتك بالضبط، حقوقك، وحذف سجلّك من الخادم ←</p>
+          <p className="mt-1 text-sm font-bold">بياناتك وحقوقك وحذف السجل ←</p>
         </button>
 
         {/* النسخة الاحتياطية */}
         <section className="card p-5">
           <p className="eyebrow">النسخة الاحتياطية</p>
           <p className="mt-2 text-xs leading-relaxed text-mute">
-            صدّر مسارك وإحصاءاتك ومسوّدات مختبر البوصلة في ملف واحد، واستعده في أي جهاز.
-            يحتوي الملف ملاحظاتك ومسوّداتك وتقدّمك بنص واضح؛ احفظه في مكان آمن. لا ينقل حسابك أو رمز المزامنة أو موافقتك، ولا يشمل دفاتر إصدارات المختبر الأقدم. إذا تعذّرت قراءة التقدّم المحفوظ أو دفتر البوصلة أو الإحصاءات فلن نصدّر نسخة ناقصة.
+            صدّر تقدّمك ومسوّداتك في ملف واحد، أو استعدها على جهاز آخر.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -725,7 +713,7 @@ export default function Ana({
         <section className="card border-clay-soft p-5">
           <p className="eyebrow text-clay">إعادة الضبط</p>
           <p className="mt-2 text-xs leading-relaxed text-mute">
-            تحذف الحساب المحلي والتقدّم والملاحظات والإحصاءات ومسوّدات المختبر الحالي من هذا المتصفّح. لا تحذف دفاتر إصدارات المختبر الأقدم، أو الملفات المنزّلة، أو بيانات الخادم. لمحو بيانات الموقع القديمة، احفظ ما تحتاجه ثم امسح بيانات الموقع من إعدادات المتصفّح. أغلق التبويبات الأخرى قبل المسح حتى لا تعيد حفظ بيانات مفتوحة. لا يمكن التراجع.
+            تحذف الحساب المحلي والتقدّم والملاحظات والإحصاءات من هذا المتصفّح. لا يمكن التراجع.
           </p>
           {erreurReinitialisation && (
             <p role="alert" className="mt-3 text-sm font-bold text-clay">

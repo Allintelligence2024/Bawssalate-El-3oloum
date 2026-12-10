@@ -24,8 +24,10 @@ afterEach(async () => {
 });
 
 async function cliquer(texte: string) {
-  const bouton = [...zone!.querySelectorAll('button')].find((b) => b.textContent?.trim() === texte);
-  expect(bouton, `${texte} — boutons : ${[...zone!.querySelectorAll('button')].map(b => b.textContent?.trim()).join(' | ')}`).toBeDefined();
+  const bouton = [...zone!.querySelectorAll('button')].find(
+    (b) => b.textContent?.trim() === texte || b.getAttribute('aria-label')?.trim() === texte,
+  );
+  expect(bouton, `${texte} — boutons : ${[...zone!.querySelectorAll('button')].map(b => b.textContent?.trim() || b.getAttribute('aria-label')?.trim()).join(' | ')}`).toBeDefined();
   await act(async () => { bouton!.click(); });
 }
 

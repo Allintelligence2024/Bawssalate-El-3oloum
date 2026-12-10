@@ -245,11 +245,10 @@ export default function SimulationEpreuve({
             />
             <span>
               <span className="block font-extrabold text-forest-deep">
-                وضع الورقة والقلم (الورقة المزدوجة) — مُوصى به للبكالوريا
+                وضع الورقة والقلم (مُوصى به)
               </span>
               <span className="mt-0.5 block leading-relaxed text-ink-soft">
-                تكتب بالقلم على ورقة مزدوجة مع المؤقّت والوثائق، ثم تراجع إجابتك بالسلّم الرسمي
-                بعد إنهاء المحاكاة.
+                اكتب على ورقتك مع المؤقّت ثم صحّح بالسلّم الرسمي.
               </span>
             </span>
           </label>

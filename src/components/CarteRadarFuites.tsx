@@ -51,35 +51,29 @@ export default function CarteRadarFuites({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
-              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>رادار تسرب النقاط · 6 مؤشّرات وزارية</span>
-            </p>
-            <h2 className="font-naskh mt-1.5 text-lg font-black leading-snug text-ink">
-              اكتشف أين تتسرّب نقاطك في ورقة الباك
+            <h2 className="font-naskh inline-flex items-center gap-1.5 text-lg font-black leading-snug text-ink">
+              <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-forest" aria-hidden="true" />
+              <span>رادار تسرب النقاط</span>
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-soft sm:text-sm">
-              {diag.messageRadar}
+            <p className="mt-1 text-xs text-ink-soft sm:text-sm">
+              اكتشف في 3 دقائق أين تضيع نقاطك في ورقة الباك.
             </p>
           </div>
-          <div className="shrink-0 text-left">
-            <span className="block text-[11px] font-bold text-mute">التسرب المسجّل</span>
-            <span className="tnum font-naskh text-lg font-black text-forest">
-              <BdiLtr>0.00</BdiLtr> ن
-            </span>
-          </div>
+          <span className="tnum font-naskh shrink-0 text-base font-black text-forest">
+            <BdiLtr>0.00</BdiLtr> ن
+          </span>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap gap-2">
+        <div className="mt-3.5">
           <button
             type="button"
             data-testid="btn-radar-cta"
             onClick={() =>
               onLancerSession3Min ? onLancerSession3Min() : onReparerFuite(diag.ciblePrincipale)
             }
-            className="btn btn-primary min-h-[44px] flex-1 gap-1.5 px-4 text-xs font-extrabold sm:text-sm"
+            className="btn btn-primary min-h-[44px] w-full gap-1.5 px-4 text-xs font-extrabold sm:text-sm"
           >
-            <span>ابدأ فحص التسرب الآن — 3 دقائق</span>
+            <span>ابدأ فحص 3 دقائق</span>
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           </button>
         </div>

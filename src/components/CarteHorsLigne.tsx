@@ -139,17 +139,16 @@ export default function CarteHorsLigne() {
   return (
     <section className="card mt-5 p-5" aria-label="العمل دون إنترنت وتوفير الأنترنت">
       <p className="eyebrow">العمل دون إنترنت وتوفير 4G</p>
-      <p className="mt-2 text-xs leading-relaxed text-mute">
-        الواجهة تُنزَّل تلقائيًا وتعمل دون شبكة. أمّا الدروس ومختبر البوصلة وورقتا الطباعة فهي ملفات
-        ثقيلة: لا تُنزَّل إلّا إذا اخترت ذلك، ويُعلَن حجمها قبل البدء. الفيديو والملفات الخارجية ليست ضمن هذا التنزيل.
+      <p className="mt-1.5 text-xs text-mute">
+        الواجهة تعمل دون شبكة؛ نزّل الدروس والوسائط يدويًا عند الحاجة.
       </p>
 
       {/* وضع توفير الأنترنت 4G */}
       <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-bg p-3.5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-extrabold text-ink">وضع توفير الأنترنت 4G</p>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-mute">
-            يمنع التخزين التلقائي لملفات الصوت والصور الثقيلة في الخلفية للحفاظ على رصيد 4G.
+          <p className="mt-0.5 text-[11px] text-mute">
+            يمنع تنزيل الصور والصوتيات تلقائيًا في الخلفية.
           </p>
         </div>
         <button
@@ -232,9 +231,9 @@ export default function CarteHorsLigne() {
 
       {medias && (medias.imagesTotal > 0 || medias.audiosTotal > 0) && (
         <div className="mt-4 space-y-2.5 rounded-2xl border border-line bg-bg p-3.5">
-          <p className="text-xs font-extrabold text-ink">حِزَم الوسائط الاختيارية (حسب حاجتك ورصيد 4G)</p>
-          <p className="text-[11px] leading-relaxed text-mute">
-            الرسوم والصوتيات لا تُنزَّل تلقائيًا أبدًا. يمكنك تحميل كل حزمة يدويًا لاستعمالها تمامًا دون إنترنت.
+          <p className="text-xs font-extrabold text-ink">حِزَم الوسائط (اختيارية)</p>
+          <p className="text-[11px] text-mute">
+            حمّل الصور أو الصوتيات يدويًا لاستعمالها دون إنترنت.
           </p>
           {dataSaver && (
             <p className="text-[11px] font-semibold leading-relaxed text-amber-800">

@@ -1,8 +1,9 @@
-// صيّاد الفخاخ — «فخّ ولا صحيح؟» (قانون صفر شاشات تمهيدية + وضع التركيز الكامل FocusShell)
-// ينطلق مباشرة في السؤال 1 لوحدة التلميذ الحالية مع مبدّل الوحدة في شريط الأعلى.
+// صيّاد الفخاخ — دخول مباشر إلى السؤال 1 بجولات قصيرة من 5 أسئلة:
+//   • بلا شاشة إعداد مسبقة: يفتح فورًا على الوحدة النشطة المسموحة (مع مبدّل وحدة في الشريط العلوي)
+//   • كل جولة 5 جمل فقط عبر decouperMancheFakh مع شاشة فوز سريعة وزر «جولة أخرى (3 د)»
+//   • يحترم قفل Pass Bac للوحدات 2–11 مع بقاء الوحدة 1 مجانية بالكامل
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Lock, X } from 'lucide-react';
 import type { Etat } from '../types';
 import { UNITE_PAR_ID, UNITES } from '../data/programme';
 import { nb } from '../utils/dates';
@@ -13,7 +14,7 @@ import {
   peutOuvrirPiegesUnite,
 } from '../utils/passBac';
 import {
-  avancementSerie,
+  decouperMancheFakh,
   evaluerJugementFakh,
   formaterCompteurFakh,
   serieFakh,
@@ -25,14 +26,15 @@ import {
   enregistrerFuite,
   enregistrerReparationFuite,
 } from '../utils/radarFuites';
-import { IcoVerifie } from './Icones';
+import { IcoRetour, IcoVerifie } from './Icones';
+import GuideIndice from './GuideIndice';
+import MascotteKunz from './MascotteKunz';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
-import FocusShell from './FocusShell';
 import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
-  /** Unité proposée d'emblée (celle du lycée ou u1 si gratuit). */
+  /** Unité proposée d'emblée (celle du jour) ; l'élève peut changer dans l'en-tête. */
   uniteInitiale?: string;
   onJugement: (cle: string) => void;
   onSerieFinie: (uniteId: string) => void;
@@ -41,51 +43,70 @@ interface Props {
 
 type Phase = 'jeu' | 'bilan';
 
+function choisirUniteDepart(
+  etat: Etat,
+  uniteInitiale: string | undefined,
+  passActif: boolean,
+): string {
+  const candidates = [uniteInitiale, etat.onboarding?.uniteDepart, 'u1'];
+  for (const id of candidates) {
+    if (id && serieFakh(id).length > 0 && peutOuvrirPiegesUnite(id, passActif)) {
+      return id;
+    }
+  }
+  const premiereJouable = UNITES.find(
+    (u) => serieFakh(u.id).length > 0 && peutOuvrirPiegesUnite(u.id, passActif),
+  );
+  return premiereJouable?.id ?? 'u1';
+}
+
 export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, onFermer }: Props) {
   const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
   useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
 
   const jouables = useMemo(() => UNITES.filter((u) => serieFakh(u.id).length > 0), []);
-  const [uniteId, setUniteId] = useState<string>(() => {
-    const actifInit = estPassBacActif();
-    const pref = uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u1';
-    if (serieFakh(pref).length > 0 && peutOuvrirPiegesUnite(pref, actifInit)) {
-      return pref;
-    }
-    return 'u1';
-  });
-
+  const [uniteId, setUniteId] = useState<string>(() =>
+    choisirUniteDepart(etat, uniteInitiale, estPassBacActif()),
+  );
   const [phase, setPhase] = useState<Phase>('jeu');
+  const [manche, setManche] = useState(0);
   const [index, setIndex] = useState(0);
   const [reponse, setReponse] = useState<boolean | null>(null);
   const [justes, setJustes] = useState(0);
-  const [selecteurOuvert, setSelecteurOuvert] = useState(false);
-  const [indiceOuvert, setIndiceOuvert] = useState(false);
 
-  const serie = useMemo(() => serieFakh(uniteId), [uniteId]);
-  const unite = UNITE_PAR_ID[uniteId] ?? jouables[0];
+  const poolComplet = useMemo(() => serieFakh(uniteId), [uniteId]);
+  const serie = useMemo(() => decouperMancheFakh(poolComplet, manche), [poolComplet, manche]);
+  const unite = UNITE_PAR_ID[uniteId];
 
-  const demarrer = (id: string) => {
-    if (!peutOuvrirPiegesUnite(id, passActif)) {
-      setSelecteurOuvert(false);
+  const changerUnite = (nouvelleId: string) => {
+    if (!peutOuvrirPiegesUnite(nouvelleId, passActif)) {
       demanderPassBac('pieges_88');
       return;
     }
-    setUniteId(id);
+    setUniteId(nouvelleId);
+    setManche(0);
     setIndex(0);
     setJustes(0);
     setReponse(null);
-    setIndiceOuvert(false);
-    setSelecteurOuvert(false);
     setPhase('jeu');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const nouvelleManche = () => {
+    setManche((m) => m + 1);
+    setIndex(0);
+    setJustes(0);
+    setReponse(null);
+    setPhase('jeu');
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const juger = (ditVrai: boolean) => {
     if (reponse !== null) return;
     const p = serie[index];
+    if (!p) return;
     const verdict = evaluerJugementFakh(ditVrai, p.vrai);
     setReponse(ditVrai);
-    setIndiceOuvert(false);
     const bucket = classerErreurEnBucket(p.lecon, p.enonce);
     if (verdict.bon) {
       sonJuste();
@@ -102,7 +123,6 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     if (index + 1 < serie.length) {
       setIndex(index + 1);
       setReponse(null);
-      setIndiceOuvert(false);
       return;
     }
     sonApplaudissement();
@@ -110,264 +130,227 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     setPhase('bilan');
   };
 
-  const boutonUnite = (
-    <button
-      type="button"
-      data-testid="fakh-unit-picker-btn"
-      onClick={() => setSelecteurOuvert(true)}
-      className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-bg px-2.5 text-[11px] font-extrabold text-ink transition hover:border-forest"
-    >
-      <span>الوحدة {nb(unite?.numero ?? 1)}</span>
-      <ChevronDown className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-    </button>
-  );
-
-  const feuilleUnites = selecteurOuvert && (
-    <div
-      className="fixed inset-0 z-[95] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="تغيير وحدة صيّاد الفخاخ"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) setSelecteurOuvert(false);
-      }}
-    >
-      <div
-        dir="rtl"
-        className="max-h-[82dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-paper p-4 shadow-2xl sm:rounded-3xl"
-      >
-        <div className="flex items-center justify-between border-b border-line pb-3">
-          <h2 className="font-naskh text-base font-black text-ink">اختر الوحدة</h2>
-          <button
-            type="button"
-            onClick={() => setSelecteurOuvert(false)}
-            aria-label="إغلاق"
-            className="grid h-9 w-9 place-items-center rounded-xl bg-bg text-ink-soft"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line">
-          {jouables.map((u) => {
-            const av = avancementSerie(etat, u.id);
-            const verrouillee = !peutOuvrirPiegesUnite(u.id, passActif);
-            const active = u.id === uniteId;
-            return (
-              <button
-                key={u.id}
-                type="button"
-                data-testid={`fakh-start-${u.id}`}
-                onClick={() => demarrer(u.id)}
-                className={`flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-right transition hover:bg-bg/70 ${
-                  active ? 'bg-sage-soft/35' : 'bg-paper'
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-extrabold text-ink">
-                    الوحدة {nb(u.numero)} · {u.titre}
-                  </p>
-                  <p className="text-[11px] font-semibold text-mute">
-                    {formaterCompteurFakh(av.trouves, av.total)}
-                  </p>
-                </div>
-                {verrouillee ? (
-                  <Lock className="h-4 w-4 shrink-0 text-honey-ink" aria-hidden="true" />
-                ) : active ? (
-                  <span className="text-xs font-black text-forest">✓</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-
-  // ── bilan ──
+  // ── شاشة الفوز السريعة بعد 5 أسئلة ──
   if (phase === 'bilan' || !unite || serie.length === 0) {
     const total = serie.length;
     const xp = justes * 2;
     return (
-      <>
-        <FocusShell
-          titre="حصيلة صيّاد الفخاخ"
-          onQuitter={onFermer}
-          actionGauche={boutonUnite}
-          testId="fakh-bilan"
-        >
-          <section className="carte space-y-3 p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-forest">
-                الوحدة {nb(unite?.numero ?? 1)} · {unite?.titre}
-              </span>
-              <BdiLtr className="tnum text-lg font-black text-ink">
-                {nb(justes)} / {nb(total)}
-              </BdiLtr>
+      <div dir="rtl" className="mx-auto max-w-2xl px-4 py-8" data-testid="fakh-bilan">
+        <div className="feedback-reveal">
+          <p className="oeil">صيّاد الفخاخ · {unite?.titre ?? ''}</p>
+          <h1 className="titre-1 mt-1">أنهيت الجولة!</h1>
+
+          <section className="carte mt-4">
+            <div className="rangee rangee--entre">
+              <span className="oeil">الحصيلة</span>
+              <span className="mention mention--or tnum">{nb(total)} أسئلة</span>
             </div>
-            <p className="text-xs font-semibold text-ink-soft">
-              <BdiLtr>+{nb(xp + 4)} XP</BdiLtr> من هذه السلسلة.
+            <p className="carte__titre mt-2 tnum">
+              {nb(justes)} من {nb(total)} أحكام صحيحة
             </p>
-            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
-              <span className="block h-3.5 w-3.5">
-                <IcoVerifie />
-              </span>
-              <span>{justes === total ? 'سلسلة كاملة بلا غلطة' : 'أكملت السلسلة بنجاح'}</span>
+            <p className="mention mention--vert mt-2">
+              <span className="block h-3.5 w-3.5"><IcoVerifie /></span>
+              {justes === total ? (
+                <>جولة مثالية بلا خطأ · <BdiLtr>+{nb(xp + 4)} XP</BdiLtr></>
+              ) : (
+                <>أحسنت الاستمرار · <BdiLtr>+{nb(xp + 4)} XP</BdiLtr></>
+              )}
             </p>
           </section>
 
-          <div className="mt-4 flex flex-col gap-2">
+          <div className="mt-4 flex flex-col gap-2.5">
+            <button
+              type="button"
+              data-testid="btn-fakh-next-round"
+              className="btn btn--primaire w-full"
+              onClick={nouvelleManche}
+            >
+              جولة أخرى (3 د)
+            </button>
+            <button
+              type="button"
+              data-testid="btn-fakh-done"
+              className="btn btn--secondaire w-full"
+              onClick={onFermer}
+            >
+              كافي لليوم
+            </button>
             <BoutonPartagerCarte
               donnees={{
                 badgeAr: 'صيّاد الفخاخ · باك علوم تجريبية',
-                titreAr: unite ? `الوحدة ${nb(unite.numero)} · ${unite.titre}` : 'صيّاد الفخاخ',
+                titreAr: unite ? `الوحدة ${nb(unite.numero)} · ${unite.titre}` : 'صيّاد الفخاخ الرسمية',
                 scorePrincipal: `${nb(justes)} / ${nb(total)}`,
                 sousTitreAr:
                   justes === total
                     ? 'صِدتُ كلّ الفخاخ بلا غلطة!'
-                    : `أصبتُ في ${formaterCompteurFakh(justes, total)}`,
-                detailsAr: [`+${nb(xp + 4)} XP · تدريب ضدّ الفخاخ الرسمية`],
+                    : `أصبتُ في ${formaterCompteurFakh(justes, total)} بنجاح`,
+                detailsAr: [`+${nb(xp + 4)} XP · جولة 5 فخاخ رسمية`],
                 accent: justes === total ? 'honey' : 'forest',
               }}
               nomFichier={`bousala-fakh-${unite?.id ?? 'unite'}.png`}
-              label="شارك النتيجة (PNG)"
+              label="شارك نتيجتك (PNG)"
             />
-            <button
-              type="button"
-              className="btn btn-primary min-h-[46px] w-full text-sm font-extrabold"
-              onClick={() => demarrer(uniteId)}
-            >
-              أعد السلسلة
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary min-h-[44px] w-full text-xs font-extrabold"
-              onClick={() => setSelecteurOuvert(true)}
-            >
-              اختر وحدة أخرى
-            </button>
           </div>
-        </FocusShell>
-        {feuilleUnites}
-      </>
+        </div>
+      </div>
     );
   }
 
-  // ── jeu (مباشرة من السؤال 1 فوق الطيّ) ──
+  // ── السؤال المباشر (1..5) ──
   const p: Piege = serie[index];
   const aRepondu = reponse !== null;
   const verdict = aRepondu ? evaluerJugementFakh(reponse, p.vrai) : null;
   const bon = verdict?.bon ?? false;
 
   return (
-    <>
-      <FocusShell
-        titre="صيّاد الفخاخ"
-        progression={{ actuel: index + 1, total: serie.length }}
-        onQuitter={onFermer}
-        actionGauche={boutonUnite}
-        onAide={() => setIndiceOuvert((v) => !v)}
-        aideLabel="تلميح كشف الفخّ"
-        testId="fakh-jeu"
-      >
-        <div className="space-y-3.5">
-          {indiceOuvert && !aRepondu && (
-            <p
-              role="status"
-              className="rounded-xl border border-forest/25 bg-sage-soft/40 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-forest"
-            >
-              الفخّ يظهر غالبًا في كلمة مطلقة (دائمًا، أبدًا، وحده، لا يتأثّر…). تحقّق إن كانت
-              الجملة تصمد في كلّ الحالات.
-            </p>
-          )}
+    <div dir="rtl" className="mx-auto max-w-2xl px-4 pb-28 pt-5" data-testid="fakh-jeu">
+      {/* شريط علوي موحّد: خروج + مبدّل وحدة سريع + عدّاد 5 أسئلة */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" className="btn-mini shrink-0" onClick={onFermer}>
+          <span className="block h-3.5 w-3.5"><IcoRetour /></span> رجوع
+        </button>
 
-          <section className="carte p-4 sm:p-5">
-            {p.question && (
-              <p className="mb-2.5 rounded-xl border border-line bg-bg/75 px-3 py-2 text-xs leading-relaxed text-ink-soft">
-                <strong className="font-extrabold text-forest">السؤال: </strong>
-                {p.question}
-              </p>
-            )}
-            <p className="text-[11px] font-extrabold text-mute">تلميذ أجاب:</p>
-            <p
-              className="mt-1.5 text-base font-bold leading-relaxed text-ink"
-              data-testid="fakh-enonce"
-            >
-              «{p.enonce}»
-            </p>
-            <p className="mt-2 text-[11px] font-semibold text-mute">{p.lecon}</p>
-          </section>
+        <select
+          aria-label="تغيير الوحدة في صيّاد الفخاخ"
+          data-testid="fakh-unit-select"
+          value={uniteId}
+          onChange={(e) => changerUnite(e.target.value)}
+          className="field min-h-[38px] max-w-[230px] flex-1 py-1 text-xs font-bold"
+        >
+          {jouables.map((u) => {
+            const verrouillee = !peutOuvrirPiegesUnite(u.id, passActif);
+            return (
+              <option key={u.id} value={u.id}>
+                الوحدة {nb(u.numero)} · {u.titre}
+                {verrouillee ? ' (Pass Bac)' : ''}
+              </option>
+            );
+          })}
+        </select>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              data-testid="btn-fakh-piege"
-              className={`min-h-[52px] rounded-2xl border-2 text-sm font-black transition ${
-                aRepondu && reponse === false
-                  ? bon
-                    ? 'border-forest bg-sage-soft text-forest'
-                    : 'border-clay bg-clay/12 text-clay'
-                  : 'border-line bg-paper text-ink hover:border-forest'
-              }`}
-              onClick={() => juger(false)}
-              disabled={aRepondu}
-            >
-              فخّ ✕
-            </button>
-            <button
-              type="button"
-              data-testid="btn-fakh-vrai"
-              className={`min-h-[52px] rounded-2xl border-2 text-sm font-black transition ${
-                aRepondu && reponse === true
-                  ? bon
-                    ? 'border-forest bg-sage-soft text-forest'
-                    : 'border-clay bg-clay/12 text-clay'
-                  : 'border-line bg-paper text-ink hover:border-forest'
-              }`}
-              onClick={() => juger(true)}
-              disabled={aRepondu}
-            >
-              صحيح ✓
-            </button>
+        <span className="mention tnum shrink-0">
+          {nb(index + 1)} / {nb(serie.length)}
+        </span>
+      </div>
+
+      {/* شريط تقدّم من 5 مقاطع */}
+      <div className="mb-4 grid grid-cols-5 gap-1.5" aria-hidden="true">
+        {serie.map((item, idx) => (
+          <span
+            key={item.cle}
+            className={`h-1.5 rounded-full transition-colors duration-300 ${
+              idx < index
+                ? 'bg-forest'
+                : idx === index
+                  ? 'bg-honey-ink'
+                  : 'bg-line'
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* بطاقة الجملة بحركة دخول سلسة */}
+      <section key={`${uniteId}-${manche}-${p.cle}`} className="carte question-enter mb-3">
+        {p.question && (
+          <div className="mb-3 rounded-xl border border-line bg-bg/75 px-3 py-2 text-xs leading-relaxed">
+            <span className="font-extrabold text-forest">السؤال: </span>
+            <span className="font-semibold text-ink">{p.question}</span>
           </div>
+        )}
+        <span className="mention">تلميذ أجاب</span>
+        <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink" data-testid="fakh-enonce">
+          «{p.enonce}»
+        </p>
+        <p className="petit doux mt-2">من درس: {p.lecon}</p>
+      </section>
 
-          {aRepondu && verdict && (
-            <div className="space-y-3">
-              <section
-                role="status"
-                data-testid="fakh-feedback"
-                data-result={bon ? 'correct' : 'wrong'}
-                className={`rounded-2xl border-2 p-4 ${
-                  bon ? 'border-forest/45 bg-sage-soft/50' : 'border-clay/45 bg-clay/10'
+      {!aRepondu && (
+        <GuideIndice
+          humeur="piege"
+          libelle="تلميح سريع"
+          className=""
+          indice="انتبه للكلمات المطلقة مثل: دائمًا، أبدًا، وحده، لا يتأثّر…"
+        />
+      )}
+
+      <div className="mt-3 flex gap-2.5">
+        <button
+          type="button"
+          data-testid="btn-fakh-piege"
+          className={`btn flex-1 border-2 ${
+            aRepondu && reponse === false
+              ? bon
+                ? 'border-forest bg-sage-soft text-forest'
+                : 'border-clay bg-clay/12 text-clay'
+              : 'btn--secondaire'
+          }`}
+          onClick={() => juger(false)}
+          disabled={aRepondu}
+        >
+          فخّ
+        </button>
+        <button
+          type="button"
+          data-testid="btn-fakh-vrai"
+          className={`btn flex-1 border-2 ${
+            aRepondu && reponse === true
+              ? bon
+                ? 'border-forest bg-sage-soft text-forest'
+                : 'border-clay bg-clay/12 text-clay'
+              : 'btn--secondaire'
+          }`}
+          onClick={() => juger(true)}
+          disabled={aRepondu}
+        >
+          صحيح
+        </button>
+      </div>
+
+      {aRepondu && verdict && (
+        <div className="feedback-reveal">
+          <section
+            role="status"
+            data-testid="fakh-feedback"
+            data-result={bon ? 'correct' : 'wrong'}
+            className={`carte mt-3 border-2 ${
+              bon
+                ? 'border-forest/45 bg-sage-soft/60'
+                : 'border-clay/50 bg-clay/10'
+            }`}
+          >
+            <div className="rangee rangee--galerie flex-wrap gap-2">
+              <span
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-black ${
+                  bon ? 'bg-forest text-on-primary' : 'bg-clay text-on-primary'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-black">
-                  <span className={bon ? 'text-forest' : 'text-clay'}>
-                    {verdict.xpGagne > 0 ? (
-                      <>
-                        صيد ناجح · <BdiLtr>+{nb(verdict.xpGagne)} XP</BdiLtr>
-                      </>
-                    ) : (
-                      verdict.badge
-                    )}
-                  </span>
-                  <span className="font-bold text-ink">{verdict.resumeVerite}</span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-ink-soft">{p.explication}</p>
-              </section>
-
-              <button
-                type="button"
-                className="btn btn-primary min-h-[48px] w-full text-sm font-extrabold"
-                onClick={suivant}
-              >
-                {index + 1 < serie.length ? 'الجملة التالية ←' : 'عرض الحصيلة ←'}
-              </button>
+                {verdict.xpGagne > 0 ? (
+                  <>
+                    <span>صيد ناجح ·</span>
+                    <BdiLtr>+{nb(verdict.xpGagne)} XP</BdiLtr>
+                  </>
+                ) : (
+                  verdict.badge
+                )}
+              </span>
+              <span className="petit font-bold text-ink">{verdict.resumeVerite}</span>
             </div>
-          )}
+            <p className="petit mt-2 text-ink-soft">{p.explication}</p>
+            {!bon && verdict.messageMascotte && (
+              <div className="mt-3">
+                <MascotteKunz
+                  compact
+                  humeur="encouragement"
+                  message={verdict.messageMascotte}
+                />
+              </div>
+            )}
+          </section>
+          <button type="button" className="btn btn--primaire mt-3 w-full" onClick={suivant}>
+            {index + 1 < serie.length ? 'الجملة التالية' : 'شوف الحصيلة'}
+          </button>
         </div>
-      </FocusShell>
-      {feuilleUnites}
-    </>
+      )}
+    </div>
   );
 }

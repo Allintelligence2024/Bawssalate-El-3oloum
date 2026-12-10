@@ -316,6 +316,7 @@ export interface YoutubeCheckRecord {
   verdict: 'solide' | 'illusion';
 }
 
+export type Energie = 'fatigue' | 'moyen' | 'forme';
 export type Objectif = 10 | 14 | 18;
 export type TailleTexte = 's' | 'm' | 'l';
 

@@ -141,7 +141,7 @@ import {
 import BulleMoustakchif from './components/BulleMoustakchif';
 import MiniLecteurAudio from './components/MiniLecteurAudio';
 import { AudioGlobalProvider, useAudioGlobalOptional } from './context/AudioGlobalContext';
-import { audioPourUnite } from './data/audioMourchid';
+import { chargerAudioMourchid } from './utils/audioMourchidChargeur';
 import { urlAudioMourchid } from './utils/audioUrl';
 import { useInvitationMoustakchif } from './hooks/useInvitationMoustakchif';
 import { abonnerBridgeMoustakchif } from './utils/moustakchifBridge';
@@ -411,19 +411,22 @@ function AppInterne() {
 
   const lancerAudioEtFakh = (uniteId: string) => {
     const uniteEffective = passActif || estAudioUniteGratuit(uniteId) ? uniteId : 'u1';
-    const piste = audioPourUnite(uniteEffective);
-    if (piste && audioGlobal) {
-      const url = urlAudioMourchid(piste.fichier);
-      if (url) {
-        audioGlobal.chargerEtLire({
-          id: piste.id,
-          url,
-          titreAr: piste.titreAr,
-          sousTitreAr: piste.sousTitreAr,
-          dureeEstimee: piste.dureeSecondes,
-          texteFallbackAr: piste.texteAr,
-        });
-      }
+    if (audioGlobal) {
+      void chargerAudioMourchid().then((pistes) => {
+        const piste = pistes.find((p) => p.unites.includes(uniteEffective));
+        if (!piste) return;
+        const url = urlAudioMourchid(piste.fichier);
+        if (url) {
+          audioGlobal.chargerEtLire({
+            id: piste.id,
+            url,
+            titreAr: piste.titreAr,
+            sousTitreAr: piste.sousTitreAr,
+            dureeEstimee: piste.dureeSecondes,
+            texteFallbackAr: piste.texteAr,
+          });
+        }
+      });
     }
     setMode({ type: 'fakh', uniteId: passActif ? uniteId : 'u1' });
   };
@@ -697,10 +700,6 @@ function AppInterne() {
     document.documentElement.setAttribute('data-theme', theme);
     try { localStorage.setItem('kunz_theme', theme); } catch { signalerEchecStockage(); }
   }, [theme]);
-
-  function basculerTheme() {
-    setTheme((t) => (t === 'light' ? 'dark' : 'light'));
-  }
 
   // ───────────── الحساب ─────────────
 
@@ -1981,46 +1980,6 @@ function AppInterne() {
                     onCreerCompte={etat.compte ? undefined : demanderCreationCompte}
                   />
                 )}
-                {/* زر القاموس والمساعد المدمج على الهاتف (بدل الفقاعة العائمة التي تغطي الأزرار) */}
-                {pret && !enSessionActiveCoach && (
-                  <button
-                    type="button"
-                    data-testid="header-moustakchif-btn"
-                    onClick={() => setGlossaireOuvert((o) => !o)}
-                    aria-expanded={glossaireOuvert}
-                    aria-label={glossaireOuvert ? 'إغلاق القاموس والمساعد' : 'افتح قاموس المصطلحات والمساعد'}
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors md:hidden ${
-                      glossaireOuvert
-                        ? 'border-forest bg-forest text-paper'
-                        : 'border-line bg-surface text-forest hover:border-forest/50'
-                    }`}
-                  >
-                    <img
-                      src="/mascotte.webp"
-                      alt=""
-                      width={22}
-                      height={22}
-                      className="h-5.5 w-5.5 object-contain"
-                    />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={basculerTheme}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-soft transition-colors hover:bg-primary/5 hover:text-primary sm:h-10 sm:w-10"
-                  aria-label={theme === 'light' ? 'الوضع الليلي' : 'الوضع النهاري'}
-                >
-                  {theme === 'light' ? (
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M21 12.79A9 9 0 0111.21 3 7 7 0 003 11.79a9 9 0 019 9c2.22 0 4.31-.69 6.02-1.79z" />
-                    </svg>
-                  ) : (
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="4.5" />
-                      <path d="M12 1.5v2.5m0 16v2.5M4.57 4.57l1.77 1.77m11.32 11.32l1.77 1.77M1.5 12h2.5m16 0h2.5M4.57 19.43l1.77-1.77M17.66 6.34l1.77-1.77" />
-                    </svg>
-                  )}
-                </button>
                 {etat.compte && (
                   <div className="flex shrink-0 items-center gap-2 rounded-xl border border-line bg-surface py-1.5 pe-3 ps-2 text-xs font-bold text-ink-soft">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-forest text-[10px] font-bold text-paper">
@@ -2028,6 +1987,29 @@ function AppInterne() {
                     </span>
                     <span className="hidden truncate max-w-[120px] md:inline">{etat.compte.email}</span>
                   </div>
+                )}
+                {/* زرّ المستكشف والقاموس في الزاوية العلوية اليسرى على كل الشاشات */}
+                {pret && !enSessionActiveCoach && (
+                  <button
+                    type="button"
+                    data-testid="header-moustakchif-btn"
+                    onClick={() => setGlossaireOuvert((o) => !o)}
+                    aria-expanded={glossaireOuvert}
+                    aria-label={glossaireOuvert ? 'إغلاق القاموس والمساعد' : 'افتح قاموس المصطلحات والمساعد'}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all hover:scale-105 active:scale-95 sm:h-10 sm:w-10 ${
+                      glossaireOuvert
+                        ? 'border-forest bg-forest text-paper'
+                        : 'border-forest/30 bg-surface text-forest hover:border-forest'
+                    }`}
+                  >
+                    <img
+                      src="/mascotte.webp"
+                      alt="مساعد العلوم"
+                      width={26}
+                      height={26}
+                      className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                    />
+                  </button>
                 )}
               </div>
             </div>
@@ -2115,6 +2097,7 @@ function AppInterne() {
           onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
           onLancerAudioEtFakh={(uniteId) => lancerAudioEtFakh(uniteId)}
           onRelancerOnboarding={() => setOnboardingActif(true)}
+          onChangerUniteDepart={changerUniteDepart}
           onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => ouvrirSession3MinProtegee('sprint3min', zen)}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
@@ -2310,6 +2293,8 @@ function AppInterne() {
             if (modeIntensif !== 'off') consignerCompteur('modeIntensif');
           }}
           onTailleTexte={(tailleTexte) => setEtat((prev) => ({ ...prev, tailleTexte }))}
+          theme={theme}
+          onChangerTheme={setTheme}
           onOuvrirDiagnostic={() => setAfficheDiagnostic(true)}
           onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId)}
           onDemarrerRevision={(lessonIds) => setMode({ type: 'revision', lessonIds })}

@@ -134,48 +134,8 @@
   color: #183d31;
 }
 
-/* ── Maquette 1:1 · الرئيسية (port fidèle de maquettes/css/maquettes.css, écran 01)
-   sous le périmètre .ecran-maquette. Règles hors @layer : elles priment sur les
-   utilitaires (couleurs du hero, y compris en thème sombre). ── */
-.ecran-maquette .greet-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ecran-maquette .greet-row h1 {
-  font-size: 1.32rem;
-  font-weight: 800;
-  line-height: 1.3;
-  color: var(--color-ink);
-}
-.ecran-maquette .greet-row .date {
-  margin-top: 3px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-mute);
-}
-.ecran-maquette .streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--color-honey-soft);
-  border: 1px solid var(--color-honey-line);
-  color: var(--color-honey-ink);
-  font-size: 0.8rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.ecran-maquette .streak .ico {
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-}
-/* — hero « مهمّة اليوم » : dégradé vert, halo feuille, mascotte, CTA or — */
+/* ── Maquette 1:1 · الرئيسية (sous .ecran-maquette) ── */
+/* — hero « مهمّة اليوم » : dégradé vert, halo feuille, CTA or — */
 .ecran-maquette .hero-quest {
   position: relative;
   overflow: hidden;
@@ -199,15 +159,6 @@
   pointer-events: none;
   background: radial-gradient(circle, rgba(126, 194, 74, 0.5), transparent 70%);
 }
-.ecran-maquette .hero-quest .mascot {
-  position: absolute;
-  left: -14px;
-  bottom: -8px;
-  width: 128px;
-  pointer-events: none;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
-  transform: scaleX(-1);
-}
 .ecran-maquette .hero-quest .kicker {
   display: flex;
   align-items: center;
@@ -230,67 +181,61 @@
   font-weight: 800;
   color: inherit;
 }
-.ecran-maquette .hero-quest .mission {
-  margin-top: 8px;
-  font-size: 0.845rem;
-  line-height: 1.65;
-  font-weight: 600;
-  color: #dcebd6;
-}
-[data-theme='dark'] .ecran-maquette .hero-quest .mission { color: #c2d6b8; }
-.ecran-maquette .hero-quest .foot-note {
-  margin-top: 10px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #b9d3ab;
-}
 /* — CTA or du hero — aligné sur la grammaire tactile unifiée (.btn-gold) — */
 .btn-hero {
   position: relative;
   z-index: 2;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 46px;
-  margin-top: 14px;
+  min-height: 48px;
+  margin-top: 16px;
   padding: 12px 20px;
   border: 1.5px solid #d9a43d;
   border-bottom-width: 3.5px;
   border-bottom-color: #9e6d14;
-  border-radius: 14px;
-  background: #f2c15c;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f6cc70 0%, #eeb94a 100%);
   color: #2b1e07;
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24);
-  transition: transform 0.15s ease, filter 0.15s ease;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 180ms ease,
+    box-shadow 180ms ease;
 }
-.btn-hero:hover { filter: brightness(1.04); }
-.btn-hero:active { transform: translateY(1.5px); border-bottom-width: 2px; }
-.btn-hero-mini {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  margin-top: 10px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.12);
-  color: inherit;
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
+.btn-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.34) 48%,
+    transparent 76%
+  );
+  transform: translateX(120%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.btn-hero-mini:hover { background: rgba(255, 255, 255, 0.2); }
+.btn-hero:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.btn-hero:hover::after {
+  transform: translateX(-120%);
+}
+.btn-hero:active {
+  transform: translateY(1.5px) scale(0.99);
+  border-bottom-width: 2px;
+}
 .hero-statut {
   position: relative;
   z-index: 2;
@@ -305,154 +250,23 @@
   font-weight: 700;
   color: inherit;
 }
-/* — carte « إيقاع الأسبوع » : perles des jours — */
-.ecran-maquette .rhythm {
-  padding: 15px 16px;
-}
-.ecran-maquette .head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.ecran-maquette .head-row h3 {
-  font-size: 0.905rem;
-  font-weight: 800;
-  color: var(--color-ink);
-}
-.ecran-maquette .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.ecran-maquette .pill-leaf {
-  background: var(--color-leaf-soft);
-  color: var(--color-leaf);
-  border: 1px solid color-mix(in srgb, var(--color-leaf) 35%, transparent);
-}
-.ecran-maquette .pill-honey {
-  background: var(--color-honey-soft);
-  color: var(--color-honey-ink);
-  border: 1px solid var(--color-honey-line);
-}
-.ecran-maquette .week-dots {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 12px;
-}
-.ecran-maquette .day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--color-mute);
-}
-.ecran-maquette .day .bead {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--color-surface-2, var(--color-paper));
-  border: 1.5px solid var(--color-line);
-  font-size: 11px;
-  font-weight: 800;
-}
-.ecran-maquette .day.done .bead {
-  background: var(--color-forest);
-  border-color: var(--color-forest);
-  color: var(--color-paper);
-}
-.ecran-maquette .day.today {
-  color: var(--color-forest-deep);
-  font-weight: 800;
-}
-[data-theme='dark'] .ecran-maquette .day.today {
-  color: var(--color-leaf);
-}
-.ecran-maquette .day.today .bead {
-  background: var(--color-leaf-soft);
-  border: 2px solid var(--color-leaf);
-  color: var(--color-leaf);
-}
-.ecran-maquette .rhythm .note {
-  margin-top: 12px;
-  font-size: 0.72rem;
-  line-height: 1.7;
-  color: var(--color-mute);
-}
-/* — quick-row : deux mini-cartes — */
-.ecran-maquette .quick-row {
-  display: flex;
-  gap: 12px;
-}
-.ecran-maquette .quick-row .card {
-  flex: 1;
-  padding: 13px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ecran-maquette .quick-row .num {
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: var(--color-primary);
-}
-.ecran-maquette .quick-row .lbl {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--color-mute);
-}
-/* — carte « تدريبات سريعة » : chips — */
-.ecran-maquette .drills {
-  padding: 14px 16px;
-}
-.ecran-maquette .drills .sub {
-  margin-top: 3px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--color-mute);
-}
-.ecran-maquette .chips-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 11px;
-}
-.ecran-maquette .chip {
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: var(--color-surface-2, var(--color-paper));
-  border: 1px solid var(--color-line);
-  color: var(--color-ink-soft);
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.ecran-maquette .chip.leaf {
-  background: var(--color-leaf-soft);
-  color: var(--color-leaf);
-  border-color: color-mix(in srgb, var(--color-leaf) 30%, transparent);
-}
 /* — barre d'onglets façon maquette : pastille d'icône sur l'onglet actif — */
 .onglet-ico {
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 22px;
-  border-radius: 9px;
-  transition: background-color 160ms ease;
+  width: 30px;
+  height: 24px;
+  border-radius: 10px;
+  transition:
+    background-color 200ms ease,
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.onglet:active .onglet-ico {
+  transform: scale(0.9);
 }
 .onglet[aria-current='page'] .onglet-ico {
-  background: color-mix(in srgb, var(--color-forest) 12%, transparent);
+  background: color-mix(in srgb, var(--color-forest) 13%, transparent);
+  animation: onglet-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .onglet[aria-current='page'] .onglet-ico svg {
   width: 17px;
@@ -796,48 +610,10 @@ h1, h2 { text-wrap: balance; }
     background-clip: text;
   }
 
-  .fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .fade-in-delay { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; opacity: 0; }
-
-  .slide-up { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
   .pulse-soft { animation: pulseSoft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
   @keyframes pulseSoft {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.6; }
-  }
-
-  .confetti-container {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    overflow: hidden;
-  }
-  .confetti-piece {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: #7fb896;
-    animation: confettiFall 3s linear forwards;
-  }
-  @keyframes confettiFall {
-    0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
-    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
-  }
-
-  .fullscreen-mode {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
   }
 
   * { scrollbar-width: thin; }
@@ -1141,13 +917,6 @@ html[data-taille='l'] main {
   padding-top: 56px;
 }
 
-/* ── Phase 3 · un seul visuel du guide selon le thème ────────────────────────────
-   Les deux images sont précachées (guide-clair.webp / guide-sombre.webp) : le
-   navigateur n'en affiche qu'une, sans JS et sans écran qui « clignote ». */
-.theme-sombre { display: none; }
-[data-theme='dark'] .theme-sombre { display: block; }
-[data-theme='dark'] .theme-clair { display: none; }
-
 /* ── مساري (Reels S-Curve) — حركات خفيفة ومرشّحات الاستيقاظ التدريجي ────────── */
 :root {
   --masari-vine-dead: #cfd7cc;
@@ -1392,36 +1161,6 @@ html[data-taille='l'] main {
   box-shadow: 0 8px 20px rgba(15, 46, 34, 0.14);
   pointer-events: none;
   z-index: 30;
-}
-
-@keyframes masariCompassGlow {
-  0%, 100% { opacity: 0.65; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
-.masari-compass-aura {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: masariCompassGlow 2.4s ease-in-out infinite;
-}
-
-@keyframes masariBlink {
-  0%, 92%, 100% { transform: scaleY(0); }
-  95.5% { transform: scaleY(1); }
-}
-.masari-eyelids {
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: masariBlink 4.6s ease-in-out infinite;
-}
-
-@keyframes masariSproutSway {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(7deg); }
-}
-.masari-sprout {
-  transform-box: fill-box;
-  transform-origin: bottom left;
-  animation: masariSproutSway 3.4s ease-in-out infinite;
 }
 
 .masari-vine-progress {
@@ -2532,11 +2271,33 @@ html[data-taille='l'] main {
   color: #ffe3b0;
 }
 
-/* ── Evolution UI/UX : transitions fluides (compositor-only), profondeur tactile et résilience d'en-tête ── */
+/* ── Evolution UI/UX V6 : système de mouvement fluide 60fps (compositor-only, zéro dépendance) ── */
 @keyframes vue-entree {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stagger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes session-swap {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -2544,29 +2305,169 @@ html[data-taille='l'] main {
   }
 }
 
+@keyframes question-enter-rtl {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes feedback-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes onglet-pop {
+  0% { transform: scale(0.84); }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes hero-aura {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(10px, 8px, 0) scale(1.12);
+    opacity: 0.96;
+  }
+}
+
+@keyframes hero-mascot-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 .vue-entree {
-  animation: vue-entree 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: vue-entree 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-item {
+  animation: stagger-rise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger-1 { animation-delay: 48ms; }
+.stagger-2 { animation-delay: 96ms; }
+.stagger-3 { animation-delay: 144ms; }
+.stagger-4 { animation-delay: 192ms; }
+
+.session-swap {
+  animation: session-swap 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.question-enter {
+  animation: question-enter-rtl 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.feedback-reveal {
+  animation: feedback-reveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-mascot-float {
+  animation: hero-mascot-float 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ecran-maquette .hero-quest .leaf-glow {
+  animation: hero-aura 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Glisseur fluide pour le sélecteur d'énergie (3 colonnes en RTL) */
+.energie-glider {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  right: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 10px;
+  background: #f7fbf8;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  transition: transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.energie-glider[data-index='0'] {
+  transform: translateX(0%);
+}
+.energie-glider[data-index='1'] {
+  transform: translateX(-100%);
+}
+.energie-glider[data-index='2'] {
+  transform: translateX(-200%);
+}
+
+/* Accordéon fluide 60fps via CSS Grid (أدوات إضافية) */
+.drawer-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    visibility 0s linear 300ms;
+}
+.drawer-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    visibility 0s;
+}
+.drawer-collapse__inner {
+  overflow: hidden;
+  transform: translateY(-6px);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer-collapse[data-open='true'] .drawer-collapse__inner {
+  transform: translateY(0);
 }
 
 .carte-interactive {
   transition:
-    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease;
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease;
 }
 
 .carte-interactive:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(22, 53, 42, 0.08);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(22, 53, 42, 0.09);
 }
 
 [data-theme='dark'] .carte-interactive:hover {
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
 }
 
 .carte-interactive:active {
-  transform: scale(0.99);
+  transform: translateY(0) scale(0.985);
+}
+
+.icon-tile {
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 180ms ease;
+}
+.carte-interactive:hover .icon-tile {
+  transform: scale(1.06) rotate(-2deg);
 }
 
 .ecran-maquette .hero-quest::before {

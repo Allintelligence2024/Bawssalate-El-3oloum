@@ -165,4 +165,21 @@ export function unitesJouables(): string[] {
   return UNITES.filter((u) => serieFakh(u.id).length > 0).map((u) => u.id);
 }
 
+/** تقسيم سلسلة الفخاخ إلى جولات قصيرة من 5 أسئلة بلا إرهاق. */
+export const TAILLE_MANCHE_FAKH = 5;
+
+export function decouperMancheFakh(
+  pool: Piege[],
+  manche: number,
+  taille = TAILLE_MANCHE_FAKH,
+): Piege[] {
+  if (pool.length <= taille) return pool;
+  const resultat: Piege[] = [];
+  const depart = (Math.max(0, manche) * taille) % pool.length;
+  for (let i = 0; i < taille; i += 1) {
+    resultat.push(pool[(depart + i) % pool.length]);
+  }
+  return resultat;
+}
+
 export { MOITIE };

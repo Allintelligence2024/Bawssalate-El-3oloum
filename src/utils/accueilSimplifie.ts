@@ -5,11 +5,10 @@
 //   - حصّة يومية واحدة تتكيّف مع طاقة التلميذ (عيان / لاباس / في الفورمة) دون تعارض
 
 import { UNITE_PAR_ID, leconsDeUnite, uniteDeItem } from '../data/programme';
-import type { Etat, Unite } from '../types';
+import type { Energie, Etat, Unite } from '../types';
 import { prochainItem, uniteDeLaClasse } from './moteur';
 import { libelleMission, type Mission } from './planDuJour';
 import { calculerTendanceReadiness } from './readinessTendance';
-import type { Energie } from '../components/GuideAccueil';
 
 export interface ResumeUniteCourante {
   unite: Unite;

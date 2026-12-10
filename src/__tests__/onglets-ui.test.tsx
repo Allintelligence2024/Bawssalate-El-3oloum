@@ -54,11 +54,13 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     const libelles = boutons().map((b) => b.textContent?.trim());
     expect(libelles).toEqual(['اليوم', 'الوحدات', 'الباك والمنهجية', 'مستواي']);
     expect(boutons()[0].getAttribute('aria-current')).toBe('page');
-    // الرئيسية تعرض وحدتك الحالية + مداخل الباك الثلاثة دون إرباك «67 بنية»
-    expect(zone.textContent).toContain('واش راك دير درك؟');
-    expect(zone.textContent).toContain('كملت فيديو في اليوتيوب؟');
+    // الرئيسية V5 «طريق واحد»: حصّة اليوم + زرّان سريعان فقط بلا تكديس
+    expect(zone.textContent).toContain('حصّة اليوم');
+    expect(zone.textContent).toContain('عندي فرض غدًا');
+    expect(zone.textContent).toContain('كملت فيديو يوتيوب؟');
+    expect(zone.textContent).not.toContain('واش راك دير درك؟');
+    expect(zone.textContent).not.toContain('خطة الـ 30 يومًا');
     expect(zone.textContent).not.toContain('67 بنية');
-    expect(zone.textContent).not.toContain('المعجم السقراطي');
 
     await act(async () => { await import('../components/Tadarobati'); });
     await act(async () => { boutons()[2].click(); });
@@ -67,33 +69,19 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     expect(boutons()[2].getAttribute('aria-current')).toBe('page');
     expect(boutons()[0].getAttribute('aria-current')).toBeNull();
 
-    // التحقّق من التبويبين الموحّدين V2 (المنهجية افتراضيًّا + الباك) وشريط جلسة 3 د يومية
-    expect(zone.textContent).toContain('جلسة 3 د يومية');
-    const ongletsInternes = [...zone.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
-    expect(ongletsInternes.map((b) => b.textContent?.trim())).toEqual([
-      'المنهجية',
-      'الباك',
-    ]);
-
-    // التبويب 1: المنهجية — رادار تسرب النقاط + المسارات الأربعة + كراس الجيب
-    const txtManhajia = zone.textContent ?? '';
-    expect(txtManhajia).toContain('رادار تسرب النقاط');
-    expect(txtManhajia).toContain('اقرأ وفكّك التعليمة');
-    expect(txtManhajia).toContain('كراس الجيب');
-
-    // التبويب 2: الباك — 3 بطاقات رئيسية فقط (مواضيع البكالوريا · مختبر التحرير · قاعة الامتحان)
-    await act(async () => { ongletsInternes[1].click(); });
-    await vider(30);
+    // التحقّق من قاعدة 80/20: بلا تبويبات داخلية، 3 أبواب رئيسية + درج «أدوات إضافية»
+    expect(zone.querySelectorAll('[role="tab"]').length).toBe(0);
     const txtBac = zone.textContent ?? '';
-    expect(txtBac).toContain('مواضيع البكالوريا');
-    expect(txtBac).toContain('مختبر التحرير والوثائق');
-    expect(txtBac).toContain('قاعة الامتحان');
+    expect(txtBac).toContain('مسار المنهجية');
+    expect(txtBac).toContain('مواضيع الباك (30)');
+    expect(txtBac).toContain('اختبار الجاهزية');
+    expect(txtBac).toContain('أدوات إضافية');
 
-    // التحقّق من انتقال مختبر الفضول والخرائط الذهنية إلى تبويب الوحدات (Masari)
+    // التحقّق من انتقال التجارب التفاعلية والخرائط الذهنية إلى تبويب الوحدات (Masari)
     await act(async () => { await import('../components/Masari'); });
     await act(async () => { boutons()[1].click(); });
     await vider(60);
-    expect(zone.textContent).toContain('مختبر الفضول');
+    expect(zone.textContent).toContain('تجارب تفاعلية');
     expect(zone.textContent).toContain('الخرائط الذهنية');
 
     // النقر على أيقونة التطبيق في الشريط العلوي يُعيد مباشرةً إلى الرئيسية
@@ -102,6 +90,6 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     await act(async () => { brandBtn!.click(); });
     await vider(30);
     expect(boutons()[0].getAttribute('aria-current')).toBe('page');
-    expect(zone.textContent).toContain('واش راك دير درك؟');
+    expect(zone.textContent).toContain('حصّة اليوم');
   });
 });

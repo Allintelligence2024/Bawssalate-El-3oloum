@@ -104,10 +104,10 @@ export function calculerSessionJour(params: {
       energie,
       uniteId: uniteLycee.id,
       uniteLabel,
-      badgeDuree: '3 دقائق · بلا كتابة',
-      titre: `صوت المستكشف + 3 فخاخ · ${uniteLycee.titre}`,
-      sousTitre: `استمع لملخّص «${uniteLycee.titre}» في الخلفية واصطد 3 فخاخ سريعة بنقرة واحدة لتحافظ على سلسلتك بلا إرهاق.`,
-      libelleBouton: 'شغّل الكبسولة وابدأ 3 فخاخ (3 د) ←',
+      badgeDuree: '3 د · بلا كتابة',
+      titre: `صوت + 3 فخاخ · ${uniteLycee.titre}`,
+      sousTitre: `ملخّص صوتي سريع و3 فخاخ بنقرة واحدة.`,
+      libelleBouton: 'ابدأ جلسة 3 د ←',
       raisonBadge: uniteLabel,
       action: { type: 'audio_et_fakh', uniteId: uniteLycee.id, limitePieges: 3 },
     };
@@ -121,11 +121,11 @@ export function calculerSessionJour(params: {
         energie,
         uniteId: topFuite.uniteId,
         uniteLabel,
-        badgeDuree: '8 دقائق · سدّ تسرّب النقاط',
-        titre: `التجميع بالبطاقات · ${topFuite.uniteTitre}`,
-        sousTitre: `رصد «مستواي» تسرّبًا في ${topFuite.libelleAr} — ورشة بطاقات سريعة بلا كتابة تثبّت لك بنية الإجابة النموذجية.`,
-        libelleBouton: 'افتح ورشة التجميع بالبطاقات (8 د) ←',
-        raisonBadge: `تسرّب مرصود · ${topFuite.uniteTitre}`,
+        badgeDuree: '8 د · إصلاح النقص',
+        titre: `تجميع الإجابة · ${topFuite.uniteTitre}`,
+        sousTitre: `ثبّت طريقة الإجابة في ${topFuite.libelleAr} باللمس.`,
+        libelleBouton: 'ابدأ التجميع (8 د) ←',
+        raisonBadge: topFuite.uniteTitre,
         action: { type: 'briques', uniteId: topFuite.uniteId },
       };
     }
@@ -135,12 +135,12 @@ export function calculerSessionJour(params: {
       energie,
       uniteId: uniteCible.id,
       uniteLabel,
-      badgeDuree: '8 دقائق · نشيط خفيف',
-      titre: `خريطة ذهنية تفاعلية · ${uniteCible.titre}`,
+      badgeDuree: '8 د · مراجعة بصرية',
+      titre: `خريطة ذهنية · ${uniteCible.titre}`,
       sousTitre: topFuite
-        ? `رتّب مفاهيم «${uniteCible.titre}» بصريًا لتقوية ${topFuite.libelleAr} دون تشتّت.`
-        : `نظرة بانورامية على أفكار وعلاقات «${uniteCible.titre}» مع بطاقات مراجعة فورية.`,
-      libelleBouton: 'افتح الخريطة الذهنية للوحدة (8 د) ←',
+        ? `رتّب أفكار «${uniteCible.titre}» بصريًا في دقائق.`
+        : `ملخّص بصري لأهمّ أفكار وعلاقات «${uniteCible.titre}».`,
+      libelleBouton: 'افتح الخريطة (8 د) ←',
       raisonBadge: uniteLabel,
       action: { type: 'mindmap', uniteId: uniteCible.id },
     };
@@ -156,13 +156,13 @@ export function calculerSessionJour(params: {
       energie,
       uniteId: uniteLycee.id,
       uniteLabel,
-      badgeDuree: '20 دقيقة · نمط الامتحان (/20)',
-      titre: `اختبار جاهزية الباك · ${uniteLycee.titre}`,
+      badgeDuree: '20 د · اختبار (/20)',
+      titre: `اختبار الجاهزية · ${uniteLycee.titre}`,
       sousTitre:
         derniereNoteUnite !== null
-          ? `آخر نتيجة في هذه الوحدة ${derniereNoteUnite.toFixed(2)}/20 — ارفع نقطتك الآن بسلّم 5 / 7 / 8 الرسمي.`
-          : `قِس مستواك الحقيقي في «${uniteLycee.titre}» بسلّم البكالوريا الرسمي (5 / 7 / 8) مع تشخيص فوري للفجوات.`,
-      libelleBouton: 'ابدأ اختبار الجاهزية (/20) ←',
+          ? `آخر نتيجة ${derniereNoteUnite.toFixed(2)}/20 — ارفع نقطتك الآن.`
+          : `اعرف نقطتك الحقيقية على 20 (سلّم 5-7-8).`,
+      libelleBouton: 'ابدأ الاختبار (/20) ←',
       raisonBadge: uniteLabel,
       action: { type: 'readiness', uniteId: uniteLycee.id },
     };
@@ -172,10 +172,10 @@ export function calculerSessionJour(params: {
     energie,
     uniteId: uniteLycee.id,
     uniteLabel,
-    badgeDuree: '20 دقيقة · تمرين باك رسمي',
-    titre: `تمرين بكالوريا رسمي · ${uniteLycee.titre}`,
-    sousTitre: `مستواك في «${uniteLycee.titre}» قوي — انتقل لموضوع باك رسمي كامل مع التصحيح الوزاري خطوة بخطوة.`,
-    libelleBouton: 'افتح مواضيع الباك الرسمية (20 د) ←',
+    badgeDuree: '20 د · موضوع باك',
+    titre: `تمرين باك رسمي · ${uniteLycee.titre}`,
+    sousTitre: `تمرين رسمي كامل مع التصحيح الوزاري خطوة بخطوة.`,
+    libelleBouton: 'افتح مواضيع الباك ←',
     raisonBadge: uniteLabel,
     action: { type: 'sujetsBac', uniteId: uniteLycee.id },
   };

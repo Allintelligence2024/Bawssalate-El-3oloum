@@ -15,7 +15,7 @@ import { UNITE_PAR_ID } from '../data/programme';
 import { SOURCES, useStats } from '../utils/stats';
 import { xpTexte } from '../utils/xp';
 import { BdiLtr } from './BdiLtr';
-import { IcoBouclier, IcoCible, IcoFlamme, IcoShajara, IcoVerifie } from './Icones';
+import { IcoCible, IcoFlamme, IcoShajara, IcoVerifie } from './Icones';
 
 interface Props {
   etat: Etat;
@@ -231,7 +231,7 @@ export default function ArbreAnalyse({
             <span className="block h-4 w-4 shrink-0" aria-hidden="true">
               <IcoShajara />
             </span>
-            <span className="truncate">شجرة تحليل أدائك · {arbre.racine.niveauNom}</span>
+            <span className="truncate">مستواك الحالي · {arbre.racine.niveauNom}</span>
           </div>
           {onOuvrirFiche && (
             <button
@@ -300,19 +300,11 @@ export default function ArbreAnalyse({
               aria-hidden="true"
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-extrabold text-forest">1. خطوتك الذكية القادمة</p>
-                <h3 className="font-naskh text-base font-black text-ink">
-                  الأولوية المباشرة وسجلّ التصحيح
-                </h3>
-              </div>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-mute">
-                <span className="block h-3.5 w-3.5 text-forest" aria-hidden="true">
-                  <IcoBouclier />
-                </span>
-                تحليل ذاتي بلا مقارنة بأحد
-              </span>
+            <div>
+              <p className="text-xs font-extrabold text-forest">1. خطوتك القادمة</p>
+              <h3 className="font-naskh text-base font-black text-ink">
+                الأولوية المباشرة وسجلّ التصحيح
+              </h3>
             </div>
 
             {/* بطاقة التوصية المركزية */}

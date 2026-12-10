@@ -12,9 +12,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import Inscription from '../components/Inscription';
 import Tadarobati from '../components/Tadarobati';
 import Principal from '../components/Principal';
-import SujetGuide from '../components/SujetGuide';
 import { migrerEtat } from '../utils/etat';
-import { parcoursSujet } from '../utils/parcoursSujet';
 
 let root: Root | undefined;
 let zone: HTMLDivElement | undefined;
@@ -111,7 +109,7 @@ describe('B1 — un invité entre vraiment dans l’application', () => {
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’invité').not.toContain('جرّب بلا حساب');
     expect(texte).toContain('حصّة اليوم');
-    expect(texte).toContain('واش راك دير درك؟');
+    expect(texte).toContain('عندي فرض غدًا');
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -136,7 +134,7 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     expect(zone!.querySelector('[aria-label="كيف حالك اليوم"]')).toBeTruthy();
   });
 
-  it('la porte الباك والمنهجية regroupe جلسة 3 د يومية et les 2 onglets المنهجية / الباك, sans امتحان تجريبي', async () => {
+  it('la porte الباك والمنهجية regroupe les portes principales المنهجية / مواضيع الباك et أدوات إضافية, sans امتحان تجريبي', async () => {
     const etat = migrerEtat({});
     await monter(
       <Tadarobati
@@ -152,9 +150,9 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte.indexOf('جلسة 3 د يومية'), 'barre جلسة 3 د يومية absente').toBeGreaterThan(-1);
-    expect(texte.indexOf('المنهجية'), 'onglet المنهجية absent').toBeGreaterThan(-1);
-    expect(texte.indexOf('الباك'), 'onglet الباك absent').toBeGreaterThan(-1);
+    expect(texte.indexOf('مسار المنهجية'), 'porte مسار المنهجية absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('مواضيع الباك'), 'porte مواضيع الباك absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('أدوات إضافية'), 'tiroir أدوات إضافية absent').toBeGreaterThan(-1);
     expect(texte, 'امتحان تجريبي doit être retiré').not.toContain('امتحان تجريبي');
   });
 });
@@ -174,39 +172,8 @@ describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire'
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’entrée').not.toContain('جرّب بلا حساب');
     expect(texte).toContain('حصّة اليوم');
-    expect(texte).toContain('واش راك دير درك؟');
+    expect(texte).toContain('عندي فرض غدًا');
     localStorage.clear();
     sessionStorage.clear();
-  });
-});
-
-describe('B7 — le guide ne propose plus quatre sorties', () => {
-  it('un seul bouton par temps, et « أنهيت الموضوع » seulement à la fin', async () => {
-    const parcours = parcoursSujet('2022-1')!;
-    await monter(
-      <SujetGuide
-        sujetId="2022-1"
-        parcoursImpose={parcours}
-        maitrise={{}}
-        brouillons={{}}
-        etat={migrerEtat({})}
-        onEvaluer={() => {}}
-        onBrouillon={() => {}}
-        onFermer={() => {}}
-      />,
-    );
-
-    // Temps 1 : la carte ne contient qu'une action (« التالي · تحقّق »).
-    const dansCarte = [...zone!.querySelectorAll('section.carte button')];
-    expect(dansCarte).toHaveLength(1);
-    expect(dansCarte[0].textContent).toContain('تحقّق');
-
-    // Barre du bas : précédent + suivant, pas de « أنهيت الموضوع » avant la dernière consigne.
-    expect(parTexte('السابق')).toBeTruthy();
-    expect(parTexte('التالي')).toBeTruthy();
-    expect(zone!.textContent).not.toContain('أنهيت الموضوع');
-
-    // La بوصلة reste joignable, mais depuis l'en-tête.
-    expect(parTexte('البوصلة')).toBeTruthy();
   });
 });

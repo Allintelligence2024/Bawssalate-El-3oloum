@@ -53,13 +53,10 @@ export default function Masari({
   onOuvrirLaboCuriosite,
   onOuvrirAteliersCartes,
   onOuvrirRecherche,
-  onChangerUniteDepart,
   onOuvrirExamenDemain,
   uniteFocus,
   passActif,
 }: Props) {
-  const faits = useMemo(() => CHEMIN.filter((i) => itemFait(etat, i)).length, [etat]);
-  const pourcent = Math.round((faits / Math.max(CHEMIN.length, 1)) * 100);
   const totalOr = useMemo(
     () => CHEMIN.filter((i) => itemFait(etat, i) && Boolean(etat.noeudsOr?.[cleItem(i)])).length,
     [etat],
@@ -224,11 +221,12 @@ export default function Masari({
       <header className="mb-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="oeil">
-              3 مجالات · 11 وحدة رسمية
-              {totalOr > 0 ? ` · ${nb(totalOr)} إتقان ذهبي` : ''}
-            </p>
-            <h1 className="titre-1 mt-0.5">الوحدات</h1>
+            <h1 className="titre-1">الوحدات</h1>
+            {totalOr > 0 && (
+              <p className="mt-0.5 text-xs font-bold text-honey-ink tnum">
+                {nb(totalOr)} إتقان ذهبي
+              </p>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -254,67 +252,6 @@ export default function Masari({
               </span>
               <span>الخريطة</span>
             </button>
-          </div>
-        </div>
-
-        {/* شريط موحّد مضغوط: وحدتي الحالية في الليسي + شريط التقدّم العام */}
-        <div className="rounded-2xl border border-line bg-paper p-3">
-          {onChangerUniteDepart && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="masari-unit-jump" className="text-xs font-extrabold text-mute">
-                وحدتي في الليسي
-              </label>
-              <select
-                id="masari-unit-jump"
-                value={etat.onboarding?.uniteDepart ?? uniteRecId}
-                onChange={(e) => {
-                  const uid = e.target.value;
-                  onChangerUniteDepart(uid);
-                  const u = UNITE_PAR_ID[uid];
-                  if (u) {
-                    setDomaineId(u.domaineId as 'd1' | 'd2' | 'd3');
-                    const d = DOMAINES.find((x) => x.id === u.domaineId);
-                    const idx = d ? d.unites.indexOf(uid) : 0;
-                    setActiveUnitIdx(idx >= 0 ? idx : 0);
-                    window.setTimeout(() => {
-                      cardRefs.current[uid]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 60);
-                  }
-                }}
-                className="min-h-[38px] max-w-full flex-1 rounded-xl border border-line bg-bg px-2.5 py-1 text-xs font-extrabold text-forest sm:flex-none"
-              >
-                {DOMAINES.flatMap((d) =>
-                  d.unites.map((uid) => {
-                    const u = UNITE_PAR_ID[uid];
-                    return (
-                      <option key={uid} value={uid}>
-                        الوحدة {nb(u.numero)} · {u.titre}
-                      </option>
-                    );
-                  }),
-                )}
-              </select>
-            </div>
-          )}
-
-          <div className={onChangerUniteDepart ? 'mt-2.5 border-t border-line/70 pt-2' : ''}>
-            <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-              <span className="font-bold text-mute">تقدّمك العام في البرنامج</span>
-              <span className="tnum font-extrabold text-forest">{nb(pourcent)}%</span>
-            </div>
-            <div
-              className="jauge h-1.5"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={CHEMIN.length}
-              aria-valuenow={faits}
-              aria-label="تقدّمي الكلّي في الوحدات"
-            >
-              <div
-                className="jauge__r"
-                style={{ width: `${Math.max(faits > 0 ? 4 : 0, pourcent)}%` }}
-              />
-            </div>
           </div>
         </div>
 
@@ -385,7 +322,7 @@ export default function Masari({
                 </span>
               </span>
               <div className="min-w-0">
-                <p className="font-naskh truncate text-xs font-black text-ink">مختبر الفضول</p>
+                <p className="font-naskh truncate text-xs font-black text-ink">تجارب تفاعلية</p>
                 <p className="truncate text-[10.5px] font-bold text-mute">22 تجربة · 11 وحدة</p>
               </div>
             </button>
@@ -421,7 +358,7 @@ export default function Masari({
       <div className="mb-3 flex items-center justify-between gap-2 px-1">
         <h2 className="text-base font-black text-ink sm:text-lg">{domaine.titre}</h2>
         <span className="tnum whitespace-nowrap text-xs font-bold text-mute">
-          {nb(domaine.unites.length)} وحدات · اضغط أي محطة للتفاصيل
+          {nb(domaine.unites.length)} وحدات
         </span>
       </div>
 

@@ -361,7 +361,7 @@ export const GUIDE_MOUSTAKCHIF_ATELIER: Record<VueAtelierGuide, GuideAtelierMous
   taches: {
     source: 'أ. كتفي شريف زينة',
     messageFocus: 'ميّز قبل الكتابة: التعليمة المفتوحة («وضّح / بيّن / أثبت») تُخفي 3 خطوات (استغلال ← ربط ← استنتاج).',
-    messageValide: 'أتقنت تفكيك التعليمات المركّبة والأفعال الحِربائية — لن تفوتك خطوة مخفية في الباك.',
+    messageValide: 'أتقنت تفكيك التعليمات المركّبة والأفعال التي تتغيّر حسب السياق — لن تفوتك خطوة في الباك.',
     indice: 'إذا طلب السؤال «بيّن» ومعه وثيقتان: استغلّ الوثيقة 1، ثم 2، ثم اربط بينهما قبل الإجابة النهائية.',
     ideeVault: {
       id: 'idee-atelier-taches-cameleon',

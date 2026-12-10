@@ -1,6 +1,7 @@
 // إعدادات المسار في «أنا» — الهدف (P2.2)، المراجعة المكثّفة (P2.3)، حجم الخط (P3.3).
 // لا نسب مئوية، لا مقارنة بالآخرين، لا «بلا حدود»: كل خيار يقول بالضبط ما يغيّره.
 
+import { Moon, Sun } from 'lucide-react';
 import type { Etat, Objectif, TailleTexte } from '../types';
 import {
   QUOTA_PAR_OBJECTIF,
@@ -19,6 +20,8 @@ interface Props {
   onObjectif: (o: Objectif) => void;
   onModeIntensif: (m: 'auto' | 'on' | 'off') => void;
   onTailleTexte: (t: TailleTexte) => void;
+  theme?: 'light' | 'dark';
+  onChangerTheme?: (t: 'light' | 'dark') => void;
 }
 
 const OBJECTIFS: ReadonlyArray<{ valeur: Objectif; titre: string }> = [
@@ -40,7 +43,14 @@ const PHASES: Record<'J60' | 'J30' | 'J7', string> = {
   J7: 'الأسبوع الأخير: استرجاع ومواضيع — لا جديد يُفرض',
 };
 
-export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onTailleTexte }: Props) {
+export default function ReglagesParcours({
+  etat,
+  onObjectif,
+  onModeIntensif,
+  onTailleTexte,
+  theme = 'light',
+  onChangerTheme,
+}: Props) {
   const objectif = objectifDe(etat);
   const choixIntensif = etat.modeIntensif ?? 'auto';
   const actif = modeIntensifActif(etat);
@@ -53,9 +63,6 @@ export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onT
       {/* الهدف */}
       <section className="card mt-5 p-5">
         <p className="eyebrow">هدفي في البكالوريا</p>
-        <p className="mt-2 text-xs leading-relaxed text-mute">
-          الهدف لا يُقاس ولا يُقارن — يضبط فقط إيقاع الحصص المقترح. غيّره متى شئت.
-        </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {OBJECTIFS.map((o) => {
             const sel = o.valeur === objectif;
@@ -85,10 +92,8 @@ export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onT
       {/* المراجعة المكثّفة */}
       <section className="card mt-5 p-5">
         <p className="eyebrow">المراجعة المكثّفة قبل الامتحان</p>
-        <p className="mt-2 text-xs leading-relaxed text-mute">
-          عند أقل من {nb(SEUIL_INTENSIF_JOURS)} يومًا من تاريخ امتحانك تُفتح وحدات الأولوية دون انتظار ما قبلها
-          (يبقى ترتيب الدروس داخل كل وحدة)، وترتفع الحصّة إلى {nb(QUOTA_INTENSIF.seances)} حصص في اليوم،
-          وتتقارب المراجعات (غدًا ثم بعد 3 أيام). المسار العادي يبقى متاحًا دائمًا.
+        <p className="mt-1.5 text-xs text-mute">
+          تُفتح وحدات الأولوية وتُرفع الحصص إلى {nb(QUOTA_INTENSIF.seances)} يوميًا عند أقل من {nb(SEUIL_INTENSIF_JOURS)} يومًا من الباك.
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {(
@@ -125,6 +130,40 @@ export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onT
         </p>
       </section>
 
+      {/* المظهر: الوضع النهاري والليلي */}
+      {onChangerTheme && (
+        <section data-testid="settings-theme-card" className="card mt-5 p-5">
+          <p className="eyebrow">المظهر</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {(
+              [
+                ['light', 'الوضع النهاري', Sun],
+                ['dark', 'الوضع الليلي', Moon],
+              ] as const
+            ).map(([val, label, Icone]) => {
+              const sel = theme === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  data-testid={`btn-theme-${val}`}
+                  onClick={() => onChangerTheme(val)}
+                  aria-pressed={sel}
+                  className={`flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-xs font-extrabold transition-colors ${
+                    sel
+                      ? 'border-forest bg-forest text-paper'
+                      : 'border-line bg-paper text-ink hover:border-forest'
+                  }`}
+                >
+                  <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* حجم الخط */}
       <section className="card mt-5 p-5">
         <p className="eyebrow">حجم الخط</p>
@@ -152,7 +191,6 @@ export default function ReglagesParcours({ etat, onObjectif, onModeIntensif, onT
             );
           })}
         </div>
-        <p className="mt-2 text-[11px] text-mute">يُطبَّق على كل الشاشات وعلى صفحات الدروس.</p>
       </section>
     </>
   );

@@ -51,24 +51,24 @@ async function monter() {
 }
 
 const boutonReglages = () =>
-  zone!.querySelector<HTMLButtonElement>('[data-testid="ana-btn-settings"]')!;
+  zone!.querySelector('[data-testid="btn-toggle-settings"]') as HTMLButtonElement | null;
 
 const basculerReglages = async () => {
   const b = boutonReglages();
   expect(b).toBeTruthy();
-  await act(async () => { b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+  await act(async () => { b!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
 
-describe('شاشة «مستواي» المبسّطة وشجرة التحليل', () => {
-  it('تفتح على شجرة تحليل الأداء وتُبقي الإعدادات مطوية دون تفكيكها وبزر ترس واحد', async () => {
+describe('شاشة «مستواي» المبسّطة وزرّ الإعدادات في الترويسة', () => {
+  it('تفتح مباشرة على تحليل الأداء بلا شريط تبويبات وتُبقي الإعدادات مطوية دون تفكيكها', async () => {
     await monter();
     expect(zone!.querySelectorAll('[role="tab"]').length).toBe(0);
-    expect(boutonReglages().getAttribute('aria-pressed')).toBe('false');
+    expect(boutonReglages()!.getAttribute('aria-label')).toBe('إعداداتي');
 
     const arbre = zone!.querySelector('[data-testid="arbre-analyse-dashboard"]') as HTMLElement;
     expect(arbre).toBeTruthy();
     expect(arbre.parentElement?.hasAttribute('hidden')).toBe(false);
-    expect(zone!.textContent).toContain('شجرة تحليل أدائك');
+    expect(zone!.textContent).toContain('مستواك الحالي');
     expect(zone!.textContent).toContain('3 مجالات ← 11 وحدة رسمية');
 
     const nomInput = zone!.querySelector<HTMLInputElement>('#nom')!;
@@ -76,17 +76,16 @@ describe('شاشة «مستواي» المبسّطة وشجرة التحليل',
     expect(nomInput.closest('div[hidden]')).toBeTruthy();
   });
 
-  it('تبدّل بين «مستواي» و«إعداداتي» عبر زر الترس وتضمّ مبدّل الشعبة دون فقدان الاسم', async () => {
+  it('تبدّل بين «مستواي» و«إعداداتي» عبر أيقونة الإعدادات دون فقدان حالة الاسم', async () => {
     await monter();
     await basculerReglages();
-    expect(boutonReglages().getAttribute('aria-pressed')).toBe('true');
+    expect(boutonReglages()!.getAttribute('aria-label')).toBe('رجوع إلى مستواي');
     const nomInput = zone!.querySelector<HTMLInputElement>('#nom')!;
     expect(nomInput.closest('div[hidden]')).toBeNull();
     expect(zone!.textContent).toContain('النسخة الاحتياطية');
-    expect(zone!.querySelector('[data-testid="ana-filiere-selector"]')).toBeTruthy();
 
     await basculerReglages();
-    expect(boutonReglages().getAttribute('aria-pressed')).toBe('false');
+    expect(boutonReglages()!.getAttribute('aria-label')).toBe('إعداداتي');
     expect(zone!.querySelector<HTMLInputElement>('#nom')!.value).toBe('أمين');
   });
 });

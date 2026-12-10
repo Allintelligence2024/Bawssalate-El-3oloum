@@ -139,7 +139,7 @@ export default function AtelierTacheSimpleComplexe({
                 : 'text-ink-soft hover:text-ink'
             }`}
           >
-            الأفعال الحِربائية
+            الأفعال المخادعة
           </button>
         </div>
 

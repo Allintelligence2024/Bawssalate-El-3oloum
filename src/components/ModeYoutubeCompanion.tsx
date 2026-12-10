@@ -5,7 +5,7 @@
 // وإمكانية نسخ رابط تحدّي يفتح نفس الـ 5 أسئلة بالضبط لصديقه.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckCircle2, PlayCircle, RefreshCw, Share2, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, RefreshCw, Share2, Sparkles, Trophy, XCircle } from 'lucide-react';
 import { UNITES } from '../data/programme';
 import type { Etat, YoutubeCheckRecord } from '../types';
 import {
@@ -37,6 +37,26 @@ interface Props {
   onFermer: () => void;
 }
 
+function construireSessionYoutube(
+  uid: string,
+  opts?: { lessonId?: string; seed?: number; vus?: string[] },
+): { session: SessionYoutubeCheck; ordres: Record<string, number[]> } {
+  const seed = opts?.seed ?? creerSeedDefi();
+  const s = composerYoutubeCheck(uid, {
+    lessonId: opts?.lessonId || undefined,
+    seed,
+    dejaVus: opts?.vus,
+  });
+  const mapOrdres: Record<string, number[]> = {};
+  s.questions.forEach((q, qIdx) => {
+    mapOrdres[q.id] = melangerDeterministe(
+      q.options.map((_, i) => i),
+      seed * 13 + qIdx * 7 + 3,
+    );
+  });
+  return { session: s, ordres: mapOrdres };
+}
+
 export default function ModeYoutubeCompanion({
   etat,
   uniteInitiale,
@@ -46,12 +66,19 @@ export default function ModeYoutubeCompanion({
   onOuvrirMethodologie,
   onFermer,
 }: Props) {
-  const [uniteChoisie, setUniteChoisie] = useState<string>(
-    defiAmi?.uniteId ?? uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u3',
+  const uniteDepart = defiAmi?.uniteId ?? uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u3';
+  const lessonDepart = defiAmi?.lessonId ?? '';
+
+  const [uniteChoisie, setUniteChoisie] = useState<string>(uniteDepart);
+  const [lessonChoisie, setLessonChoisie] = useState<string>(lessonDepart);
+  const [initialisation] = useState(() =>
+    construireSessionYoutube(uniteDepart, {
+      lessonId: lessonDepart || undefined,
+      seed: defiAmi?.seed,
+    }),
   );
-  const [lessonChoisie, setLessonChoisie] = useState<string>(defiAmi?.lessonId ?? '');
-  const [session, setSession] = useState<SessionYoutubeCheck | null>(null);
-  const [ordres, setOrdres] = useState<Record<string, number[]>>({});
+  const [session, setSession] = useState<SessionYoutubeCheck>(initialisation.session);
+  const [ordres, setOrdres] = useState<Record<string, number[]>>(initialisation.ordres);
   const [index, setIndex] = useState<number>(0);
   const [reponses, setReponses] = useState<Record<string, number>>({});
   const [resultat, setResultat] = useState<ResultatYoutubeCheck | null>(null);
@@ -61,26 +88,14 @@ export default function ModeYoutubeCompanion({
   const conteneurRef = useRef<HTMLDivElement>(null);
 
   const leconsUnite = useMemo(() => leconsDisponiblesYoutube(uniteChoisie), [uniteChoisie]);
-  const historique = useMemo(() => etat.youtubeChecks ?? [], [etat.youtubeChecks]);
 
   function lancerSession(
     uid: string,
     opts?: { lessonId?: string; seed?: number; vus?: string[] },
   ) {
-    const seed = opts?.seed ?? creerSeedDefi();
-    const s = composerYoutubeCheck(uid, {
-      lessonId: opts?.lessonId || undefined,
-      seed,
-      dejaVus: opts?.vus,
-    });
-    const mapOrdres: Record<string, number[]> = {};
-    s.questions.forEach((q, qIdx) => {
-      mapOrdres[q.id] = melangerDeterministe(
-        q.options.map((_, i) => i),
-        seed * 13 + qIdx * 7 + 3,
-      );
-    });
+    const { session: s, ordres: mapOrdres } = construireSessionYoutube(uid, opts);
     setUniteChoisie(uid);
+    setLessonChoisie(opts?.lessonId ?? '');
     setSession(s);
     setOrdres(mapOrdres);
     setIndex(0);
@@ -89,9 +104,9 @@ export default function ModeYoutubeCompanion({
     setDefiCopie(false);
   }
 
-  // فتح مباشر عند القدوم عبر رابط تحدّي صديق (?challenge=u3-4821&score=4)
+  // تحديث تلقائي إذا تغيّر رابط تحدّي الصديق ديناميكيًّا
   useEffect(() => {
-    if (defiAmi) {
+    if (defiAmi && (defiAmi.uniteId !== session.uniteId || defiAmi.seed !== session.seed)) {
       lancerSession(defiAmi.uniteId, {
         lessonId: defiAmi.lessonId,
         seed: defiAmi.seed,
@@ -191,147 +206,49 @@ export default function ModeYoutubeCompanion({
       className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
       data-testid="mode-youtube-companion"
     >
-      <div className="mx-auto max-w-3xl px-4 pb-20 pt-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <button type="button" onClick={onFermer} className="btn-mini min-h-[44px] px-3">
+      <div className="mx-auto max-w-3xl px-4 pb-20 pt-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={onFermer} className="btn-mini min-h-[40px] px-3">
             <span className="block h-4 w-4">
               <IcoRetour />
             </span>
             <span>رجوع</span>
           </button>
-          <span className="text-xs font-extrabold text-forest">
-            {defiAmi ? 'تحدّي صديق · نفس الـ 5 أسئلة' : '5 أسئلة متجدّدة · كسر وهم الفهم'}
-          </span>
-        </div>
 
-        {/* 1) اختيار الوحدة والدرس بعد مشاهدة الفيديو */}
-        {!session && (
-          <section className="space-y-4">
-            <header>
-              <p className="oeil">مرافق اليوتيوب · التطبيق بعد الفهم</p>
-              <h1 className="titre-1 mt-0.5">كملت فيديو في اليوتيوب؟</h1>
-              <p className="petit doux mt-1">
-                كي تتفرّج على شرح الأستاذ تحسّ روحك فهمت كلش — اختبر نفسك الآن في 5 أسئلة دقيقة
-                متجدّدة في كلّ جولة (3 استرجاع + 1 فخّ رسمي + 1 فعل أدائي) لتتأكّد هل هو فهم حقيقي أم وهم فيديو.
-              </p>
-            </header>
-
-            {/* بطاقة الانطلاق السريع للوحدة المختارة — تظهر مباشرة فوق الطيّة على الهاتف */}
-            {(() => {
-              const uActuelle = UNITES.find((u) => u.id === uniteChoisie) ?? UNITES[0];
-              return (
-                <div className="carte border-forest/35 bg-sage-soft/30 p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-extrabold text-forest">الوحدة الجاهزة للفحص</p>
-                      <p className="mt-0.5 text-sm font-black text-ink">
-                        الوحدة {nb(uActuelle.numero)} · {uActuelle.titre}
-                      </p>
-                    </div>
-                    <PlayCircle className="h-6 w-6 shrink-0 text-forest" aria-hidden="true" />
-                  </div>
-
-                  {leconsUnite.length > 0 && (
-                    <div className="mt-3 border-t border-forest/15 pt-3">
-                      <p className="text-xs font-extrabold text-ink">
-                        حدّد درس الفيديو (اختياري):
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            sonClic();
-                            setLessonChoisie('');
-                          }}
-                          className={`chip text-[11px] font-bold ${
-                            lessonChoisie === ''
-                              ? 'border-forest bg-forest text-paper'
-                              : 'bg-paper text-ink'
-                          }`}
-                        >
-                          كلّ الوحدة (مزيج متجدّد)
-                        </button>
-                        {leconsUnite.map((l) => (
-                          <button
-                            key={l.id}
-                            type="button"
-                            onClick={() => {
-                              sonClic();
-                              setLessonChoisie(l.id);
-                            }}
-                            className={`chip text-[11px] font-bold ${
-                              lessonChoisie === l.id
-                                ? 'border-forest bg-forest text-paper'
-                                : 'bg-paper text-ink'
-                            }`}
-                          >
-                            {l.titre}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    data-testid="yt-start-btn"
-                    onClick={() => demarrer(uniteChoisie, lessonChoisie)}
-                    className="btn btn-primary mt-4 min-h-[48px] w-full text-sm"
-                  >
-                    ابدأ فحص الـ 5 أسئلة الآن ←
-                  </button>
-                </div>
-              );
-            })()}
-
-            <div className="carte p-4 sm:p-5">
-              <p className="text-xs font-extrabold text-ink">أو اختر وحدة أخرى:</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {UNITES.map((u) => {
-                  const dernier = [...historique]
-                    .reverse()
-                    .find((h) => h.uniteId === u.id);
-                  const actif = u.id === uniteChoisie;
-                  return (
-                    <button
-                      key={u.id}
-                      type="button"
-                      data-testid={`yt-unit-${u.id}`}
-                      aria-pressed={actif}
-                      onClick={() => {
-                        sonClic();
-                        setUniteChoisie(u.id);
-                        setLessonChoisie('');
-                      }}
-                      className={`flex min-h-[54px] items-center justify-between gap-3 rounded-xl border p-3 text-right transition-colors ${
-                        actif
-                          ? 'border-forest bg-sage-soft/55'
-                          : 'border-line bg-paper hover:border-forest/45'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-ink">
-                          الوحدة {nb(u.numero)} · {u.titre}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-mute">
-                          {dernier
-                            ? `آخر فحص: ${nb(dernier.score)}/${nb(dernier.total)} · ${
-                                dernier.verdict === 'solide' ? 'فهم حقيقي ✓' : 'تحتاج تثبيتًا'
-                              }`
-                            : 'أسئلة متجدّدة في كلّ محاولة'}
-                        </p>
-                      </div>
-                      <PlayCircle
-                        className={`h-5 w-5 shrink-0 ${actif ? 'text-forest' : 'text-mute'}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+          {!defiAmi && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                data-testid="yt-unit-select"
+                aria-label="تغيير الوحدة"
+                value={uniteChoisie}
+                onChange={(e) => demarrer(e.target.value, '')}
+                className="min-h-[40px] max-w-[180px] truncate rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none sm:max-w-[230px]"
+              >
+                {UNITES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    الوحدة {nb(u.numero)} · {u.titre}
+                  </option>
+                ))}
+              </select>
+              {leconsUnite.length > 0 && (
+                <select
+                  data-testid="yt-lesson-select"
+                  aria-label="تحديد الدرس"
+                  value={lessonChoisie}
+                  onChange={(e) => demarrer(uniteChoisie, e.target.value)}
+                  className="min-h-[40px] max-w-[140px] truncate rounded-xl border border-line bg-paper px-2 text-xs font-bold text-ink-soft focus:border-forest focus:outline-none sm:max-w-[190px]"
+                >
+                  <option value="">كلّ الوحدة</option>
+                  {leconsUnite.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.titre}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-          </section>
-        )}
+          )}
+        </div>
 
         {/* 2) أسئلة الاختبار الـ 5 */}
         {session && !resultat && (() => {
@@ -374,7 +291,7 @@ export default function ModeYoutubeCompanion({
                   {session.questions.map((item, i) => (
                     <span
                       key={item.id}
-                      className={`h-1.5 rounded-full ${
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
                         i < index ? 'bg-forest' : i === index ? 'bg-gold' : 'bg-line'
                       }`}
                     />
@@ -382,7 +299,7 @@ export default function ModeYoutubeCompanion({
                 </div>
               </div>
 
-              <article className="carte p-5">
+              <article key={q.id} className="carte question-enter p-5">
                 <p className="text-xs font-extrabold text-honey-ink">{q.badgeAr}</p>
                 <h2 className="font-naskh mt-2 text-lg font-black leading-snug text-ink">
                   {q.question}
@@ -392,7 +309,7 @@ export default function ModeYoutubeCompanion({
                   {ordre.map((origIdx) => {
                     const estChoisie = choisie === origIdx;
                     const estBonne = origIdx === q.correctIndex;
-                    let style = 'border-line bg-paper text-ink hover:border-forest/50';
+                    let style = 'border-line bg-paper text-ink hover:border-forest/50 hover:bg-sage-soft/15';
                     if (aRepondu) {
                       if (estBonne) {
                         style = 'border-forest bg-sage-soft/60 font-extrabold text-forest-deep';
@@ -408,7 +325,7 @@ export default function ModeYoutubeCompanion({
                         type="button"
                         disabled={aRepondu}
                         onClick={() => repondre(q.id, origIdx, q.correctIndex)}
-                        className={`min-h-[48px] w-full rounded-xl border px-4 py-3 text-right text-sm leading-relaxed transition-colors ${style}`}
+                        className={`min-h-[48px] w-full rounded-xl border px-4 py-3 text-right text-sm leading-relaxed transition-all duration-150 active:scale-[0.99] disabled:active:scale-100 ${style}`}
                       >
                         {q.options[origIdx]}
                       </button>
@@ -418,7 +335,7 @@ export default function ModeYoutubeCompanion({
 
                 {aRepondu && (
                   <div
-                    className={`mt-4 rounded-xl border p-3.5 text-xs leading-relaxed ${
+                    className={`feedback-reveal mt-4 rounded-xl border p-3.5 text-xs leading-relaxed ${
                       ok
                         ? 'border-forest/35 bg-sage-soft/40 text-forest-deep'
                         : 'border-clay/35 bg-clay/8 text-ink'
@@ -456,7 +373,7 @@ export default function ModeYoutubeCompanion({
 
         {/* 3) الحكم الصادق + تحدّي الصديق */}
         {session && resultat && (
-          <section className="space-y-4" data-testid="youtube-bilan">
+          <section className="feedback-reveal space-y-4" data-testid="youtube-bilan">
             <div
               className={`carte p-5 ${
                 resultat.verdict === 'solide'
@@ -571,20 +488,13 @@ export default function ModeYoutubeCompanion({
                   تدرّب على منهجية الورقة
                 </button>
               </div>
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSession(null)}
-                  className="btn btn-ghost min-h-[44px] flex-1 text-xs"
-                >
-                  اختبر وحدة أو درسًا آخر
-                </button>
+              <div className="mt-2">
                 <button
                   type="button"
                   onClick={onFermer}
-                  className="btn btn-ghost min-h-[44px] flex-1 text-xs"
+                  className="btn btn-ghost min-h-[44px] w-full text-xs"
                 >
-                  رجوع
+                  كافي لليوم
                 </button>
               </div>
             </div>

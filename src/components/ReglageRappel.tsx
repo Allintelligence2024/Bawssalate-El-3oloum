@@ -84,8 +84,8 @@ export default function ReglageRappel({ etat, onChanger }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">تذكير يومي</p>
-          <p className="mt-2 text-xs leading-relaxed text-mute">
-            إشعار واحد في اليوم، في الساعة التي تختارها، بنصّ ثابت لا يحمل علامة ولا لومًا. يبقى على جهازك ولا يُرسل شيئًا.
+          <p className="mt-1.5 text-xs text-mute">
+            إشعار يومي واحد على جهازك في الساعة التي تختارها.
           </p>
         </div>
         <button

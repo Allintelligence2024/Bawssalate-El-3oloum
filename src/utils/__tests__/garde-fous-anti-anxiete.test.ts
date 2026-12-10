@@ -28,10 +28,6 @@ const FICHIERS = [
   'src/components/MicroNoeuds.tsx',
   'src/components/JourneeReparation.tsx',
   'src/components/TiroirBoussole.tsx',
-  'src/components/CarteBoucliersSM2.tsx',
-  'src/components/CarteTropheesTactiques.tsx',
-  'src/components/SujetGuide.tsx',
-  'src/utils/parcoursSujet.ts',
   'src/data/audioMourchid.ts',
   'src/data/audioLecons.ts',
   'src/utils/audioUrl.ts',
@@ -89,7 +85,6 @@ describe('pas de texte latin dans les copies arabes', () => {
     'src/components/Ecran123.tsx',
     'src/components/ConstructeurReponse.tsx',
     'src/components/Defi60.tsx',
-    'src/components/CarteBoucliersSM2.tsx',
     'src/data/audioMourchid.ts',
     'src/data/audioLecons.ts',
     'src/components/LecteurAudioMourchid.tsx',
@@ -110,7 +105,6 @@ describe('l’atelier 1-2-3 ne verrouille rien', () => {
     'src/components/EcranBriques.tsx',
     'src/components/Ecran123.tsx',
     'src/components/Defi60.tsx',
-    'src/components/SujetGuide.tsx',
   ])(
     '%s : aucun état « verrouillé » ni « bloqué »',
     (fichier) => {

@@ -103,7 +103,7 @@ function Laboratoire({
       ref={cadre}
       onLoad={appliquerAdaptation}
       src={`${LABO}${hash}`}
-      title="البوصلة · مختبر الفضول"
+      title="البوصلة · التجارب التفاعلية"
       data-boussole="labo"
       sandbox="allow-scripts allow-same-origin allow-modals allow-popups allow-downloads"
       className="block min-h-0 w-full flex-1 border-0 bg-bg"

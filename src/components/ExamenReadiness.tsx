@@ -9,7 +9,6 @@ import {
   Clock,
   FileText,
   Sparkles,
-  TrendingUp,
   XCircle,
 } from 'lucide-react';
 import { UNITES } from '../data/programme';
@@ -17,7 +16,6 @@ import { FIGURES_SUJETS, type Figure } from '../data/figuresSujets';
 import type { Etat, ExamenReadinessRecord } from '../types';
 import {
   calculerResultatReadiness,
-  calculerTendanceReadiness,
   composerExamenReadiness,
   type QuestionReadinessQcm,
   type ResultatExamenReadiness,
@@ -30,7 +28,7 @@ import { noterReponse } from '../utils/stats';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
 import { creerDonneesCarteFierteReadiness } from '../utils/cartePartage';
 import FigureSujet from './FigureSujet';
-import FocusShell from './FocusShell';
+import { IcoRetour } from './Icones';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
 import { BdiLtr, ScientificText } from './BdiLtr';
 
@@ -50,7 +48,31 @@ interface Props {
   onFermer: () => void;
 }
 
-type Phase = 'setup' | 'ex1' | 'ex2' | 'ex3' | 'bilan';
+type Phase = 'ex1' | 'ex2' | 'ex3' | 'bilan';
+type PorteeReadiness = 'unite' | 'trimestre' | 'global';
+
+function composerInitial(
+  portee: PorteeReadiness,
+  uniteId: string,
+  seed: number,
+  dejaVus: string[],
+): { sujet: SujetReadiness; ordres: Record<string, number[]> } {
+  const s = composerExamenReadiness(
+    portee,
+    portee === 'unite' ? uniteId : undefined,
+    { seed, dejaVus },
+  );
+  const toutes: QuestionReadinessQcm[] = [
+    ...s.questionsConnaissance,
+    ...s.questionsMethodologie,
+    ...s.questionsRaisonnement,
+  ];
+  const ordres: Record<string, number[]> = {};
+  for (const q of toutes) {
+    ordres[q.id] = melange(q.options.map((_, i) => i));
+  }
+  return { sujet: s, ordres };
+}
 
 const LTR_ISOLATE = { direction: 'ltr', unicodeBidi: 'isolate' } as const;
 
@@ -118,21 +140,25 @@ export default function ExamenReadiness({
   onAllerExercices,
   onFermer,
 }: Props) {
-  const [portee, setPortee] = useState<'unite' | 'trimestre' | 'global'>('unite');
-  const [uniteChoisie, setUniteChoisie] = useState<string>(
-    uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u1',
-  );
+  const uniteParDefaut = uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u1';
+  const historique = useMemo(() => etat.examensReadiness ?? [], [etat.examensReadiness]);
+
+  const [portee, setPortee] = useState<PorteeReadiness>('unite');
+  const [uniteChoisie, setUniteChoisie] = useState<string>(uniteParDefaut);
   const [chronoActif, setChronoActif] = useState<boolean>(true);
   const [secondes, setSecondes] = useState<number>(0);
-  const [phase, setPhase] = useState<Phase>('setup');
-  const [sujet, setSujet] = useState<SujetReadiness | null>(null);
-  const [ordresOptions, setOrdresOptions] = useState<Record<string, number[]>>({});
+  const [phase, setPhase] = useState<Phase>('ex1');
+  const [initialisation] = useState(() =>
+    composerInitial('unite', uniteParDefaut, historique.length * 7 + 2, []),
+  );
+  const [sujet, setSujet] = useState<SujetReadiness>(initialisation.sujet);
+  const [ordresOptions, setOrdresOptions] = useState<Record<string, number[]>>(initialisation.ordres);
   const [reponsesQcm, setReponsesQcm] = useState<Record<string, number>>({});
   const [texteRedige, setTexteRedige] = useState<string>('');
   const [resultat, setResultat] = useState<ResultatExamenReadiness | null>(null);
   const [afficherCorrection, setAfficherCorrection] = useState<boolean>(false);
   const [dejaVus, setDejaVus] = useState<string[]>([]);
-  const [tentative, setTentative] = useState<number>(1);
+  const [tentative, setTentative] = useState<number>(2);
 
   const conteneurRef = useRef<HTMLDivElement>(null);
 
@@ -144,32 +170,18 @@ export default function ExamenReadiness({
   }, [phase]);
 
   useEffect(() => {
-    if (!chronoActif || phase === 'setup' || phase === 'bilan') return;
+    if (!chronoActif || phase === 'bilan') return;
     const id = window.setInterval(() => setSecondes((s) => s + 1), 1000);
     return () => window.clearInterval(id);
   }, [chronoActif, phase]);
 
-  const historique = useMemo(() => etat.examensReadiness ?? [], [etat.examensReadiness]);
-  const tendance = useMemo(() => calculerTendanceReadiness(historique), [historique]);
-
-  function demarrer() {
+  function demarrer(nextPortee: PorteeReadiness = portee, nextUnite: string = uniteChoisie) {
     sonClic();
     const nextSeed = tentative + historique.length * 7 + 1;
     setTentative((t) => t + 1);
-    const s = composerExamenReadiness(
-      portee,
-      portee === 'unite' ? uniteChoisie : undefined,
-      { seed: nextSeed, dejaVus },
-    );
-    const toutes: QuestionReadinessQcm[] = [
-      ...s.questionsConnaissance,
-      ...s.questionsMethodologie,
-      ...s.questionsRaisonnement,
-    ];
-    const ordres: Record<string, number[]> = {};
-    for (const q of toutes) {
-      ordres[q.id] = melange(q.options.map((_, i) => i));
-    }
+    const { sujet: s, ordres } = composerInitial(nextPortee, nextUnite, nextSeed, dejaVus);
+    setPortee(nextPortee);
+    setUniteChoisie(nextUnite);
     setSujet(s);
     setOrdresOptions(ordres);
     setReponsesQcm({});
@@ -258,10 +270,10 @@ export default function ExamenReadiness({
                       role="radio"
                       aria-checked={actif}
                       onClick={() => choisirReponse(q.id, origIdx)}
-                      className={`min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-right text-xs font-semibold leading-relaxed transition-colors ${
+                      className={`min-h-[44px] w-full rounded-xl border px-3.5 py-2.5 text-right text-xs font-semibold leading-relaxed transition-all duration-150 active:scale-[0.99] ${
                         actif
                           ? 'border-forest bg-sage-soft/60 font-extrabold text-forest-deep'
-                          : 'border-line bg-paper text-ink hover:border-forest/40'
+                          : 'border-line bg-paper text-ink hover:border-forest/40 hover:bg-sage-soft/15'
                       }`}
                     >
                       <ScientificText text={q.options[origIdx]} />
@@ -276,164 +288,91 @@ export default function ExamenReadiness({
     );
   }
 
-  const progressionActive =
-    phase === 'ex1'
-      ? { actuel: 1, total: 3 }
-      : phase === 'ex2'
-        ? { actuel: 2, total: 3 }
-        : phase === 'ex3'
-          ? { actuel: 3, total: 3 }
-          : undefined;
-
-  const badgeChrono =
-    phase !== 'setup' && phase !== 'bilan' && chronoActif ? (
-      <span className="tnum inline-flex items-center gap-1 text-xs font-extrabold text-ink-soft">
-        <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-        <BdiLtr>{formatChrono(secondes)}</BdiLtr>
-      </span>
-    ) : undefined;
-
   return (
-    <FocusShell
-      titre="اختبار الجاهزية (/20)"
-      progression={progressionActive}
-      onQuitter={onFermer}
-      actionGauche={badgeChrono}
-      testId="examen-readiness"
+    <div
+      ref={conteneurRef}
+      dir="rtl"
+      className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
+      data-testid="examen-readiness"
     >
-      <div ref={conteneurRef} className="space-y-4">
-        {/* ═══════════════ شاشة الإعداد المضغوطة فوق الطيّ ═══════════════ */}
-        {phase === 'setup' && (
-          <section className="space-y-3">
-
-            {tendance.total > 0 && (
-              <div className="carte border-forest/30 bg-sage-soft/30 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest">
-                    <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                    <span>منحنى تقدّمك الخاص ({nb(tendance.total)} اختبارات)</span>
-                  </span>
-                  {tendance.delta !== null && (
-                    <span
-                      dir="ltr"
-                      style={LTR_ISOLATE}
-                      className={`tnum text-xs font-black ${
-                        tendance.delta >= 0 ? 'text-forest' : 'text-clay'
-                      }`}
-                    >
-                      {tendance.delta >= 0 ? `+${tendance.delta.toFixed(2)}` : tendance.delta.toFixed(2)} ن
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-ink-soft">
-                  آخر نقطة:{' '}
-                  <strong className="tnum text-ink">
-                    <BdiLtr>{tendance.derniereNote?.toFixed(2)} / 20</BdiLtr>
-                  </strong>
-                  {' · '}أفضل نقطة:{' '}
-                  <strong className="tnum text-forest">
-                    <BdiLtr>{tendance.meilleureNote?.toFixed(2)} / 20</BdiLtr>
-                  </strong>
-                </p>
-                <SparklineReadiness records={historique} />
-              </div>
-            )}
-
-            <div className="carte p-3.5 sm:p-5">
-              <p className="text-xs font-extrabold text-ink">1. اختر نطاق الاختبار</p>
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    ['unite', 'وحدة محدّدة', 'فرض أو وحدة'],
-                    ['trimestre', 'الفصل الأول', 'بروتينات وإنزيمات'],
-                    ['global', 'شامل', 'مزيج الباك'],
-                  ] as const
-                ).map(([id, titre, sous]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={portee === id}
-                    onClick={() => {
-                      sonClic();
-                      setPortee(id);
-                    }}
-                    className={`min-h-[52px] rounded-xl border px-2 py-2 text-center transition-colors ${
-                      portee === id
-                        ? 'border-forest bg-sage-soft/50 text-forest-deep'
-                        : 'border-line bg-paper text-ink hover:border-forest/40'
-                    }`}
-                  >
-                    <span className="block text-xs font-extrabold">{titre}</span>
-                    <span className="mt-0.5 block text-[10.5px] text-mute">{sous}</span>
-                  </button>
-                ))}
-              </div>
-
-              {portee === 'unite' && (
-                <div className="mt-3">
-                  <label htmlFor="readiness-unit" className="block text-xs font-extrabold text-ink">
-                    الوحدة المستهدفة
-                  </label>
-                  <select
-                    id="readiness-unit"
-                    value={uniteChoisie}
-                    onChange={(e) => setUniteChoisie(e.target.value)}
-                    className="field mt-1 min-h-[42px] w-full text-sm font-bold"
-                  >
-                    {UNITES.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        الوحدة {nb(u.numero)} · {u.titre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-line pt-3 text-center text-[11px]">
-                <div className="rounded-xl bg-bg px-2 py-2">
-                  <p className="font-extrabold text-forest">تمرين 1 · 5 ن</p>
-                  <p className="mt-0.5 text-ink-soft">معارف + نص علمي</p>
-                </div>
-                <div className="rounded-xl bg-bg px-2 py-2">
-                  <p className="font-extrabold text-forest">تمرين 2 · 7 ن</p>
-                  <p className="mt-0.5 text-ink-soft">منهجية ووثائق</p>
-                </div>
-                <div className="rounded-xl bg-bg px-2 py-2">
-                  <p className="font-extrabold text-forest">تمرين 3 · 8 ن</p>
-                  <p className="mt-0.5 text-ink-soft">استدلال علمي</p>
-                </div>
-              </div>
-
-              <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-bold text-ink-soft">
-                <input
-                  type="checkbox"
-                  checked={chronoActif}
-                  onChange={(e) => setChronoActif(e.target.checked)}
-                  className="h-4 w-4 rounded border-line"
-                />
-                <span>تفعيل مؤقّت هادئ لقياس سرعتي (اختياري)</span>
-              </label>
-
-              <button
-                type="button"
-                data-testid="readiness-start-btn"
-                onClick={demarrer}
-                className="btn btn-primary mt-3.5 min-h-[46px] w-full text-sm"
+      <div className="mx-auto max-w-3xl px-4 pb-16 pt-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onFermer} className="btn-mini min-h-[40px] px-3">
+              <span className="block h-4 w-4">
+                <IcoRetour />
+              </span>
+              <span>رجوع</span>
+            </button>
+            <select
+              data-testid="readiness-scope-select"
+              aria-label="نطاق الاختبار"
+              value={portee}
+              onChange={(e) => demarrer(e.target.value as PorteeReadiness, uniteChoisie)}
+              className="min-h-[40px] rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
+            >
+              <option value="unite">وحدة محدّدة</option>
+              <option value="trimestre">الفصل الأول</option>
+              <option value="global">شامل (الباك)</option>
+            </select>
+            {portee === 'unite' && (
+              <select
+                data-testid="readiness-unit-select"
+                aria-label="تغيير الوحدة"
+                value={uniteChoisie}
+                onChange={(e) => demarrer('unite', e.target.value)}
+                className="min-h-[40px] max-w-[165px] truncate rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none sm:max-w-[230px]"
               >
-                <span>
-                  ابدأ اختبار الجاهزية <BdiLtr>(/20)</BdiLtr> ←
-                </span>
-              </button>
-            </div>
-          </section>
+                {UNITES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    الوحدة {nb(u.numero)} · {u.titre}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {phase !== 'bilan' && (
+            <button
+              type="button"
+              onClick={() => setChronoActif((v) => !v)}
+              aria-pressed={chronoActif}
+              title={chronoActif ? 'إخفاء المؤقّت' : 'إظهار المؤقّت'}
+              className="tnum inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft hover:border-forest"
+            >
+              <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
+              <span>{chronoActif ? formatChrono(secondes) : 'بلا مؤقّت'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* شريط تقدّم نحيف للأجزاء الـ 3 */}
+        {phase !== 'bilan' && (
+          <div className="mb-4 grid grid-cols-3 gap-1.5" aria-hidden="true">
+            {(['ex1', 'ex2', 'ex3'] as const).map((step, i) => {
+              const currentIdx = phase === 'ex1' ? 0 : phase === 'ex2' ? 1 : 2;
+              return (
+                <span
+                  key={step}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i < currentIdx ? 'bg-forest' : i === currentIdx ? 'bg-gold' : 'bg-line'
+                  }`}
+                />
+              );
+            })}
+          </div>
         )}
 
         {/* ═══════════════ التمرين 1 (5 نقاط) ═══════════════ */}
         {phase === 'ex1' && sujet && (
-          <section className="space-y-3.5">
-            <h2 className="font-naskh text-base font-black text-ink">
-              التمرين 1 · {sujet.labelPortee} (<BdiLtr>5</BdiLtr> ن)
-            </h2>
+          <section key="ex1" className="question-enter space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="oeil">التمرين 1 من 3 · استرجاع المعارف والنص العلمي</p>
+                <h2 className="font-naskh text-xl font-black text-ink">{sujet.labelPortee}</h2>
+              </div>
+              <span className="tnum text-xs font-extrabold text-honey-ink">5 نقاط</span>
+            </div>
 
             {renderBlocQcm(sujet.questionsConnaissance)}
 
@@ -483,10 +422,16 @@ export default function ExamenReadiness({
 
         {/* ═══════════════ التمرين 2 (7 نقاط) ═══════════════ */}
         {phase === 'ex2' && sujet && (
-          <section className="space-y-3.5">
-            <h2 className="font-naskh text-base font-black text-ink">
-              التمرين 2 · المنهجية واستغلال الوثائق (<BdiLtr>7</BdiLtr> ن)
-            </h2>
+          <section key="ex2" className="question-enter space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="oeil">التمرين 2 من 3 · المنهجية واستغلال الوثائق</p>
+                <h2 className="font-naskh text-xl font-black text-ink">
+                  فكّ التعليمة وحماية النقاط على الورقة
+                </h2>
+              </div>
+              <span className="tnum text-xs font-extrabold text-honey-ink">7 نقاط</span>
+            </div>
 
             {renderBlocQcm(sujet.questionsMethodologie)}
 
@@ -515,10 +460,16 @@ export default function ExamenReadiness({
 
         {/* ═══════════════ التمرين 3 (8 نقاط) ═══════════════ */}
         {phase === 'ex3' && sujet && (
-          <section className="space-y-3.5">
-            <h2 className="font-naskh text-base font-black text-ink">
-              التمرين 3 · الاستدلال العلمي (<BdiLtr>8</BdiLtr> ن)
-            </h2>
+          <section key="ex3" className="question-enter space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="oeil">التمرين 3 من 3 · الاستدلال العلمي وصيد الفخاخ</p>
+                <h2 className="font-naskh text-xl font-black text-ink">
+                  مسعى علمي وتفسير نتائج تجريبية
+                </h2>
+              </div>
+              <span className="tnum text-xs font-extrabold text-honey-ink">8 نقاط</span>
+            </div>
 
             {renderBlocQcm(sujet.questionsRaisonnement)}
 
@@ -545,7 +496,7 @@ export default function ExamenReadiness({
 
         {/* ═══════════════ بطاقة النتيجة /20 ═══════════════ */}
         {phase === 'bilan' && resultat && sujet && (
-          <section className="space-y-4" data-testid="readiness-bilan">
+          <section key="bilan" className="feedback-reveal space-y-4" data-testid="readiness-bilan">
             <div className="carte border-forest/35 bg-paper p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
                 <div>
@@ -695,7 +646,7 @@ export default function ExamenReadiness({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPhase('setup')}
+                  onClick={() => demarrer(portee, uniteChoisie)}
                   className="btn btn-secondary min-h-[44px] flex-1 text-xs"
                 >
                   اختبار جديد ↻
@@ -711,7 +662,7 @@ export default function ExamenReadiness({
             </div>
 
             {afficherCorrection && (
-              <div className="carte space-y-2.5 p-4">
+              <div className="carte feedback-reveal space-y-2.5 p-4">
                 <h3 className="text-sm font-extrabold text-ink">مراجعة الأسئلة والشرح المنهجي</h3>
                 {[
                   ...sujet.questionsConnaissance,
@@ -752,6 +703,6 @@ export default function ExamenReadiness({
           </section>
         )}
       </div>
-    </FocusShell>
+    </div>
   );
 }

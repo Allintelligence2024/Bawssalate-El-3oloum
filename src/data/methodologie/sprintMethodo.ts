@@ -185,7 +185,7 @@ export function genererQuestionsSprint(seed = Date.now()): QuestionSprintMethodo
 }
 
 const TITRES_OUTILS_SPRINT: Record<OutilCibleSprint, string> = {
-  taches: 'مغلقة أم مفتوحة؟ + الأفعال الحِربائية',
+  taches: 'مغلقة أم مفتوحة؟ + أفعال تتغيّر حسب السياق',
   conclusions: 'مصنع الاستنتاج والعلاقة ≠ التفسير',
   schemas3: 'الرسوم الثلاثة + باني المخطط المزدوج',
   traducteur: 'مترجم المصطلح الوزاري',
