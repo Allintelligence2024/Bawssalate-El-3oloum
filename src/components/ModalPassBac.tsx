@@ -19,6 +19,7 @@ import {
   type PassBacEtat,
   type RaisonPassBac,
 } from '../utils/passBac';
+import { NOMBRE_SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
 import { BdiLtr } from './BdiLtr';
 
 interface Props {
@@ -47,8 +48,8 @@ const CONTEXTE_RAISON: Record<RaisonPassBac, { titre: string; detail: string }> 
     detail: 'فعّل Pass Bac لتفكيك تعليمات البكالوريا بأشعّة X-Ray بلا حدود طوال الموسم.',
   },
   sujets_bac: {
-    titre: 'موضوع ضمن أرشيف 30 موضوع بكالوريا (2013–2026)',
-    detail: 'موضوعا دورة 2026 مفتوحان بالكامل مجانًا. فعّل Pass Bac لفتح المواضيع الـ 30 كاملة بالوثائق والتصحيح النموذجي.',
+    titre: `موضوع ضمن أرشيف ${NOMBRE_SUJETS_OFFICIELS} موضوع بكالوريا (2013–2026)`,
+    detail: `موضوعا دورة 2026 مفتوحان بالكامل مجانًا. فعّل Pass Bac لفتح المواضيع الـ ${NOMBRE_SUJETS_OFFICIELS} كاملة بالوثائق والتصحيح النموذجي.`,
   },
   simulation: {
     titre: 'محاكاة البكالوريا الرسمية (4 سا 30 د)',
@@ -106,7 +107,7 @@ const COMPARATIF_5_MODULES: {
   {
     module: 'مواضيع البكالوريا',
     gratuit: 'موضوعان رسميان كاملان (دورة 2026)',
-    passBac: '30 موضوعًا من 2013 إلى 2026 + محاكاة 4سا30 + 6 تمارين قصوى',
+    passBac: `${NOMBRE_SUJETS_OFFICIELS} موضوعًا من 2013 إلى 2026 + محاكاة 4سا30 + 6 تمارين قصوى`,
   },
   {
     module: 'الاختبارات والتحرير',
@@ -185,7 +186,7 @@ export default function ModalPassBac({
               Pass Bac — <BdiLtr className="tnum">{PRIX_PASS_BAC_DA}</BdiLtr> دج فقط
             </h2>
             <p className="mt-0.5 text-xs font-semibold text-mute">
-              دفعة واحدة صالحة حتى جوان 2026 · بلا اشتراك شهري ولا تجديد تلقائي.
+              دفعة واحدة صالحة حتى جوان 2027 · بلا اشتراك شهري ولا تجديد تلقائي.
             </p>
           </div>
           <button
@@ -215,7 +216,7 @@ export default function ModalPassBac({
                     <BdiLtr>Pass Bac</BdiLtr> مفعّل على جهازك بالكامل
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    كل الوحدات الـ 11، المواضيع الـ 30، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
+                    كل الوحدات الـ 11، المواضيع الـ {NOMBRE_SUJETS_OFFICIELS}، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
                     غدًا»، والصوتيات الكاملة مفتوحة لك حتى{' '}
                     <BdiLtr className="tnum font-bold text-ink">{DATE_EXPIRATION_PASS_BAC}</BdiLtr>.
                   </p>
@@ -314,7 +315,7 @@ export default function ModalPassBac({
                 </li>
                 <li>
                   أدخل الكود أدناه بالشكل <BdiLtr className="font-mono font-bold text-ink">BSL26-XXXX-XXXX</BdiLtr>{' '}
-                  لفتح كل شيء فورًا حتى <strong className="text-ink">جوان 2026</strong>.
+                  لفتح كل شيء فورًا حتى <strong className="text-ink">جوان 2027</strong>.
                 </li>
               </ol>
 

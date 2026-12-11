@@ -106,7 +106,7 @@ describe('LecteurAudioMourchid', () => {
     Object.defineProperty(audio!, 'play', { value: playMock, configurable: true });
     Object.defineProperty(audio!, 'pause', { value: pauseMock, configurable: true });
 
-    const btnLecture = zone.querySelector('button[aria-label="تشغيل صوت المستكشف"]') as HTMLButtonElement;
+    const btnLecture = zone.querySelector('button[aria-label="تشغيل المُلخّص الصوتي"]') as HTMLButtonElement;
     expect(btnLecture).not.toBeNull();
     await act(async () => {
       btnLecture.click();
@@ -126,7 +126,7 @@ describe('LecteurAudioMourchid', () => {
     });
     expect(audio!.currentTime).toBe(18);
 
-    const btnPause = zone.querySelector('button[aria-label="إيقاف مؤقّت لصوت المستكشف"]') as HTMLButtonElement;
+    const btnPause = zone.querySelector('button[aria-label="إيقاف مؤقّت للملخّص الصوتي"]') as HTMLButtonElement;
     expect(btnPause).not.toBeNull();
     await act(async () => {
       btnPause.click();
@@ -162,7 +162,7 @@ describe('LecteurAudioMourchid', () => {
 
   it('en mode hors-ligne sans cache, désactive les contrôles et ouvre la transcription automatiquement', async () => {
     const zone = await rendre(<LecteurAudioMourchid piste={pisteU1} horsLigneForce />);
-    const btnLecture = zone.querySelector('button[aria-label="تشغيل صوت المستكشف"]') as HTMLButtonElement;
+    const btnLecture = zone.querySelector('button[aria-label="تشغيل المُلخّص الصوتي"]') as HTMLButtonElement;
     expect(btnLecture.disabled).toBe(true);
     expect(zone.querySelector('[role="status"]')?.textContent).toBe(MESSAGE_AUDIO_HORS_LIGNE);
     expect(zone.textContent).toContain('السلام عليكم يا أبطال الباك، واش راكم؟');
@@ -191,20 +191,20 @@ describe('LecteurAudioMourchid', () => {
     });
 
     // 1. Lancer la capsule U1
-    const btnCap1 = zone.querySelectorAll('button[aria-label="تشغيل صوت المستكشف"]')[0] as HTMLButtonElement;
+    const btnCap1 = zone.querySelectorAll('button[aria-label="تشغيل المُلخّص الصوتي"]')[0] as HTMLButtonElement;
     await act(async () => btnCap1.click());
     expect(mocks[0].play).toHaveBeenCalledTimes(1);
     expect(zone.querySelectorAll('[data-etat-lecture="actif"]')).toHaveLength(1);
 
     // 2. Lancer la capsule U2 -> U1 est automatiquement mise en pause
-    const btnCap2 = zone.querySelector('button[aria-label="تشغيل صوت المستكشف"]') as HTMLButtonElement;
+    const btnCap2 = zone.querySelector('button[aria-label="تشغيل المُلخّص الصوتي"]') as HTMLButtonElement;
     await act(async () => btnCap2.click());
     expect(mocks[0].pause).toHaveBeenCalledTimes(1);
     expect(mocks[1].play).toHaveBeenCalledTimes(1);
     expect(zone.querySelectorAll('[data-etat-lecture="actif"]')).toHaveLength(1);
 
     // 3. Lancer le résumé de leçon -> U2 est automatiquement mise en pause
-    const btnLecon = zone.querySelector('button[aria-label="استمع للملخّص بصوت المستكشف"]') as HTMLButtonElement;
+    const btnLecon = zone.querySelector('button[aria-label="استمع للملخّص الصوتي"]') as HTMLButtonElement;
     await act(async () => btnLecon.click());
     expect(mocks[1].pause).toHaveBeenCalledTimes(1);
     expect(mocks[2].play).toHaveBeenCalledTimes(1);

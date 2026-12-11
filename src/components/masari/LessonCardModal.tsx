@@ -5,6 +5,7 @@
 //   - عند إتمام الدرس (حيّة)، تتيح «تحدي الباك السريع» من بنك QCM_LECONS لترقيتها إلى التاج الذهبي
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { UNITE_PAR_ID, titreItem, type ItemChemin } from '../../data/programme';
 import {
   MASARI_UNITES,
@@ -115,10 +116,10 @@ export default function LessonCardModal({
       </span>
     );
 
-  return (
+  const modalContent = (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/60 p-3 backdrop-blur-[2px] sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="masari-card-title"
@@ -126,7 +127,7 @@ export default function LessonCardModal({
         if (e.target === e.currentTarget) onFermer();
       }}
     >
-      <div className="w-full max-w-[440px] overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl">
+      <div className="my-auto w-full max-w-[440px] overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl">
         {/* Banner Header */}
         <div
           className="relative px-4 pb-4 pt-4 text-on-primary"
@@ -322,4 +323,6 @@ export default function LessonCardModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

@@ -68,7 +68,7 @@ describe('شاشة «مستواي» المبسّطة وزرّ الإعدادات
     const arbre = zone!.querySelector('[data-testid="arbre-analyse-dashboard"]') as HTMLElement;
     expect(arbre).toBeTruthy();
     expect(arbre.parentElement?.hasAttribute('hidden')).toBe(false);
-    expect(zone!.textContent).toContain('مستواك الحالي');
+    expect(zone!.textContent).toContain('البوصلة الحديدية');
     expect(zone!.textContent).toContain('3 مجالات ← 11 وحدة رسمية');
 
     const nomInput = zone!.querySelector<HTMLInputElement>('#nom')!;

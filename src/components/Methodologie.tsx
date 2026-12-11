@@ -1,9 +1,11 @@
 // منهجية البوصلة — مسار ورقة البكالوريا في 4 خطوات موجّهة (اقرأ ← خطّط ← حرّر ← صحّح) + قاموس 26 فعلًا
 // يحافظ على فتح «مختبر الفضول» (Boussole) عند الدخول بدون modeInitial='niveaux'.
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, Lock, SlidersHorizontal } from 'lucide-react';
 import Boussole from './Boussole';
 import FocusShell from './FocusShell';
+import DefiCorrigeCopie90s from './methodologie/DefiCorrigeCopie90s';
+import MethodeExpressPanel from './methodologie/MethodeExpressPanel';
+import { noterReponse } from '../utils/stats';
 import {
   abonnerPassBac,
   demanderPassBac,
@@ -192,10 +194,14 @@ type VueLabo =
   | 'gestionTemps'
   | 'traducteur'
   | 'correcteur'
-  | 'dictionnaire';
+  | 'dictionnaire'
+  | 'corrige90s';
 
 interface MetaOutil {
-  id: Exclude<VueLabo, 'boussole' | 'hub' | 'sprint' | 'simulateur' | 'diagnostic' | 'dictionnaire'>;
+  id: Exclude<
+    VueLabo,
+    'boussole' | 'hub' | 'sprint' | 'simulateur' | 'diagnostic' | 'dictionnaire' | 'corrige90s'
+  >;
   etape: EtapeParcoursMethodo;
   titre: string;
   sousTitre: string;
@@ -404,6 +410,7 @@ const VUES_DIRECTES_VALIDES = new Set<VueLabo>([
   'traducteur',
   'correcteur',
   'dictionnaire',
+  'corrige90s',
 ]);
 
 export default function Methodologie({
@@ -531,6 +538,10 @@ export default function Methodologie({
     setAfficherExtrasEtape(false);
   }, [etapeHubActive]);
 
+  function compterListes(obj: object): number {
+    return Object.values(obj).reduce((sum, val) => sum + (Array.isArray(val) ? val.length : 0), 0);
+  }
+
   function majProgres(modif: (prev: ProgresLaboReponse) => ProgresLaboReponse) {
     setProgres((prev) => {
       const suivant = modif(prev);
@@ -540,27 +551,30 @@ export default function Methodologie({
   }
 
   function majProgresKitfi(modif: (prev: ProgresKitfi) => ProgresKitfi) {
-    setProgresKitfi((prev) => {
-      const suivant = modif(prev);
-      sauvegarderProgresKitfi(suivant);
-      return suivant;
-    });
+    const suivant = modif(progresKitfi);
+    if (compterListes(suivant) > compterListes(progresKitfi)) {
+      noterReponse('atelier', true);
+    }
+    sauvegarderProgresKitfi(suivant);
+    setProgresKitfi(suivant);
   }
 
   function majProgresPro(modif: (prev: ProgresKitfiPro) => ProgresKitfiPro) {
-    setProgresPro((prev) => {
-      const suivant = modif(prev);
-      sauvegarderProgresKitfiPro(suivant);
-      return suivant;
-    });
+    const suivant = modif(progresPro);
+    if (compterListes(suivant) > compterListes(progresPro)) {
+      noterReponse('atelier', true);
+    }
+    sauvegarderProgresKitfiPro(suivant);
+    setProgresPro(suivant);
   }
 
   function majProgresVague1(modif: (prev: ProgresKitfiVague1) => ProgresKitfiVague1) {
-    setProgresVague1((prev) => {
-      const suivant = modif(prev);
-      sauvegarderProgresVague1(suivant);
-      return suivant;
-    });
+    const suivant = modif(progresVague1);
+    if (compterListes(suivant) > compterListes(progresVague1)) {
+      noterReponse('atelier', true);
+    }
+    sauvegarderProgresVague1(suivant);
+    setProgresVague1(suivant);
   }
 
   function enregistrerDiagnostic(res: ResultatDiagnosticMethodo) {
@@ -568,6 +582,7 @@ export default function Methodologie({
     sauvegarderDiagnosticMethodo(res);
     setEtapeHubActive(res.etapeFaible);
     sauverIdeeBac(GUIDE_MOUSTAKCHIF_ATELIER.diagnostic.ideeVault);
+    noterReponse('atelier', res.scoreTotal >= Math.ceil(res.totalQuestions / 2));
   }
 
   function enregistrerSprint(score: number, pointsSauves: number) {
@@ -581,9 +596,13 @@ export default function Methodologie({
       return suivant;
     });
     sauverIdeeBac(GUIDE_MOUSTAKCHIF_ATELIER.sprint.ideeVault);
+    noterReponse('atelier', score >= 3);
   }
 
   function enregistrerSimulateur(id: string) {
+    if (!simReussis.includes(id)) {
+      noterReponse('atelier', true);
+    }
     setSimReussis((prev) => {
       const suivant = ajouterUnique(prev, id);
       sauvegarderSimulateursReussis(suivant);
@@ -593,6 +612,9 @@ export default function Methodologie({
   }
 
   function enregistrerAnalyseProf(id: string) {
+    if (!analysesProfReussies.includes(id)) {
+      noterReponse('atelier', true);
+    }
     setAnalysesProfReussies((prev) => {
       const suivant = ajouterUnique(prev, id);
       sauvegarderAnalysesProfReussies(suivant);
@@ -602,6 +624,9 @@ export default function Methodologie({
   }
 
   function enregistrerRadarReussi(id: string) {
+    if (!radarReussis.includes(id)) {
+      noterReponse('atelier', true);
+    }
     setRadarReussis((prev) => {
       const suivant = ajouterUnique(prev, id);
       sauvegarderRadarReussis(suivant);
@@ -611,6 +636,9 @@ export default function Methodologie({
   }
 
   function enregistrerRedactionZero(id: string) {
+    if (!redactionZeroReussis.includes(id)) {
+      noterReponse('atelier', true);
+    }
     setRedactionZeroReussis((prev) => {
       const suivant = ajouterUnique(prev, id);
       sauvegarderRedactionZeroPiegeReussis(suivant);
@@ -620,6 +648,9 @@ export default function Methodologie({
   }
 
   function enregistrerTempsReussi(id: string) {
+    if (!tempsReussis.includes(id)) {
+      noterReponse('atelier', true);
+    }
     setTempsReussis((prev) => {
       const suivant = ajouterUnique(prev, id);
       sauvegarderScenariosTempsReussis(suivant);
@@ -670,6 +701,7 @@ export default function Methodologie({
   }
 
   function handleVerbeReussi(id: string, sansErreur: boolean) {
+    noterReponse('atelier', sansErreur);
     majProgres((p) => ({ ...p, verbesReussis: ajouterUnique(p.verbesReussis, id) }));
     sauverIdeeBac(GUIDE_MOUSTAKCHIF_ATELIER.verbes.ideeVault);
     setVictoireVue('verbes');
@@ -681,6 +713,7 @@ export default function Methodologie({
   }
 
   function handleDocumentTermine(cas: CasDocument, erreursTotales: number) {
+    noterReponse('atelier', erreursTotales === 0);
     majProgres((p) => ({ ...p, documentsFaits: ajouterUnique(p.documentsFaits, cas.id) }));
     sauverIdeeBac(GUIDE_MOUSTAKCHIF_ATELIER.documents.ideeVault);
     setVictoireVue('documents');
@@ -692,6 +725,7 @@ export default function Methodologie({
   }
 
   function handleCopieTerminee(copie: CopieCorrecteur, fauxPositifs: number) {
+    noterReponse('atelier', fauxPositifs === 0);
     majProgres((p) => ({ ...p, copiesFaites: ajouterUnique(p.copiesFaites, copie.id) }));
     sauverIdeeBac(GUIDE_MOUSTAKCHIF_ATELIER.correcteur.ideeVault);
     setVictoireVue('correcteur');
@@ -762,17 +796,12 @@ export default function Methodologie({
     copiesTotal: stats.copiesTotal,
   });
 
-  const carteGps = calculerHeroUniqueMethodo(radarFuites, diagnostic);
-
   function compterOutil(id: MetaOutil['id']): { faits: number; total: number } {
     return snapshot.parOutil[id];
   }
 
-  function compterEtape(etapeId: EtapeParcoursMethodo): { faits: number; total: number } {
-    return snapshot.parEtape[etapeId];
-  }
-
   function titreVueActive(v: VueLabo): string {
+    if (v === 'corrige90s') return 'صحّح ورقة زميلك · 90 ثا';
     if (v === 'diagnostic') return 'تشخيص نقطة ضعفك (3 د)';
     if (v === 'sprint') return 'سبرينت 2 د (5 فخاخ)';
     if (v === 'simulateur') return 'محاكي التمرين 5–7–8';
@@ -799,17 +828,12 @@ export default function Methodologie({
   const ideeDejaDansBanque = Boolean(
     ideeGuideActive && ideesBac.some((it) => it.id === ideeGuideActive.id),
   );
-
-  const tousOutilsEtapeActive = OUTILS_PARCOURS.filter((o) => o.etape === etapeHubActive);
-  const outilsPrincipauxEtape = LADDER_PAR_ETAPE[etapeHubActive]
-    .map((id) => tousOutilsEtapeActive.find((o) => o.id === id))
-    .filter((o): o is MetaOutil => Boolean(o));
-  const outilsExtrasEtape = tousOutilsEtapeActive.filter(
-    (o) => !LADDER_PAR_ETAPE[etapeHubActive].includes(o.id),
-  );
-  const outilsAffiches = afficherExtrasEtape
-    ? [...outilsPrincipauxEtape, ...outilsExtrasEtape]
-    : outilsPrincipauxEtape;
+  void radarFuites;
+  void etapeHubActive;
+  void afficherExtrasEtape;
+  void ETAPES_PARCOURS;
+  void LADDER_PAR_ETAPE;
+  void calculerHeroUniqueMethodo;
 
   const modalesAuxiliaires = (
     <>
@@ -829,11 +853,11 @@ export default function Methodologie({
   );
 
   const hubContenu = (
-    <div className="space-y-4" data-testid="methodo-hub-4steps">
-      {/* 1. الشريط العلوي المدمج (48px) مع قائمة الأدوات الثانوية */}
+    <div className="studio-page space-y-4" data-testid="methodo-hub-4steps">
+      {/* 1. الشريط العلوي المدمج (48px) مع الأدوات السريعة — صفر SVG */}
       <header
         data-testid="methodo-hub-topbar"
-        className="relative flex min-h-[48px] items-center justify-between gap-2 border-b border-line pb-2.5"
+        className="relative flex min-h-[48px] items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-2.5"
       >
         <div className="flex min-w-0 items-center gap-2">
           <button
@@ -841,12 +865,12 @@ export default function Methodologie({
             onClick={onFermer}
             data-testid="btn-retour-methodo-hub"
             aria-label="رجوع إلى الباك والمنهجية"
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-forest"
+            className="studio-btn-quiet px-2.5 text-xs"
           >
             <span aria-hidden="true">→</span>
             <span>رجوع</span>
           </button>
-          <h1 className="font-naskh truncate text-base font-black text-ink sm:text-lg">
+          <h1 className="font-naskh truncate text-base font-black text-[var(--studio-ink)] sm:text-lg">
             منهجية البوصلة
           </h1>
         </div>
@@ -856,7 +880,7 @@ export default function Methodologie({
             type="button"
             onClick={() => setCarnetPocheOuvert(true)}
             data-testid="btn-carnet-poche"
-            className="min-h-[40px] rounded-xl border border-forest/30 bg-sage-soft/55 px-2.5 text-xs font-extrabold text-forest transition hover:bg-sage-soft"
+            className="studio-btn-quiet px-2.5 text-xs"
           >
             كراس الجيب
           </button>
@@ -866,12 +890,12 @@ export default function Methodologie({
             data-testid="btn-menu-outils-methodo"
             aria-expanded={menuOutilsOuvert}
             aria-label="أدوات إضافية للمنهجية"
-            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-ink"
+            className="studio-btn-quiet px-2.5 text-xs"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>أدوات</span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 transition-transform ${menuOutilsOuvert ? 'rotate-180' : ''}`}
+            <span
+              className="studio-chevron ms-0.5 opacity-75"
+              data-open={menuOutilsOuvert ? 'true' : 'false'}
               aria-hidden="true"
             />
           </button>
@@ -880,7 +904,7 @@ export default function Methodologie({
         {menuOutilsOuvert && (
           <div
             data-testid="menu-outils-methodo"
-            className="absolute left-0 top-[54px] z-30 w-60 rounded-2xl border border-line bg-paper p-2 shadow-lg"
+            className="studio-card absolute left-0 top-[54px] z-30 w-60 p-2 shadow-xl"
           >
             <button
               type="button"
@@ -889,10 +913,10 @@ export default function Methodologie({
                 setMenuOutilsOuvert(false);
                 setBanqueIdeesOuverte(true);
               }}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-[var(--studio-ink)] transition hover:bg-[var(--studio-surface-muted)]"
             >
               <span>بنك أفكاري للباك</span>
-              <BdiLtr className="tnum text-[11px] text-forest">{nb(ideesBac.length)}</BdiLtr>
+              <BdiLtr className="tnum text-[11px] text-[var(--studio-emerald)]">{nb(ideesBac.length)}</BdiLtr>
             </button>
             <button
               type="button"
@@ -901,10 +925,10 @@ export default function Methodologie({
                 setMenuOutilsOuvert(false);
                 setVue('dictionnaire');
               }}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-[var(--studio-ink)] transition hover:bg-[var(--studio-surface-muted)]"
             >
               <span>محلّل التعليمة X-Ray</span>
-              <ChevronLeft className="h-4 w-4 text-mute" aria-hidden="true" />
+              <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -913,10 +937,10 @@ export default function Methodologie({
                 setMenuOutilsOuvert(false);
                 setVue('sprint');
               }}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-[var(--studio-ink)] transition hover:bg-[var(--studio-surface-muted)]"
             >
               <span>سبرينت 2 د (5 فخاخ)</span>
-              <ChevronLeft className="h-4 w-4 text-mute" aria-hidden="true" />
+              <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -925,144 +949,29 @@ export default function Methodologie({
                 setMenuOutilsOuvert(false);
                 setVue('simulateur');
               }}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-ink transition hover:bg-bg"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-right text-xs font-extrabold text-[var(--studio-ink)] transition hover:bg-[var(--studio-surface-muted)]"
             >
               <span>محاكي التمرين 5–7–8</span>
               {!passActif ? (
-                <Lock className="h-3.5 w-3.5 text-honey-ink" aria-hidden="true" />
+                <span className="studio-lock-glyph text-[var(--studio-brass)]" aria-label="Pass Bac" />
               ) : (
-                <ChevronLeft className="h-4 w-4 text-mute" aria-hidden="true" />
+                <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
               )}
             </button>
           </div>
         )}
       </header>
 
-      {/* 2. بطاقة البطل الوحيدة (مصدر واحد بلا تضارب، وزرّ أخضر وحيد) */}
-      <section
-        data-testid="carte-gps-methodo"
-        className="carte border-forest/30 bg-paper p-4 sm:p-5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-extrabold text-forest">{carteGps.badge}</p>
-          <span
-            className={`tnum rounded-lg px-2 py-0.5 text-xs font-black ${
-              carteGps.source === 'radar'
-                ? 'bg-clay-soft/60 text-clay'
-                : 'bg-honey-soft text-honey-ink'
-            }`}
-          >
-            <BdiLtr>{carteGps.pointsVal.replace(/\s*ن$/, '')}</BdiLtr> ن
-          </span>
-        </div>
-
-        <h2 className="font-naskh mt-1.5 text-lg font-black leading-snug text-ink">
-          {carteGps.titre}
-        </h2>
-        <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-          {carteGps.description}
-        </p>
-
-        <button
-          type="button"
-          onClick={() => {
-            setEtapeHubActive(carteGps.cibleEtape);
-            setVue(carteGps.cibleVue as VueLabo);
-          }}
-          data-testid="cta-principal-methodo"
-          className="btn btn-primary mt-3.5 min-h-[48px] w-full px-5 text-sm font-extrabold"
-        >
-          {carteGps.ctaLabel}
-        </button>
-      </section>
-
-      {/* 3. المسار في 4 خطوات نظيفة (بلا مقامات ضخمة ولا تكرار شارات) */}
-      <section className="space-y-3" aria-label="مسار ورقة البكالوريا">
-        <div
-          className="grid grid-cols-4 gap-1.5"
-          role="tablist"
-          aria-label="خطوات ورقة البكالوريا"
-        >
-          {ETAPES_PARCOURS.map((etape) => {
-            const actif = etapeHubActive === etape.id;
-            const c = compterEtape(etape.id);
-            const etapeFinie = c.total > 0 && c.faits >= c.total;
-            return (
-              <button
-                key={etape.id}
-                type="button"
-                role="tab"
-                aria-selected={actif}
-                onClick={() => setEtapeHubActive(etape.id)}
-                className={`flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-black transition ${
-                  actif
-                    ? 'border-forest bg-forest text-on-primary shadow-sm'
-                    : 'border-line bg-paper text-ink hover:border-forest/45'
-                }`}
-              >
-                <span className="truncate">{etape.titreCourt}</span>
-                {etapeFinie && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="space-y-2" role="list">
-          {outilsAffiches.map((outil) => {
-            const c = compterOutil(outil.id);
-            const termine = c.total > 0 && c.faits >= c.total;
-            const verrouille = !peutOuvrirVueMethodo(outil.id, passActif);
-            return (
-              <button
-                key={outil.id}
-                type="button"
-                role="listitem"
-                onClick={() => setVue(outil.id)}
-                aria-label={`${outil.titre}${verrouille ? ' — Pass Bac' : ''}`}
-                className="carte flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-right transition hover:border-forest"
-              >
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-naskh truncate text-sm font-black text-ink sm:text-base">
-                    {outil.titre}
-                  </h3>
-                  <p className="mt-0.5 truncate text-xs text-ink-soft">
-                    {outil.description}
-                  </p>
-                </div>
-
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-bg text-ink-soft">
-                  {termine ? (
-                    <Check className="h-4.5 w-4.5 text-forest" aria-label="منجزة" />
-                  ) : verrouille ? (
-                    <Lock className="h-4 w-4 text-honey-ink" aria-label="Pass Bac" />
-                  ) : (
-                    <ChevronLeft className="h-4.5 w-4.5 text-forest" aria-hidden="true" />
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {outilsExtrasEtape.length > 0 && (
-          <button
-            type="button"
-            data-testid="btn-toggle-extras-etape"
-            onClick={() => setAfficherExtrasEtape((v) => !v)}
-            className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-paper/70 px-3 text-xs font-extrabold text-ink-soft transition hover:border-forest hover:text-ink"
-          >
-            <span>
-              {afficherExtrasEtape
-                ? 'إخفاء الورشات الإضافية'
-                : `ورشات إضافية (${nb(outilsExtrasEtape.length)})`}
-            </span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${afficherExtrasEtape ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-        )}
-      </section>
+      {/* 2. واجهة المنهجية السريعة (90 ثانية · 5 قوالب · قاموس + ورشات اختيارية) */}
+      <MethodeExpressPanel
+        passActif={passActif}
+        onLancerDefi90s={() => setVue('corrige90s')}
+        onOuvrirDictionnaire26={() => setCarnetPocheOuvert(true)}
+        onOuvrirAtelierOptionnel={(cible) => {
+          setEtapeHubActive(cible.piste);
+          setVue(cible.vue as VueLabo);
+        }}
+      />
     </div>
   );
 
@@ -1078,7 +987,7 @@ export default function Methodologie({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-black text-forest">
-              ✓ أحسنت! حميت <BdiLtr>{cibleBacActive.pointsProteges}</BdiLtr> على ورقة الباك
+              ✓ أحسنت! حميت {cibleBacActive.pointsProteges} على ورقة الباك
             </p>
             <span className="text-[11px] font-bold text-ink-soft">
               {cibleBacActive.labelBac}
@@ -1178,6 +1087,9 @@ export default function Methodologie({
         <AtelierBriquesReponse
           reussis={briquesV2Reussis}
           onReussi={(id) => {
+            if (!briquesV2Reussis.includes(id)) {
+              noterReponse('atelier', true);
+            }
             setBriquesV2Reussis((prev) => {
               const next = ajouterUnique(prev, id);
               sauvegarderBriquesV2Reussis(next);
@@ -1402,6 +1314,18 @@ export default function Methodologie({
       )}
     </>
   );
+
+  if (vue === 'corrige90s') {
+    return (
+      <>
+        <DefiCorrigeCopie90s
+          uniteId={uniteInitiale}
+          onQuitter={() => setVue('hub')}
+        />
+        {modalesAuxiliaires}
+      </>
+    );
+  }
 
   if (enModeFocus) {
     return (

@@ -85,7 +85,7 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
       aria-modal="true"
       aria-labelledby="onboarding-titre"
       data-testid="onboarding-rapide"
-      className="fixed inset-0 z-[100] overflow-y-auto bg-cream"
+      className="fixed inset-0 z-50 overflow-y-auto studio-modal-backdrop"
     >
       <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-8">
         <div className="mb-4 flex items-center justify-between gap-2">

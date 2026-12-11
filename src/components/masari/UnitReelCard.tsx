@@ -201,7 +201,7 @@ export default function UnitReelCard({
       ref={cardRef}
       data-unit-id={uniteId}
       aria-label={`الوحدة ${nb(unite.numero)}: ${unite.titre}`}
-      className={`masari-reel-card ${awakeClass} relative overflow-hidden rounded-3xl border border-line bg-paper p-3.5 shadow-sm sm:p-5`}
+      className={`masari-reel-card ${awakeClass} studio-card relative overflow-hidden rounded-3xl p-3.5 sm:p-5`}
       style={{ '--masari-glow': domaineMeta.glowRgba } as React.CSSProperties}
     >
       {/* Bold Harmonized Unit Banner */}
@@ -222,8 +222,10 @@ export default function UnitReelCard({
               <span className="rounded-full bg-white/18 px-2 py-0.5 text-[10.5px] font-extrabold">
                 الوحدة {nb(unite.numero)}
               </span>
-              <span className="rounded-full border border-amber-200/35 bg-amber-300/20 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-100">
-                وزن الباك {nb(unite.poidsBac)}/5 ★
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/35 bg-amber-300/20 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-100">
+                <span>وزن الباك</span>
+                <bdi dir="ltr" className="tnum inline-block whitespace-nowrap">{nb(unite.poidsBac)}/5</bdi>
+                <span aria-hidden="true">★</span>
               </span>
               {toutOr && (
                 <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10.5px] font-black text-amber-950">

@@ -25,7 +25,7 @@ import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paro
 import { useAudioGlobalOptional } from '../context/AudioGlobalContext';
 
 export const STATUT_AUDIO_RESUME = 'ملخّص صوتي — قيد مراجعة الأستاذ';
-export const STATUT_AUDIO_RESUME_VALIDE = 'ملخّص صوتي بصوت المستكشف';
+export const STATUT_AUDIO_RESUME_VALIDE = 'المُلخّص الصوتي للدرس';
 
 interface Props {
   lessonId: string;
@@ -252,7 +252,7 @@ export default function LecteurAudioResume({
           id: pisteIdGlobal,
           url,
           titreAr: `ملخّص: ${piste.titreAr}`,
-          sousTitreAr: 'بصوت المستكشف',
+          sousTitreAr: 'المُلخّص الصوتي',
           dureeEstimee: piste.dureeSecondes,
           texteFallbackAr: piste.texteAr,
         });
@@ -331,20 +331,22 @@ export default function LecteurAudioResume({
     >
       <div className="flex items-center gap-3">
         <div
-          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-paper p-1 ring-2 transition-shadow ${
+          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper text-forest ring-1 transition-shadow ${
             enLectureAffichee || enLectureVoix
-              ? 'animate-pulse ring-forest motion-reduce:animate-none'
+              ? 'ring-2 ring-forest/70'
               : 'ring-sage'
           }`}
           data-etat-lecture={enLectureAffichee || enLectureVoix ? 'actif' : 'repos'}
+          aria-hidden="true"
         >
-          <img
-            src="/mascotte.webp"
-            alt=""
-            width={36}
-            height={36}
-            className="h-9 w-9 object-contain"
-          />
+          <span
+            className="studio-audio-wave"
+            data-playing={enLectureAffichee || enLectureVoix ? 'true' : 'false'}
+          >
+            <span />
+            <span />
+            <span />
+          </span>
         </div>
 
         <div className="min-w-0 flex-1">
@@ -368,7 +370,7 @@ export default function LecteurAudioResume({
               aria-label={
                 enLectureAffichee
                   ? 'إيقاف مؤقّت للملخّص الصوتي'
-                  : 'استمع للملخّص بصوت المستكشف'
+                  : 'استمع للملخّص الصوتي'
               }
               className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                 indisponibleHorsLigne
@@ -378,7 +380,7 @@ export default function LecteurAudioResume({
             >
               {enLectureAffichee ? <IcoPause /> : <IcoLecture />}
               <span>
-                {enLectureAffichee ? 'إيقاف مؤقّت' : 'استمع للملخّص بصوت المستكشف'}
+                {enLectureAffichee ? 'إيقاف مؤقّت' : 'استمع للملخّص الصوتي'}
               </span>
             </button>
 
@@ -482,7 +484,7 @@ export default function LecteurAudioResume({
               }}
               className="rounded-lg border border-forest/40 bg-sage-soft px-2.5 py-1 text-[11px] font-extrabold text-forest-deep hover:bg-sage"
             >
-              {enLectureVoix ? 'إيقاف القراءة' : 'قراءة فورية بصوت المستكشف'}
+              {enLectureVoix ? 'إيقاف القراءة' : 'قراءة فورية للملخّص الصوتي'}
             </button>
           )}
         </div>
@@ -498,8 +500,8 @@ export default function LecteurAudioResume({
               className="text-[11px] font-bold text-forest hover:underline"
             >
               {texteOuvert
-                ? 'إخفاء ملخّص المستكشف المكتوب'
-                : 'قراءة ملخّص المستكشف المكتوب (متاح بلا إنترنت)'}
+                ? 'إخفاء الملخّص المكتوب'
+                : 'قراءة الملخّص المكتوب (متاح بلا إنترنت)'}
             </button>
             <span className="rounded-full bg-paper px-2 py-0.5 text-[10px] font-bold text-forest-deep">
               نصّ الملخّص · يعمل بلا إنترنت
@@ -508,7 +510,7 @@ export default function LecteurAudioResume({
           {texteOuvert && (
             <div className="mt-2 rounded-xl border border-line bg-paper p-3">
               <p className="text-[11px] font-bold text-forest-deep">
-                ملخّص المستكشف المكتوب — {piste.titreAr}
+                الملخّص المكتوب — {piste.titreAr}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-ink">
                 {piste.texteAr}

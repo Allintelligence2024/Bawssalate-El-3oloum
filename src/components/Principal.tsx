@@ -1,31 +1,24 @@
-// الرئيسية («اليوم») — شاشة «طريق واحد» بلا تمرير:
-//   1) ترحيب هادئ + سلسلة الأيام فقط
-//   2) بطاقة «حصّة اليوم» الموحّدة بمبدّل طاقة منزلق (عيان / لاباس / في الفورمة) وزر «ابدأ» واحد
-//   3) شريط سفلي ببطاقتين سريعتين فقط: «عندي فرض غدًا» و«كملت فيديو يوتيوب؟»
+// اليوم — مكتب المراجعة الهادئ (Calm Night Study Desk):
+//   1) شريط سياق مدمج: زرّ تبديل وحدة الليسي مباشرةً + عدّ تنازلي هادئ للباك
+//   2) بطاقة البطل الوحيدة «حصة اليوم» بأيقونة زجاجية زمردية ومبدّل طاقة هادئ وزرّ فعل أخضر وحيد
+//   3) صفّ متوازن لبطاقتين أكاديميتين ثانويتين: «خطة إنقاذ الفرض» + «تثبيت سريع (3 د)»
+// صفر SVG في الواجهة، صفر شخصيات متقافزة، صفر أشرطة XP أو شبكات كرات.
 
 import { useState } from 'react';
-import { Flame, Lock, PlayCircle } from 'lucide-react';
+import { dateBacEffective } from '../config/annee';
 import type { ItemChemin } from '../data/programme';
+import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Energie, Etat } from '../types';
-import { aujourdhui, formatJourAr, joursNb, nb, salue } from '../utils/dates';
+import { resumerUniteCourante } from '../utils/accueilSimplifie';
+import { aujourdhui, differenceJours, nb } from '../utils/dates';
 import { positionClasse, prochaineAction } from '../utils/moteur';
+import { calculerSessionJour } from '../utils/moteurSessionJour';
 import { missionDuJour } from '../utils/planDuJour';
+import { syncActive } from '../utils/sync';
 import {
   bouclierReposDisponibleSemaine,
   jourReposActifAujourdhui,
-  joursConsecutifsAvecBouclier,
 } from '../utils/xp';
-import { resumerUniteCourante } from '../utils/accueilSimplifie';
-import { calculerSessionJour } from '../utils/moteurSessionJour';
-import { syncActive } from '../utils/sync';
-import {
-  IcoBouclier,
-  IcoBoussole,
-  IcoEclair,
-  IcoFlamme,
-  IcoLune,
-  IcoSoleil,
-} from './Icones';
 
 interface Props {
   etat: Etat;
@@ -84,7 +77,6 @@ export default function Principal({
   onVoirUnite,
   onOuvrirUltimes,
   onOuvrirSujetsBac,
-  onOuvrirYoutubeCheck,
   onOuvrirReadiness,
   onOuvrirExamenDemain,
   onSprint3Min,
@@ -105,8 +97,10 @@ export default function Principal({
   const planMission = missionDuJour(etat);
   const position = positionClasse(etat);
   const auj = aujourdhui();
+  const dateBacCible = dateBacEffective(etat.dateBac, auj);
+  const joursRestantsBac = Math.max(1, differenceJours(auj, dateBacCible));
+
   const joursRepos = etat.rythmeBienveillant?.joursRepos ?? [];
-  const jours = joursConsecutifsAvecBouclier(etat.journal, joursRepos, auj);
   const bouclierReposDispo = bouclierReposDisponibleSemaine(joursRepos, auj);
   const jourReposActif = jourReposActifAujourdhui(joursRepos, auj);
 
@@ -117,8 +111,6 @@ export default function Principal({
     etat,
     mission: planMission.mission,
   });
-
-  const energieIndex = CHOIX_ENERGIE.findIndex((c) => c.id === energie);
 
   function lancerMissionMoteur(): void {
     if (action.type === 'reprise' || action.type === 'nouvelle') {
@@ -192,6 +184,18 @@ export default function Principal({
     lancerMissionMoteur();
   }
 
+  function lancerConsolidationRapide(): void {
+    if (onSprint3Min) {
+      onSprint3Min(false);
+      return;
+    }
+    if (onFakh) {
+      onFakh(uniteCourante.unite.id, true, 5);
+      return;
+    }
+    lancerSessionDuJour();
+  }
+
   const invitation =
     aUneMicroVictoire(etat) &&
     !etat.compte &&
@@ -204,233 +208,231 @@ export default function Principal({
   return (
     <div
       id="home-hero"
+      data-testid="home-study-desk"
       dir="rtl"
-      className="ecran-maquette mx-auto flex max-w-2xl flex-col gap-4 px-4 pb-24 pt-5 sm:gap-5 sm:pt-7 lg:pb-12"
+      className="studio-page mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-5 sm:gap-5 sm:pt-7"
     >
-      {/* 1. ترويسة خفيفة: الترحيب وسلسلة الأيام فقط */}
-      <header className="stagger-item flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-naskh truncate text-2xl font-black tracking-tight text-ink">
-            {etat.nom && etat.nom !== 'تلميذ' ? `${salue()}، ${etat.nom}` : salue()}
-          </h1>
-          <p className="mt-0.5 text-xs font-semibold text-mute">{formatJourAr(auj)}</p>
-        </div>
-
-        <span
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-honey-line bg-honey-soft/65 px-3 py-2 text-xs font-black text-honey-ink tnum"
-          aria-label="سلسلة أيامك"
-        >
-          <span className="h-4 w-4 shrink-0" aria-hidden="true">
-            <IcoFlamme />
+      {/* 1. شريط السياق العلوي المدمج (عدّ تنازلي هادئ للباك بلا مبدّل وحدات) */}
+      <header className="studio-enter relative" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-[var(--studio-ink-muted)] sm:text-[13px]">
+            مكتب المراجعة
           </span>
-          <span>{jours > 0 ? joursNb(jours) : 'اليوم الأول'}</span>
-        </span>
+
+          <span
+            data-testid="home-bac-countdown"
+            className="tnum inline-flex shrink-0 items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2 text-xs font-bold text-[var(--studio-ink-muted)]"
+          >
+            باقي <strong className="mx-1 font-black text-[var(--studio-ink)]">{nb(joursRestantsBac)}</strong> يومًا للباك
+          </span>
+        </div>
       </header>
 
-      {/* 2. قلب الشاشة: بطاقة واحدة فقط «حصّة اليوم» بزر تشغيل واحد */}
+      {/* 2. بطاقة البطل الأكاديمية الوحيدة — «حصة اليوم» */}
       <section
         data-testid="home-daily-session"
-        className="hero-quest stagger-item stagger-1"
-        aria-label="حصّة اليوم"
+        aria-label="حصة اليوم"
+        className="studio-hero studio-enter p-5 sm:p-6"
+        style={{ '--studio-stagger': 1 } as React.CSSProperties}
       >
-        <div className="leaf-glow" aria-hidden="true" />
-
-        <div className="relative z-10 flex items-start justify-between gap-3">
+        <div className="relative z-10 flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="kicker">
-                <span className="ico" aria-hidden="true">
-                  <IcoBoussole />
-                </span>
-                حصّة اليوم · {sessionJour.badgeDuree}
-              </p>
-              <span className="rounded-lg bg-white/12 px-2 py-0.5 text-[11px] font-bold text-[#e7f5e4]">
-                الوحدة {nb(uniteCourante.unite.numero)}
+              <span className="text-xs font-extrabold tracking-wide text-emerald-300/95">
+                حصة اليوم
+              </span>
+              <span className="studio-brass-tag tnum px-2.5 py-0.5 text-[11px]">
+                {sessionJour.badgeDuree}
               </span>
             </div>
 
-            <div key={energie} className="session-swap">
-              <h2 className="font-naskh mt-2 text-xl font-black leading-snug text-[#f7fbf8] sm:text-2xl">
-                {sessionJour.titre}
-              </h2>
-              <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-[#dcebd6] sm:text-sm">
-                {sessionJour.sousTitre}
-              </p>
-            </div>
+            <h1 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
+              {sessionJour.titre}
+            </h1>
+            <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[#9BB3A8] sm:text-sm">
+              {sessionJour.sousTitre}
+            </p>
           </div>
 
-          <img
-            src="/mascotte.webp"
-            alt="مستكشف بوصلة العلوم"
-            width={60}
-            height={60}
-            className="hero-mascot-float h-14 w-14 shrink-0 rounded-2xl bg-white/12 p-1.5 object-contain sm:h-16 sm:w-16"
-          />
+          <div
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-16 sm:w-16"
+            aria-hidden="true"
+          >
+            <img
+              src={ICONES_STUDIO.deskStudy}
+              alt=""
+              width={48}
+              height={48}
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
         </div>
 
-        {/* مبدّل الطاقة المنزلق (عيان / لاباس / في الفورمة) */}
+        {/* مبدّل الطاقة الزجاجي المطفأ */}
         <div
-          className="relative z-10 mt-5 grid grid-cols-3 rounded-xl bg-black/25 p-1"
+          className="studio-segment-bar relative z-10 mt-5"
           role="group"
-          aria-label="كيف حالك اليوم"
+          aria-label="مدة وطاقة حصة اليوم"
         >
-          <span
-            className="energie-glider"
-            data-index={energieIndex >= 0 ? energieIndex : 1}
-            aria-hidden="true"
-          />
           {CHOIX_ENERGIE.map((choix) => {
             const actif = energie === choix.id;
-            const Icone =
-              choix.id === 'fatigue' ? IcoLune : choix.id === 'moyen' ? IcoSoleil : IcoEclair;
             return (
               <button
                 key={choix.id}
                 type="button"
                 data-testid={`home-energie-${choix.id}`}
+                data-active={actif ? 'true' : 'false'}
                 aria-pressed={actif}
                 onClick={() => setEnergie(choix.id)}
-                className={`relative z-10 flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                  actif ? 'text-[#16352a]' : 'text-[#eaf5e9]/90 hover:text-white'
-                }`}
+                className="studio-segment-btn flex items-center justify-center gap-1 whitespace-nowrap"
               >
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
-                    <Icone />
-                  </span>
-                  <span>{choix.label}</span>
-                </span>
-                <span
-                  className={`text-[10px] font-bold ${
-                    actif ? 'text-[#2b5a47]' : 'text-[#cde8b8]/85'
-                  }`}
-                >
-                  {choix.duree}
-                </span>
+                <span>{choix.label}</span>
+                <span className="opacity-60">·</span>
+                <span className="tnum opacity-90">{choix.duree}</span>
               </button>
             );
           })}
         </div>
 
+        {/* زرّ الفعل الرئيسي الوحيد في الشاشة */}
         <button
           type="button"
           data-testid="home-btn-daily-session"
-          className="btn-hero relative z-10 mt-4 w-full justify-center"
           onClick={lancerSessionDuJour}
+          className="studio-cta-primary relative z-10 mt-4 w-full px-5 text-[15px]"
         >
-          {sessionJour.libelleBouton}
+          <span>ابدأ الحصة الآن</span>
+          <span aria-hidden="true">←</span>
         </button>
 
         {energie === 'fatigue' && onActiverJourRepos && (
-          <div className="relative z-10 mt-2.5 text-center">
+          <div className="relative z-10 mt-3 text-center">
             {jourReposActif ? (
-              <p role="status" className="text-xs font-bold text-[#cde8b8]">
-                يوم راحة محمي مفعّل لليوم — سلسلتك محفوظة.
+              <p role="status" className="text-xs font-semibold text-emerald-200/85">
+                تم تفعيل يوم راحة محفوظ لليوم.
               </p>
             ) : bouclierReposDispo ? (
               <button
                 type="button"
                 onClick={onActiverJourRepos}
-                className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[#cde8b8] underline underline-offset-4 hover:text-paper"
+                className="min-h-[34px] text-xs font-semibold text-[#9BB3A8] underline underline-offset-4 transition hover:text-[#F3F6F4]"
               >
-                <span className="h-3.5 w-3.5" aria-hidden="true">
-                  <IcoBouclier />
-                </span>
-                أو فعّل يوم راحة محمي (يحفظ السلسلة)
+                أو فعّل يوم راحة محفوظ لليوم
               </button>
             ) : null}
           </div>
         )}
 
         {reposConfirme && (
-          <p className="hero-statut">
-            يكفي اليوم — خذ استراحة، فالتثبيت يحدث أثناء الراحة.
+          <p role="status" className="relative z-10 mt-3 text-center text-xs font-semibold text-emerald-200/90">
+            تمّت مراجعة اليوم — التثبيت العميق يحدث أثناء الراحة.
           </p>
         )}
       </section>
 
-      {/* 3. شريط سفلي ببطاقتين سريعتين فقط: فرض غدًا + بعد اليوتيوب */}
-      {(onOuvrirExamenDemain || onOuvrirYoutubeCheck) && (
-        <div
-          data-testid="home-quick-strip"
-          className="stagger-item stagger-2 grid grid-cols-2 gap-2.5 sm:gap-3"
+      {/* 3. بطاقتان أكاديميتان ثانويتان متوازنتان أسفل البطل */}
+      <section
+        data-testid="home-quick-strip"
+        aria-label="أدوات المراجعة المركّزة"
+        className="studio-enter grid grid-cols-1 gap-3 sm:grid-cols-2"
+        style={{ '--studio-stagger': 2 } as React.CSSProperties}
+      >
+        {onOuvrirExamenDemain && (
+          <button
+            type="button"
+            data-testid="home-btn-survie-top"
+            onClick={() => onOuvrirExamenDemain(uniteCourante.unite.id)}
+            className="studio-card studio-card-interactive flex min-h-[84px] items-center gap-3.5 p-4 text-right border-[var(--studio-brass-border)]"
+          >
+            <div
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2"
+              aria-hidden="true"
+            >
+              <img
+                src={ICONES_STUDIO.rescue}
+                alt=""
+                width={36}
+                height={36}
+                decoding="async"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h2 className="font-naskh truncate text-[15px] font-black text-[var(--studio-ink)]">
+                  خطة إنقاذ الفرض
+                </h2>
+                {!passActif && (
+                  <span
+                    className="studio-lock-glyph shrink-0 text-[var(--studio-brass)]"
+                    aria-label="Pass Bac"
+                  />
+                )}
+              </div>
+              <p className="mt-1 line-clamp-1 text-xs font-medium text-[var(--studio-ink-muted)]">
+                مراجعة مركّزة 25 د لوحدتك الحالية
+              </p>
+            </div>
+          </button>
+        )}
+
+        <button
+          type="button"
+          data-testid="home-btn-quick-fix"
+          onClick={lancerConsolidationRapide}
+          className="studio-card studio-card-interactive flex min-h-[84px] items-center gap-3.5 p-4 text-right"
         >
-          {onOuvrirExamenDemain && (
-            <button
-              type="button"
-              data-testid="home-btn-survie-top"
-              onClick={() => onOuvrirExamenDemain(uniteCourante.unite.id)}
-              className="carte-interactive group flex min-h-[72px] items-center gap-2.5 rounded-2xl border border-honey-line bg-honey-soft/55 px-2.5 py-3 text-right hover:border-honey hover:bg-honey-soft sm:gap-3 sm:px-3.5"
-            >
-              <span
-                className="icon-tile grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-honey-ink text-paper sm:h-10 sm:w-10"
-                aria-hidden="true"
-              >
-                <Flame className="h-4 w-4 sm:h-5 sm:w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="font-naskh block text-[13px] font-black leading-tight text-ink sm:text-sm">
-                  عندي فرض غدًا
-                </span>
-                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-honey-ink">
-                  {!passActif && <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />}
-                  <span>إنقاذ 25 د</span>
-                </span>
-              </span>
-            </button>
-          )}
+          <div
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2"
+            aria-hidden="true"
+          >
+            <img
+              src={ICONES_STUDIO.timer}
+              alt=""
+              width={36}
+              height={36}
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-naskh truncate text-[15px] font-black text-[var(--studio-ink)]">
+              تثبيت سريع (3 د)
+            </h2>
+            <p className="mt-1 line-clamp-1 text-xs font-medium text-[var(--studio-ink-muted)]">
+              أهم الفخاخ والأفعال الأدائية
+            </p>
+          </div>
+        </button>
+      </section>
 
-          {onOuvrirYoutubeCheck && (
-            <button
-              type="button"
-              data-testid="home-btn-youtube"
-              onClick={() => onOuvrirYoutubeCheck(uniteCourante.unite.id)}
-              className="carte-interactive group flex min-h-[72px] items-center gap-2.5 rounded-2xl border border-line bg-paper px-2.5 py-3 text-right hover:border-forest/50 hover:bg-sage-soft/35 sm:gap-3 sm:px-3.5"
-            >
-              <span
-                className="icon-tile grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest sm:h-10 sm:w-10"
-                aria-hidden="true"
-              >
-                <PlayCircle className="h-4 w-4 sm:h-5 sm:w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="font-naskh block text-[13px] font-black leading-tight text-ink sm:text-sm">
-                  كملت فيديو يوتيوب؟
-                </span>
-                <span className="mt-1 block text-[11px] font-bold text-forest">
-                  تثبيت 5 أسئلة
-                </span>
-              </span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* دعوة خفيفة لحفظ التقدّم بعد أوّل انتصار فقط */}
+      {/* دعوة هادئة لحفظ التقدّم بعد أول إنجاز فعلي فقط */}
       {invitation && (
         <section
           aria-label="حفظ تقدّمك"
-          className="stagger-item stagger-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-paper px-4 py-3 text-xs"
+          className="studio-card studio-enter flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+          style={{ '--studio-stagger': 3 } as React.CSSProperties}
         >
-          <p className="font-semibold text-ink-soft">
+          <p className="font-semibold text-[var(--studio-ink-muted)]">
             {syncActive()
-              ? 'أوّل انتصار! احفظ تقدّمك بحساب مجاني لتكمل من أي جهاز.'
-              : 'أوّل انتصار! أضف ملفّك المحلي ليظهر في ورقة المراجعة A4.'}
+              ? 'احفظ تقدّمك بحساب مجاني لتواصل المراجعة من أي جهاز.'
+              : 'أضف اسمك وولايتك ليظهر في ورقة المراجعة القابلة للطباعة.'}
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={invitation.creer}
-              className="rounded-lg bg-forest px-3 py-1.5 font-extrabold text-paper"
+              className="studio-btn-quiet px-3 py-1.5 text-xs font-extrabold"
             >
-              {syncActive() ? 'أنشئ حسابي' : 'سجّل اسمي وولايتي'}
+              {syncActive() ? 'حفظ التقدّم' : 'إضافة الاسم'}
             </button>
             <button
               type="button"
               onClick={invitation.plusTard}
-              className="rounded-lg px-2 py-1.5 font-bold text-mute hover:text-ink"
+              className="px-2 py-1.5 text-xs font-semibold text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
             >
-              {syncActive() ? 'نكمّل بلا حساب' : 'نكمّل هكذا'}
+              لاحقًا
             </button>
           </div>
         </section>

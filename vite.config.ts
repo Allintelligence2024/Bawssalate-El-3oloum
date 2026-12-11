@@ -34,6 +34,15 @@ const COQUILLE = [
   'guide-sombre.webp',
   'icons/icon-192.webp',
   'icons/icon-512.webp',
+  'assets/brand/logo-mark.png',
+  'assets/studio/icons/icon-desk-study.png',
+  'assets/studio/icons/icon-exam-paper.png',
+  'assets/studio/icons/icon-method-compass.png',
+  'assets/studio/icons/icon-lab-flask.png',
+  'assets/studio/icons/icon-mindmap.png',
+  'assets/studio/icons/icon-timer.png',
+  'assets/studio/icons/icon-audio.png',
+  'assets/studio/icons/icon-rescue.png',
 ];
 const CONTENU_FIXE = ['boussole/index.html', 'boussole/cahier-bac-2022.pdf', 'boussole/memo.pdf'];
 
@@ -220,9 +229,24 @@ function precacheManifest(): Plugin {
   };
 }
 
+function detecterVideosRangs(): Record<string, { mp4?: string; webm?: string }> {
+  const dir = join(process.cwd(), 'public/assets/progress/ranks');
+  const map: Record<string, { mp4?: string; webm?: string }> = {};
+  if (!existsSync(dir)) return map;
+  for (const fichier of readdirSync(dir)) {
+    const match = /^(rank-\d+-[a-z0-9-]+)\.(mp4|webm)$/i.exec(fichier);
+    if (!match) continue;
+    const [, id, extRaw] = match;
+    const ext = extRaw.toLowerCase() as 'mp4' | 'webm';
+    map[id] = { ...(map[id] ?? {}), [ext]: `/assets/progress/ranks/${fichier}` };
+  }
+  return map;
+}
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __PROGRESS_RANK_VIDEOS__: JSON.stringify(detecterVideosRangs()),
   },
   plugins: [react(), tailwindcss(), precacheManifest()],
   optimizeDeps: {

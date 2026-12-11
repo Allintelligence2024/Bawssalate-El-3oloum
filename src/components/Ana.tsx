@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { ArrowRight, BookMarked, Settings, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Etat, FauteCarnet, Objectif, TailleTexte } from '../types';
 import { EtatIllisible, paquetExportComplet, RestaurationEnAttente } from '../utils/storage';
 import { lireSauvegarde, normaliserSauvegarde, TAILLE_MAX_SAUVEGARDE } from '../utils/backup';
@@ -21,12 +21,12 @@ import { ReglageSync } from './CarteSync';
 import ReglagesParcours from './ReglagesParcours';
 import ReglageRappel from './ReglageRappel';
 import CarteHorsLigne from './CarteHorsLigne';
-import { calculerTendanceReadiness } from '../utils/readinessEngine';
 import { uniteDeLaClasse } from '../utils/moteur';
-import { UNITES } from '../data/programme';
+import { UNITES, UNITE_PAR_ID } from '../data/programme';
 import { syncActive } from '../utils/sync';
 import { BdiLtr } from './BdiLtr';
-import AnneauNoteBac from './AnneauNoteBac';
+import { dateBacEffective } from '../config/annee';
+import { NOMBRE_SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
 import {
   PRIX_PASS_BAC_DA,
   chargerPassBac,
@@ -201,7 +201,8 @@ export default function Ana({
   const jours = joursConsecutifsAvecBouclier(etat.journal, etat.rythmeBienveillant?.joursRepos);
   const wilaya = etat.compte ? WILAYA_PAR_CODE[etat.compte.wilaya] : undefined;
   const uniteActuelle = etat.onboarding?.uniteDepart ?? uniteDeLaClasse() ?? 'u3';
-  const tendance = calculerTendanceReadiness(etat.examensReadiness);
+  const uniteActuelleObj = UNITE_PAR_ID[uniteActuelle] ?? UNITES[0];
+  const [selecteurUniteOuvert, setSelecteurUniteOuvert] = useState(false);
 
   async function importerFichier(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     const fichier = e.target.files?.[0];
@@ -280,114 +281,116 @@ export default function Ana({
         </button>
       </header>
 
-      {/* ═══ القسم 1: مستواي (تحليل الأداء + وحدتي في الليسي + Pass Bac) ═══ */}
-      <div hidden={volet !== 'analyse'} className="space-y-4">
-        {/* 1. بطاقة جاهزية الباك (/20) */}
+      {/* ═══ القسم 1: مستواي (وحدتي في الليسي + رحلة المستكشف + Pass Bac) ═══ */}
+      <div hidden={volet !== 'analyse'} className="space-y-5">
+        {/* 1. مبدّل «وحدتي في الليسي» الوحيد في التطبيق — حصريًّا هنا في مستواي */}
         <section
-          className="card stagger-item stagger-1 border-forest/30 bg-sage-soft/25 p-4"
-          aria-label="جاهزية الباك"
+          data-testid="mostaway-unit-panel"
+          aria-label="وحدتي في الليسي"
+          className="studio-card p-3.5 sm:p-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <AnneauNoteBac noteSur20={tendance.derniereNote} taille={54} />
-              <div className="min-w-0">
-                <p className="eyebrow">
-                  جاهزية الباك · سلّم <BdiLtr>5 / 7 / 8</BdiLtr>
-                </p>
-                <p className="font-naskh mt-0.5 text-lg font-black text-ink">
-                  {tendance.derniereNote !== null ? (
-                    <>
-                      آخر نقطة:{' '}
-                      <BdiLtr className="tnum">{tendance.derniereNote.toFixed(2)} / 20</BdiLtr>
-                    </>
-                  ) : (
-                    'قس مستواك على 20'
-                  )}
-                </p>
-                <p className="mt-0.5 text-xs text-ink-soft">
-                  {tendance.delta !== null ? (
-                    <>
-                      التطوّر منذ أول اختبار:{' '}
-                      <BdiLtr className="tnum">
-                        {tendance.delta >= 0
-                          ? `+${tendance.delta.toFixed(2)}`
-                          : tendance.delta.toFixed(2)}
-                      </BdiLtr>{' '}
-                      ن
-                    </>
-                  ) : (
-                    'اختبار سريع في 10 د لتحديد نقاطك ومكامن الضعف.'
-                  )}
-                </p>
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
+                وحدتي في الليسي
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[var(--studio-ink-muted)]/85">
+                تُوجّه بها حصّة اليوم والاختبارات تلقائيًّا
+              </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {onOuvrirReadiness && (
-                <button
-                  type="button"
-                  onClick={onOuvrirReadiness}
-                  className="btn btn-primary min-h-[42px] px-3.5 text-xs"
-                >
-                  اختبار الجاهزية <BdiLtr>(/20)</BdiLtr>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onOuvrirEntraineur}
-                className="btn btn-secondary min-h-[42px] px-3.5 text-xs"
+
+            <button
+              type="button"
+              data-testid="mostaway-unit-pill"
+              aria-expanded={selecteurUniteOuvert}
+              disabled={!onChangerUniteDepart}
+              onClick={() => setSelecteurUniteOuvert((v) => !v)}
+              className="studio-btn-quiet max-w-full px-3 py-1.5 text-xs disabled:opacity-70 sm:text-[13px]"
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span className="truncate font-extrabold">
+                الوحدة {nb(uniteActuelleObj.numero)} · {uniteActuelleObj.titre}
+              </span>
+              <span
+                className="studio-chevron ms-1 opacity-70"
+                data-open={selecteurUniteOuvert ? 'true' : 'false'}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+
+          <div
+            className="studio-accordion mt-2.5"
+            data-open={selecteurUniteOuvert ? 'true' : 'false'}
+            aria-hidden={!selecteurUniteOuvert}
+          >
+            <div className="studio-accordion-inner">
+              <div
+                data-testid="mostaway-unit-switcher"
+                role="region"
+                aria-label="اختيار وحدتك الحالية في الليسي"
+                className="grid gap-1.5 border-t border-[var(--studio-border)] pt-3 sm:grid-cols-2"
               >
-                مواضيع الباك (30)
-              </button>
+                {UNITES.map((u) => {
+                  const actif = u.id === uniteActuelleObj.id;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => {
+                        onChangerUniteDepart?.(u.id);
+                        setSelecteurUniteOuvert(false);
+                      }}
+                      className={`flex min-h-[40px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-right text-xs transition active:scale-[0.98] ${
+                        actif
+                          ? 'border-emerald-500/45 bg-[var(--studio-emerald-soft)] font-black text-[var(--studio-ink)]'
+                          : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 font-bold text-[var(--studio-ink-muted)] hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
+                      }`}
+                    >
+                      <span className="truncate">
+                        {nb(u.numero)}. {u.titre}
+                      </span>
+                      {actif && (
+                        <span className="studio-check-glyph shrink-0 text-emerald-500" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 2. لوحة «وحدتي في الليسي» — موجودة حصريًّا هنا في مستواي */}
-        <section
-          data-testid="mostaway-unit-panel"
-          aria-label="وحدتي في الليسي"
-          className="card stagger-item stagger-2 p-4"
-        >
-          <div className="flex items-start gap-3">
-            <span
-              className="icon-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest"
-              aria-hidden="true"
-            >
-              <BookMarked className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <label
-                htmlFor="mostaway-unit-select"
-                className="font-naskh block text-sm font-black text-ink"
-              >
-                وحدتي في الليسي
-              </label>
-              <p className="mt-0.5 text-xs font-semibold text-ink-soft">
-                تُوجّه بها حصّة اليوم والاختبارات تلقائيًّا
-              </p>
-            </div>
-          </div>
-          <select
-            id="mostaway-unit-select"
-            data-testid="mostaway-unit-select"
-            value={uniteActuelle}
-            onChange={(e) => onChangerUniteDepart?.(e.target.value)}
-            disabled={!onChangerUniteDepart}
-            className="field mt-3 min-h-[44px] w-full text-sm font-bold disabled:opacity-70"
-          >
-            {UNITES.map((u) => (
-              <option key={u.id} value={u.id}>
-                الوحدة {nb(u.numero)} · {u.titre}
-              </option>
-            ))}
-          </select>
-        </section>
+        {/* 2. رحلة المستكشف نحو 20/20 (البطل + الخطوة القادمة + 3 كبسولات + 3 مجالات مصوّرة) */}
+        <ArbreAnalyse
+          etat={etat}
+          carnet={carnet}
+          evaluationsEntraineur={evaluationsEntraineur}
+          onOuvrirFiche={onOuvrirFiche}
+          onOuvrirReadiness={onOuvrirReadiness}
+          onOuvrirEntraineur={onOuvrirEntraineur}
+          onDemarrerRevision={onDemarrerRevision}
+          onAllerExercices={onAllerExercices}
+          onAllerUniteMasari={onAllerUniteMasari}
+          onOuvrirDiagnostic={onOuvrirDiagnostic}
+          onOuvrirLecon={onOuvrirLecon}
+          onBasculerFavori={onBasculerFavori}
+          onSupprimerNote={onSupprimerNote}
+          onEffacerCarnet={onEffacerCarnet}
+          onExporterCarnet={() => {
+            setNoteExport(null);
+            exporterCarnet(carnet)
+              .then((texte) => setNoteExport({ ou: 'carnet', texte }))
+              .catch(() => setNoteExport({ ou: 'carnet', texte: 'تعذّر التصدير — جرّب من جديد.' }));
+          }}
+          noteExportCarnet={noteExport?.ou === 'carnet' ? noteExport.texte : null}
+        />
 
         {/* 3. بطاقة Pass Bac (500 دج) */}
         <section
           aria-label="حالة Pass Bac"
           data-testid="ana-card-pass-bac"
-          className={`stagger-item stagger-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
             passEtat.actif
               ? 'border-forest/35 bg-sage-soft/35'
               : 'border-honey-line bg-honey-soft/45'
@@ -426,8 +429,8 @@ export default function Ana({
                   </>
                 ) : (
                   <>
-                    الوحدات <BdiLtr>3–11</BdiLtr>، 30 موضوع باك، 88 فخًّا، وخطة الإنقاذ حتى جوان{' '}
-                    <BdiLtr>2026</BdiLtr>
+                    الوحدات <BdiLtr>3–11</BdiLtr>، <BdiLtr>{nb(NOMBRE_SUJETS_OFFICIELS)}</BdiLtr> موضوع باك،{' '}
+                    <BdiLtr>88</BdiLtr> فخًّا، وخطة الإنقاذ حتى جوان <BdiLtr>2027</BdiLtr>
                   </>
                 )}
               </p>
@@ -437,7 +440,7 @@ export default function Ana({
             type="button"
             data-testid="ana-btn-pass-bac"
             onClick={ouvrirPass}
-            className={`btn min-h-[42px] shrink-0 px-3.5 text-xs font-extrabold whitespace-nowrap ${
+            className={`btn min-h-[42px] shrink-0 whitespace-nowrap px-3.5 text-xs font-extrabold ${
               passEtat.actif
                 ? 'btn-secondary'
                 : 'border border-honey-line bg-honey text-ink hover:brightness-95'
@@ -446,29 +449,6 @@ export default function Ana({
             {passEtat.actif ? 'إدارة التفعيل' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}
           </button>
         </section>
-
-        {/* 4. تحليل الأداء التفصيلي */}
-        <ArbreAnalyse
-          etat={etat}
-          carnet={carnet}
-          evaluationsEntraineur={evaluationsEntraineur}
-          onOuvrirFiche={onOuvrirFiche}
-          onDemarrerRevision={onDemarrerRevision}
-          onAllerExercices={onAllerExercices}
-          onAllerUniteMasari={onAllerUniteMasari}
-          onOuvrirDiagnostic={onOuvrirDiagnostic}
-          onOuvrirLecon={onOuvrirLecon}
-          onBasculerFavori={onBasculerFavori}
-          onSupprimerNote={onSupprimerNote}
-          onEffacerCarnet={onEffacerCarnet}
-          onExporterCarnet={() => {
-            setNoteExport(null);
-            exporterCarnet(carnet)
-              .then((texte) => setNoteExport({ ou: 'carnet', texte }))
-              .catch(() => setNoteExport({ ou: 'carnet', texte: 'تعذّر التصدير — جرّب من جديد.' }));
-          }}
-          noteExportCarnet={noteExport?.ou === 'carnet' ? noteExport.texte : null}
-        />
       </div>
 
       {/* ═══ القسم 2: إعداداتي (تبقى في الـ DOM مطويّة بـ hidden لحماية الاستعادة والمزامنة) ═══ */}
@@ -498,18 +478,21 @@ export default function Ana({
               <input
                 id="datebac"
                 type="date"
-                value={etat.dateBac ?? ''}
+                value={dateBacEffective(etat.dateBac, aujourdhui())}
                 onChange={(e) => e.target.value && onDateBac(e.target.value)}
                 className="field mt-1.5 disabled:opacity-50"
               />
             </div>
           </div>
-          {etat.dateBac && (
-            <p className="mt-2 text-[11px] text-mute tnum">
-              {formatJourAr(etat.dateBac)} · يتبقّى{' '}
-              {nb(Math.max(0, differenceJours(aujourdhui(), etat.dateBac)))} يومًا على الباك.
-            </p>
-          )}
+          {(() => {
+            const cible = dateBacEffective(etat.dateBac, aujourdhui());
+            return (
+              <p className="mt-2 text-[11px] text-mute tnum">
+                {formatJourAr(cible)} · يتبقّى{' '}
+                {nb(Math.max(0, differenceJours(aujourdhui(), cible)))} يومًا على الباك.
+              </p>
+            );
+          })()}
         </section>
 
         {/* تفضيلات المراجعة والتذكير */}

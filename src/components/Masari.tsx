@@ -1,27 +1,24 @@
-// مساري — خريطة التعلّم التفاعلية بأسلوب Reels S-Curve لـ 3 مجالات و 11 وحدة رسمية.
-// متناسقة بالكامل مع نظام التصميم الأساسي (الوضع النهاري والليلي) بدون أي أزرار تجريبية.
+// الوحدات — مكتبة المنهج العلمي التحريرية (Editorial SVT Curriculum Library):
+//   1) شريط الوحدة الحالية في الليسي (مضغوط، مع زرّ هادئ «واصل الدراسة ←»)
+//   2) المجالات الثلاثة الرسمية بنفس بانرات «مستواي» الزجاجية (domain-1/2/3) وعدادات <BdiLtr> وأكورديون CSS Grid سلس
+//   3) صفوف وحدات نظيفة تفتح «أستوديو الوحدة» في 3 كتل مركّزة (الدروس والصوت · التصوّر العلمي · تطبيقات الوحدة)
+// صفر SVG في الواجهة، صفر شخصيات متقافزة، صفر نوافذ XP.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  CHEMIN,
   DOMAINES,
   UNITE_PAR_ID,
-  cleItem,
-  uniteDeItem,
   type ItemChemin,
 } from '../data/programme';
-import {
-  MASARI_DOMAINES,
-  calculerEtatNoeud,
-  itemsUniteComplets,
-} from '../data/masariReels';
-import { itemFait, prochainItem } from '../utils/moteur';
-import { nb } from '../utils/dates';
-import { sonClic } from '../utils/son';
+import { BANNIERES_DOMAINES } from '../data/progressAssets';
+import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Etat } from '../types';
-import { IcoBoussole, IcoCarte, IcoOutils, IcoRecherche } from './Icones';
-import UnitReelCard, { type SelectionNoeud } from './masari/UnitReelCard';
-import LessonCardModal from './masari/LessonCardModal';
+import { resumerUniteCourante } from '../utils/accueilSimplifie';
+import { nb } from '../utils/dates';
+import { itemFait } from '../utils/moteur';
+import { sonClic } from '../utils/son';
+import { BdiLtr } from './BdiLtr';
+import UnitStudioWorkspace from './masari/UnitStudioWorkspace';
 
 interface Props {
   etat: Etat;
@@ -34,15 +31,16 @@ interface Props {
   onOuvrirRecherche?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
   onOuvrirExamenDemain?: (uniteId: string) => void;
+  onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
   uniteFocus?: string | null;
   passActif?: boolean;
 }
 
-interface BurstEffect {
-  id: number;
-  x: number;
-  y: number;
-}
+const TITRES_COURTS_DOMAINES: Record<string, string> = {
+  d1: 'التخصّص الوظيفي للبروتينات',
+  d2: 'التحوّلات الطاقوية',
+  d3: 'التكتونية العامة',
+};
 
 export default function Masari({
   etat,
@@ -54,430 +52,346 @@ export default function Masari({
   onOuvrirAteliersCartes,
   onOuvrirRecherche,
   onOuvrirExamenDemain,
+  onOuvrirSujetBacCible,
   uniteFocus,
-  passActif,
+  passActif = false,
 }: Props) {
-  const totalOr = useMemo(
-    () => CHEMIN.filter((i) => itemFait(etat, i) && Boolean(etat.noeudsOr?.[cleItem(i)])).length,
+  const uniteLycee = resumerUniteCourante(etat);
+  const [uniteOuverte, setUniteOuverte] = useState<string | null>(uniteFocus ?? null);
+
+  function ouvrirPageUnite(id: string) {
+    setUniteOuverte(id);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }
+
+  // نفتح تلقائيًا المجال الذي يحتوي على وحدة الليسي الحالية
+  const [domainesOuverts, setDomainesOuverts] = useState<Record<string, boolean>>(() => ({
+    [uniteLycee.unite.domaineId]: true,
+  }));
+
+  useEffect(() => {
+    if (!uniteFocus || !UNITE_PAR_ID[uniteFocus]) return;
+    setUniteOuverte(uniteFocus);
+    setDomainesOuverts((prev) => ({
+      ...prev,
+      [UNITE_PAR_ID[uniteFocus].domaineId]: true,
+    }));
+  }, [uniteFocus]);
+
+  const statsDomaines = useMemo(
+    () =>
+      DOMAINES.map((dom) => {
+        const unites = dom.unites.map((uid) => {
+          const u = UNITE_PAR_ID[uid];
+          const totalLecons = u.lessonIds.length;
+          const terminees = u.lessonIds.filter((lid) =>
+            itemFait(etat, { type: 'lecon', id: lid }),
+          ).length;
+          const jalonFait = itemFait(etat, { type: 'jalon', uniteId: u.id });
+          const statut: 'solide' | 'en_cours' | 'vierge' =
+            terminees >= totalLecons && totalLecons > 0
+              ? 'solide'
+              : terminees > 0 || jalonFait
+                ? 'en_cours'
+                : 'vierge';
+          return {
+            unite: u,
+            totalLecons,
+            terminees,
+            jalonFait,
+            statut,
+          };
+        });
+        const totalLeconsDom = unites.reduce((acc, x) => acc + x.totalLecons, 0);
+        const termineesDom = unites.reduce((acc, x) => acc + x.terminees, 0);
+        const pct = totalLeconsDom > 0 ? Math.round((termineesDom / totalLeconsDom) * 100) : 0;
+        return {
+          domaine: dom,
+          titreCourt: TITRES_COURTS_DOMAINES[dom.id] ?? dom.titre,
+          unites,
+          totalLeconsDom,
+          termineesDom,
+          pct,
+        };
+      }),
     [etat],
   );
 
-  const suivant = useMemo(() => prochainItem(etat), [etat]);
-  const uniteRec = suivant ? uniteDeItem(suivant) : null;
-  const uniteRecId = uniteRec?.id ?? 'u1';
-  const cleSuivant = suivant ? cleItem(suivant) : null;
-
-  const [domaineId, setDomaineId] = useState<'d1' | 'd2' | 'd3'>(
-    (uniteRec?.domaineId as 'd1' | 'd2' | 'd3') ?? 'd1',
-  );
-  const [activeUnitIdx, setActiveUnitIdx] = useState<number>(() => {
-    const d = DOMAINES.find((x) => x.id === (uniteRec?.domaineId ?? 'd1')) ?? DOMAINES[0];
-    const idx = d.unites.indexOf(uniteRecId);
-    return idx >= 0 ? idx : 0;
-  });
-
-  const [selection, setSelection] = useState<SelectionNoeud | null>(null);
-  const [popNodeCle, setPopNodeCle] = useState<string | null>(null);
-  const [cheeringUniteId, setCheeringUniteId] = useState<string | null>(null);
-  const [mascotOverrides, setMascotOverrides] = useState<Record<string, string>>({});
-  const [burst, setBurst] = useState<BurstEffect | null>(null);
-
-  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
-
-  const domaine = DOMAINES.find((d) => d.id === domaineId) ?? DOMAINES[0];
-  const domaineMeta = MASARI_DOMAINES[domaineId];
-
-  // Track visible unit card cleanly with IntersectionObserver for the left indicator rail
-  useEffect(() => {
-    const unitIds = domaine.unites;
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let bestIdx = -1;
-        let bestRatio = 0;
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
-            const uid = entry.target.getAttribute('data-unit-id');
-            const idx = uid ? unitIds.indexOf(uid) : -1;
-            if (idx >= 0) {
-              bestRatio = entry.intersectionRatio;
-              bestIdx = idx;
-            }
-          }
-        }
-        if (bestIdx >= 0) {
-          setActiveUnitIdx(bestIdx);
-        }
-      },
-      { threshold: [0.25, 0.5, 0.75] },
+  // عرض صفحة الوحدة المخصّصة (خريطة S-Curve + المجسّم ثلاثي الأبعاد المستيقظ بالألوان + الصوت والتطبيقات)
+  if (uniteOuverte && UNITE_PAR_ID[uniteOuverte]) {
+    return (
+      <div dir="rtl" className="mx-auto max-w-3xl px-4 pt-5 sm:px-5 sm:pt-6">
+        <UnitStudioWorkspace
+          uniteId={uniteOuverte}
+          etat={etat}
+          passActif={passActif}
+          onRetour={() => setUniteOuverte(null)}
+          onSelectionnerUnite={ouvrirPageUnite}
+          onOuvrirItem={onOuvrirItem}
+          onVoirUnite={onVoirUnite}
+          onMarquerNoeudOr={onMarquerNoeudOr}
+          onOuvrirMindmap={onOuvrirMindmap}
+          onOuvrirLaboCuriosite={onOuvrirLaboCuriosite}
+          onOuvrirAteliersCartes={onOuvrirAteliersCartes}
+          onOuvrirExamenDemain={onOuvrirExamenDemain}
+          onOuvrirSujetBacCible={onOuvrirSujetBacCible}
+        />
+      </div>
     );
+  }
 
-    for (const uid of unitIds) {
-      const el = cardRefs.current[uid];
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
-  }, [domaine.unites]);
-
-  const scrollToUnit = useCallback(
-    (idx: number) => {
-      const uid = domaine.unites[idx];
-      if (!uid) return;
-      setActiveUnitIdx(idx);
-      const el = cardRefs.current[uid];
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    },
-    [domaine.unites],
-  );
-
-  // الانتقال التلقائي إلى وحدة محدّدة عند القدوم من «مستواي» أو «اليوم»
-  useEffect(() => {
-    if (!uniteFocus) return;
-    const u = UNITE_PAR_ID[uniteFocus];
-    if (!u) return;
-    const domId = u.domaineId as 'd1' | 'd2' | 'd3';
-    const d = DOMAINES.find((x) => x.id === domId);
-    if (!d) return;
-    const idx = d.unites.indexOf(uniteFocus);
-    if (domId !== domaineId) {
-      setDomaineId(domId);
-    }
-    if (idx >= 0) {
-      setActiveUnitIdx(idx);
-      const timer = window.setTimeout(() => {
-        const el = cardRefs.current[uniteFocus];
-        if (el && typeof el.scrollIntoView === 'function') {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 90);
-      return () => window.clearTimeout(timer);
-    }
-  }, [uniteFocus, domaineId]);
-
-  function choisirDomaine(id: 'd1' | 'd2' | 'd3') {
-    if (id === domaineId) return;
+  function basculerDomaine(domId: string) {
     sonClic();
-    setDomaineId(id);
-    const d = DOMAINES.find((x) => x.id === id);
-    if (!d) return;
-    const recIdx = d.unites.indexOf(uniteRecId);
-    setActiveUnitIdx(recIdx >= 0 ? recIdx : 0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setDomainesOuverts((prev) => ({ ...prev, [domId]: !prev[domId] }));
   }
-
-  function allerDomaineSuivant() {
-    const ordre: Array<'d1' | 'd2' | 'd3'> = ['d1', 'd2', 'd3'];
-    const next = ordre[(ordre.indexOf(domaineId) + 1) % ordre.length];
-    choisirDomaine(next);
-  }
-
-  function handleGagnerOr(cle: string, origin?: { x: number; y: number }) {
-    onMarquerNoeudOr?.(cle);
-    setPopNodeCle(cle);
-    if (selection) {
-      const uid = selection.uniteId;
-      setCheeringUniteId(uid);
-      setMascotOverrides((prev) => ({
-        ...prev,
-        [uid]: 'إتقان أسطوري للبكالوريا! تاج ذهبي مستحق 👑',
-      }));
-      window.setTimeout(() => setCheeringUniteId(null), 700);
-    }
-    const cx = origin?.x ?? window.innerWidth / 2;
-    const cy = origin?.y ?? window.innerHeight / 2;
-    const id = Date.now();
-    setBurst({ id, x: cx, y: cy });
-    window.setTimeout(() => {
-      setPopNodeCle((cur) => (cur === cle ? null : cur));
-      setBurst((cur) => (cur?.id === id ? null : cur));
-    }, 1050);
-  }
-
-  // Compute unit completion summaries for the left jump rail
-  const railMeta = useMemo(
-    () =>
-      domaine.unites.map((uid) => {
-        const u = UNITE_PAR_ID[uid];
-        const items = itemsUniteComplets(uid);
-        const statuts = items.map((it) => calculerEtatNoeud(etat, it, null));
-        const vivants = statuts.filter((s) => s.state !== 'dead').length;
-        const dores = statuts.filter((s) => s.state === 'golden').length;
-        return {
-          uid,
-          titre: u.titre,
-          numero: u.numero,
-          toutVivant: vivants === items.length && items.length > 0,
-          toutOr: dores === items.length && items.length > 0,
-        };
-      }),
-    [domaine.unites, etat],
-  );
 
   return (
-    <div dir="rtl" className="mx-auto max-w-4xl overflow-x-clip px-3 pb-28 pt-4 sm:px-5 lg:pb-12">
-      {/* ترويسة مسطّحة ونظيفة بلا بطاقات متداخلة لظهور أول وحدة فورًا على الهاتف */}
-      <header className="mb-3 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="titre-1">الوحدات</h1>
-            {totalOr > 0 && (
-              <p className="mt-0.5 text-xs font-bold text-honey-ink tnum">
-                {nb(totalOr)} إتقان ذهبي
-              </p>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            {onOuvrirRecherche && (
-              <button
-                type="button"
-                className="btn-mini min-h-[42px] px-3 whitespace-nowrap"
-                onClick={onOuvrirRecherche}
-              >
-                <span className="block h-4 w-4 text-forest" aria-hidden="true">
-                  <IcoRecherche />
-                </span>
-                <span>بحث</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn-mini min-h-[42px] px-3 whitespace-nowrap"
-              onClick={onOuvrirMindmap}
-            >
-              <span className="block h-4 w-4 text-forest" aria-hidden="true">
-                <IcoCarte />
-              </span>
-              <span>الخريطة</span>
-            </button>
-          </div>
+    <div
+      dir="rtl"
+      data-testid="masari-curriculum-library"
+      className="studio-page mx-auto max-w-3xl space-y-5 px-4 pt-5 sm:px-5 sm:pt-6"
+    >
+      {/* ترويسة تحريرية هادئة */}
+      <header className="studio-enter flex items-center justify-between gap-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
+        <div className="min-w-0">
+          <h1 className="font-naskh text-xl font-black text-[var(--studio-ink)] sm:text-2xl">
+            الوحدات الرسمية
+          </h1>
+          <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
+            <BdiLtr>3</BdiLtr> مجالات · <BdiLtr>11</BdiLtr> وحدة علوم الطبيعة والحياة
+          </p>
         </div>
 
-        {/* مبدّل المجالات الثلاثة — تحكّم مقطعي أنيق */}
-        <div
-          role="tablist"
-          aria-label="مجالات البرنامج الرسمي"
-          className="grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-paper p-1"
-        >
-          {DOMAINES.map((d) => {
-            const dKey = d.id as 'd1' | 'd2' | 'd3';
-            const meta = MASARI_DOMAINES[dKey];
-            const actif = dKey === domaineId;
-            const faitesDom = d.unites.filter((uid) =>
-              itemFait(etat, { type: 'jalon', uniteId: uid }),
-            ).length;
-
-            return (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                aria-selected={actif}
-                onClick={() => choisirDomaine(dKey)}
-                className={`min-h-[44px] rounded-xl px-2 py-1.5 text-center transition-all ${
-                  actif
-                    ? 'bg-forest text-paper shadow-xs'
-                    : 'text-ink-soft hover:bg-sage-soft/40 hover:text-ink'
-                }`}
-              >
-                <span className="block truncate text-xs font-black">{meta.court}</span>
-                <span
-                  className={`tnum block text-[10.5px] font-bold ${
-                    actif ? 'text-paper/80' : 'text-mute'
-                  }`}
-                >
-                  {nb(faitesDom)}/{nb(d.unites.length)} وحدات
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {onOuvrirRecherche && (
+          <button
+            type="button"
+            onClick={() => {
+              sonClic();
+              onOuvrirRecherche();
+            }}
+            className="studio-btn-quiet px-3.5 py-2 text-xs"
+          >
+            بحث في الدروس
+          </button>
+        )}
       </header>
 
-      {/* أدوات الفهم التجريبي والبصري — شريط مضغوط بسطر واحد بلا تكرار بصري */}
-      {(onOuvrirLaboCuriosite || onOuvrirAteliersCartes) && (
-        <section
-          aria-label="أدوات الفهم التجريبي والبصري للوحدات"
-          data-testid="masari-outils-conceptuels"
-          className="mb-3.5 grid grid-cols-2 gap-2"
+      {/* أدوات التصوّر العلمي السريعة (التجارب التفاعلية + خرائط الفهم) */}
+      <section
+        aria-label="التصوّر العلمي السريع"
+        data-testid="masari-outils-conceptuels"
+        className="studio-enter grid grid-cols-2 gap-3"
+        style={{ '--studio-stagger': 2 } as React.CSSProperties}
+      >
+        <button
+          type="button"
+          data-testid="btn-masari-labo-curiosite"
+          onClick={() => {
+            sonClic();
+            if (onOuvrirLaboCuriosite) onOuvrirLaboCuriosite();
+            else setUniteOuverte(uniteLycee.unite.id);
+          }}
+          className="studio-science-plate flex items-center gap-3 p-3.5 text-right"
         >
-          {onOuvrirLaboCuriosite && (
-            <button
-              type="button"
-              data-testid="btn-masari-labo-curiosite"
-              onClick={() => {
-                sonClic();
-                onOuvrirLaboCuriosite();
-              }}
-              className="carte-interactive group flex min-h-[50px] items-center gap-2 rounded-2xl border border-line bg-paper px-3 py-2 text-right hover:border-forest hover:bg-sage-soft/25"
-            >
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
-                aria-hidden="true"
-              >
-                <span className="block h-4 w-4">
-                  <IcoBoussole />
-                </span>
-              </span>
-              <div className="min-w-0">
-                <p className="font-naskh truncate text-xs font-black text-ink">تجارب تفاعلية</p>
-                <p className="truncate text-[10.5px] font-bold text-mute">22 تجربة · 11 وحدة</p>
-              </div>
-            </button>
-          )}
-          {onOuvrirAteliersCartes && (
-            <button
-              type="button"
-              data-testid="btn-masari-cartes-30"
-              onClick={() => {
-                sonClic();
-                onOuvrirAteliersCartes();
-              }}
-              className="carte-interactive group flex min-h-[50px] items-center gap-2 rounded-2xl border border-line bg-paper px-3 py-2 text-right hover:border-forest hover:bg-sage-soft/25"
-            >
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sage-soft text-forest transition group-hover:bg-forest group-hover:text-paper"
-                aria-hidden="true"
-              >
-                <span className="block h-4 w-4">
-                  <IcoOutils />
-                </span>
-              </span>
-              <div className="min-w-0">
-                <p className="font-naskh truncate text-xs font-black text-ink">الخرائط الذهنية</p>
-                <p className="truncate text-[10.5px] font-bold text-mute">30 خريطة تفاعلية</p>
-              </div>
-            </button>
-          )}
-        </section>
-      )}
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-1.5">
+            <img
+              src={ICONES_STUDIO.labFlask}
+              alt=""
+              aria-hidden="true"
+              width={28}
+              height={28}
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="font-naskh truncate text-xs font-black text-[var(--studio-ink)] sm:text-sm">
+              تجارب تفاعلية
+            </p>
+            <p className="truncate text-[11px] font-medium text-[var(--studio-ink-muted)]">
+              22 تجربة مخبرية
+            </p>
+          </div>
+        </button>
 
-      {/* Active Domain Title */}
-      <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <h2 className="text-base font-black text-ink sm:text-lg">{domaine.titre}</h2>
-        <span className="tnum whitespace-nowrap text-xs font-bold text-mute">
-          {nb(domaine.unites.length)} وحدات
-        </span>
-      </div>
-
-      {/* Main Reels Feed + Sticky Left Unit-Jump Indicator Rail */}
-      <div className="relative flex items-start gap-2.5 sm:gap-4">
-        <div className="min-w-0 flex-1 space-y-5">
-          {domaine.unites.map((uniteId, uIdx) => {
-            const isLast = uIdx === domaine.unites.length - 1;
-            const nextUid = !isLast ? domaine.unites[uIdx + 1] : null;
-            const nextTitle = nextUid ? UNITE_PAR_ID[nextUid]?.titre : undefined;
-
-            return (
-              <UnitReelCard
-                key={uniteId}
-                uniteId={uniteId}
-                domaineMeta={domaineMeta}
-                etat={etat}
-                cleSuivantGlobal={cleSuivant}
-                estDerniereUnite={isLast}
-                titreUniteSuivante={nextTitle}
-                popNodeCle={popNodeCle}
-                mascotMessageOverride={mascotOverrides[uniteId] ?? null}
-                cheering={cheeringUniteId === uniteId}
-                onSelectNoeud={(sel) => setSelection(sel)}
-                onAllerUniteSuivante={() => scrollToUnit(uIdx + 1)}
-                onAllerDomaineSuivant={allerDomaineSuivant}
-                onOuvrirExamenDemain={onOuvrirExamenDemain}
-                passActif={passActif}
-                cardRef={(el) => {
-                  cardRefs.current[uniteId] = el;
-                }}
-              />
-            );
-          })}
-        </div>
-
-        {/* Sticky Vertical Unit-Jump Indicator Rail (left edge in RTL) */}
-        <aside
-          aria-label="التنقّل السريع بين وحدات المجال"
-          className="sticky top-24 z-30 flex flex-none flex-col items-center gap-2 rounded-full border border-line bg-paper px-1.5 py-2.5 shadow-sm"
+        <button
+          type="button"
+          data-testid="btn-masari-cartes-30"
+          onClick={() => {
+            sonClic();
+            if (onOuvrirAteliersCartes) onOuvrirAteliersCartes();
+            else onOuvrirMindmap();
+          }}
+          className="studio-science-plate flex items-center gap-3 p-3.5 text-right"
         >
-          {railMeta.map((u, idx) => {
-            const isActive = idx === activeUnitIdx;
-            return (
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-1.5">
+            <img
+              src={ICONES_STUDIO.mindmap}
+              alt=""
+              aria-hidden="true"
+              width={28}
+              height={28}
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="font-naskh truncate text-xs font-black text-[var(--studio-ink)] sm:text-sm">
+              خرائط الفهم
+            </p>
+            <p className="truncate text-[11px] font-medium text-[var(--studio-ink-muted)]">
+              30 خريطة علمية
+            </p>
+          </div>
+        </button>
+      </section>
+
+      {/* 2. المجالات الثلاثة الرسمية — التوأم البصري لـ «مستواي» */}
+      <section
+        aria-label="المجالات الثلاثة للبرنامج الرسمي"
+        data-testid="masari-domain-sections"
+        className="space-y-3.5"
+      >
+        {statsDomaines.map(({ domaine, titreCourt, unites, totalLeconsDom, termineesDom, pct }, idx) => {
+          const ouvert = Boolean(domainesOuverts[domaine.id]);
+          const banniere = BANNIERES_DOMAINES[domaine.id] ?? BANNIERES_DOMAINES.d1;
+
+          return (
+            <article
+              key={domaine.id}
+              data-testid={`masari-domain-${domaine.id}`}
+              className="studio-card studio-enter overflow-hidden"
+              style={{ '--studio-stagger': idx + 3 } as React.CSSProperties}
+            >
+              {/* رأس المجال بالبانر العلمي المدمج */}
               <button
-                key={u.uid}
                 type="button"
-                onClick={() => {
-                  sonClic();
-                  scrollToUnit(idx);
-                }}
-                title={`الوحدة ${nb(u.numero)}: ${u.titre}`}
-                aria-label={`الانتقال إلى الوحدة ${nb(u.numero)}: ${u.titre}`}
-                aria-current={isActive ? 'step' : undefined}
-                className={`masari-rail-dot ${isActive ? 'is-active' : ''} ${
-                  u.toutOr ? 'is-golden' : u.toutVivant ? 'is-alive' : ''
-                }`}
-              />
-            );
-          })}
-        </aside>
-      </div>
-
-      {/* Golden Mastery Particle Burst + Floating XP */}
-      {burst && (
-        <div className="pointer-events-none fixed inset-0 z-[120]" aria-hidden="true">
-          {Array.from({ length: 10 }).map((_, i) => {
-            const angle = (Math.PI * 2 * i) / 10;
-            const dist = 54 + (i % 3) * 16;
-            const tx = Math.round(Math.cos(angle) * dist);
-            const ty = Math.round(Math.sin(angle) * dist - 14);
-            const colors = ['#fff099', '#e8ae29', '#4e9c2e', '#f5c65c'];
-            return (
-              <span
-                key={i}
-                className="masari-burst-particle"
-                style={
-                  {
-                    left: `${burst.x}px`,
-                    top: `${burst.y}px`,
-                    '--tx': `${tx}px`,
-                    '--ty': `${ty}px`,
-                    '--rot': `${(i - 5) * 28}deg`,
-                  } as React.CSSProperties
-                }
+                aria-expanded={ouvert}
+                onClick={() => basculerDomaine(domaine.id)}
+                className="group relative flex min-h-[112px] w-full items-center justify-between gap-3 overflow-hidden px-4 py-4 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 sm:min-h-[120px] sm:px-5"
               >
-                <svg width="16" height="16" viewBox="0 0 20 20">
-                  <path
-                    d="M10 1 L12.6 7.4 L19 10 L12.6 12.6 L10 19 L7.4 12.6 L1 10 L7.4 7.4 Z"
-                    fill={colors[i % colors.length]}
-                  />
-                </svg>
-              </span>
-            );
-          })}
-          <span
-            className="masari-xp-popup border-2 border-gold bg-honey-soft text-honey-ink"
-            style={{ left: `${burst.x}px`, top: `${burst.y - 18}px` }}
-          >
-            +100 XP BAC 🏆
-          </span>
-        </div>
-      )}
+                <img
+                  src={banniere.image}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#061812]/94 via-[#09241b]/84 to-[#0a2a20]/62"
+                  aria-hidden="true"
+                />
 
-      {/* Lesson Card & Golden BAC Challenge Modal */}
-      {selection && (
-        <LessonCardModal
-          item={selection.item}
-          uniteId={selection.uniteId}
-          cle={selection.statut.cle}
-          state={selection.statut.state}
-          enCours={selection.statut.enCours}
-          progression={selection.item.type === 'lecon' ? etat.progression[selection.item.id] : undefined}
-          onFermer={() => setSelection(null)}
-          onOuvrirLecon={onOuvrirItem}
-          onOuvrirJalon={onVoirUnite}
-          onGagnerOr={handleGagnerOr}
-        />
-      )}
+                <div className="relative z-10 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold text-emerald-300/90">
+                      المجال {nb(idx + 1)} · {nb(unites.length)} وحدات
+                    </span>
+                  </div>
+                  <h3 className="font-naskh mt-0.5 text-base font-black text-white sm:text-lg">
+                    {titreCourt}
+                  </h3>
+
+                  {/* شريط التقدّم السائل + عدّاد بـ BdiLtr محمي من الانعكاس */}
+                  <div className="mt-3 flex items-center gap-3">
+                    <div
+                      className="h-2 flex-1 overflow-hidden rounded-full bg-white/15 ring-1 ring-white/10"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="progress-liquid-fill h-full rounded-full bg-gradient-to-l from-emerald-300 via-emerald-400 to-emerald-500"
+                        style={{ width: `${Math.max(termineesDom > 0 ? 8 : 0, pct)}%` }}
+                      />
+                    </div>
+                    <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-black/30 px-2.5 py-0.5 text-xs font-extrabold text-emerald-50 backdrop-blur-sm">
+                      <BdiLtr className="inline-block whitespace-nowrap">
+                        {nb(termineesDom)} / {nb(totalLeconsDom)}
+                      </BdiLtr>
+                      <span>درس</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* سهم CSS خالص */}
+                <span
+                  className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-colors group-hover:bg-white/20"
+                  aria-hidden="true"
+                >
+                  <span className="studio-chevron" data-open={ouvert ? 'true' : 'false'} />
+                </span>
+              </button>
+
+              {/* أكورديون CSS Grid سلس لصفوف الوحدات */}
+              <div
+                className="studio-accordion"
+                data-open={ouvert ? 'true' : 'false'}
+                aria-hidden={!ouvert}
+              >
+                <div className="studio-accordion-inner">
+                  <ul className="divide-y divide-[var(--studio-border)] border-t border-[var(--studio-border)]">
+                    {unites.map(({ unite, totalLecons, terminees, jalonFait, statut }) => {
+                      const pointClass =
+                        statut === 'solide'
+                          ? 'bg-emerald-500'
+                          : statut === 'en_cours'
+                            ? 'bg-amber-400'
+                            : 'bg-[var(--studio-border-strong)]';
+
+                      return (
+                        <li key={unite.id}>
+                          <button
+                            type="button"
+                            data-testid={`masari-unit-row-${unite.id}`}
+                            onClick={() => {
+                              sonClic();
+                              ouvrirPageUnite(unite.id);
+                            }}
+                            className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-right transition hover:bg-[var(--studio-surface-muted)]/70 active:scale-[0.99] sm:px-5"
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
+                              <span
+                                className={`h-2.5 w-2.5 shrink-0 rounded-full ${pointClass}`}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-naskh truncate text-sm font-black text-[var(--studio-ink)] sm:text-[15px]">
+                                    الوحدة {nb(unite.numero)} · {unite.titre}
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                    <BdiLtr className="inline-block whitespace-nowrap">
+                                      {nb(terminees)} / {nb(totalLecons)}
+                                    </BdiLtr>
+                                    <span>درس</span>
+                                  </span>
+                                  <span className="mx-0.5 opacity-50">·</span>
+                                  <span>{jalonFait ? 'تمارين الوحدة منجزة' : 'دروس + صوت + تمارين باك'}</span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <span
+                              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--studio-ink-muted)]"
+                              aria-hidden="true"
+                            >
+                              <span className="studio-chevron-inline" />
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </section>
     </div>
   );
 }

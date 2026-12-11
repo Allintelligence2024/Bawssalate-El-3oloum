@@ -12,8 +12,8 @@ export const EVENEMENT_PASS_BAC = 'boussole:pass-bac-change';
 export const EVENEMENT_OUVRIR_PASS_BAC = 'boussole:ouvrir-pass-bac';
 
 export const PRIX_PASS_BAC_DA = 500;
-export const SAISON_PASS_BAC = '2025-2026';
-export const DATE_EXPIRATION_PASS_BAC = '2026-06-30';
+export const SAISON_PASS_BAC = '2026-2027';
+export const DATE_EXPIRATION_PASS_BAC = '2027-06-30';
 export const LIMITE_XRAY_GRATUIT_JOUR = 3;
 export const LIMITE_SESSION_3MIN_GRATUIT_JOUR = 1;
 export const LIMITE_READINESS_GRATUIT = 1;
@@ -73,6 +73,7 @@ export const VUES_METHODO_GRATUITES: ReadonlySet<string> = new Set([
   'dictionnaire',
   'carnet',
   'surligneur',
+  'corrige90s',
 ]);
 
 /** موضوعا البكالوريا الرسميان المفتوحان بالكامل مجانًا */

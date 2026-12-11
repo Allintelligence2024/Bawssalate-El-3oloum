@@ -98,15 +98,15 @@ export function calculerSessionJour(params: {
   const ff = forcesFaiblesses(etat);
   const uniteLabel = `الوحدة ${nb(uniteLycee.numero)} · ${uniteLycee.titre}`;
 
-  // 1) عيان — 3 دقائق، صفر كتابة، انتصار مضمون قبل النوم
+  // 1) عيان — 3 دقائق، صفر كتابة، انتصار مضمون قبل النوم (طقس 23:00)
   if (energie === 'fatigue') {
     return {
       energie,
       uniteId: uniteLycee.id,
       uniteLabel,
       badgeDuree: '3 د · بلا كتابة',
-      titre: `صوت + 3 فخاخ · ${uniteLycee.titre}`,
-      sousTitre: `ملخّص صوتي سريع و3 فخاخ بنقرة واحدة.`,
+      titre: `طقس 3 د السريع · ${uniteLycee.titre}`,
+      sousTitre: `3 فخاخ صحّ/فخّ + ترتيب آلية واحدة باللمس قبل النوم.`,
       libelleBouton: 'ابدأ جلسة 3 د ←',
       raisonBadge: uniteLabel,
       action: { type: 'audio_et_fakh', uniteId: uniteLycee.id, limitePieges: 3 },

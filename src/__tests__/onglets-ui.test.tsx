@@ -54,13 +54,15 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     const libelles = boutons().map((b) => b.textContent?.trim());
     expect(libelles).toEqual(['اليوم', 'الوحدات', 'الباك والمنهجية', 'مستواي']);
     expect(boutons()[0].getAttribute('aria-current')).toBe('page');
-    // الرئيسية V5 «طريق واحد»: حصّة اليوم + زرّان سريعان فقط بلا تكديس
-    expect(zone.textContent).toContain('حصّة اليوم');
-    expect(zone.textContent).toContain('عندي فرض غدًا');
-    expect(zone.textContent).toContain('كملت فيديو يوتيوب؟');
+    // الرئيسية — مكتب المراجعة الهادئ: حصة اليوم + بطاقتان أكاديميتان ثانويتان بلا تكديس
+    expect(zone.textContent).toContain('حصة اليوم');
+    expect(zone.textContent).toContain('خطة إنقاذ الفرض');
+    expect(zone.textContent).toContain('تثبيت سريع');
     expect(zone.textContent).not.toContain('واش راك دير درك؟');
     expect(zone.textContent).not.toContain('خطة الـ 30 يومًا');
     expect(zone.textContent).not.toContain('67 بنية');
+    // صفر SVG في بطاقات مكتب المراجعة
+    expect(zone.querySelectorAll('[data-testid="home-study-desk"] svg').length).toBe(0);
 
     await act(async () => { await import('../components/Tadarobati'); });
     await act(async () => { boutons()[2].click(); });
@@ -69,20 +71,33 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     expect(boutons()[2].getAttribute('aria-current')).toBe('page');
     expect(boutons()[0].getAttribute('aria-current')).toBeNull();
 
-    // التحقّق من قاعدة 80/20: بلا تبويبات داخلية، 3 أبواب رئيسية + درج «أدوات إضافية»
-    expect(zone.querySelectorAll('[role="tab"]').length).toBe(0);
-    const txtBac = zone.textContent ?? '';
-    expect(txtBac).toContain('مسار المنهجية');
-    expect(txtBac).toContain('مواضيع الباك (30)');
-    expect(txtBac).toContain('اختبار الجاهزية');
-    expect(txtBac).toContain('أدوات إضافية');
+    // أستوديو الامتحان والمنهجية: تبويبان منزلقان نظيفان (المنهجية | مواضيع الباك)
+    const studioTablist = zone.querySelector('[data-testid="bac-studio-tabs"]');
+    const tabs = [...(studioTablist?.querySelectorAll('[role="tab"]') ?? [])] as HTMLButtonElement[];
+    expect(tabs.length).toBe(2);
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['المنهجية', 'مواضيع الباك']);
+    expect(zone.textContent).toContain('صحّح ورقة زميلك (90 ثانية)');
+    expect(zone.textContent).toContain('5 قوالب للإجابة في الباك');
+    expect(zone.textContent).toContain('قاموس الأفعال (26 فعلًا)');
+    expect(zone.textContent).not.toContain('0 / 140');
+    expect(zone.querySelectorAll('[data-testid="bac-studio-page"] svg').length).toBe(0);
 
-    // التحقّق من انتقال التجارب التفاعلية والخرائط الذهنية إلى تبويب الوحدات (Masari)
+    // التبديل إلى تبويب «مواضيع الباك»
+    await act(async () => { tabs[1].click(); });
+    await vider(30);
+    const txtSujets = zone.textContent ?? '';
+    expect(txtSujets).toContain('مواضيع الباك الرسمية');
+    expect(txtSujets).toContain('مختبر التحرير العلمي');
+    expect(txtSujets).toContain('قاعة الامتحان');
+
+    // مكتبة الوحدات: التجارب التفاعلية وخرائط الفهم والمجالات الثلاثة
     await act(async () => { await import('../components/Masari'); });
     await act(async () => { boutons()[1].click(); });
     await vider(60);
     expect(zone.textContent).toContain('تجارب تفاعلية');
-    expect(zone.textContent).toContain('الخرائط الذهنية');
+    expect(zone.textContent).toContain('خرائط الفهم');
+    expect(zone.textContent).toContain('التخصّص الوظيفي للبروتينات');
+    expect(zone.querySelectorAll('[data-testid="masari-curriculum-library"] svg').length).toBe(0);
 
     // النقر على أيقونة التطبيق في الشريط العلوي يُعيد مباشرةً إلى الرئيسية
     const brandBtn = zone.querySelector('[data-testid="brand-home-btn"]') as HTMLButtonElement | null;
@@ -90,6 +105,6 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     await act(async () => { brandBtn!.click(); });
     await vider(30);
     expect(boutons()[0].getAttribute('aria-current')).toBe('page');
-    expect(zone.textContent).toContain('حصّة اليوم');
+    expect(zone.textContent).toContain('حصة اليوم');
   });
 });

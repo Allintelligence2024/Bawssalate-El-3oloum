@@ -1,41 +1,42 @@
-// الباك والمنهجية (V5/V6) — قاعدة 80/20 بـ 0 تبويبات داخلية و0 أرقام ضخمة مرعبة:
-//   • 3 أبواب رئيسية واضحة فقط:
-//       1) مسار المنهجية (فهم السؤال، استغلال الوثائق، التحرير، التصحيح)
-//       2) مواضيع الباك (30) (2013–2026 + X-Ray + وضع الورقة المزدوجة)
-//       3) اختبار الجاهزية (/20 مباشر من السؤال 1)
-//   • درج «أدوات إضافية» بتصميم عصري ومنظّم يجمع كلّ الأدوات المساندة بلا تشتيت.
+// الباك والمنهجية — أستوديو الامتحان الرسمي والمنهجية (Official Exam & ONEC Studio):
+//   • شريط تبويب منزلق نظيف بتبويبين فقط: «المنهجية» | «مواضيع الباك» (بلا سطر وصفي زائد)
+//   • التبويب أ — المنهجية: شريط أدوات مضغوط (كراس الجيب 26 فعلًا + محلّل X-Ray)،
+//     بطاقة تشخيص وحيدة (icon-method-compass.png + وسم نحاسي للخلل + زرّ أخضر وحيد)،
+//     ومراحل ورقة الامتحان الأربع المرقّمة (01–04) بصفوف ورشات أحادية العمود.
+//   • التبويب ب — مواضيع الباك: بطاقة البطل للمواضيع الرسمية (2023–2026) مع قفز سريع للدورات،
+//     وبطاقتان جادّتان أسفلها: «مختبر التحرير العلمي» و«قاعة الامتحان».
+// صفر SVG في الواجهة، صفر عبارات تحفيزية، صفر أقفال مزدوجة.
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { EtapeParcoursMethodo } from '../data/methodologie/kitfiPro';
 import {
-  ArrowLeft,
-  BookOpen,
-  ChevronDown,
-  Clock,
-  Compass,
-  FileText,
-  Flame,
-  Gauge,
-  Layers,
-  PenLine,
-  ShieldAlert,
-  Sparkles,
-  Target,
-} from 'lucide-react';
+  NOMBRE_SUJETS_PUBLIES,
+  SUJETS_PUBLIES,
+  SUJETS_TOUS,
+  calculerBilanEpisodesSujet,
+} from '../data/bac';
+import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Etat } from '../types';
+import {
+  EVENT_BAC_EPISODES_MAJ,
+  chargerScoresEpisodesBac,
+} from '../utils/bacEpisodes';
 import { nb } from '../utils/dates';
 import type { TypeDefi } from '../utils/defis';
+import {
+  abonnerPassBac,
+  estPassBacActif,
+  peutOuvrirSujetBac,
+} from '../utils/passBac';
+import { sonClic } from '../utils/son';
 import type { Qualite } from '../utils/srs';
-import type { EtapeParcoursMethodo } from '../data/methodologie/kitfiPro';
-import type { MetaBucketFuite } from '../utils/radarFuites';
-import { VERBES_ADAIYA_26 } from '../data/methodologie/kitfiMethodo';
 import { BdiLtr } from './BdiLtr';
-import CarteRadarFuites from './CarteRadarFuites';
-import CarnetPocheMethodo from './methodologie/CarnetPocheMethodo';
 import RappelTroisQuestions from './RappelTroisQuestions';
+import CarnetPocheMethodo from './methodologie/CarnetPocheMethodo';
+import MethodeExpressPanel from './methodologie/MethodeExpressPanel';
 
 interface Props {
   etat: Etat;
-  // الجلسة السريعة الموحّدة وأدوات التثبيت
   onOuvrirSession3Min?: () => void;
   onResultatKafaa?: (
     key: string,
@@ -49,9 +50,10 @@ interface Props {
   onDefi60?: () => void;
   onSprint3Min?: () => void;
   onAllerExercices?: () => void;
-  // الباك والمنهجية الموحّدة
   onOuvrirUltimes: () => void;
   onOuvrirSujetsBac?: (simulationDirecte?: boolean) => void;
+  onOuvrirDefiDocumentBac?: (uniteId?: string) => void;
+  onOuvrirDefi90s?: (uniteId?: string) => void;
   onOuvrirLaboRedaction?: () => void;
   onOuvrirSalleExamen?: () => void;
   onOuvrirExamBlanc?: () => void;
@@ -71,13 +73,14 @@ interface Props {
   passActif?: boolean;
 }
 
+type OngletStudioBac = 'methodologie' | 'sujets';
+
 export default function Tadarobati({
   etat,
-  onOuvrirSession3Min,
-  onSprint3Min,
-  onAllerExercices,
   onOuvrirUltimes,
   onOuvrirSujetsBac,
+  onOuvrirDefiDocumentBac,
+  onOuvrirDefi90s,
   onOuvrirLaboRedaction,
   onOuvrirSalleExamen,
   onOuvrirBaniTexte,
@@ -90,10 +93,29 @@ export default function Tadarobati({
   ouvertRappel3q,
   onTravailEffectue,
   onOuvrirLecon,
+  passActif: passProp,
 }: Props) {
+  const [ongletActif, setOngletActif] = useState<OngletStudioBac>('methodologie');
   const [carnetPocheOuvert, setCarnetPocheOuvert] = useState(false);
+  const [passActif, setPassActif] = useState<boolean>(() => passProp ?? estPassBacActif());
+  const [episodesVersion, setEpisodesVersion] = useState(0);
+
+  useEffect(() => {
+    if (passProp !== undefined) setPassActif(passProp);
+  }, [passProp]);
+
+  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+
+  useEffect(() => {
+    const majEp = () => setEpisodesVersion((v) => v + 1);
+    window.addEventListener(EVENT_BAC_EPISODES_MAJ, majEp);
+    return () => {
+      window.removeEventListener(EVENT_BAC_EPISODES_MAJ, majEp);
+    };
+  }, []);
 
   const ouvrirAteliers = (cible?: { piste?: EtapeParcoursMethodo; vue?: string }) => {
+    sonClic();
     if (onOuvrirAteliersMethodo) {
       onOuvrirAteliersMethodo(cible);
     } else {
@@ -101,397 +123,409 @@ export default function Tadarobati({
     }
   };
 
-  const handleReparerFuite = (cible: MetaBucketFuite) => {
-    ouvrirAteliers({ piste: cible.pisteCible, vue: cible.vueCible });
-  };
+  function ouvrirSujetRapide(sujetId: string, annee: number) {
+    sonClic();
+    try {
+      sessionStorage.setItem(
+        'kunz_sujets_nav_v1',
+        JSON.stringify({ annee, sujetId, exoActif: 1, mode: 'lecture', filtreFigures: false }),
+      );
+    } catch {
+      // تجاهل
+    }
+    if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
+    else onOuvrirUltimes();
+  }
 
-  const lancerSession3Min = onOuvrirSession3Min ?? onSprint3Min ?? onOuvrirFakh;
   const dernierReadiness = etat.examensReadiness?.[etat.examensReadiness.length - 1];
   const uniteActive = etat.onboarding?.uniteDepart;
+  const sujetsAccesRapide = SUJETS_PUBLIES.slice(0, 4);
+  const scoresEpisodes = useMemo(() => {
+    void episodesVersion;
+    return chargerScoresEpisodesBac();
+  }, [episodesVersion]);
 
   return (
-    <div dir="rtl" className="mx-auto max-w-4xl overflow-x-clip px-4 pb-24 pt-4 lg:px-6 lg:pb-12">
-      {/* ترويسة واضحة ومباشرة */}
-      <header className="stagger-item stagger-1 mb-4">
-        <p className="oeil">طريقك نحو علامة كاملة في الباك</p>
-        <h1 className="titre-1 mt-0.5">الباك والمنهجية</h1>
+    <div
+      dir="rtl"
+      data-testid="bac-studio-page"
+      className="studio-page mx-auto max-w-3xl space-y-5 px-4 pt-5 sm:px-5 sm:pt-6"
+    >
+      {/* ترويسة نظيفة + شريط التبويب المزدوج المنزلق (بلا سطر وصفي متعدد الأسطر) */}
+      <header className="studio-enter space-y-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
+        <h1 className="font-naskh text-xl font-black text-[var(--studio-ink)] sm:text-2xl">
+          الباك والمنهجية
+        </h1>
+
+        <div
+          role="tablist"
+          aria-label="أقسام الباك والمنهجية"
+          data-testid="bac-studio-tabs"
+          className="studio-tabs-bar"
+        >
+          <span
+            className="studio-tabs-slider"
+            data-index={ongletActif === 'methodologie' ? 0 : 1}
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            role="tab"
+            data-testid="tab-bac-methodologie"
+            aria-selected={ongletActif === 'methodologie'}
+            onClick={() => {
+              sonClic();
+              setOngletActif('methodologie');
+            }}
+            className="studio-tab-btn"
+          >
+            المنهجية
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="tab-bac-sujets"
+            aria-selected={ongletActif === 'sujets'}
+            onClick={() => {
+              sonClic();
+              setOngletActif('sujets');
+            }}
+            className="studio-tab-btn"
+          >
+            مواضيع الباك
+          </button>
+        </div>
       </header>
 
-      {/* إحماء الأسئلة الثلاثة عند فتحه صراحةً */}
+      {/* إحماء الأسئلة الثلاثة عند طلبه صراحةً */}
       {ouvertRappel3q && (
-        <div className="mb-4">
-          <RappelTroisQuestions
-            etat={etat}
-            ouvertInitial={ouvertRappel3q}
-            onTravailEffectue={onTravailEffectue}
-            onOuvrirLecon={onOuvrirLecon}
+        <RappelTroisQuestions
+          etat={etat}
+          ouvertInitial={ouvertRappel3q}
+          onTravailEffectue={onTravailEffectue}
+          onOuvrirLecon={onOuvrirLecon}
+        />
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          التبويب أ — المنهجية السريعة (90 ثانية · 5 قوالب · صفر 0/140)
+         ═══════════════════════════════════════════════════════════════════ */}
+      {ongletActif === 'methodologie' && (
+        <div
+          role="tabpanel"
+          aria-label="أستوديو المنهجية"
+          data-testid="panel-bac-methodologie"
+        >
+          <MethodeExpressPanel
+            passActif={passActif}
+            onLancerDefi90s={() => {
+              if (onOuvrirDefi90s) {
+                onOuvrirDefi90s(uniteActive);
+              } else {
+                ouvrirAteliers({ vue: 'corrige90s' });
+              }
+            }}
+            onOuvrirDictionnaire26={() => setCarnetPocheOuvert(true)}
+            onOuvrirAtelierOptionnel={(cible) => ouvrirAteliers(cible)}
           />
         </div>
       )}
 
-      {/* رادار تسرب النقاط الحيّ (يظهر بذكاء حين تتوفر قراءة مفيدة) */}
-      <div className="stagger-item stagger-2 mb-4">
-        <CarteRadarFuites
-          onReparerFuite={handleReparerFuite}
-          onLancerSession3Min={lancerSession3Min}
-        />
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════════
-          الأبواب الثلاثة الرئيسية (قاعدة 80/20 — بلا تبويبات داخلية)
-            1) مسار المنهجية
-            2) مواضيع الباك (30)
-            3) اختبار الجاهزية (/20)
-         ══════════════════════════════════════════════════════════════════ */}
-      <section aria-label="الأبواب الرئيسية" className="space-y-3.5" data-testid="bac-3-flagships">
-        {/* الباب 1: مسار المنهجية */}
-        <article
-          data-testid="card-parcours-methodo"
-          className="carte carte-interactive stagger-item stagger-3 relative overflow-hidden border-forest/35 bg-gradient-to-bl from-sage-soft/50 via-paper to-paper p-5"
+      {/* ═══════════════════════════════════════════════════════════════════
+          التبويب ب — مواضيع الباك (Editorial Exam Archive)
+         ═══════════════════════════════════════════════════════════════════ */}
+      {ongletActif === 'sujets' && (
+        <div
+          role="tabpanel"
+          aria-label="أرشيف مواضيع البكالوريا"
+          data-testid="panel-bac-sujets"
+          className="space-y-4"
         >
-          <div className="flex items-center gap-3">
-            <span
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-forest text-paper shadow-sm"
-              aria-hidden="true"
-            >
-              <Compass className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-forest">
-                4 خطوات · اقرأ · استغلّ · حرّر · صحّح
-              </p>
-              <h2 className="font-naskh mt-0.5 text-lg font-black text-ink sm:text-xl">
-                مسار المنهجية
-              </h2>
-            </div>
-          </div>
+          {/* بطاقة البطل — المواضيع الرسمية المنشورة (2023–2026 + الأرشيف الكامل) */}
+          <section
+            data-testid="card-sujets-bac-hero"
+            aria-label="المواضيع الرسمية للبكالوريا"
+            className="studio-hero studio-enter p-5 sm:p-6"
+            style={{ '--studio-stagger': 1 } as React.CSSProperties}
+          >
+            <div className="relative z-10 flex items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="studio-brass-tag tnum px-2.5 py-0.5 text-[11px]">
+                    5 ن · 7 ن · 8 ن
+                  </span>
+                  <span className="tnum text-[11px] font-bold text-emerald-300/90">
+                    {nb(NOMBRE_SUJETS_PUBLIES)} مواضيع منشورة · {nb(SUJETS_TOUS.length)} في الأرشيف
+                  </span>
+                </div>
 
-          <p className="mt-2.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
-            أتقن الأفعال الأدائية، استغلال الوثائق، وبناء النص العلمي خطوة بخطوة بتمارين قصيرة.
-          </p>
+                <h2 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
+                  مواضيع الباك الرسمية (<BdiLtr>2023–2026</BdiLtr>)
+                </h2>
+                <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#9BB3A8] sm:text-sm">
+                  <strong className="tnum font-extrabold text-[#F3F6F4]">
+                    {nb(NOMBRE_SUJETS_PUBLIES)} مواضيع رسمية كاملة
+                  </strong>{' '}
+                  بنظام الحلقات (<BdiLtr>ت1 / ت2 / ت3</BdiLtr>) وتصحيح 0.25 ن يُجمع تلقائيًا على <BdiLtr>/20</BdiLtr>.
+                </p>
+              </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              data-testid="btn-open-methodologie-hero"
-              onClick={() => ouvrirAteliers()}
-              className="btn btn-secondary min-h-[46px] flex-1 border-forest/40 text-sm font-extrabold text-forest"
-            >
-              <span>ابدأ مسار المنهجية</span>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              data-testid="btn-carnet-poche-tadarobati"
-              onClick={() => setCarnetPocheOuvert(true)}
-              className="btn btn-secondary min-h-[46px] shrink-0 gap-1.5 px-3.5 text-xs font-extrabold"
-            >
-              <BookOpen className="h-4 w-4 text-forest" aria-hidden="true" />
-              <span>كراس الجيب ({nb(VERBES_ADAIYA_26.length)})</span>
-            </button>
-          </div>
-        </article>
-
-        {/* الباب 2: مواضيع الباك (30) */}
-        <article
-          data-testid="card-sujets-bac-30"
-          className="carte carte-interactive stagger-item stagger-4 p-5"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-honey-soft text-honey-ink"
+              <div
+                className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-16 sm:w-16"
                 aria-hidden="true"
               >
-                <FileText className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-[11px] font-extrabold text-honey-ink">
-                  <BdiLtr>2013–2026</BdiLtr> · حلول رسمية + كاشف <BdiLtr>X-Ray</BdiLtr>
-                </p>
-                <h2 className="font-naskh mt-0.5 text-lg font-black text-ink sm:text-xl">
-                  مواضيع الباك (30)
-                </h2>
+                <img
+                  src={ICONES_STUDIO.examPaper}
+                  alt=""
+                  width={48}
+                  height={48}
+                  decoding="async"
+                  className="h-full w-full object-contain"
+                />
               </div>
             </div>
-          </div>
 
-          <p className="mt-2.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
-            تدرّب على المواضيع الرسمية مع لمس أيّ فعل أدائي لكشف خطّته، أو جرّب وضع الورقة المزدوجة.
-          </p>
+            {/* شرائح قفز سريع لأحدث المواضيع الرسمية مع نتيجة الحلقات التراكمية */}
+            <div
+              className="relative z-10 mt-4 flex flex-wrap gap-1.5"
+              aria-label="وصول سريع لأحدث الدورات"
+            >
+              {sujetsAccesRapide.map((s) => {
+                const verrouille = !peutOuvrirSujetBac(s.id, passActif);
+                const bilan = calculerBilanEpisodesSujet(s, scoresEpisodes);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => ouvrirSujetRapide(s.id, s.annee)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-200/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#E6F1EC] transition hover:bg-white/[0.12] active:scale-[0.97]"
+                  >
+                    <span className="tnum">
+                      باك {nb(s.annee)} · م{nb(s.numero)}
+                    </span>
+                    {bilan.episodesFaits > 0 && (
+                      <span className="tnum rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
+                        <BdiLtr>{`${bilan.totalNote}/20`}</BdiLtr>
+                      </span>
+                    )}
+                    {verrouille && (
+                      <span
+                        className="studio-lock-glyph scale-75 text-[#E8CB73]"
+                        aria-label="Pass Bac"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-          <button
-            type="button"
-            data-testid="btn-open-sujets-bac"
-            onClick={() => (onOuvrirSujetsBac ? onOuvrirSujetsBac(false) : onOuvrirUltimes())}
-            className="btn btn-secondary mt-4 min-h-[46px] w-full text-sm font-extrabold"
-          >
-            <span>افتح مواضيع الباك</span>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </article>
+            <button
+              type="button"
+              data-testid="btn-open-sujets-bac"
+              onClick={() => {
+                sonClic();
+                if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
+                else onOuvrirUltimes();
+              }}
+              className="studio-cta-primary relative z-10 mt-4 w-full px-5 text-sm"
+            >
+              <span>ابدأ حلّ موضوع</span>
+              <span aria-hidden="true">←</span>
+            </button>
+          </section>
 
-        {/* الباب 3: اختبار الجاهزية (/20) */}
-        <article
-          data-testid="card-salle-examen"
-          className="carte carte-interactive stagger-item stagger-5 p-5"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-leaf-soft text-forest"
+          {/* تحدّي وثيقة باك (5 د) — تدريب سريع على منحنى/جدول رسمي دون إرهاق 4سا30 */}
+          {onOuvrirDefiDocumentBac && (
+            <button
+              type="button"
+              data-testid="btn-open-defi-document-bac"
+              onClick={() => {
+                sonClic();
+                onOuvrirDefiDocumentBac(uniteActive);
+              }}
+              className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3.5 p-4 text-right"
+              style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
+            >
+              <div
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2"
                 aria-hidden="true"
               >
-                <Gauge className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-[11px] font-extrabold text-forest">
-                  قياس واقعي في 20 دقيقة · دخول مباشر للسؤال 1
-                </p>
-                <h2 className="font-naskh mt-0.5 text-lg font-black text-ink sm:text-xl">
-                  اختبار الجاهزية
-                </h2>
+                <img
+                  src={ICONES_STUDIO.labFlask}
+                  alt=""
+                  width={36}
+                  height={36}
+                  decoding="async"
+                  className="h-full w-full object-contain"
+                />
               </div>
-            </div>
-            {dernierReadiness && (
-              <span className="tnum shrink-0 rounded-xl border border-forest/25 bg-sage-soft/50 px-2.5 py-1 text-xs font-black text-forest">
-                <BdiLtr>{dernierReadiness.noteSur20.toFixed(2)} / 20</BdiLtr>
-              </span>
-            )}
-          </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                    تحدّي وثيقة باك (5 د)
+                  </h3>
+                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                    وثيقة رسمية · 0.25 ن
+                  </span>
+                </div>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+                  منحنى أو أعمدة حقيقية من دورات 2023–2026 مع 3 أسئلة منهجية باللمس دون إرهاق 4 سا 30 د.
+                </p>
+              </div>
+              <span
+                className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]"
+                aria-hidden="true"
+              />
+            </button>
+          )}
 
-          <p className="mt-2.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
-            اعرف مستواك الحقيقي على 20 في وحدتك الحالية مع كشف نقاط الضعف التي تحتاج إصلاحًا.
-          </p>
-
-          <button
-            type="button"
-            data-testid="btn-open-salle-examen"
-            onClick={() =>
-              onOuvrirReadiness
-                ? onOuvrirReadiness(uniteActive)
-                : onOuvrirSalleExamen?.()
-            }
-            className="btn btn-secondary mt-4 min-h-[46px] w-full text-sm font-extrabold"
+          {/* بطاقتان أكاديميتان مرافقتان: مختبر التحرير العلمي + قاعة الامتحان */}
+          <section
+            aria-label="مختبرات التحضير للامتحان"
+            className="studio-enter grid grid-cols-1 gap-3 sm:grid-cols-2"
+            style={{ '--studio-stagger': 2 } as React.CSSProperties}
           >
-            <span>ابدأ اختبار الجاهزية</span>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </article>
-      </section>
-
-      {/* ══════════════════════════════════════════════════════════════════
-          درج «أدوات إضافية» بتصميم منظّم وعصري (بطاقات أيقونات مريحة للّمس)
-         ══════════════════════════════════════════════════════════════════ */}
-      <details
-        data-testid="bac-extra-tools-drawer"
-        className="carte group mt-5 overflow-hidden border-line/90 p-0"
-      >
-        <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-sage-soft/25">
-          <div className="flex items-center gap-3">
-            <span
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest"
-              aria-hidden="true"
-            >
-              <Sparkles className="h-4.5 w-4.5" />
-            </span>
-            <div>
-              <p className="font-naskh text-sm font-black text-ink">أدوات إضافية</p>
-              <p className="text-[11px] font-semibold text-mute">
-                مختبر التحرير · قاعة 4 سا 30 د · الفخاخ · البطاقات · الرسوم
-              </p>
-            </div>
-          </div>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bg text-ink-soft transition-transform duration-200 group-open:rotate-180">
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          </span>
-        </summary>
-
-        <div className="grid grid-cols-1 gap-2.5 border-t border-line bg-bg/50 p-4 sm:grid-cols-2">
-          {/* جلسة 3 د يومية */}
-          <button
-            type="button"
-            data-testid="btn-session-3min-strip"
-            onClick={lancerSession3Min}
-            className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey-soft text-honey-ink">
-              <Flame className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-naskh text-sm font-black text-ink">جلسة 3 د سريعة</p>
-              <p className="truncate text-[11px] font-semibold text-mute">
-                إحماء فوري بلا كتابة
-              </p>
-            </div>
-            <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
-          </button>
-
-          {/* مختبر التحرير والوثائق */}
-          {(onOuvrirLaboRedaction || onOuvrirBaniTexte) && (
+            {/* البطاقة 1: مختبر التحرير العلمي */}
             <button
               type="button"
               data-testid="btn-open-labo-redaction"
-              onClick={() =>
-                onOuvrirLaboRedaction
-                  ? onOuvrirLaboRedaction()
-                  : onOuvrirBaniTexte?.(uniteActive)
-              }
-              className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
+              onClick={() => {
+                sonClic();
+                if (onOuvrirLaboRedaction) onOuvrirLaboRedaction();
+                else if (onOuvrirBaniTexte) onOuvrirBaniTexte(uniteActive);
+                else ouvrirAteliers({ piste: 'etape3', vue: 'studioTexte' });
+              }}
+              className="studio-card studio-card-interactive flex flex-col justify-between gap-3 p-4 text-right"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest">
-                <PenLine className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-naskh text-sm font-black text-ink">مختبر التحرير</p>
-                <p className="truncate text-[11px] font-semibold text-mute">
-                  النصّ العلمي والوثائق خطوة بخطوة
+              <div className="flex items-start justify-between gap-3">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2">
+                  <img
+                    src={ICONES_STUDIO.deskStudy}
+                    alt=""
+                    aria-hidden="true"
+                    width={32}
+                    height={32}
+                    decoding="async"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                  ت1 · 5 ن
+                </span>
+              </div>
+              <div>
+                <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                  مختبر التحرير العلمي
+                </h3>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+                  بناء نصوص التمرين الأوّل واستغلال الوثائق خطوة بخطوة.
                 </p>
               </div>
-              <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
             </button>
-          )}
 
-          {/* قاعة الامتحان الكاملة 4 سا 30 د */}
-          {onOuvrirSalleExamen && (
+            {/* البطاقة 2: قاعة الامتحان (جاهزية /20 + محاكاة 4 سا 30 د) */}
+            <div className="studio-card flex flex-col justify-between gap-3 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2">
+                  <img
+                    src={ICONES_STUDIO.timer}
+                    alt=""
+                    aria-hidden="true"
+                    width={32}
+                    height={32}
+                    decoding="async"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                {dernierReadiness ? (
+                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[11px]">
+                    <BdiLtr>{dernierReadiness.noteSur20.toFixed(1)} / 20</BdiLtr>
+                  </span>
+                ) : (
+                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                    4 سا 30 د
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                  قاعة الامتحان
+                </h3>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+                  قياس الجاهزية على <BdiLtr>/20</BdiLtr> ومحاكاة التوقيت الرسمي للبكالوريا.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  data-testid="btn-open-salle-examen"
+                  onClick={() => {
+                    sonClic();
+                    if (onOuvrirReadiness) onOuvrirReadiness(uniteActive);
+                    else onOuvrirSalleExamen?.();
+                  }}
+                  className="studio-btn-quiet flex-1 px-3 py-1.5 text-xs font-extrabold"
+                >
+                  اختبار <BdiLtr>/20</BdiLtr>
+                </button>
+                {onOuvrirSalleExamen && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sonClic();
+                      onOuvrirSalleExamen();
+                    }}
+                    className="studio-btn-quiet px-3 py-1.5 text-xs"
+                  >
+                    محاكاة 4 سا 30
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* شريط أدوات تثبيت مساندة مضغوطة (بلا بطاقات ضخمة) */}
+          <div
+            className="studio-enter flex flex-wrap items-center gap-2 pt-1"
+            style={{ '--studio-stagger': 3 } as React.CSSProperties}
+          >
             <button
               type="button"
-              onClick={onOuvrirSalleExamen}
-              className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
+              onClick={onOuvrirFakh}
+              className="studio-btn-quiet px-3 py-1.5 text-xs"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey-soft text-honey-ink">
-                <Clock className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-naskh text-sm font-black text-ink">
-                  محاكاة <BdiLtr>4 سا 30 د</BdiLtr>
-                </p>
-                <p className="truncate text-[11px] font-semibold text-mute">
-                  تنظيم الوقت في قاعة الامتحان
-                </p>
-              </div>
-              <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
+              صيّاد الفخاخ
             </button>
-          )}
-
-          {/* محلّل التعليمة X-Ray */}
-          <button
-            type="button"
-            data-testid="btn-xray-quick-tadarobati"
-            onClick={() => ouvrirAteliers({ vue: 'dictionnaire' })}
-            className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest">
-              <Compass className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-naskh text-sm font-black text-ink">
-                محلّل التعليمة <BdiLtr>X-Ray</BdiLtr>
-              </p>
-              <p className="truncate text-[11px] font-semibold text-mute">
-                الصق أيّ سؤال لتكشف خطّته
-              </p>
-            </div>
-            <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
-          </button>
-
-          {/* صيّاد الفخاخ */}
-          <button
-            type="button"
-            onClick={onOuvrirFakh}
-            className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-clay-soft text-clay">
-              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-naskh text-sm font-black text-ink">صيّاد الفخاخ</p>
-              <p className="truncate text-[11px] font-semibold text-mute">
-                جولات قصيرة من 5 فخاخ شائعة
-              </p>
-            </div>
-            <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
-          </button>
-
-          {/* التمارين القصوى */}
-          <button
-            type="button"
-            onClick={onOuvrirUltimes}
-            className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-leaf-soft text-forest">
-              <Target className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-naskh text-sm font-black text-ink">تمارين مسعى علمي</p>
-              <p className="truncate text-[11px] font-semibold text-mute">
-                وثائق ومنحنيات مختارة للتدريب
-              </p>
-            </div>
-            <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
-          </button>
-
-          {/* البطاقات الذكية */}
-          {onOuvrirFlashcards && (
             <button
               type="button"
-              onClick={onOuvrirFlashcards}
-              className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
+              onClick={onOuvrirUltimes}
+              className="studio-btn-quiet px-3 py-1.5 text-xs"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest">
-                <Layers className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-naskh text-sm font-black text-ink">البطاقات الذكية</p>
-                <p className="truncate text-[11px] font-semibold text-mute">
-                  تثبيت المصطلحات بالتكرار المتباعد
-                </p>
-              </div>
-              <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
+              تمارين مسعى علمي
             </button>
-          )}
-
-          {/* الرسوم والمخطّطات */}
-          <button
-            type="button"
-            onClick={onOuvrirSchemas}
-            className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest"
-          >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-honey-soft text-honey-ink">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-naskh text-sm font-black text-ink">الرسوم والمخطّطات</p>
-              <p className="truncate text-[11px] font-semibold text-mute">
-                سمّ البيانات التخطيطية باللمس
-              </p>
-            </div>
-            <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
-          </button>
-
-          {/* بنك الأسئلة */}
-          {onAllerExercices && (
             <button
               type="button"
-              onClick={onAllerExercices}
-              className="carte carte-interactive group/card flex min-h-[68px] items-center gap-3 p-3.5 text-right hover:border-forest sm:col-span-2"
+              onClick={onOuvrirSchemas}
+              className="studio-btn-quiet px-3 py-1.5 text-xs"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-leaf-soft text-forest">
-                <BookOpen className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-naskh text-sm font-black text-ink">بنك الأسئلة السريع</p>
-                <p className="truncate text-[11px] font-semibold text-mute">
-                  اختيار من متعدّد وتعريفات حسب الوحدة
-                </p>
-              </div>
-              <ArrowLeft className="h-4 w-4 shrink-0 text-mute transition-transform group-hover/card:-translate-x-0.5 group-hover/card:text-forest" />
+              الرسوم التخطيطية
             </button>
-          )}
+            {onOuvrirFlashcards && (
+              <button
+                type="button"
+                onClick={onOuvrirFlashcards}
+                className="studio-btn-quiet px-3 py-1.5 text-xs"
+              >
+                بطاقات المصطلحات
+              </button>
+            )}
+          </div>
         </div>
-      </details>
+      )}
 
-      {/* كراس الجيب الفوري */}
+      {/* كراس الجيب الفوري لـ 26 فعلًا أدائيًا */}
       <CarnetPocheMethodo
         ouvert={carnetPocheOuvert}
         onFermer={() => setCarnetPocheOuvert(false)}

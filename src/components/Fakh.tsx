@@ -21,6 +21,7 @@ import {
   type Piege,
 } from '../utils/fakh';
 import { sonApplaudissement, sonFaux, sonJuste } from '../utils/son';
+import { noterReponse } from '../utils/stats';
 import {
   classerErreurEnBucket,
   enregistrerFuite,
@@ -107,6 +108,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     if (!p) return;
     const verdict = evaluerJugementFakh(ditVrai, p.vrai);
     setReponse(ditVrai);
+    noterReponse('exercice', verdict.bon);
     const bucket = classerErreurEnBucket(p.lecon, p.enonce);
     if (verdict.bon) {
       sonJuste();

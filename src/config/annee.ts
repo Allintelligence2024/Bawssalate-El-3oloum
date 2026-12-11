@@ -61,3 +61,12 @@ export function calendrierPour(isoAujourdhui: string): CalendrierScolaire {
   // قبل سبتمبر (يشمل جويلية وأوت للنتائج والتوجيه): نحن في السنة التي بدأت في سبتمبر الماضي؛ من سبتمبر فصاعدًا: السنة الجديدة
   return calendrierEstime(mois >= 9 ? annee : annee - 1);
 }
+
+/**
+ * يعيد تاريخ البكالوريا الفعلي: إذا كان التاريخ المحفوظ قديمًا (مثل دورة 2026 المنتهية)
+ * أو غير محدد، نرجع تلقائيًا إلى تاريخ الباك القادم في التقويم (جوان 2027) حتى لا يظهر «باقي 0 يومًا».
+ */
+export function dateBacEffective(dateBac: string | undefined, isoAujourdhui: string): string {
+  if (dateBac && dateBac > isoAujourdhui) return dateBac;
+  return calendrierPour(isoAujourdhui).bac;
+}

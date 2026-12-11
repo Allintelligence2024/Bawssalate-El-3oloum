@@ -57,7 +57,7 @@ describe('invitation au compte depuis الرئيسية', () => {
 
     const vierge = migrerEtat({});
     await monter(createElement(Principal, { ...base, etat: vierge, onCreerCompte: creer, onMasquerInvitation: plusTard }));
-    expect(zone!.textContent).not.toContain('أوّل انتصار');
+    expect(zone!.querySelector('[aria-label="حفظ تقدّمك"]')).toBeNull();
 
     await act(async () => root!.unmount());
     root = undefined;
@@ -76,13 +76,12 @@ describe('invitation au compte depuis الرئيسية', () => {
       },
     });
     await monter(createElement(Principal, { ...base, etat: avance, onCreerCompte: creer, onMasquerInvitation: plusTard }));
-    const texte = zone!.textContent ?? '';
-    expect(texte).toContain('أوّل انتصار');
-    const btnCreer = parTexte('أنشئ حسابي') ?? parTexte('سجّل اسمي وولايتي');
+    expect(zone!.querySelector('[aria-label="حفظ تقدّمك"]')).toBeTruthy();
+    const btnCreer = parTexte('حفظ التقدّم') ?? parTexte('إضافة الاسم');
     expect(btnCreer).toBeTruthy();
     await clic(btnCreer!);
     expect(creer).toHaveBeenCalledTimes(1);
-    const btnPlusTard = parTexte('نكمّل بلا حساب') ?? parTexte('نكمّل هكذا');
+    const btnPlusTard = parTexte('لاحقًا');
     expect(btnPlusTard).toBeTruthy();
     await clic(btnPlusTard!);
     expect(plusTard).toHaveBeenCalledTimes(1);
@@ -94,6 +93,6 @@ describe('invitation au compte depuis الرئيسية', () => {
     // Invitation déjà vue : elle ne revient pas.
     const vue = { ...avance, invitationCompteVue: '2026-11-20T11:00:00.000Z' };
     await monter(createElement(Principal, { ...base, etat: vue, onCreerCompte: creer, onMasquerInvitation: plusTard }));
-    expect(zone!.textContent).not.toContain('أوّل انتصار');
+    expect(zone!.querySelector('[aria-label="حفظ تقدّمك"]')).toBeNull();
   });
 });

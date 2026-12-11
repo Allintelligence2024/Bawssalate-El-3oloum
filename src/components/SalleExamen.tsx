@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Clock, FileCheck2, Lock, Timer } from 'lucide-react';
 import type { BilanExamen, Etat, ExamenReadinessRecord } from '../types';
 import type { Qualite } from '../utils/srs';
+import { SUJETS_TOUS } from '../data/bac';
 import { nb } from '../utils/dates';
 import {
   abonnerPassBac,
@@ -240,7 +241,7 @@ export default function SalleExamen({
                   </h2>
                 </div>
               </div>
-              <span className="tnum text-xs font-bold text-mute">30 موضوعًا</span>
+              <span className="tnum text-xs font-bold text-mute">{nb(SUJETS_TOUS.length)} موضوعًا</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm">
               مواضيع <BdiLtr>2013–2026</BdiLtr> بمؤقّت هادئ وتصحيح سطرًا بسطر بعد الانتهاء على

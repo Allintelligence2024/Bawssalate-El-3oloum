@@ -46,14 +46,6 @@ function IcoPause() {
   );
 }
 
-function IcoOndes() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
-      <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function IcoRecul10() {
   return (
     <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
@@ -265,20 +257,28 @@ export default function LecteurAudioMourchid({
   return (
     <section
       className={`rounded-2xl border border-sage bg-paper ${compact ? 'p-3.5' : 'p-4'} shadow-sm`}
-      aria-label={`صوت المستكشف: ${piste.titreAr}`}
+      aria-label={`المُلخّص الصوتي: ${piste.titreAr}`}
     >
       <div className="flex items-start gap-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-forest transition-shadow ${
-            enLectureAffichee || enLectureVoix ? 'animate-pulse ring-2 ring-forest motion-reduce:animate-none' : ''
+            enLectureAffichee || enLectureVoix ? 'ring-2 ring-forest/70' : ''
           }`}
           data-etat-lecture={enLectureAffichee || enLectureVoix ? 'actif' : 'repos'}
+          aria-hidden="true"
         >
-          <IcoOndes />
+          <span
+            className="studio-audio-wave"
+            data-playing={enLectureAffichee || enLectureVoix ? 'true' : 'false'}
+          >
+            <span />
+            <span />
+            <span />
+          </span>
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-forest">صوت المستكشف</span>
+            <span className="text-[11px] font-bold text-forest">المُلخّص الصوتي</span>
             <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute" dir="ltr">
               {formatDureeAudio(dureeAffichee)}
             </span>
@@ -368,7 +368,7 @@ export default function LecteurAudioMourchid({
               type="button"
               onClick={basculerLecture}
               disabled={indisponible}
-              aria-label={enLectureAffichee ? 'إيقاف مؤقّت لصوت المستكشف' : 'تشغيل صوت المستكشف'}
+              aria-label={enLectureAffichee ? 'إيقاف مؤقّت للملخّص الصوتي' : 'تشغيل المُلخّص الصوتي'}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-paper shadow-sm transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-cream disabled:text-mute"
             >
               {enLectureAffichee ? <IcoPause /> : <IcoLecture />}
@@ -404,7 +404,7 @@ export default function LecteurAudioMourchid({
           aria-expanded={texteOuvert}
           className="text-xs font-bold text-forest hover:underline"
         >
-          {texteOuvert ? 'إخفاء النصّ الكامل للمستكشف' : 'اقرأ النصّ الكامل للمستكشف'}
+          {texteOuvert ? 'إخفاء النصّ الكامل للملخّص' : 'اقرأ النصّ الكامل للملخّص'}
         </button>
         {indisponible && paroleDisponible() && (
           <button
@@ -423,7 +423,7 @@ export default function LecteurAudioMourchid({
             }}
             className="rounded-lg border border-forest/40 bg-sage-soft px-2.5 py-1 text-[11px] font-extrabold text-forest-deep hover:bg-sage"
           >
-            {enLectureVoix ? 'إيقاف القراءة الصوتية' : 'استمع بالقراءة الفورية للمستكشف'}
+            {enLectureVoix ? 'إيقاف القراءة الصوتية' : 'استمع بالقراءة الفورية'}
           </button>
         )}
       </div>

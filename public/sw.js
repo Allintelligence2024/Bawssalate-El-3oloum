@@ -17,6 +17,15 @@ const COQUILLE = [
   '/guide-sombre.webp',
   '/icons/icon-192.webp',
   '/icons/icon-512.webp',
+  '/assets/brand/logo-mark.png',
+  '/assets/studio/icons/icon-desk-study.png',
+  '/assets/studio/icons/icon-exam-paper.png',
+  '/assets/studio/icons/icon-method-compass.png',
+  '/assets/studio/icons/icon-lab-flask.png',
+  '/assets/studio/icons/icon-mindmap.png',
+  '/assets/studio/icons/icon-timer.png',
+  '/assets/studio/icons/icon-audio.png',
+  '/assets/studio/icons/icon-rescue.png',
 ];
 const contenuValide = u => typeof u === 'string' &&
   (/^\/lecons\/[a-zA-Z0-9_.-]+\.html$/.test(u) ||
@@ -33,6 +42,8 @@ const illustrationValide = u => typeof u === 'string' &&
 // Ils sont servis à la demande (<audio preload="none">) et mis en cache après la première lecture.
 const audioValide = u => typeof u === 'string' &&
   /^\/audio\/(lecons|mourchid)\/[a-z0-9._-]+\.(mp3|opus|ogg|m4a)$/.test(u);
+const videoProgresValide = u => typeof u === 'string' &&
+  /^\/assets\/progress\/ranks\/[a-z0-9._-]+\.(mp4|webm)$/.test(u);
 
 /** `statiques` = coquille (toujours téléchargée). `contenu` = lourd (sur demande explicite).
  *  `images` et `audios` sont des lots médias optionnels, jamais inclus au précache d'office. */
@@ -57,7 +68,10 @@ function typeValide(url, res) {
   if (url.endsWith('.css')) return type.includes('text/css');
   if (url.endsWith('.html') || url === '/') return type.includes('text/html');
   if (url.endsWith('.webp')) return type.includes('image/webp') || type.includes('application/octet-stream');
+  if (url.endsWith('.png')) return type.includes('image/png') || type.includes('application/octet-stream');
   if (url.endsWith('.svg')) return type.includes('image/svg+xml') || type.includes('application/octet-stream');
+  if (url.endsWith('.mp4')) return type.includes('video/mp4') || type.includes('application/octet-stream');
+  if (url.endsWith('.webm')) return type.includes('video/webm') || type.includes('application/octet-stream');
   if (/\.(mp3|opus|ogg|m4a)$/.test(url)) return type.startsWith('audio/') || type.includes('application/octet-stream');
   return true;
 }
@@ -332,7 +346,7 @@ self.addEventListener('fetch', event => {
   // Les lecteurs PDF ou audio demandent une plage (Range). On conserve un 200 complet en cache
   // et on découpe proprement une réponse 206 Partial Content quand l'en-tête Range est fourni.
   if (request.headers.has('range')) {
-    if ((BOUSSOLE.includes(url.pathname) && url.pathname.endsWith('.pdf')) || audioValide(url.pathname)) {
+    if ((BOUSSOLE.includes(url.pathname) && url.pathname.endsWith('.pdf')) || audioValide(url.pathname) || videoProgresValide(url.pathname)) {
       event.respondWith(caches.open(CACHE).then(c => c.match(url.pathname)).then(async cached => {
         if (cached) {
           const enteteRange = typeof request.headers.get === 'function' ? request.headers.get('range') : null;
@@ -370,7 +384,7 @@ self.addEventListener('fetch', event => {
     if (cached) return cached;
     try {
       const res = await fetch(request);
-      const mediaLourd = audioValide(url.pathname) || illustrationValide(url.pathname);
+      const mediaLourd = audioValide(url.pathname) || illustrationValide(url.pathname) || videoProgresValide(url.pathname);
       if (res.status === 200 && typeValide(url.pathname, res) && !request.headers.has('range') && !(economieData4G && mediaLourd)) {
         await cache.put(request, res.clone()).catch(() => {});
       }

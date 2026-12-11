@@ -107,7 +107,7 @@ describe('LecteurAudioResume — contrôles, résumé écrit hors-ligne et acces
     expect(zone.textContent).toContain(STATUT_AUDIO_RESUME_VALIDE);
     expect(zone.textContent).not.toContain(STATUT_AUDIO_RESUME);
     expect(zone.textContent).toContain('0:55');
-    expect(zone.querySelector('img[src="/mascotte.webp"]')).not.toBeNull();
+    expect(zone.querySelector('.studio-audio-wave')).not.toBeNull();
     expect(zone.querySelector('[data-etat-lecture]')?.getAttribute('data-etat-lecture')).toBe('repos');
 
     const audio = zone.querySelector('audio') as HTMLAudioElement;
@@ -123,10 +123,10 @@ describe('LecteurAudioResume — contrôles, résumé écrit hors-ligne et acces
     Object.defineProperty(audio, 'pause', { value: pauseMock, configurable: true });
 
     const btnPlay = zone.querySelector(
-      'button[aria-label="استمع للملخّص بصوت المستكشف"]',
+      'button[aria-label="استمع للملخّص الصوتي"]',
     ) as HTMLButtonElement;
     expect(btnPlay).not.toBeNull();
-    expect(btnPlay.textContent).toContain('استمع للملخّص بصوت المستكشف');
+    expect(btnPlay.textContent).toContain('استمع للملخّص الصوتي');
     await act(async () => btnPlay.click());
     expect(playMock).toHaveBeenCalledTimes(1);
     expect(zone.querySelector('[data-etat-lecture]')?.getAttribute('data-etat-lecture')).toBe('actif');
@@ -198,11 +198,11 @@ describe('LecteurAudioResume — contrôles, résumé écrit hors-ligne et acces
 
     expect(zone.querySelector('[role="status"]')?.textContent).toBe(MESSAGE_AUDIO_RESUME_HORS_LIGNE);
     const btnPlay = zone.querySelector(
-      'button[aria-label="استمع للملخّص بصوت المستكشف"]',
+      'button[aria-label="استمع للملخّص الصوتي"]',
     ) as HTMLButtonElement;
     expect(btnPlay.disabled).toBe(true);
     // Le résumé écrit du script est affiché automatiquement en vue complète hors-ligne
-    expect(zone.textContent).toContain('ملخّص المستكشف المكتوب');
+    expect(zone.textContent).toContain('الملخّص المكتوب');
     expect(zone.textContent).toContain('الشبكة الهيولية الداخلية المحبّبة');
     expect(errSpy).not.toHaveBeenCalled();
 

@@ -1,0 +1,343 @@
+/* ==========================================================================
+   حركة وتأثيرات شاشة التقدّم «مستواي» (رحلة المستكشف نحو 20/20)
+   • GPU-accelerated فقط (transform / opacity) لضمان 60fps على هواتف Android المتوسّطة
+   • خاضعة بالكامل لقاعدة prefers-reduced-motion: no-preference
+   • صفر عناصر SVG — أشكال زجاجية وعمق ضوئي بـ CSS خالص
+   ========================================================================== */
+
+/* ── 1. دخول متدرّج ناعم للبطاقات (420ms · تدرّج 60ms) ── */
+@keyframes progress-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ── 2. طفو لطيف لصورة المستكشف الثابتة (عند غياب الفيديو أو توفير البيانات) ── */
+@keyframes progress-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+/* ── 3. لمعان ضوئي جارٍ داخل شريط التقدّم السائل ── */
+@keyframes progress-shimmer {
+  0% {
+    transform: translate3d(120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-160%, 0, 0);
+  }
+}
+
+/* ── 4. نبضة هالة خفيفة لكرة اليوم في زخم الأسبوع ── */
+@keyframes progress-orb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.24);
+    opacity: 0.15;
+  }
+}
+
+/* ── 5. وميض خفيف يمرّ على زرّ الخطوة القادمة المتوهّج ── */
+@keyframes progress-cta-shine {
+  0% {
+    transform: translate3d(140%, 0, 0) skewX(-18deg);
+  }
+  35%,
+  100% {
+    transform: translate3d(-220%, 0, 0) skewX(-18deg);
+  }
+}
+
+/* ── بطاقة البطل الزجاجية (متناسقة في الوضعين الفاتح والداكن) ── */
+.progress-hero-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(52, 211, 153, 0.22), transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(251, 191, 36, 0.16), transparent 44%),
+    linear-gradient(145deg, #071c15 0%, #0d2b20 56%, #082018 100%);
+  border: 1px solid rgba(110, 231, 183, 0.22);
+  box-shadow:
+    0 18px 40px -22px rgba(4, 18, 13, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f4fbf7;
+}
+
+[data-theme='dark'] .progress-hero-card {
+  border-color: rgba(110, 231, 183, 0.26);
+  box-shadow:
+    0 22px 46px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(167, 243, 208, 0.12);
+}
+
+/* ── منصة بورتريه / فيديو المستكشف ── */
+.progress-rank-stage {
+  position: relative;
+  background: radial-gradient(circle at 50% 42%, #0e3326 0%, #081c15 78%);
+  box-shadow:
+    0 16px 32px -12px rgba(2, 10, 8, 0.85),
+    inset 0 0 0 1px rgba(110, 231, 183, 0.22);
+}
+
+.progress-rank-pedestal {
+  background: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.42) 0%, rgba(16, 185, 129, 0.12) 48%, transparent 72%);
+}
+
+/* ── كبسولات المهارات الزجاجية (Pods) ── */
+.progress-pod {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid var(--color-line);
+  background: linear-gradient(180deg, var(--color-paper) 0%, var(--color-sage-soft) 100%);
+  box-shadow: 0 10px 26px -20px rgba(16, 54, 41, 0.35);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+[data-theme='dark'] .progress-pod {
+  background: linear-gradient(180deg, rgba(22, 35, 29, 0.96) 0%, rgba(14, 24, 19, 0.98) 100%);
+  border-color: rgba(127, 184, 150, 0.18);
+  box-shadow:
+    0 14px 32px -20px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.progress-pod:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow: 0 14px 30px -18px rgba(16, 120, 82, 0.28);
+}
+
+/* ── بطاقة الخطوة القادمة المتألّقة ── */
+.progress-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(34, 83, 66, 0.24);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.12), transparent 52%),
+    var(--color-paper);
+  box-shadow: 0 12px 28px -22px rgba(18, 53, 42, 0.32);
+}
+
+[data-theme='dark'] .progress-spotlight-card {
+  border-color: rgba(110, 231, 183, 0.22);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.18), transparent 55%),
+    rgba(19, 29, 24, 0.96);
+  box-shadow:
+    0 16px 34px -22px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(167, 243, 208, 0.08);
+}
+
+/* ── زرّ الخطوة القادمة الرئيسي المتوهّج ── */
+.progress-cta-emerald {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #10b981 0%, #059669 52%, #047857 100%);
+  color: #ffffff;
+  border: 1px solid rgba(167, 243, 208, 0.42);
+  box-shadow:
+    0 10px 24px -8px rgba(5, 150, 105, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.progress-cta-emerald:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 28px -8px rgba(16, 185, 129, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.progress-cta-emerald:active {
+  transform: scale(0.98);
+}
+
+.progress-cta-shine {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  transform: translate3d(160%, 0, 0) skewX(-18deg);
+}
+
+/* ── شريط التقدّم السائل ── */
+.progress-liquid-fill {
+  position: relative;
+  overflow: hidden;
+  transform-origin: right center;
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progress-liquid-shimmer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+}
+
+/* ── أكورديون CSS Grid سلس (0fr -> 1fr) ── */
+.progress-accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progress-accordion-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.progress-accordion-inner {
+  overflow: hidden;
+}
+
+/* ── سهم CSS خالص (صفر SVG) — حدود فيزيائية ليشير للأسفل/الأعلى بدقّة في RTL ── */
+.progress-chevron {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progress-chevron[data-open='true'] {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+/* ── كرات زخم الأسبوع الزجاجية (صفر SVG) ── */
+.progress-orb-active {
+  background: radial-gradient(circle at 32% 28%, #a7f3d0 0%, #34d399 36%, #059669 78%, #047857 100%);
+  box-shadow:
+    0 6px 16px -4px rgba(16, 185, 129, 0.6),
+    inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+
+.progress-orb-rest {
+  background: radial-gradient(circle at 35% 30%, rgba(253, 230, 138, 0.55), rgba(180, 125, 34, 0.25));
+  border: 1.5px solid rgba(217, 155, 52, 0.7);
+}
+
+.progress-orb-idle {
+  background: var(--color-line);
+  opacity: 0.45;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+[data-theme='dark'] .progress-orb-idle {
+  background: rgba(148, 179, 161, 0.18);
+  opacity: 1;
+  border: 1px solid rgba(148, 179, 161, 0.18);
+}
+
+/* ── غلاف بطاقة المجال المصوّرة ── */
+.progress-domain-card {
+  border-radius: 1.5rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  overflow: hidden;
+  box-shadow: 0 12px 28px -22px rgba(10, 42, 30, 0.36);
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+[data-theme='dark'] .progress-domain-card {
+  border-color: rgba(127, 184, 150, 0.2);
+  box-shadow: 0 16px 34px -22px rgba(0, 0, 0, 0.85);
+}
+
+.progress-domain-card:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+/* ── طبقة التدرّج الداكنة لحماية تباين النص العربي AAA فوق الصور ── */
+.progress-domain-scrim {
+  background: linear-gradient(
+    270deg,
+    rgba(6, 23, 17, 0.96) 0%,
+    rgba(7, 27, 20, 0.88) 46%,
+    rgba(7, 27, 20, 0.58) 74%,
+    rgba(7, 27, 20, 0.24) 100%
+  );
+}
+
+/* ── تفعيل الحركات المستمرة فقط عندما يسمح المستخدم بالحركة ── */
+@media (prefers-reduced-motion: no-preference) {
+  .progress-enter {
+    animation: progress-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--progress-stagger, 0) * 60ms);
+  }
+
+  .progress-float {
+    animation: progress-float 4.6s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .progress-liquid-shimmer {
+    animation: progress-shimmer 2.8s linear infinite;
+    will-change: transform;
+  }
+
+  .progress-cta-shine {
+    animation: progress-cta-shine 4.2s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .progress-orb-ring {
+    animation: progress-orb-pulse 2.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .progress-pod:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-accordion-grid,
+  .progress-chevron,
+  .progress-liquid-fill,
+  .progress-pod,
+  .progress-cta-emerald {
+    transition: none;
+  }
+
+  .progress-liquid-shimmer,
+  .progress-cta-shine {
+    display: none;
+  }
+}

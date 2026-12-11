@@ -9,7 +9,8 @@ import { CHEMIN, DOMAINES, UNITES } from '../data/programme';
 import type { Etat } from '../types';
 import { niveauConfiance } from './bridge';
 import { COMPETENCES } from './bridgeAdapter';
-import { aujourdhui, differenceJours } from './dates';
+import { dateBacEffective } from '../config/annee';
+import { ajouterJours, aujourdhui, differenceJours } from './dates';
 import { itemsFaits } from './moteur';
 import {
   LIBELLE_COMPETENCE,
@@ -18,7 +19,12 @@ import {
   profilCompetences,
   type EvaluationsParSujet,
 } from './profil';
-import { totalReponses, type StatsReponses } from './stats';
+import {
+  totalReponses,
+  type Compteurs,
+  type SourceReponse,
+  type StatsReponses,
+} from './stats';
 import { conseilPourFaible, forcesFaiblesses, statsParUnite, type StatUnite } from './statsUnite';
 import { joursConsecutifsAvecBouclier, niveauDe, xpDe } from './xp';
 
@@ -70,6 +76,14 @@ export interface AxeBacArbre {
   statut: 'fragile' | 'en_cours' | 'solide';
 }
 
+export interface JourSemaineMomentum {
+  iso: string;
+  labelCourt: string;
+  actif: boolean;
+  repos: boolean;
+  estAujourdhui: boolean;
+}
+
 export interface ArbreAnalyseEleve {
   racine: {
     nom: string;
@@ -85,6 +99,7 @@ export interface ArbreAnalyseEleve {
     minutesTotales: number;
     etatGlobal: StatutNoeud;
     resumeGlobal: string;
+    joursSemaine: JourSemaineMomentum[];
   };
   domaines: NoeudDomaineArbre[];
   competences: {
@@ -95,6 +110,7 @@ export interface ArbreAnalyseEleve {
     reponsesJustes: number;
     reponsesFausses: number;
     reponsesTotal: number;
+    parSourceUnifiee: Record<SourceReponse, Compteurs>;
     examensCount: number;
     fakhCount: number;
     tropheesCount: number;
@@ -148,6 +164,35 @@ function statutDeDomaine(unites: NoeudUniteArbre[]): StatutNoeud {
   if (unites.some((u) => u.statut === 'fragile')) return 'fragile';
   if (unites.every((u) => u.statut === 'solide')) return 'solide';
   return 'en_cours';
+}
+
+const JOURS_COURTS_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+
+function construireJoursSemaine(
+  etat: Etat,
+  stats: StatsReponses,
+  auj: string,
+): JourSemaineMomentum[] {
+  const journalSet = new Set(etat.journal ?? []);
+  const reposSet = new Set(etat.rythmeBienveillant?.joursRepos ?? []);
+  const resultat: JourSemaineMomentum[] = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const iso = ajouterJours(auj, -offset);
+    const d = new Date(`${iso}T12:00:00`);
+    const labelCourt = Number.isNaN(d.getTime()) ? '' : (JOURS_COURTS_AR[d.getDay()] ?? '');
+    const cJour = stats.parJour[iso];
+    const actifParStats = !!cJour && cJour.justes + cJour.fausses > 0;
+    const actif = journalSet.has(iso) || actifParStats;
+    const repos = !actif && reposSet.has(iso);
+    resultat.push({
+      iso,
+      labelCourt,
+      actif,
+      repos,
+      estAujourdhui: offset === 0,
+    });
+  }
+  return resultat;
 }
 
 function statutDepuisRatio(ratio: number): 'fragile' | 'en_cours' | 'solide' {
@@ -347,7 +392,8 @@ export function construireArbreAnalyse(
     etat.rythmeBienveillant?.joursRepos,
     auj,
   );
-  const joursAvantBac = etat.dateBac ? Math.max(0, differenceJours(auj, etat.dateBac)) : null;
+  const dateBacCible = dateBacEffective(etat.dateBac, auj);
+  const joursAvantBac = Math.max(0, differenceJours(auj, dateBacCible));
 
   const bacEtapesCount = Object.values(etat.bacEtapes ?? {}).filter((v) => Number.isFinite(v) && v > 0).length;
 
@@ -382,15 +428,42 @@ export function construireArbreAnalyse(
 
   const derniereNoteReadiness =
     readiness.length > 0 ? readiness[readiness.length - 1].noteSur20 : null;
+  const fakhCount = Object.keys(etat.fakh ?? {}).length;
   const activitesTotal =
     readiness.length +
     (etat.examens?.length ?? 0) +
-    Object.keys(etat.fakh ?? {}).length +
+    fakhCount +
     Object.keys(etat.drills ?? {}).length +
     Object.keys(etat.bacExercices ?? {}).length +
     bacEtapesCount +
     (etat.sprints3Min?.length ?? 0) +
     methodoV2.faits;
+
+  // توحيد دقّة الإجابات: دمج محاولات صيّاد الفخاخ وورشات المنهجية V2 المحفوظة سابقًا
+  // حتى لا تظهر «0 محاولة» أبدًا لتلميذ أنجز فخاخًا أو ورشات بالفعل.
+  const exerciceTotalStats = stats.parSource.exercice.justes + stats.parSource.exercice.fausses;
+  const atelierTotalStats = stats.parSource.atelier.justes + stats.parSource.atelier.fausses;
+  const extraFakhJustes = Math.max(0, fakhCount - exerciceTotalStats);
+  const extraMethodoJustes = Math.max(0, methodoV2.faits - atelierTotalStats);
+
+  const parSourceUnifiee: Record<SourceReponse, Compteurs> = {
+    phase: { ...stats.parSource.phase },
+    revision: { ...stats.parSource.revision },
+    jalon: { ...stats.parSource.jalon },
+    atelier: {
+      justes: stats.parSource.atelier.justes + extraMethodoJustes,
+      fausses: stats.parSource.atelier.fausses,
+    },
+    exercice: {
+      justes: stats.parSource.exercice.justes + extraFakhJustes,
+      fausses: stats.parSource.exercice.fausses,
+    },
+  };
+
+  const reponsesJustes = stats.justes + extraFakhJustes + extraMethodoJustes;
+  const reponsesFausses = stats.fausses;
+  const reponsesTotal = reponsesJustes + reponsesFausses;
+  const joursSemaine = construireJoursSemaine(etat, stats, auj);
 
   return {
     racine: {
@@ -407,6 +480,7 @@ export function construireArbreAnalyse(
       minutesTotales: etat.minutesTotales,
       etatGlobal,
       resumeGlobal,
+      joursSemaine,
     },
     domaines,
     competences: {
@@ -414,11 +488,12 @@ export function construireArbreAnalyse(
       mesurees,
       axesBac,
       prioriteUn,
-      reponsesJustes: stats.justes,
-      reponsesFausses: stats.fausses,
-      reponsesTotal: totalReponses(stats),
+      reponsesJustes,
+      reponsesFausses,
+      reponsesTotal,
+      parSourceUnifiee,
       examensCount: (etat.examens?.length ?? 0) + readiness.length,
-      fakhCount: Object.keys(etat.fakh ?? {}).length,
+      fakhCount,
       tropheesCount: Object.keys(etat.trophees ?? {}).length,
       sprintsCount: (etat.sprints3Min?.length ?? 0),
       methodoV2,

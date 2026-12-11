@@ -393,6 +393,12 @@ export const SUJETS_OFFICIELS: SujetOfficiel[] = [...SUJETS_2024_2026, ...SUJETS
   (a, b) => b.annee - a.annee || (a.session === b.session ? a.numero - b.numero : a.session === 'عادية' ? -1 : 1),
 );
 
+/** العدد الديناميكي للمواضيع الرسمية المنشورة في الأرشيف */
+export const NOMBRE_SUJETS_OFFICIELS = SUJETS_OFFICIELS.length;
+
+/** المواضيع الرسمية الأخيرة (2023–2026) المتوفّرة كاملة ببنيتها وتصحيحها */
+export const SUJETS_RECENTS_2023_2026 = SUJETS_OFFICIELS.filter((s) => s.annee >= 2023);
+
 /** تواتر الأفعال الإجرائية عبر كلّ المواضيع المهيكلة — يُحسب من البيانات لا يُكتب يدويًّا */
 export function frequenceVerbes(sujets: SujetOfficiel[] = SUJETS_OFFICIELS): { verbe: VerbeConsigne; n: number }[] {
   const c = new Map<VerbeConsigne, number>();

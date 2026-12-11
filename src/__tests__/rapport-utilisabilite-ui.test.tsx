@@ -108,8 +108,8 @@ describe('B1 — un invité entre vraiment dans l’application', () => {
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’invité').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('حصّة اليوم');
-    expect(texte).toContain('عندي فرض غدًا');
+    expect(texte).toContain('حصة اليوم');
+    expect(texte).toContain('خطة إنقاذ الفرض');
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -128,13 +128,13 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte.indexOf('حصّة اليوم'), 'carte séance adaptative absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('حصة اليوم'), 'carte séance adaptative absente').toBeGreaterThan(-1);
     expect(texte, 'le quiz vit sur la porte الباك والمنهجية').not.toContain('كويست اليوم');
-    expect(zone!.querySelector('[aria-label="حصّة اليوم"]')).toBeTruthy();
-    expect(zone!.querySelector('[aria-label="كيف حالك اليوم"]')).toBeTruthy();
+    expect(zone!.querySelector('[aria-label="حصة اليوم"]')).toBeTruthy();
+    expect(zone!.querySelector('[aria-label="مدة وطاقة حصة اليوم"]')).toBeTruthy();
   });
 
-  it('la porte الباك والمنهجية regroupe les portes principales المنهجية / مواضيع الباك et أدوات إضافية, sans امتحان تجريبي', async () => {
+  it('la porte الباك والمنهجية regroupe les deux onglets المنهجية et مواضيع الباك, sans امتحان تجريبي', async () => {
     const etat = migrerEtat({});
     await monter(
       <Tadarobati
@@ -150,9 +150,9 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     );
 
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
-    expect(texte.indexOf('مسار المنهجية'), 'porte مسار المنهجية absente').toBeGreaterThan(-1);
-    expect(texte.indexOf('مواضيع الباك'), 'porte مواضيع الباك absente').toBeGreaterThan(-1);
-    expect(texte.indexOf('أدوات إضافية'), 'tiroir أدوات إضافية absent').toBeGreaterThan(-1);
+    expect(texte.indexOf('المنهجية'), 'onglet المنهجية absent').toBeGreaterThan(-1);
+    expect(texte.indexOf('مواضيع الباك'), 'onglet مواضيع الباك absent').toBeGreaterThan(-1);
+    expect(texte.indexOf('صحّح ورقة زميلك (90 ثانية)'), 'carte 90s absente').toBeGreaterThan(-1);
     expect(texte, 'امتحان تجريبي doit être retiré').not.toContain('امتحان تجريبي');
   });
 });
@@ -171,8 +171,8 @@ describe('B3 — phase 2 : aucun écran de démarrage, aucun compte obligatoire'
     }
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte, 'l’écran de compte bloque encore l’entrée').not.toContain('جرّب بلا حساب');
-    expect(texte).toContain('حصّة اليوم');
-    expect(texte).toContain('عندي فرض غدًا');
+    expect(texte).toContain('حصة اليوم');
+    expect(texte).toContain('خطة إنقاذ الفرض');
     localStorage.clear();
     sessionStorage.clear();
   });

@@ -105,6 +105,11 @@ const OnboardingRapide = lazyAvecReessai(() => import('./components/OnboardingRa
 const LaboRedaction = lazyAvecReessai(() => import('./components/LaboRedaction'));
 const SalleExamen = lazyAvecReessai(() => import('./components/SalleExamen'));
 const Session3MinMix = lazyAvecReessai(() => import('./components/Session3MinMix'));
+const SessionRapide23h = lazyAvecReessai(() => import('./components/SessionRapide23h'));
+const DefiDocumentBac = lazyAvecReessai(() => import('./components/DefiDocumentBac'));
+const DefiCorrigeCopie90s = lazyAvecReessai(
+  () => import('./components/methodologie/DefiCorrigeCopie90s'),
+);
 const ModalPassBac = lazyAvecReessai(() => import('./components/ModalPassBac'));
 import type { EtapeParcoursMethodo } from './data/methodologie/kitfiPro';
 import {
@@ -112,7 +117,6 @@ import {
   abonnerPassBac,
   chargerPassBac,
   enregistrerSession3MinAujourdhui,
-  estAudioUniteGratuit,
   estJalonGratuit,
   estLeconGratuite,
   peutFaireTestReadiness,
@@ -141,9 +145,7 @@ import {
 } from './components/Icones';
 import BulleMoustakchif from './components/BulleMoustakchif';
 import MiniLecteurAudio from './components/MiniLecteurAudio';
-import { AudioGlobalProvider, useAudioGlobalOptional } from './context/AudioGlobalContext';
-import { chargerAudioMourchid } from './utils/audioMourchidChargeur';
-import { urlAudioMourchid } from './utils/audioUrl';
+import { AudioGlobalProvider } from './context/AudioGlobalContext';
 import { useInvitationMoustakchif } from './hooks/useInvitationMoustakchif';
 import { abonnerBridgeMoustakchif } from './utils/moustakchifBridge';
 import type { InvitationMoustakchif } from './utils/invitationMoustakchif';
@@ -189,7 +191,10 @@ type Mode =
   | { type: 'examenDemain'; uniteId?: string }
   | { type: 'laboRedaction'; palier?: 'phrase' | 'guide' | 'libre'; uniteId?: string }
   | { type: 'salleExamen'; preset?: 'menu' | 'rapide10' | 'readiness20' }
-  | { type: 'session3MinMix' };
+  | { type: 'session3MinMix' }
+  | { type: 'session23h'; uniteId: string }
+  | { type: 'defiDocumentBac'; uniteId?: string }
+  | { type: 'defiCopie90s'; uniteId?: string };
 
 const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
   { id: 'principal', label: 'اليوم', icone: IcoMaison },
@@ -377,7 +382,6 @@ function BandeauReprise({ onOuvrir }: { onOuvrir: () => void }) {
 }
 
 function AppInterne() {
-  const audioGlobal = useAudioGlobalOptional();
   const [uniteFocusMasari, setUniteFocusMasari] = useState<string | null>(null);
   const [voletAna, setVoletAnaState] = useState<'analyse' | 'reglages'>(() => {
     try {
@@ -411,25 +415,7 @@ function AppInterne() {
   }, []);
 
   const lancerAudioEtFakh = (uniteId: string) => {
-    const uniteEffective = passActif || estAudioUniteGratuit(uniteId) ? uniteId : 'u1';
-    if (audioGlobal) {
-      void chargerAudioMourchid().then((pistes) => {
-        const piste = pistes.find((p) => p.unites.includes(uniteEffective));
-        if (!piste) return;
-        const url = urlAudioMourchid(piste.fichier);
-        if (url) {
-          audioGlobal.chargerEtLire({
-            id: piste.id,
-            url,
-            titreAr: piste.titreAr,
-            sousTitreAr: piste.sousTitreAr,
-            dureeEstimee: piste.dureeSecondes,
-            texteFallbackAr: piste.texteAr,
-          });
-        }
-      });
-    }
-    setMode({ type: 'fakh', uniteId: passActif ? uniteId : 'u1' });
+    setMode({ type: 'session23h', uniteId });
   };
   const [etat, setEtat] = useState<Etat>(() => chargerEtat());
   const [blocageRestauration, setBlocageRestauration] = useState<'locale' | 'autre' | null>(
@@ -1898,6 +1884,66 @@ function AppInterne() {
         />
       );
     }
+    if (mode.type === 'session23h') {
+      return (
+        <SessionRapide23h
+          uniteId={mode.uniteId}
+          onJugementPiege={(cle) => {
+            setEtat((prev) => ({
+              ...prev,
+              fakh: { ...(prev.fakh ?? {}), [cle]: true },
+            }));
+          }}
+          onTerminer={() => {
+            enregistrerSession3MinAujourdhui();
+            coach.signalerTravailEffectue();
+            setEtat((prev) => {
+              const auj = aujourdhui();
+              const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+              return {
+                ...prev,
+                journal,
+                sprints3Min: [...(prev.sprints3Min ?? []), new Date().toISOString()].slice(-60),
+              };
+            });
+            setMode(null);
+          }}
+          onQuitter={() => setMode(null)}
+        />
+      );
+    }
+    if (mode.type === 'defiDocumentBac') {
+      return (
+        <DefiDocumentBac
+          uniteInitiale={mode.uniteId}
+          onTerminer={() => {
+            coach.signalerTravailEffectue();
+            setEtat((prev) => {
+              const auj = aujourdhui();
+              const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+              return { ...prev, journal };
+            });
+          }}
+          onQuitter={() => setMode(null)}
+        />
+      );
+    }
+    if (mode.type === 'defiCopie90s') {
+      return (
+        <DefiCorrigeCopie90s
+          uniteId={mode.uniteId}
+          onTerminer={() => {
+            coach.signalerTravailEffectue();
+            setEtat((prev) => {
+              const auj = aujourdhui();
+              const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+              return { ...prev, journal };
+            });
+          }}
+          onQuitter={() => setMode(null)}
+        />
+      );
+    }
     if (mode.type === 'session3MinMix') {
       return (
         <Session3MinMix
@@ -1962,11 +2008,11 @@ function AppInterne() {
                 className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl py-1 pe-1.5 ps-0.5 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
               >
                 <img
-                  src="/icons/icon-192.webp"
+                  src="/assets/brand/logo-mark.png"
                   alt=""
                   width={32}
                   height={32}
-                  className="h-8 w-8 shrink-0 rounded-[10px] border border-forest-deep/20 object-cover"
+                  className="h-8 w-8 shrink-0 rounded-[10px] border border-emerald-500/25 bg-[#090D0C] object-cover"
                 />
                 <span className="app-brand truncate text-[15px] font-black tracking-tight leading-none whitespace-nowrap sm:text-base">
                   بوصلة العلوم
@@ -1990,14 +2036,14 @@ function AppInterne() {
                     <span className="hidden truncate max-w-[120px] md:inline">{etat.compte.email}</span>
                   </div>
                 )}
-                {/* زرّ المستكشف والقاموس في الزاوية العلوية اليسرى على كل الشاشات */}
+                {/* زرّ قاموس المصطلحات العلمية في الزاوية العلوية اليسرى على كل الشاشات */}
                 {pret && !enSessionActiveCoach && (
                   <button
                     type="button"
                     data-testid="header-moustakchif-btn"
                     onClick={() => setGlossaireOuvert((o) => !o)}
                     aria-expanded={glossaireOuvert}
-                    aria-label={glossaireOuvert ? 'إغلاق القاموس والمساعد' : 'افتح قاموس المصطلحات والمساعد'}
+                    aria-label={glossaireOuvert ? 'إغلاق قاموس المصطلحات' : 'افتح قاموس المصطلحات العلمية'}
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all hover:scale-105 active:scale-95 sm:h-10 sm:w-10 ${
                       glossaireOuvert
                         ? 'border-forest bg-forest text-paper'
@@ -2005,11 +2051,12 @@ function AppInterne() {
                     }`}
                   >
                     <img
-                      src="/mascotte.webp"
-                      alt="مساعد العلوم"
-                      width={26}
-                      height={26}
-                      className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                      src="/assets/studio/icons/icon-desk-study.png"
+                      alt=""
+                      aria-hidden="true"
+                      width={24}
+                      height={24}
+                      className="h-6 w-6 object-contain"
                     />
                   </button>
                 )}
@@ -2070,8 +2117,8 @@ function AppInterne() {
       {/* مؤشّر هادئ لحالة دون إنترنت */}
       <IndicateurHorsLigne />
 
-      {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-14) وبجانب الشريط الجانبي على الشاشات الكبيرة */}
-      <main className="pt-14 lg:ps-56">
+      {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-14) وفوق شريط الأبواب السفلي على الهاتف */}
+      <main className="pt-14 pb-24 lg:pb-8 lg:ps-56">
       <div key={onglet} className="vue-entree">
       {pret && onglet === 'principal' && (
         <Principal
@@ -2136,6 +2183,14 @@ function AppInterne() {
               setOnglet('methodo');
             }}
             onOuvrirAteliersCartes={() => ouvrirExercices('masari', 'ateliers')}
+            onOuvrirSujetBacCible={(sujetId, exoNum) => {
+              try {
+                sessionStorage.setItem('kunz_sujets_nav_v1', JSON.stringify({ sujetId, exoNum }));
+              } catch {
+                // تجاهل
+              }
+              ouvrirSujetsBacProtege(false);
+            }}
           />
         </Suspense>
       )}
@@ -2171,6 +2226,8 @@ function AppInterne() {
             }}
             onOuvrirUltimes={ouvrirUltimesProtege}
             onOuvrirSujetsBac={ouvrirSujetsBacProtege}
+            onOuvrirDefiDocumentBac={(uniteId) => setMode({ type: 'defiDocumentBac', uniteId })}
+            onOuvrirDefi90s={(uniteId) => setMode({ type: 'defiCopie90s', uniteId })}
             onOuvrirLaboRedaction={() => setMode({ type: 'laboRedaction', palier: 'phrase' })}
             onOuvrirSalleExamen={() => setMode({ type: 'salleExamen', preset: 'menu' })}
             onOuvrirExamBlanc={() => setMode({ type: 'examBlanc' })}

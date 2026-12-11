@@ -23,6 +23,7 @@ const DOSSIER_SCHEMAS_HTML = 'public/lecons/schemas';
 const DOSSIER_MINDMAP_IMAGES = 'public/mindmap/img';
 const DOSSIER_AUDIO_LECONS = 'public/audio/lecons';
 const DOSSIER_AUDIO_MOURCHID = 'public/audio/mourchid';
+const DOSSIER_PROGRESS = 'public/assets/progress';
 
 // ── 1. Cohérence statique du build (règles de valideManifeste + install dans sw.js) ──
 if (sw.includes('__KUNZ_BUILD_ID__')) problemes.push('sw.js : identifiant de version non remplacé');
@@ -115,7 +116,10 @@ const typeOk = (url, res) => {
   if (url.endsWith('.css')) return t.includes('text/css');
   if (url.endsWith('.html') || url === '/') return t.includes('text/html');
   if (url.endsWith('.webp')) return t.includes('image/webp') || t.includes('application/octet-stream');
+  if (url.endsWith('.png')) return t.includes('image/png') || t.includes('application/octet-stream');
   if (url.endsWith('.svg')) return t.includes('image/svg+xml') || t.includes('application/octet-stream');
+  if (url.endsWith('.mp4')) return t.includes('video/mp4') || t.includes('application/octet-stream');
+  if (url.endsWith('.webm')) return t.includes('video/webm') || t.includes('application/octet-stream');
   if (/\.(mp3|opus|ogg|m4a)$/.test(url)) return t.startsWith('audio/') || t.includes('application/octet-stream');
   return true;
 };
@@ -131,6 +135,14 @@ const images = [
   ...(existsSync(DOSSIER_MINDMAP_IMAGES)
     ? readdirSync(DOSSIER_MINDMAP_IMAGES).filter((f) => f.endsWith('.webp') || f.endsWith('.svg')).sort().map((f) => `/mindmap/img/${f}`)
     : []),
+  ...(['ranks', 'domains', 'icons'].flatMap((sub) => {
+    const dir = join(DOSSIER_PROGRESS, sub);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+      .filter((f) => /\.(png|webp|mp4|webm)$/i.test(f))
+      .sort()
+      .map((f) => `/assets/progress/${sub}/${f}`);
+  })),
 ];
 const audiosLecons = existsSync(DOSSIER_AUDIO_LECONS)
   ? readdirSync(DOSSIER_AUDIO_LECONS).filter((f) => f.endsWith('.mp3')).sort().map((f) => `/audio/lecons/${f}`)
@@ -262,9 +274,25 @@ if (contenu) {
         audiosInterdits.push(chemin);
         continue;
       }
-      if (/\.(pdf|mp4)$/i.test(e.name)) continue; // vidéo et PDF : exclus par le plan
-      if (chemin.includes('/boussole/')) continue;
+      if (/\.(pdf|mp4|webm)$/i.test(e.name)) {
+        if (chemin.startsWith(`${DOSSIER_PROGRESS}/ranks/`) && /\.(mp4|webm)$/i.test(e.name)) {
+          const tailleVid = statSync(chemin).size;
+          if (tailleVid > 350 * 1024) {
+            problemes.push(`vidéo progrès : ${chemin} pèse ${Math.round(tailleVid / 1024)} ko > 350 ko`);
+          }
+        }
+        continue; // vidéo et PDF : exclus du plafond image 150 ko
+      }
+      if (chemin.includes('/boussole/') || chemin.includes('/aistudio/')) continue;
       const taille = statSync(chemin).size;
+      if (
+        (chemin.startsWith(`${DOSSIER_PROGRESS}/icons/`) || chemin.startsWith('public/assets/studio/icons/')) &&
+        taille > 25 * 1024
+      ) {
+        problemes.push(`icône studio/progrès : ${chemin} pèse ${Math.round(taille / 1024)} ko > 25 ko`);
+      } else if ((chemin.startsWith(`${DOSSIER_PROGRESS}/ranks/`) || chemin.startsWith(`${DOSSIER_PROGRESS}/domains/`)) && taille > 90 * 1024) {
+        problemes.push(`visuel progrès : ${chemin} pèse ${Math.round(taille / 1024)} ko > 90 ko`);
+      }
       if (taille > BUDGET_FICHIER) lourds.push(`${chemin.replace('public/', '/')} (${Math.round(taille / 1024)} ko)`);
     }
   };

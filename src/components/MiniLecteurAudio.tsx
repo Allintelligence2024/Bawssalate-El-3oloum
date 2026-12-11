@@ -2,7 +2,7 @@
 // مشغّل صوتي مصغّر ثابت (44px) فوق شريط التبويبات السفلي (أسلوب Spotify دون اتصال)
 // يسمح للتلميذ بالاستماع لكبسولات «المستكشف» أثناء تصفّح الخرائط الذهنية، الرسومات، أو كراس الجيب.
 
-import { Headphones, Pause, Play, X } from 'lucide-react';
+import { Pause, Play, X } from 'lucide-react';
 import { useAudioGlobalOptional } from '../context/AudioGlobalContext';
 import { formatDureeAudio } from '../utils/audioUrl';
 import { BdiLtr } from './BdiLtr';
@@ -61,11 +61,16 @@ export default function MiniLecteurAudio({ enModePleinEcran = false }: Props) {
         </button>
 
         {/* عنوان الكبسولة والمدّة */}
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <Headphones
-            className={`h-3.5 w-3.5 shrink-0 text-forest ${actif ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            className="studio-audio-wave shrink-0 text-forest"
+            data-playing={actif ? 'true' : 'false'}
             aria-hidden="true"
-          />
+          >
+            <span />
+            <span />
+            <span />
+          </span>
           <p className="truncate text-[11.5px] font-extrabold text-ink">
             {piste.titreAr}
           </p>

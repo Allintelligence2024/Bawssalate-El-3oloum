@@ -1,14 +1,11 @@
 // غلاف التركيز الموحّد (FocusShell) — يُخفي الشريط العلوي العام وشريط التنقّل السفلي
 // وكل بطاقات المركز عند حلّ أي تمرين أو ورشة أو امتحان أو تجربة تفاعلية.
-//   1) شريط علوي مدمج 48px: زرّ الخروج [×] + شريط تقدّم رفيع (أو 2 / 5) + زرّ مساعدة اختياري (?)
-//   2) مساحة العمل النظيفة تبدأ فورًا فوق خطّ الطيّ (y < 100px)
-//   3) زرّ إجراء سفلي مثبت اختياري (تحقّق ← التالي)
+// صفر SVG في الواجهة؛ ترويسة هادئة بارتفاع 48px، ومساحة عمل صافية بروح ورقية.
 
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { HelpCircle, X } from 'lucide-react';
-import { BdiLtr } from './BdiLtr';
 import { nb } from '../utils/dates';
+import { BdiLtr } from './BdiLtr';
 
 export interface FocusShellProps {
   /** عنوان قصير جدًّا يظهر في الوسط (أو يختفي لصالح شريط التقدّم) */
@@ -20,7 +17,7 @@ export interface FocusShellProps {
     /** نسبة مئوية مخصّصة إن لم تعتمد على actuel/total */
     pct?: number;
   };
-  /** إجراء الخروج عند النقر على [×] */
+  /** إجراء الخروج عند النقر على [←] */
   onQuitter: () => void;
   /** تسمية زرّ الخروج لقارئات الشاشة */
   labelQuitter?: string;
@@ -54,6 +51,7 @@ export default function FocusShell({
   children,
 }: FocusShellProps) {
   const libelleAide = aideLabel ?? labelAide;
+
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -76,12 +74,12 @@ export default function FocusShell({
       dir="rtl"
       data-testid={testId}
       data-focus-shell="true"
-      className="fixed inset-0 z-[90] flex h-dvh w-screen flex-col bg-bg text-ink"
+      className="studio-page fixed inset-0 z-[90] flex h-dvh w-screen flex-col bg-[var(--studio-canvas)] text-[var(--studio-ink)]"
     >
-      {/* 1. شريط علوي مدمج بارتفاع 48px فقط */}
+      {/* 1. شريط علوي مدمج بارتفاع 48px فقط — صفر SVG */}
       <header
         data-testid="focus-shell-topbar"
-        className="shrink-0 border-b border-line bg-paper/95 backdrop-blur-md"
+        className="shrink-0 border-b border-[var(--studio-border)] bg-[var(--studio-surface)]/95 backdrop-blur-md"
       >
         <div className={`mx-auto flex h-12 ${maxWidthClass} items-center justify-between gap-2 px-3`}>
           <button
@@ -89,25 +87,25 @@ export default function FocusShell({
             onClick={onQuitter}
             data-testid="focus-shell-exit"
             aria-label={labelQuitter}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-bg hover:text-ink"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-base font-black text-[var(--studio-ink-muted)] transition hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)] active:scale-[0.96]"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <span aria-hidden="true">→</span>
           </button>
 
           <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
             {titre && (
-              <p className="font-naskh min-w-0 truncate whitespace-nowrap [text-wrap:nowrap] text-xs font-black text-ink sm:text-sm">
+              <p className="font-naskh min-w-0 truncate whitespace-nowrap [text-wrap:nowrap] text-xs font-black text-[var(--studio-ink)] sm:text-sm">
                 {titre}
               </p>
             )}
             {progression && progression.total > 0 && (
-              <BdiLtr className="tnum shrink-0 text-xs font-extrabold text-forest">
+              <BdiLtr className="tnum shrink-0 text-xs font-extrabold text-[var(--studio-emerald)]">
                 {nb(Math.min(progression.actuel, progression.total))} / {nb(progression.total)}
               </BdiLtr>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             {actionGauche}
             {onAide && (
               <button
@@ -115,19 +113,19 @@ export default function FocusShell({
                 onClick={onAide}
                 data-testid="focus-shell-help"
                 aria-label={libelleAide}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-forest transition-colors hover:bg-sage-soft/60"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-emerald)] transition hover:border-[var(--studio-border-strong)] active:scale-[0.96]"
               >
-                <HelpCircle className="h-5 w-5" aria-hidden="true" />
+                <span aria-hidden="true">؟</span>
               </button>
             )}
-            {!actionGauche && !onAide && <span className="h-10 w-10 shrink-0" aria-hidden="true" />}
+            {!actionGauche && !onAide && <span className="h-9 w-9 shrink-0" aria-hidden="true" />}
           </div>
         </div>
 
-        {/* شريط التقدّم الرفيع أسفل الشريط مباشرة */}
+        {/* شريط التقدّم الرفيع أسفل الترويسة مباشرة */}
         {pct !== null && (
           <div
-            className="h-[3px] w-full overflow-hidden bg-line/60"
+            className="h-[3px] w-full overflow-hidden bg-[var(--studio-border)]"
             role="progressbar"
             aria-valuenow={pct}
             aria-valuemin={0}
@@ -135,17 +133,17 @@ export default function FocusShell({
             aria-label="تقدّم الجلسة"
           >
             <div
-              className="h-full bg-forest transition-transform duration-300 origin-right"
+              className="h-full bg-emerald-500 transition-transform duration-300 origin-right"
               style={{ width: `${pct}%` }}
             />
           </div>
         )}
       </header>
 
-      {/* 2. مساحة العمل النظيفة تبدأ فورًا تحت 48px */}
+      {/* 2. مساحة العمل الصافية تبدأ فورًا تحت 48px */}
       <div
         data-testid="focus-shell-workspace"
-        className="min-h-0 flex-1 overflow-y-auto px-3 pb-10 pt-3 sm:px-4"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-10 pt-3.5 sm:px-4"
       >
         <div className={`mx-auto ${maxWidthClass}`}>{children}</div>
       </div>
@@ -154,7 +152,7 @@ export default function FocusShell({
       {footerAction && (
         <div
           data-testid="focus-shell-footer"
-          className="shrink-0 border-t border-line bg-paper/95 px-3 py-2.5 backdrop-blur-md"
+          className="shrink-0 border-t border-[var(--studio-border)] bg-[var(--studio-surface)]/95 px-3 py-2.5 backdrop-blur-md"
         >
           <div className={`mx-auto ${maxWidthClass}`}>{footerAction}</div>
         </div>
