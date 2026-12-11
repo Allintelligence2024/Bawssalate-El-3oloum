@@ -101,6 +101,7 @@ export const ATELIERS_OPTIONNELS_WEEKEND: readonly AtelierOptionnelItem[] = [
 interface Props {
   passActif: boolean;
   onLancerDefi90s: () => void;
+  onLancerAnalyse60s?: () => void;
   onOuvrirDictionnaire26: () => void;
   onOuvrirAtelierOptionnel: (cible: { piste: EtapeParcoursMethodo; vue: string }) => void;
 }
@@ -108,6 +109,7 @@ interface Props {
 export default function MethodeExpressPanel({
   passActif,
   onLancerDefi90s,
+  onLancerAnalyse60s,
   onOuvrirDictionnaire26,
   onOuvrirAtelierOptionnel,
 }: Props) {
@@ -172,7 +174,49 @@ export default function MethodeExpressPanel({
         </button>
       </section>
 
-      {/* 2. الكتلة الوسطى: 5 قوالب للإجابة في الباك (قراءة فورية في 30 ثانية) */}
+      {/* 1.ب التمرين السريع الثاني: تحليل أم تفسير؟ (60 ثانية · بلا كتابة) */}
+      {onLancerAnalyse60s && (
+        <button
+          type="button"
+          data-testid="btn-start-analyse-60s"
+          onClick={() => {
+            sonClic();
+            onLancerAnalyse60s();
+          }}
+          className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3.5 border-[var(--studio-brass-border)] p-4 text-right"
+          style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
+        >
+          <div
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2"
+            aria-hidden="true"
+          >
+            <img
+              src={ICONES_STUDIO.timer}
+              alt=""
+              width={34}
+              height={34}
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-naskh text-[15px] font-black text-[var(--studio-ink)] sm:text-base">
+                تحليل أم تفسير؟ (60 ثانية)
+              </h3>
+              <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                <BdiLtr>4</BdiLtr> وثائق · بلا كتابة
+              </span>
+            </div>
+            <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+              مقتطف منحنى أو جدول حقيقي + جملة واحدة: اختر بلمسة هل هي تحليل أم تفسير أم استنتاج.
+            </p>
+          </div>
+          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
+      )}
+
+      {/* 2. الكتلة الوسطى: 5 قوالب للإجابة في الباك (قراءة فورية في 30 ثانية + مثال قبل/بعد حقيقي) */}
       <section
         data-testid="methodo-5-moules"
         aria-label="5 قوالب للإجابة في الباك"
@@ -184,7 +228,7 @@ export default function MethodeExpressPanel({
             5 قوالب للإجابة في الباك
           </h3>
           <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-            قراءة في 30 ثا
+            قراءة في 30 ثا · بأمثلة باك حقيقية
           </span>
         </div>
 
@@ -244,7 +288,7 @@ export default function MethodeExpressPanel({
                     <div className="studio-accordion-inner">
                       <div
                         data-testid={`moule-body-${moule.id}`}
-                        className="space-y-2 border-t border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/45 px-4 py-3 text-xs"
+                        className="space-y-2.5 border-t border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/45 px-4 py-3 text-xs"
                       >
                         <ul className="space-y-1.5 text-[var(--studio-ink)]">
                           {moule.etapes.map((etape, i) => (
@@ -260,6 +304,31 @@ export default function MethodeExpressPanel({
                         <p className="rounded-lg border border-rose-500/25 bg-rose-500/8 px-2.5 py-1.5 text-[11.5px] font-bold leading-relaxed text-rose-500 dark:text-rose-300">
                           الفخّ: {moule.piegeRouge}
                         </p>
+
+                        {/* مثال حقيقي من الباك: قبل (0.25/1) مقابل بعد (1/1) */}
+                        <div className="space-y-1.5 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5">
+                          <p className="text-[10.5px] font-black text-[var(--studio-ink-muted)]">
+                            مثال حقيقي ({moule.sourceBac}):
+                          </p>
+                          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                            <div className="rounded-lg border border-rose-500/25 bg-rose-500/5 p-2">
+                              <p className="tnum text-[10px] font-black text-rose-600 dark:text-rose-300">
+                                قبل (<BdiLtr>0.25 / 1</BdiLtr>) ✕
+                              </p>
+                              <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--studio-ink)]/90">
+                                {moule.avant025}
+                              </p>
+                            </div>
+                            <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/8 p-2">
+                              <p className="tnum text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                                بعد (<BdiLtr>1 / 1</BdiLtr>) ✓
+                              </p>
+                              <p className="mt-0.5 text-[11px] font-semibold leading-relaxed text-[var(--studio-ink)]">
+                                {moule.apres100}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>

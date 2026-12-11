@@ -110,6 +110,9 @@ const DefiDocumentBac = lazyAvecReessai(() => import('./components/DefiDocumentB
 const DefiCorrigeCopie90s = lazyAvecReessai(
   () => import('./components/methodologie/DefiCorrigeCopie90s'),
 );
+const DefiAnalyseOuInterpretation60s = lazyAvecReessai(
+  () => import('./components/methodologie/DefiAnalyseOuInterpretation60s'),
+);
 const ModalPassBac = lazyAvecReessai(() => import('./components/ModalPassBac'));
 import type { EtapeParcoursMethodo } from './data/methodologie/kitfiPro';
 import {
@@ -194,7 +197,8 @@ type Mode =
   | { type: 'session3MinMix' }
   | { type: 'session23h'; uniteId: string }
   | { type: 'defiDocumentBac'; uniteId?: string }
-  | { type: 'defiCopie90s'; uniteId?: string };
+  | { type: 'defiCopie90s'; uniteId?: string }
+  | { type: 'defiAnalyse60s'; uniteId?: string };
 
 const ONGLETS: { id: Onglet; label: string; icone: typeof IcoCible }[] = [
   { id: 'principal', label: 'اليوم', icone: IcoMaison },
@@ -1944,6 +1948,22 @@ function AppInterne() {
         />
       );
     }
+    if (mode.type === 'defiAnalyse60s') {
+      return (
+        <DefiAnalyseOuInterpretation60s
+          uniteId={mode.uniteId}
+          onTerminer={() => {
+            coach.signalerTravailEffectue();
+            setEtat((prev) => {
+              const auj = aujourdhui();
+              const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
+              return { ...prev, journal };
+            });
+          }}
+          onQuitter={() => setMode(null)}
+        />
+      );
+    }
     if (mode.type === 'session3MinMix') {
       return (
         <Session3MinMix
@@ -2139,6 +2159,18 @@ function AppInterne() {
           }
           onOuvrirUltimes={ouvrirUltimesProtege}
           onOuvrirSujetsBac={ouvrirSujetsBacProtege}
+          onOuvrirSujetBacCible={(sujetId, exoNum, modeAutonomie = 'boussole') => {
+            try {
+              sessionStorage.setItem(
+                'kunz_sujets_nav_v1',
+                JSON.stringify({ sujetId, exoNum, exoActif: exoNum, modeAutonomie }),
+              );
+            } catch {
+              // تجاهل
+            }
+            ouvrirSujetsBacProtege(false);
+          }}
+          onOuvrirDefiDocumentBac={(uniteId) => setMode({ type: 'defiDocumentBac', uniteId })}
           onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
           onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
           onOuvrirReadiness={ouvrirReadinessProtege}
@@ -2228,6 +2260,7 @@ function AppInterne() {
             onOuvrirSujetsBac={ouvrirSujetsBacProtege}
             onOuvrirDefiDocumentBac={(uniteId) => setMode({ type: 'defiDocumentBac', uniteId })}
             onOuvrirDefi90s={(uniteId) => setMode({ type: 'defiCopie90s', uniteId })}
+            onOuvrirAnalyse60s={(uniteId) => setMode({ type: 'defiAnalyse60s', uniteId })}
             onOuvrirLaboRedaction={() => setMode({ type: 'laboRedaction', palier: 'phrase' })}
             onOuvrirSalleExamen={() => setMode({ type: 'salleExamen', preset: 'menu' })}
             onOuvrirExamBlanc={() => setMode({ type: 'examBlanc' })}
@@ -2367,6 +2400,27 @@ function AppInterne() {
           evaluationsEntraineur={etat.maitriseSujets}
           onOuvrirEntraineur={() => ouvrirSujetsBacProtege(false)}
           onOuvrirReadiness={() => ouvrirReadinessProtege()}
+          onLancerActionRadarONEC={(actionCible) => {
+            const uniteCible = etat.onboarding?.uniteDepart ?? 'u1';
+            if (actionCible === 'corrige90s') {
+              setMode({ type: 'defiCopie90s', uniteId: uniteCible });
+              return;
+            }
+            if (actionCible === 'analyse60s') {
+              setMode({ type: 'defiAnalyse60s', uniteId: uniteCible });
+              return;
+            }
+            const exoNum = actionCible === 'bacEx1' ? 1 : 3;
+            try {
+              sessionStorage.setItem(
+                'kunz_sujets_nav_v1',
+                JSON.stringify({ sujetId: '2026-1', exoNum, exoActif: exoNum, modeAutonomie: 'boussole' }),
+              );
+            } catch {
+              // تجاهل
+            }
+            ouvrirSujetsBacProtege(false);
+          }}
           onChangerUniteDepart={changerUniteDepart}
           voletInitial={voletAna}
           onChangerVolet={changerVoletAna}

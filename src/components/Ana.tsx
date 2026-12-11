@@ -33,6 +33,7 @@ import {
   demanderPassBac,
   type PassBacEtat,
 } from '../utils/passBac';
+import type { BarreRadarONEC } from '../utils/errorLog';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -80,6 +81,7 @@ interface Props {
   evaluationsEntraineur?: Record<string, Record<string, 0 | 1 | 2>>;
   onOuvrirEntraineur: () => void;
   onOuvrirReadiness?: () => void;
+  onLancerActionRadarONEC?: (actionCible: BarreRadarONEC['actionCible']) => void;
   onChangerUniteDepart?: (uniteId: string) => void;
   onAllerUniteMasari?: (uniteId: string) => void;
   passBac?: PassBacEtat;
@@ -168,6 +170,7 @@ export default function Ana({
   evaluationsEntraineur,
   onOuvrirEntraineur,
   onOuvrirReadiness,
+  onLancerActionRadarONEC,
   onChangerUniteDepart,
   onAllerUniteMasari,
   passBac,
@@ -369,6 +372,7 @@ export default function Ana({
           onOuvrirFiche={onOuvrirFiche}
           onOuvrirReadiness={onOuvrirReadiness}
           onOuvrirEntraineur={onOuvrirEntraineur}
+          onLancerActionRadarONEC={onLancerActionRadarONEC}
           onDemarrerRevision={onDemarrerRevision}
           onAllerExercices={onAllerExercices}
           onAllerUniteMasari={onAllerUniteMasari}

@@ -41,8 +41,14 @@ import {
 } from '../utils/passBac';
 import { DUREE_BAC_MIN } from '../utils/simulation';
 import { BdiLtr, ScientificText } from './BdiLtr';
+import MoteurBoussoleBac from './bac/MoteurBoussoleBac';
 import EntraineurSujet from './EntraineurSujet';
 import FigureSujet from './FigureSujet';
+import {
+  enregistrerErreurBoucle,
+  sauverRepriseBac,
+  type CompetenceONEC,
+} from '../utils/errorLog';
 import {
   ConsigneCliquableXRay,
   XRayConsigneSheet,
@@ -56,6 +62,7 @@ interface EtatNavSujets {
   sujetId: string | null;
   filtreFigures: boolean;
   mode: 'lecture' | 'boussole';
+  modeAutonomie?: 'boussole' | 'papier';
   exoActif: number;
   exoNum?: number;
 }
@@ -149,8 +156,12 @@ export default function SujetsOfficiels({
 
   const [filtreFigures, setFiltreFigures] = useState<boolean>(Boolean(initialNav.filtreFigures));
   const [mode, setMode] = useState<'lecture' | 'boussole'>(
-    simulationDirecte ? 'boussole' : initialNav.mode === 'boussole' ? 'boussole' : 'lecture',
+    simulationDirecte ? 'boussole' : 'lecture',
   );
+  const [modeAutonomie, setModeAutonomie] = useState<'boussole' | 'papier'>(
+    initialNav.modeAutonomie === 'papier' ? 'papier' : 'boussole',
+  );
+  const [etapeBoussoleIdx, setEtapeBoussoleIdx] = useState<number>(0);
   const [exoActif, setExoActif] = useState<number>(
     typeof initialNav.exoNum === 'number'
       ? initialNav.exoNum
@@ -187,15 +198,17 @@ export default function SujetsOfficiels({
       sujetId: sujet?.id ?? null,
       filtreFigures,
       mode,
+      modeAutonomie,
       exoActif,
     });
-  }, [anneeActive, sujet?.id, filtreFigures, mode, exoActif]);
+  }, [anneeActive, sujet?.id, filtreFigures, mode, modeAutonomie, exoActif]);
 
   // إغلاق التصحيح وتصفير التكبير عند تغيير التمرين أو الموضوع
   useEffect(() => {
     setAideQuestionOuverte(null);
     setMontrerCorrection(false);
     setZoomFigure(1);
+    setEtapeBoussoleIdx(0);
   }, [sujet?.id, exoActif]);
 
   const peutEntrainer = Boolean(
@@ -210,6 +223,21 @@ export default function SujetsOfficiels({
   const figsExerciceCourant = exerciceCourant
     ? figures.filter((f) => f.cle.includes(`-e${exerciceCourant.numero}-`))
     : [];
+
+  // حفظ نقطة الاستئناف الدقيقة لبطاقة «واصل من حيث توقفت» في شاشة «اليوم»
+  useEffect(() => {
+    if (!sujet || !exerciceCourant) return;
+    sauverRepriseBac({
+      sujetId: sujet.id,
+      annee: sujet.annee,
+      numeroSujet: sujet.numero,
+      exoNum: exerciceCourant.numero,
+      etapeIdx: etapeBoussoleIdx,
+      mode: modeAutonomie,
+      theme: exerciceCourant.theme,
+      uniteId: exerciceCourant.unites[0] ?? 'u1',
+    });
+  }, [sujet, exerciceCourant, etapeBoussoleIdx, modeAutonomie]);
 
   const exerciceCorrige = (numero: number) =>
     corrige?.exercices.find((x) => x.numero === numero);
@@ -263,6 +291,38 @@ export default function SujetsOfficiels({
         setScoresEpisodes(maj);
       }
       return next;
+    });
+  }
+
+  function enregistrerManquesRubricDansErrorLog(
+    partieIdx: number,
+    consigneIdx: number,
+    attendus: string[],
+    cleBase: string,
+  ) {
+    if (!sujet || !exerciceCourant) return;
+    const comp: CompetenceONEC =
+      exerciceCourant.numero === 1
+        ? 'texte'
+        : exerciceCourant.numero === 2
+          ? 'documents'
+          : 'demarche';
+    attendus.forEach((item, k) => {
+      const ptCle = `${cleBase}-pt-${k}`;
+      if (!pointsCoches[ptCle]) {
+        enregistrerErreurBoucle({
+          id: `bac-rubric:${ptCle}`,
+          uniteId: exerciceCourant.unites[0] ?? 'u1',
+          competence: comp,
+          sourceType: 'bac',
+          sourceId: `${sujet.id}:e${exerciceCourant.numero}:p${partieIdx}:c${consigneIdx}`,
+          sujetId: sujet.id,
+          exoNum: exerciceCourant.numero,
+          titre: `نقطة 0.25 ن ضائعة · باك ${nb(sujet.annee)} ت${nb(exerciceCourant.numero)}`,
+          detail: item,
+          piege: 'تثبيت هذا المؤشّر في ورقة الباك يضمن لك 0.25 ن إضافية.',
+        });
+      }
     });
   }
 
@@ -457,15 +517,40 @@ export default function SujetsOfficiels({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  {peutEntrainer && (
+                  {/* مبدّل الاستقلالية: تعلّم بالبوصلة (مرافق) ↔ ورقة وقلم (حرّ) */}
+                  <div
+                    role="group"
+                    aria-label="نمط حلّ التمرين"
+                    data-testid="sujets-autonomy-switch"
+                    className="inline-flex rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-0.5 text-[11px] font-extrabold"
+                  >
                     <button
                       type="button"
-                      onClick={() => setMode('boussole')}
-                      className="text-[11px] font-extrabold text-[var(--studio-emerald)] hover:underline"
+                      data-testid="btn-mode-boussole"
+                      aria-pressed={modeAutonomie === 'boussole'}
+                      onClick={() => setModeAutonomie('boussole')}
+                      className={`min-h-[30px] rounded-lg px-2.5 transition ${
+                        modeAutonomie === 'boussole'
+                          ? 'bg-[var(--studio-emerald)] text-white'
+                          : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                      }`}
                     >
-                      التدريب التفاعلي ←
+                      تعلّم بالبوصلة
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      data-testid="btn-mode-papier"
+                      aria-pressed={modeAutonomie === 'papier'}
+                      onClick={() => setModeAutonomie('papier')}
+                      className={`min-h-[30px] rounded-lg px-2.5 transition ${
+                        modeAutonomie === 'papier'
+                          ? 'bg-[var(--studio-emerald)] text-white'
+                          : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                      }`}
+                    >
+                      ورقة وقلم
+                    </button>
+                  </div>
                   {onOuvrirGuide && (
                     <button
                       type="button"
@@ -548,7 +633,18 @@ export default function SujetsOfficiels({
                     </section>
                   )}
 
-                  {/* أجزاء التمرين والأسئلة الرسمية */}
+                  {/* محرّك «تعلّم بالبوصلة» ثلاثي البروفيلات (التمرين 1 / 2 / 3) أو وضع «ورقة وقلم» */}
+                  {modeAutonomie === 'boussole' ? (
+                    <MoteurBoussoleBac
+                      sujet={sujet}
+                      exercice={exerciceCourant}
+                      onPasserPapier={() => {
+                        setModeAutonomie('papier');
+                        setMontrerCorrection(true);
+                      }}
+                      onEtapeChange={setEtapeBoussoleIdx}
+                    />
+                  ) : (
                   <div className="space-y-4">
                     {exerciceCourant.parties.map((p, i) => (
                       <section
@@ -723,6 +819,23 @@ export default function SujetsOfficiels({
                                         );
                                       })}
                                     </ul>
+                                    <div className="mt-2.5 flex justify-end border-t border-[var(--studio-brass-border)] pt-2">
+                                      <button
+                                        type="button"
+                                        data-testid={`btn-log-missed-rubric-${i}-${j}`}
+                                        onClick={() =>
+                                          enregistrerManquesRubricDansErrorLog(
+                                            i,
+                                            j,
+                                            rep.attendu,
+                                            cle,
+                                          )
+                                        }
+                                        className="rounded-lg border border-[var(--studio-brass-border)] bg-[var(--studio-surface)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--studio-ink)] transition hover:border-amber-500/60"
+                                      >
+                                        سجّل المؤشّرات غير المنجزة للمراجعة (48 سا)
+                                      </button>
+                                    </div>
                                   </div>
                                 )}
                               </li>
@@ -732,6 +845,7 @@ export default function SujetsOfficiels({
                       </section>
                     ))}
                   </div>
+                  )}
 
                   {/* روابط مرجعية هادئة أسفل التمرين */}
                   <div className="flex flex-wrap items-center gap-2 border-t border-[var(--studio-border)] pt-3">
@@ -763,8 +877,8 @@ export default function SujetsOfficiels({
         </div>
       </main>
 
-      {/* 3. زرّ سفلي مثبّت وحيد: «اعرض التصحيح الرسمي» (في وضع قراءة الورقة) */}
-      {sujet && modeEffectif === 'lecture' && corrige && (
+      {/* 3. زرّ سفلي مثبّت وحيد: «اعرض التصحيح الرسمي» (في وضع ورقة وقلم) */}
+      {sujet && modeEffectif === 'lecture' && modeAutonomie === 'papier' && corrige && (
         <div
           data-testid="sujets-sticky-footer"
           className="shrink-0 border-t border-[var(--studio-border)] bg-[var(--studio-surface)]/95 px-3.5 py-2.5 backdrop-blur-md"

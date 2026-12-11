@@ -88,9 +88,11 @@ export function calculerSessionJour(params: {
   etat: Etat;
   mission?: Mission;
   topFuiteReadiness?: FuiteReadiness | null;
+  nbErreursActives?: number;
+  prefererDefiDocument?: boolean;
 }): SessionJourCerveau {
   const energie = normaliserEnergie(params.energie);
-  const { uniteLycee, etat } = params;
+  const { uniteLycee, etat, nbErreursActives = 0, prefererDefiDocument = false } = params;
   const topFuite =
     params.topFuiteReadiness !== undefined
       ? params.topFuiteReadiness
@@ -98,22 +100,25 @@ export function calculerSessionJour(params: {
   const ff = forcesFaiblesses(etat);
   const uniteLabel = `الوحدة ${nb(uniteLycee.numero)} · ${uniteLycee.titre}`;
 
-  // 1) عيان — 3 دقائق، صفر كتابة، انتصار مضمون قبل النوم (طقس 23:00)
+  // 1) عيّان — 5 دقائق في السرير، صفر كتابة، أخطاء السجل + فخاخ وحدة الليسي + آلية واحدة
   if (energie === 'fatigue') {
     return {
       energie,
       uniteId: uniteLycee.id,
       uniteLabel,
-      badgeDuree: '3 د · بلا كتابة',
-      titre: `طقس 3 د السريع · ${uniteLycee.titre}`,
-      sousTitre: `3 فخاخ صحّ/فخّ + ترتيب آلية واحدة باللمس قبل النوم.`,
-      libelleBouton: 'ابدأ جلسة 3 د ←',
+      badgeDuree: '5 د · السرير بلا كتابة',
+      titre: `طقس 5 د الليلي · ${uniteLycee.titre}`,
+      sousTitre:
+        nbErreursActives > 0
+          ? `${nb(nbErreursActives)} أخطاء من سجلّك + 3 بطاقات باللمس وترتيب آلية قبل النوم.`
+          : `3 بطاقات فخّ باللمس + ترتيب آلية واحدة قبل النوم.`,
+      libelleBouton: 'ابدأ جلسة 5 د ←',
       raisonBadge: uniteLabel,
       action: { type: 'audio_et_fakh', uniteId: uniteLycee.id, limitePieges: 3 },
     };
   }
 
-  // 2) لاباس — 8 دقائق، نشيط خفيف يستهدف أكبر نقطة تسرّب
+  // 2) عادي — 15 دقيقة بعد الليسي: تحدّي وثيقة باك أو تجميع/خريطة على وحدة الليسي
   if (energie === 'normal') {
     const fuiteMethodo = topFuite && (topFuite.axe === 'ex2' || topFuite.axe === 'ex3');
     if (fuiteMethodo) {
@@ -121,32 +126,46 @@ export function calculerSessionJour(params: {
         energie,
         uniteId: topFuite.uniteId,
         uniteLabel,
-        badgeDuree: '8 د · إصلاح النقص',
+        badgeDuree: '15 د · بعد الليسي',
         titre: `تجميع الإجابة · ${topFuite.uniteTitre}`,
         sousTitre: `ثبّت طريقة الإجابة في ${topFuite.libelleAr} باللمس.`,
-        libelleBouton: 'ابدأ التجميع (8 د) ←',
+        libelleBouton: 'ابدأ التجميع (15 د) ←',
         raisonBadge: topFuite.uniteTitre,
         action: { type: 'briques', uniteId: topFuite.uniteId },
       };
     }
 
     const uniteCible = ff.plusFaible?.uniteId === uniteLycee.id ? uniteLycee : uniteLycee;
+    if (prefererDefiDocument) {
+      return {
+        energie,
+        uniteId: uniteCible.id,
+        uniteLabel,
+        badgeDuree: '15 د · بعد الليسي',
+        titre: `تحدّي وثيقة باك · ${uniteCible.titre}`,
+        sousTitre: `استغلال وثيقة رسمية خطوة بخطوة + ملخّص صوتي لوحدة الليسي.`,
+        libelleBouton: 'ابدأ تحدّي الوثيقة (15 د) ←',
+        raisonBadge: uniteLabel,
+        action: { type: 'sujetsBac', uniteId: uniteCible.id },
+      };
+    }
+
     return {
       energie,
       uniteId: uniteCible.id,
       uniteLabel,
-      badgeDuree: '8 د · مراجعة بصرية',
+      badgeDuree: '15 د · مراجعة بصرية',
       titre: `خريطة ذهنية · ${uniteCible.titre}`,
       sousTitre: topFuite
         ? `رتّب أفكار «${uniteCible.titre}» بصريًا في دقائق.`
         : `ملخّص بصري لأهمّ أفكار وعلاقات «${uniteCible.titre}».`,
-      libelleBouton: 'افتح الخريطة (8 د) ←',
+      libelleBouton: 'افتح الخريطة (15 د) ←',
       raisonBadge: uniteLabel,
       action: { type: 'mindmap', uniteId: uniteCible.id },
     };
   }
 
-  // 3) في الفورمة — 20 دقيقة، نمط الامتحان الرسمي
+  // 3) تحضير فرض — 30 دقيقة (أسبوع الاختبار): اختبار جاهزية (/20) أو تمرين باك بالبوصلة
   const examensUnite = (etat.examensReadiness ?? []).filter((e) => e.uniteId === uniteLycee.id);
   const derniereNoteUnite = examensUnite.length > 0 ? examensUnite[examensUnite.length - 1].noteSur20 : null;
   const viserReadiness = derniereNoteUnite === null || derniereNoteUnite < 12;
@@ -156,12 +175,12 @@ export function calculerSessionJour(params: {
       energie,
       uniteId: uniteLycee.id,
       uniteLabel,
-      badgeDuree: '20 د · اختبار (/20)',
+      badgeDuree: '30 د · تحضير فرض',
       titre: `اختبار الجاهزية · ${uniteLycee.titre}`,
       sousTitre:
         derniereNoteUnite !== null
-          ? `آخر نتيجة ${derniereNoteUnite.toFixed(2)}/20 — ارفع نقطتك الآن.`
-          : `اعرف نقطتك الحقيقية على 20 (سلّم 5-7-8).`,
+          ? `آخر نتيجة ${derniereNoteUnite.toFixed(2)}/20 — ارفع نقطتك قبل الفرض.`
+          : `اعرف نقطتك الحقيقية على 20 (سلّم 5-7-8) قبل الفرض.`,
       libelleBouton: 'ابدأ الاختبار (/20) ←',
       raisonBadge: uniteLabel,
       action: { type: 'readiness', uniteId: uniteLycee.id },
@@ -172,10 +191,10 @@ export function calculerSessionJour(params: {
     energie,
     uniteId: uniteLycee.id,
     uniteLabel,
-    badgeDuree: '20 د · موضوع باك',
-    titre: `تمرين باك رسمي · ${uniteLycee.titre}`,
-    sousTitre: `تمرين رسمي كامل مع التصحيح الوزاري خطوة بخطوة.`,
-    libelleBouton: 'افتح مواضيع الباك ←',
+    badgeDuree: '30 د · تمرين باك',
+    titre: `تمرين باك بالبوصلة · ${uniteLycee.titre}`,
+    sousTitre: `استغلال وثائق كامل بالبوصلة والتصحيح الوزاري 0.25 ن.`,
+    libelleBouton: 'افتح تمرين الباك ←',
     raisonBadge: uniteLabel,
     action: { type: 'sujetsBac', uniteId: uniteLycee.id },
   };

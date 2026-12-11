@@ -4,13 +4,24 @@
 //   3) صفّ متوازن لبطاقتين أكاديميتين ثانويتين: «خطة إنقاذ الفرض» + «تثبيت سريع (3 د)»
 // صفر SVG في الواجهة، صفر شخصيات متقافزة، صفر أشرطة XP أو شبكات كرات.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { dateBacEffective } from '../config/annee';
-import type { ItemChemin } from '../data/programme';
+import { UNITE_PAR_ID, type ItemChemin } from '../data/programme';
 import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Energie, Etat } from '../types';
 import { resumerUniteCourante } from '../utils/accueilSimplifie';
 import { aujourdhui, differenceJours, nb } from '../utils/dates';
+import {
+  chargerErrorLog,
+  chargerRepriseBac,
+  COMPETENCES_ONEC_META,
+  erreursDuesAujourdhui,
+  EVENT_ERROR_LOG_MAJ,
+  EVENT_REPRISE_BAC_MAJ,
+  marquerReussiteErreur,
+  type ErrorLogEntry,
+  type RepriseBacEtat,
+} from '../utils/errorLog';
 import { positionClasse, prochaineAction } from '../utils/moteur';
 import { calculerSessionJour } from '../utils/moteurSessionJour';
 import { missionDuJour } from '../utils/planDuJour';
@@ -19,6 +30,7 @@ import {
   bouclierReposDisponibleSemaine,
   jourReposActifAujourdhui,
 } from '../utils/xp';
+import { BdiLtr } from './BdiLtr';
 
 interface Props {
   etat: Etat;
@@ -29,6 +41,8 @@ interface Props {
   onBasculerJourPlan30?: (cle: string) => void;
   onOuvrirUltimes?: () => void;
   onOuvrirSujetsBac?: (simulationDirecte?: boolean) => void;
+  onOuvrirSujetBacCible?: (sujetId: string, exoNum: number, modeAutonomie?: 'boussole' | 'papier') => void;
+  onOuvrirDefiDocumentBac?: (uniteId?: string) => void;
   onOuvrirBaniTexte?: (uniteId?: string) => void;
   onOuvrirYoutubeCheck?: (uniteId?: string) => void;
   onOuvrirReadiness?: (uniteId?: string) => void;
@@ -53,9 +67,9 @@ const CHOIX_ENERGIE: {
   label: string;
   duree: string;
 }[] = [
-  { id: 'fatigue', label: 'عيان', duree: '3 د' },
-  { id: 'moyen', label: 'لاباس', duree: '8 د' },
-  { id: 'forme', label: 'في الفورمة', duree: '20 د' },
+  { id: 'fatigue', label: 'عيّان', duree: '5 د' },
+  { id: 'moyen', label: 'عادي', duree: '15 د' },
+  { id: 'forme', label: 'تحضير فرض', duree: '30 د' },
 ];
 
 function aUneMicroVictoire(etat: Etat): boolean {
@@ -77,6 +91,8 @@ export default function Principal({
   onVoirUnite,
   onOuvrirUltimes,
   onOuvrirSujetsBac,
+  onOuvrirSujetBacCible,
+  onOuvrirDefiDocumentBac,
   onOuvrirReadiness,
   onOuvrirExamenDemain,
   onSprint3Min,
@@ -92,6 +108,24 @@ export default function Principal({
 }: Props) {
   const [energie, setEnergie] = useState<Energie>('moyen');
   const [reposConfirme, setReposConfirme] = useState(false);
+  const [repriseBac, setRepriseBac] = useState<RepriseBacEtat | null>(() => chargerRepriseBac());
+  const [errorLog, setErrorLog] = useState<ErrorLogEntry[]>(() => chargerErrorLog());
+  const [erreurOuverteId, setErreurOuverteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const majErreurs = () => setErrorLog(chargerErrorLog());
+    const majReprise = () => setRepriseBac(chargerRepriseBac());
+    window.addEventListener(EVENT_ERROR_LOG_MAJ, majErreurs);
+    window.addEventListener(EVENT_REPRISE_BAC_MAJ, majReprise);
+    window.addEventListener('storage', majErreurs);
+    window.addEventListener('storage', majReprise);
+    return () => {
+      window.removeEventListener(EVENT_ERROR_LOG_MAJ, majErreurs);
+      window.removeEventListener(EVENT_REPRISE_BAC_MAJ, majReprise);
+      window.removeEventListener('storage', majErreurs);
+      window.removeEventListener('storage', majReprise);
+    };
+  }, []);
 
   const action = prochaineAction(etat);
   const planMission = missionDuJour(etat);
@@ -104,13 +138,35 @@ export default function Principal({
   const bouclierReposDispo = bouclierReposDisponibleSemaine(joursRepos, auj);
   const jourReposActif = jourReposActifAujourdhui(joursRepos, auj);
 
+  const { dues: erreursDues, actives: erreursEnCours } = erreursDuesAujourdhui(errorLog);
+  const fileErreursJour = erreursDues.length > 0 ? erreursDues : erreursEnCours;
+  const premiereErreur = fileErreursJour[0] ?? null;
+
   const uniteCourante = resumerUniteCourante(etat);
   const sessionJour = calculerSessionJour({
     energie,
     uniteLycee: uniteCourante.unite,
     etat,
     mission: planMission.mission,
+    nbErreursActives: fileErreursJour.length,
+    prefererDefiDocument: Boolean(onOuvrirDefiDocumentBac),
   });
+
+  function ouvrirBacPrecision(sujetId: string, exoNum: number, modeAutonomie: 'boussole' | 'papier' = 'boussole'): void {
+    if (onOuvrirSujetBacCible) {
+      onOuvrirSujetBacCible(sujetId, exoNum, modeAutonomie);
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        'kunz_sujets_nav_v1',
+        JSON.stringify({ sujetId, exoNum, exoActif: exoNum, modeAutonomie }),
+      );
+    } catch {
+      // تجاهل
+    }
+    onOuvrirSujetsBac?.(false);
+  }
 
   function lancerMissionMoteur(): void {
     if (action.type === 'reprise' || action.type === 'nouvelle') {
@@ -172,6 +228,10 @@ export default function Principal({
       return;
     }
     if (act.type === 'sujetsBac') {
+      if (energie === 'moyen' && onOuvrirDefiDocumentBac) {
+        onOuvrirDefiDocumentBac(act.uniteId);
+        return;
+      }
       if (onOuvrirSujetsBac) {
         onOuvrirSujetsBac(false);
         return;
@@ -194,6 +254,12 @@ export default function Principal({
       return;
     }
     lancerSessionDuJour();
+  }
+
+  function validerCorrectionErreur(id: string): void {
+    const maj = marquerReussiteErreur(id, { immediat: true });
+    setErrorLog(maj);
+    setErreurOuverteId(null);
   }
 
   const invitation =
@@ -227,6 +293,35 @@ export default function Principal({
           </span>
         </div>
       </header>
+
+      {/* بطاقة الاستئناف الهادئة: واصل من حيث توقفت (بضغطة واحدة لآخر تمرين باك) */}
+      {repriseBac && (
+        <section
+          data-testid="home-resume-bac-card"
+          aria-label="واصل من حيث توقفت"
+          className="studio-card studio-enter flex items-center justify-between gap-3 border-[var(--studio-brass-border)] px-4 py-3"
+          style={{ '--studio-stagger': 0.5 } as React.CSSProperties}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-extrabold text-[var(--studio-brass)]">
+              واصل من حيث توقفت
+            </p>
+            <p className="truncate text-xs font-black text-[var(--studio-ink)] sm:text-[13px]">
+              باك <BdiLtr>{nb(repriseBac.annee)}</BdiLtr> · م{nb(repriseBac.numeroSujet)} · التمرين {nb(repriseBac.exoNum)} ({repriseBac.theme})
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="home-resume-bac-btn"
+            onClick={() =>
+              ouvrirBacPrecision(repriseBac.sujetId, repriseBac.exoNum, repriseBac.mode)
+            }
+            className="studio-btn-quiet shrink-0 border-[var(--studio-brass-border)] px-3 py-1.5 text-xs font-black text-[var(--studio-ink)]"
+          >
+            واصل ←
+          </button>
+        </section>
+      )}
 
       {/* 2. بطاقة البطل الأكاديمية الوحيدة — «حصة اليوم» */}
       <section
@@ -269,7 +364,7 @@ export default function Principal({
           </div>
         </div>
 
-        {/* مبدّل الطاقة الزجاجي المطفأ */}
+        {/* مبدّل الطاقة الزجاجي المطفأ: 5 د / 15 د / 30 د */}
         <div
           className="studio-segment-bar relative z-10 mt-5"
           role="group"
@@ -330,6 +425,101 @@ export default function Principal({
           </p>
         )}
       </section>
+
+      {/* طابور التكرار المتباعد الذكي: أخطاء لازم تتصلّح اليوم */}
+      {premiereErreur && (
+        <section
+          data-testid="home-error-queue-card"
+          aria-label="أخطاء لازم تتصلّح اليوم"
+          className="studio-card studio-enter space-y-3 border-rose-500/35 p-4"
+          style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden="true" />
+              <h2 className="font-naskh text-[15px] font-black text-[var(--studio-ink)]">
+                أخطاء لازم تتصلّح اليوم
+              </h2>
+            </div>
+            <span className="tnum rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-black text-rose-700 dark:text-rose-300">
+              <BdiLtr>{nb(fileErreursJour.length)}</BdiLtr> للمراجعة
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/70 p-3">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-extrabold">
+              <span className="rounded-md bg-[var(--studio-emerald-soft)] px-2 py-0.5 text-[var(--studio-emerald)]">
+                {COMPETENCES_ONEC_META[premiereErreur.competence].titre}
+              </span>
+              {UNITE_PAR_ID[premiereErreur.uniteId] && (
+                <span className="text-[var(--studio-ink-muted)]">
+                  · {UNITE_PAR_ID[premiereErreur.uniteId].titre}
+                </span>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs font-black leading-relaxed text-[var(--studio-ink)]">
+              {premiereErreur.titre}
+            </p>
+            <p className="mt-1 text-[11.5px] font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+              {premiereErreur.detail}
+            </p>
+
+            {erreurOuverteId === premiereErreur.id ? (
+              <div
+                data-testid="home-error-inline-fix"
+                className="mt-3 space-y-2.5 border-t border-[var(--studio-border)] pt-2.5"
+              >
+                <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]">
+                  قاعدة المصحّح: {premiereErreur.piege}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="home-error-confirm-fix"
+                    onClick={() => validerCorrectionErreur(premiereErreur.id)}
+                    className="studio-cta-primary min-h-[38px] flex-1 px-3 text-xs"
+                  >
+                    فهمت القاعدة — أزِل الخطأ ✓
+                  </button>
+                  {premiereErreur.sujetId && premiereErreur.exoNum && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        ouvrirBacPrecision(premiereErreur.sujetId!, premiereErreur.exoNum!, 'boussole')
+                      }
+                      className="studio-btn-quiet min-h-[38px] px-3 text-xs font-extrabold"
+                    >
+                      افتح تمرين الباك ←
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="home-error-fix-btn"
+                  onClick={() => setErreurOuverteId(premiereErreur.id)}
+                  className="studio-btn-quiet border-rose-500/35 px-3 py-1.5 text-xs font-black text-[var(--studio-ink)]"
+                >
+                  صحّح هذا الخطأ الآن (20 ثا) ←
+                </button>
+                {premiereErreur.sujetId && premiereErreur.exoNum && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      ouvrirBacPrecision(premiereErreur.sujetId!, premiereErreur.exoNum!, 'boussole')
+                    }
+                    className="px-2 py-1.5 text-[11px] font-extrabold text-[var(--studio-emerald)] hover:underline"
+                  >
+                    أعد التمرين في الباك
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* 3. بطاقتان أكاديميتان ثانويتان متوازنتان أسفل البطل */}
       <section

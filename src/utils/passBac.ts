@@ -74,6 +74,7 @@ export const VUES_METHODO_GRATUITES: ReadonlySet<string> = new Set([
   'carnet',
   'surligneur',
   'corrige90s',
+  'analyse60s',
 ]);
 
 /** موضوعا البكالوريا الرسميان المفتوحان بالكامل مجانًا */

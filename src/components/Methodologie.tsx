@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Boussole from './Boussole';
 import FocusShell from './FocusShell';
 import DefiCorrigeCopie90s from './methodologie/DefiCorrigeCopie90s';
+import DefiAnalyseOuInterpretation60s from './methodologie/DefiAnalyseOuInterpretation60s';
 import MethodeExpressPanel from './methodologie/MethodeExpressPanel';
 import { noterReponse } from '../utils/stats';
 import {
@@ -195,12 +196,20 @@ type VueLabo =
   | 'traducteur'
   | 'correcteur'
   | 'dictionnaire'
-  | 'corrige90s';
+  | 'corrige90s'
+  | 'analyse60s';
 
 interface MetaOutil {
   id: Exclude<
     VueLabo,
-    'boussole' | 'hub' | 'sprint' | 'simulateur' | 'diagnostic' | 'dictionnaire' | 'corrige90s'
+    | 'boussole'
+    | 'hub'
+    | 'sprint'
+    | 'simulateur'
+    | 'diagnostic'
+    | 'dictionnaire'
+    | 'corrige90s'
+    | 'analyse60s'
   >;
   etape: EtapeParcoursMethodo;
   titre: string;
@@ -411,6 +420,7 @@ const VUES_DIRECTES_VALIDES = new Set<VueLabo>([
   'correcteur',
   'dictionnaire',
   'corrige90s',
+  'analyse60s',
 ]);
 
 export default function Methodologie({
@@ -802,6 +812,7 @@ export default function Methodologie({
 
   function titreVueActive(v: VueLabo): string {
     if (v === 'corrige90s') return 'صحّح ورقة زميلك · 90 ثا';
+    if (v === 'analyse60s') return 'تحليل أم تفسير؟ · 60 ثا';
     if (v === 'diagnostic') return 'تشخيص نقطة ضعفك (3 د)';
     if (v === 'sprint') return 'سبرينت 2 د (5 فخاخ)';
     if (v === 'simulateur') return 'محاكي التمرين 5–7–8';
@@ -966,6 +977,7 @@ export default function Methodologie({
       <MethodeExpressPanel
         passActif={passActif}
         onLancerDefi90s={() => setVue('corrige90s')}
+        onLancerAnalyse60s={() => setVue('analyse60s')}
         onOuvrirDictionnaire26={() => setCarnetPocheOuvert(true)}
         onOuvrirAtelierOptionnel={(cible) => {
           setEtapeHubActive(cible.piste);
@@ -1319,6 +1331,18 @@ export default function Methodologie({
     return (
       <>
         <DefiCorrigeCopie90s
+          uniteId={uniteInitiale}
+          onQuitter={() => setVue('hub')}
+        />
+        {modalesAuxiliaires}
+      </>
+    );
+  }
+
+  if (vue === 'analyse60s') {
+    return (
+      <>
+        <DefiAnalyseOuInterpretation60s
           uniteId={uniteInitiale}
           onQuitter={() => setVue('hub')}
         />

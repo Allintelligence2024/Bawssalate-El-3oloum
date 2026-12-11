@@ -379,7 +379,7 @@ rien ne devienne illisible.
 | Items de drills | **700** (4 fichiers) |
 | Jeux de briques | **16** (actifs : 4) |
 | Fichiers de tests | **108** |
-| Coquille hors ligne (téléchargée d'office) | **1.71 Mio** (16 entrées) |
+| Coquille hors ligne (téléchargée d'office) | **1.73 Mio** (16 entrées) |
 | Contenu hors ligne (sur demande) | **4.39 Mio** (32 entrées) |
 
 <!-- METRICS:END -->

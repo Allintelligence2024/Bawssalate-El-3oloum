@@ -54,6 +54,7 @@ interface Props {
   onOuvrirSujetsBac?: (simulationDirecte?: boolean) => void;
   onOuvrirDefiDocumentBac?: (uniteId?: string) => void;
   onOuvrirDefi90s?: (uniteId?: string) => void;
+  onOuvrirAnalyse60s?: (uniteId?: string) => void;
   onOuvrirLaboRedaction?: () => void;
   onOuvrirSalleExamen?: () => void;
   onOuvrirExamBlanc?: () => void;
@@ -81,6 +82,7 @@ export default function Tadarobati({
   onOuvrirSujetsBac,
   onOuvrirDefiDocumentBac,
   onOuvrirDefi90s,
+  onOuvrirAnalyse60s,
   onOuvrirLaboRedaction,
   onOuvrirSalleExamen,
   onOuvrirBaniTexte,
@@ -223,6 +225,13 @@ export default function Tadarobati({
                 onOuvrirDefi90s(uniteActive);
               } else {
                 ouvrirAteliers({ vue: 'corrige90s' });
+              }
+            }}
+            onLancerAnalyse60s={() => {
+              if (onOuvrirAnalyse60s) {
+                onOuvrirAnalyse60s(uniteActive);
+              } else {
+                ouvrirAteliers({ vue: 'analyse60s' });
               }
             }}
             onOuvrirDictionnaire26={() => setCarnetPocheOuvert(true)}

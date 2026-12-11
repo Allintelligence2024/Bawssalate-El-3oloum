@@ -4,22 +4,38 @@ import { useEffect, useState } from 'react';
 import { calculerResumeEpisodesGlobal } from '../../data/bac';
 import { ICONES_PROGRES } from '../../data/progressAssets';
 import { useCountUp } from '../../hooks/useCountUp';
+import type { Etat } from '../../types';
 import type { ArbreAnalyseEleve } from '../../utils/arbreAnalyse';
 import {
   EVENT_BAC_EPISODES_MAJ,
   chargerScoresEpisodesBac,
 } from '../../utils/bacEpisodes';
 import { nb } from '../../utils/dates';
+import {
+  calculerRadarONEC,
+  type BarreRadarONEC,
+  type ErrorLogEntry,
+} from '../../utils/errorLog';
 import { SOURCES } from '../../utils/stats';
 import { BdiLtr } from '../BdiLtr';
 
 interface Props {
   arbre: ArbreAnalyseEleve;
+  etat?: Etat;
+  errorLog?: readonly ErrorLogEntry[];
   onOuvrirReadiness?: () => void;
   onOuvrirEntraineur?: () => void;
+  onLancerActionRadarONEC?: (actionCible: BarreRadarONEC['actionCible']) => void;
 }
 
-export default function PodsMaitrise({ arbre, onOuvrirReadiness, onOuvrirEntraineur }: Props) {
+export default function PodsMaitrise({
+  arbre,
+  etat,
+  errorLog = [],
+  onOuvrirReadiness,
+  onOuvrirEntraineur,
+  onLancerActionRadarONEC,
+}: Props) {
   const [detailSources, setDetailSources] = useState(false);
   const [resumeEpisodes, setResumeEpisodes] = useState(() =>
     calculerResumeEpisodesGlobal(chargerScoresEpisodesBac()),
@@ -44,6 +60,7 @@ export default function PodsMaitrise({ arbre, onOuvrirReadiness, onOuvrirEntrain
       : 0;
 
   const joursActifsSemaine = racine.joursSemaine.filter((j) => j.actif).length;
+  const radarONEC: BarreRadarONEC[] = etat ? calculerRadarONEC(errorLog, etat) : [];
 
   return (
     <section
@@ -166,72 +183,89 @@ export default function PodsMaitrise({ arbre, onOuvrirReadiness, onOuvrirEntrain
         </div>
       </article>
 
-      {/* ── الكبسولة 2: قوّة المنهجية والدقّة (موحّدة بلا تناقض) ── */}
+      {/* ── الكبسولة 2: رادار الكفاءات الأربع ONEC القابل للنقر + دقّة الإجابات ── */}
       <article className="progress-pod flex flex-col justify-between p-4" data-testid="pod-accuracy">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <img
                 src={ICONES_PROGRES.shield}
                 alt=""
                 aria-hidden="true"
-                width={34}
-                height={34}
+                width={32}
+                height={32}
                 decoding="async"
-                className="h-9 w-9 shrink-0 object-contain"
+                className="h-8 w-8 shrink-0 object-contain"
               />
-              <div>
-                <p className="text-[11px] font-extrabold text-forest">قوّة المنهجية والدقّة</p>
-                <h3 className="font-naskh text-sm font-black text-ink">دقّة إجاباتك</h3>
-              </div>
+              <h3 className="font-naskh truncate text-sm font-black text-ink">
+                رادار <BdiLtr>ONEC</BdiLtr>
+              </h3>
             </div>
-            <span className="tnum shrink-0 whitespace-nowrap rounded-xl bg-cream px-2.5 py-1 text-[11px] font-extrabold text-ink-soft">
+            <span className="tnum shrink-0 whitespace-nowrap rounded-xl bg-cream px-2 py-1 text-[10.5px] font-extrabold text-ink-soft">
               {nb(totalRepAnime)} محاولة
             </span>
           </div>
+          <p className="mt-1 text-[11px] font-bold text-forest">
+            اضغط أيّ كفاءة لعلاجها في 3 د
+          </p>
 
-          <div className="mt-3.5 flex items-end justify-between gap-3">
-            <div className="flex items-baseline gap-4">
-              <div>
-                <p className="font-naskh tnum text-2xl font-black leading-none text-forest">
-                  {nb(justesAnime)}
-                </p>
-                <p className="mt-1 text-[11px] font-bold text-ink-soft">صحيحة</p>
-              </div>
-              <div>
-                <p className="font-naskh tnum text-2xl font-black leading-none text-clay">
-                  {nb(faussesAnime)}
-                </p>
-                <p className="mt-1 text-[11px] font-bold text-ink-soft">للمراجعة</p>
-              </div>
-            </div>
-            {competences.reponsesTotal > 0 && (
-              <span className="tnum text-xs font-black text-forest">
-                <BdiLtr>{nb(ratioJustes)}%</BdiLtr>
-              </span>
-            )}
-          </div>
-
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-line/70" aria-hidden="true">
+          {/* 4 أشرطة كفاءات ONEC قابلة للنقر تطلق جلسة علاج فورية (3 د) */}
+          {radarONEC.length > 0 && (
             <div
-              className="progress-liquid-fill h-full rounded-full bg-gradient-to-l from-emerald-400 to-forest"
-              style={{ width: `${ratioJustes}%` }}
-            />
-          </div>
+              className="mt-3 space-y-2"
+              data-testid="onec-radar-4-bars"
+              aria-label="رادار الكفاءات الأربع ONEC"
+            >
+              {radarONEC.map((barre) => {
+                const couleur =
+                  barre.scorePct >= 70
+                    ? 'bg-emerald-500'
+                    : barre.scorePct >= 50
+                      ? 'bg-amber-500'
+                      : 'bg-rose-500';
+                return (
+                  <button
+                    key={barre.competence}
+                    type="button"
+                    data-testid={`onec-radar-bar-${barre.competence}`}
+                    onClick={() => onLancerActionRadarONEC?.(barre.actionCible)}
+                    className="group w-full rounded-xl border border-line/80 bg-cream/65 px-2.5 py-2 text-right transition hover:border-forest/55 hover:bg-sage-soft/45 active:scale-[0.99]"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate font-extrabold text-ink group-hover:text-forest">
+                        {barre.titre}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {barre.erreursActives > 0 && (
+                          <span className="tnum rounded bg-rose-500/15 px-1.5 py-0.5 text-[9.5px] font-black text-rose-600 dark:text-rose-300">
+                            {nb(barre.erreursActives)} خطأ
+                          </span>
+                        )}
+                        <span className="tnum font-black text-ink">
+                          <BdiLtr>{nb(barre.scorePct)}%</BdiLtr>
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-line/70" aria-hidden="true">
+                      <div
+                        className={`h-full rounded-full transition-all ${couleur}`}
+                        style={{ width: `${Math.max(12, barre.scorePct)}%` }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-xl border border-line/80 bg-cream/70 px-2.5 py-2">
-              <p className="text-[10px] font-bold text-mute">فخاخ مكتشفة</p>
-              <p className="tnum mt-0.5 text-xs font-black text-ink">
-                <BdiLtr>{nb(competences.fakhCount)}</BdiLtr>
-              </p>
-            </div>
-            <div className="rounded-xl border border-line/80 bg-cream/70 px-2.5 py-2">
-              <p className="text-[10px] font-bold text-mute">تمارين المنهجية</p>
-              <p className="tnum mt-0.5 text-xs font-black text-ink">
-                <BdiLtr>{nb(competences.methodoV2.faits)}</BdiLtr>
-              </p>
-            </div>
+          {/* ملخّص الدقّة السريع */}
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-cream/60 px-2.5 py-2 text-[11px]">
+            <span className="tnum font-extrabold text-forest">
+              {nb(justesAnime)} ✓ · <span className="text-clay">{nb(faussesAnime)} ✕</span>
+            </span>
+            <span className="tnum font-black text-ink-soft">
+              الدقّة: <BdiLtr>{nb(ratioJustes)}%</BdiLtr>
+            </span>
           </div>
         </div>
 
@@ -240,7 +274,7 @@ export default function PodsMaitrise({ arbre, onOuvrirReadiness, onOuvrirEntrain
             type="button"
             onClick={() => setDetailSources((v) => !v)}
             aria-expanded={detailSources}
-            className="flex min-h-[34px] w-full items-center justify-between text-xs font-extrabold text-forest hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 rounded-lg px-1"
+            className="flex min-h-[34px] w-full items-center justify-between rounded-lg px-1 text-xs font-extrabold text-forest hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
           >
             <span>تفصيل حسب المصدر</span>
             <span className="progress-chevron" data-open={detailSources ? 'true' : 'false'} aria-hidden="true" />

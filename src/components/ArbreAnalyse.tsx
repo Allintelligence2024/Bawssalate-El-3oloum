@@ -5,14 +5,25 @@
 //   3. 3 كبسولات مهارات زجاجية + زخم الأسبوع (PodsMaitrise)
 //   4. 3 بطاقات مجالات مصوّرة بأكورديون سلس (CartesDomaines)
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ICONES_PROGRES } from '../data/progressAssets';
 import { UNITE_PAR_ID } from '../data/programme';
 import type { Etat, FauteCarnet, NoteCarnet } from '../types';
 import { construireArbreAnalyse } from '../utils/arbreAnalyse';
 import { formatCourteAr, nb } from '../utils/dates';
+import {
+  chargerErrorLog,
+  COMPETENCES_ONEC_META,
+  erreursActives,
+  estimerNotesParUnite,
+  EVENT_ERROR_LOG_MAJ,
+  marquerReussiteErreur,
+  type BarreRadarONEC,
+  type ErrorLogEntry,
+} from '../utils/errorLog';
 import type { EvaluationsParSujet } from '../utils/profil';
 import { useStats } from '../utils/stats';
+import { BdiLtr } from './BdiLtr';
 import CartesDomaines from './progress/CartesDomaines';
 import HeroProgression from './progress/HeroProgression';
 import PodsMaitrise from './progress/PodsMaitrise';
@@ -24,6 +35,7 @@ interface Props {
   onOuvrirFiche?: () => void;
   onOuvrirReadiness?: () => void;
   onOuvrirEntraineur?: () => void;
+  onLancerActionRadarONEC?: (actionCible: BarreRadarONEC['actionCible']) => void;
   onDemarrerRevision: (lessonIds: string[]) => void;
   onAllerExercices: (uniteId?: string) => void;
   onAllerUniteMasari?: (uniteId: string) => void;
@@ -43,6 +55,7 @@ export default function ArbreAnalyse({
   onOuvrirFiche,
   onOuvrirReadiness,
   onOuvrirEntraineur,
+  onLancerActionRadarONEC,
   onDemarrerRevision,
   onAllerExercices,
   onAllerUniteMasari,
@@ -59,7 +72,27 @@ export default function ArbreAnalyse({
     [etat, stats, evaluationsEntraineur],
   );
 
-  const [detailCarnet, setDetailCarnet] = useState(false);
+  const [errorLog, setErrorLog] = useState<ErrorLogEntry[]>(() => chargerErrorLog());
+  const [erreurReessaiId, setErreurReessaiId] = useState<string | null>(null);
+  const [choixReessaiIdx, setChoixReessaiIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    const maj = () => setErrorLog(chargerErrorLog());
+    window.addEventListener(EVENT_ERROR_LOG_MAJ, maj);
+    window.addEventListener('storage', maj);
+    return () => {
+      window.removeEventListener(EVENT_ERROR_LOG_MAJ, maj);
+      window.removeEventListener('storage', maj);
+    };
+  }, []);
+
+  const erreursBoucle = useMemo(() => erreursActives(errorLog), [errorLog]);
+  const estimationUnites = useMemo(
+    () => estimerNotesParUnite(etat, errorLog),
+    [etat, errorLog],
+  );
+
+  const [detailCarnet, setDetailCarnet] = useState(() => erreursActives(chargerErrorLog()).length > 0);
   const [confirmeCarnet, setConfirmeCarnet] = useState(false);
 
   const fautes = useMemo(
@@ -97,12 +130,21 @@ export default function ArbreAnalyse({
     if (cible) onOuvrirLecon(cible);
   }
 
+  function validerReessaiErreur(err: ErrorLogEntry): void {
+    const maj = marquerReussiteErreur(err.id, { immediat: true });
+    setErrorLog(maj);
+    setErreurReessaiId(null);
+    setChoixReessaiIdx(null);
+  }
+
+  const totalErreursVisibles = erreursBoucle.length + fautes.length;
+
   return (
     <div className="space-y-5" data-testid="arbre-analyse-dashboard">
       {/* ═══ 1. بطاقة بطل المستكشف الحيّة ═══ */}
       <HeroProgression racine={arbre.racine} onOuvrirFiche={onOuvrirFiche} />
 
-      {/* ═══ 2. بطاقة الخطوة القادمة المتوهّجة (CTA أخضر واحد واضح) ═══ */}
+      {/* ═══ 2. بطاقة الخطوة القادمة + التقدير الواقعي /20 للوحدات + دفتر الأخطاء التفاعلي ═══ */}
       <section
         className="progress-spotlight-card progress-enter p-5"
         style={{ '--progress-stagger': 1 } as React.CSSProperties}
@@ -142,33 +184,48 @@ export default function ArbreAnalyse({
           </button>
         </div>
 
-        {/* نقطة القوّة + أولوية التركيز (إن وُجدتا) */}
-        {(arbre.priorites.plusForte || arbre.priorites.plusFaible) && (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {arbre.priorites.plusForte && (
-              <div className="rounded-2xl border border-forest/20 bg-sage-soft/55 px-3.5 py-2.5">
-                <p className="text-[11px] font-extrabold text-forest">نقطة قوّتك</p>
-                <p className="mt-0.5 text-xs font-bold text-ink">
-                  الوحدة {nb(arbre.priorites.plusForte.numero)} · {arbre.priorites.plusForte.titre}
-                </p>
-              </div>
-            )}
-            {arbre.priorites.plusFaible && (
-              <div className="rounded-2xl border border-honey-line bg-honey-soft/55 px-3.5 py-2.5">
-                <p className="text-[11px] font-extrabold text-honey-ink">تستحقّ تركيزك</p>
-                <p className="mt-0.5 text-xs font-bold text-ink">
-                  الوحدة {nb(arbre.priorites.plusFaible.numero)} · {arbre.priorites.plusFaible.titre}
-                </p>
-              </div>
-            )}
+        {/* التقدير الواقعي /20 حسب الوحدة: وحدتك الأقوى + أولويتك قبل الفرض */}
+        <div
+          className="mt-4 grid gap-2.5 sm:grid-cols-2"
+          data-testid="unit-estimate-20-strip"
+        >
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-forest/20 bg-sage-soft/55 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <p className="text-[11px] font-extrabold text-forest">وحدتك الأقوى</p>
+              <p className="mt-0.5 truncate text-xs font-bold text-ink">
+                الوحدة {nb(estimationUnites.plusForte.numero)} · {estimationUnites.plusForte.titre}
+              </p>
+            </div>
+            <span className="tnum shrink-0 rounded-xl border border-forest/25 bg-paper px-2.5 py-1 text-xs font-black text-forest">
+              <BdiLtr>{`${estimationUnites.plusForte.noteSur20.toFixed(1)} / 20`}</BdiLtr>
+            </span>
           </div>
-        )}
 
-        {/* شريط مطوي هادئ لسجلّ الأخطاء المنهجية وملاحظاتي */}
+          <button
+            type="button"
+            data-testid="btn-priority-unit-jump"
+            onClick={() => ouvrirUnite(estimationUnites.priorite.uniteId)}
+            className="flex items-center justify-between gap-2 rounded-2xl border border-honey-line bg-honey-soft/55 px-3.5 py-2.5 text-right transition hover:border-amber-500/70 active:scale-[0.99]"
+          >
+            <div className="min-w-0">
+              <p className="text-[11px] font-extrabold text-honey-ink">
+                أولويتك قبل الفرض · افتحها ←
+              </p>
+              <p className="mt-0.5 truncate text-xs font-bold text-ink">
+                الوحدة {nb(estimationUnites.priorite.numero)} · {estimationUnites.priorite.titre}
+              </p>
+            </div>
+            <span className="tnum shrink-0 rounded-xl border border-honey-line bg-paper px-2.5 py-1 text-xs font-black text-honey-ink">
+              <BdiLtr>{`${estimationUnites.priorite.noteSur20.toFixed(1)} / 20`}</BdiLtr>
+            </span>
+          </button>
+        </div>
+
+        {/* شريط دفتر الأخطاء القابل لإعادة المحاولة + الملاحظات */}
         <div className="mt-4 border-t border-line/70 pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="tnum text-xs font-bold text-ink-soft">
-              سجلّ الأخطاء المنهجية ({nb(fautes.length)}) · ملاحظاتي ({nb(notes.length)})
+              سجلّ الأخطاء المنهجية ({nb(totalErreursVisibles)}) · ملاحظاتي ({nb(notes.length)})
             </p>
             <div className="flex items-center gap-2">
               {arbre.priorites.actionRecommandee.type !== 'diagnostic' && (
@@ -182,11 +239,12 @@ export default function ArbreAnalyse({
               )}
               <button
                 type="button"
+                data-testid="btn-toggle-error-notebook"
                 onClick={() => setDetailCarnet((v) => !v)}
                 aria-expanded={detailCarnet}
                 className="inline-flex min-h-[36px] items-center gap-2 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               >
-                <span>{detailCarnet ? 'إخفاء السجلّ' : 'الأخطاء والملاحظات'}</span>
+                <span>{detailCarnet ? 'إخفاء السجلّ' : 'سجلّ الأخطاء والملاحظات'}</span>
                 <span
                   className="progress-chevron"
                   data-open={detailCarnet ? 'true' : 'false'}
@@ -199,10 +257,15 @@ export default function ArbreAnalyse({
           <div className="progress-accordion-grid" data-open={detailCarnet ? 'true' : 'false'}>
             <div className="progress-accordion-inner">
               <div className="mt-3 space-y-3">
-                {/* سجلّ الأخطاء */}
-                <div className="rounded-2xl border border-line bg-paper p-3.5">
+                {/* دفتر الأخطاء التفاعلي (errorLog المشترك) مع زر «أعد المحاولة الآن» */}
+                <div
+                  data-testid="actionable-error-notebook"
+                  className="rounded-2xl border border-line bg-paper p-3.5"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-ink">سجلّ الأخطاء المنهجية</p>
+                    <p className="text-xs font-extrabold text-ink">
+                      سجلّ الأخطاء المنهجية (تُزال فور إتقانها)
+                    </p>
                     {fautes.length > 0 && (
                       <div className="flex items-center gap-2">
                         <button
@@ -245,13 +308,103 @@ export default function ArbreAnalyse({
                     </p>
                   )}
 
-                  {fautes.length === 0 ? (
+                  {erreursBoucle.length === 0 && fautes.length === 0 ? (
                     <p className="mt-2 text-xs text-mute">
-                      لا أخطاء مسجّلة بعد — كل خطأ في تمارين المنهجية يُحفظ هنا تلقائيًّا لتتعلّم منه.
+                      لا أخطاء نشطة حاليًا — كل خطأ تقع فيه في الباك أو الوحدات أو المنهجية يُحفظ هنا لتصحيحه وإزالته.
                     </p>
                   ) : (
-                    <ul className="mt-2 space-y-2">
-                      {fautes.slice(0, 8).map((f) => (
+                    <ul className="mt-2.5 space-y-2.5">
+                      {erreursBoucle.map((err) => {
+                        const ouvert = erreurReessaiId === err.id;
+                        const aQuestion = Boolean(err.questionReessai && err.choixReessai);
+                        return (
+                          <li
+                            key={err.id}
+                            data-testid={`error-notebook-item-${err.id}`}
+                            className="rounded-xl border border-rose-500/30 bg-cream/70 p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="rounded-md bg-rose-500/12 px-2 py-0.5 text-[10.5px] font-black text-rose-700 dark:text-rose-300">
+                                {COMPETENCES_ONEC_META[err.competence].titre}
+                              </span>
+                              {UNITE_PAR_ID[err.uniteId] && (
+                                <span className="text-[10.5px] font-bold text-mute">
+                                  الوحدة {nb(UNITE_PAR_ID[err.uniteId].numero)} · {UNITE_PAR_ID[err.uniteId].titre}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="mt-1.5 text-xs font-black text-ink">{err.titre}</p>
+                            <p className="mt-1 text-xs leading-relaxed text-ink-soft">{err.detail}</p>
+
+                            {ouvert ? (
+                              <div
+                                data-testid={`error-retry-box-${err.id}`}
+                                className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5"
+                              >
+                                {err.piege && (
+                                  <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-ink">
+                                    قاعدة التصحيح: {err.piege}
+                                  </p>
+                                )}
+
+                                {aQuestion && err.choixReessai ? (
+                                  <div className="space-y-1.5">
+                                    <p className="text-xs font-extrabold text-ink">
+                                      {err.questionReessai}
+                                    </p>
+                                    {err.choixReessai.map((ch, idx) => {
+                                      const estBon = idx === err.bonneReponseIndex;
+                                      return (
+                                        <button
+                                          key={idx}
+                                          type="button"
+                                          onClick={() => {
+                                            setChoixReessaiIdx(idx);
+                                            if (estBon) validerReessaiErreur(err);
+                                          }}
+                                          className={`w-full rounded-xl border px-3 py-2 text-right text-xs font-bold transition ${
+                                            choixReessaiIdx === idx && !estBon
+                                              ? 'border-rose-500 bg-rose-500/12 text-rose-700'
+                                              : 'border-line bg-paper text-ink hover:border-forest'
+                                          }`}
+                                        >
+                                          {ch}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    data-testid={`btn-confirm-mastered-${err.id}`}
+                                    onClick={() => validerReessaiErreur(err)}
+                                    className="progress-cta-emerald min-h-[38px] w-full rounded-xl px-3 text-xs font-black"
+                                  >
+                                    فهمت التصحيح وأتقنت القاعدة — أزِل من السجلّ ✓
+                                  </button>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="mt-2.5 flex justify-end">
+                                <button
+                                  type="button"
+                                  data-testid={`btn-retry-error-${err.id}`}
+                                  onClick={() => {
+                                    setErreurReessaiId(err.id);
+                                    setChoixReessaiIdx(null);
+                                  }}
+                                  className="min-h-[34px] rounded-xl border border-forest/35 bg-sage-soft px-3 text-xs font-black text-forest-deep transition hover:border-forest"
+                                >
+                                  أعد المحاولة الآن ←
+                                </button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+
+                      {fautes.slice(0, 6).map((f) => (
                         <li
                           key={f.id}
                           className="rounded-xl border border-line bg-cream/60 p-2.5"
@@ -308,11 +461,14 @@ export default function ArbreAnalyse({
         </div>
       </section>
 
-      {/* ═══ 3. كبسولات المهارات الثلاث + زخم الأسبوع ═══ */}
+      {/* ═══ 3. كبسولات المهارات الثلاث + رادار ONEC + زخم الأسبوع ═══ */}
       <PodsMaitrise
         arbre={arbre}
+        etat={etat}
+        errorLog={errorLog}
         onOuvrirReadiness={onOuvrirReadiness}
         onOuvrirEntraineur={onOuvrirEntraineur}
+        onLancerActionRadarONEC={onLancerActionRadarONEC}
       />
 
       {/* ═══ 4. بطاقات المجالات المصوّرة (3 مجالات ← 11 وحدة) ═══ */}

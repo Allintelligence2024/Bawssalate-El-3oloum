@@ -7,6 +7,12 @@
 import { useMemo, useState } from 'react';
 import { ICONES_STUDIO } from '../data/studioAssets';
 import { nb } from '../utils/dates';
+import {
+  chargerErrorLog,
+  enregistrerErreurBoucle,
+  erreursActives,
+  marquerReussiteErreur,
+} from '../utils/errorLog';
 import { evaluerJugementFakh } from '../utils/fakh';
 import { construireRituel23h, evaluerSequence23h } from '../utils/session23h';
 import { sonFaux, sonJuste } from '../utils/son';
@@ -28,7 +34,28 @@ export default function SessionRapide23h({
   onTerminer,
   onQuitter,
 }: Props) {
-  const rituel = useMemo(() => construireRituel23h(uniteId), [uniteId]);
+  const rituel = useMemo(() => {
+    const base = construireRituel23h(uniteId);
+    const actives = erreursActives(chargerErrorLog()).slice(0, 2);
+    if (actives.length === 0) return { ...base, cartes: base.pieges.map((p) => ({ ...p, errorLogId: null as string | null })) };
+
+    const cartesErreurs = actives.map((err) => ({
+      cle: `errlog-${err.id}`,
+      errorLogId: err.id,
+      question: `من سجلّ أخطائك (${err.titre})`,
+      enonce: err.detail,
+      vrai: false,
+      explication: err.piege,
+      lecon: 'مراجعة متباعدة · سجل الأخطاء',
+    }));
+    const complement = base.pieges
+      .slice(0, Math.max(1, 3 - cartesErreurs.length))
+      .map((p) => ({ ...p, errorLogId: null as string | null }));
+    return {
+      ...base,
+      cartes: [...cartesErreurs, ...complement].slice(0, 3),
+    };
+  }, [uniteId]);
 
   const [etape, setEtape] = useState<Etape>('pieges');
   const [idxPiege, setIdxPiege] = useState(0);
@@ -39,7 +66,7 @@ export default function SessionRapide23h({
   const [verifieSeq, setVerifieSeq] = useState<'idle' | 'ok' | 'erreur'>('idle');
   const [sequenceReussie, setSequenceReussie] = useState(false);
 
-  const piegeCourant = rituel.pieges[idxPiege];
+  const piegeCourant = rituel.cartes[idxPiege];
   const verdict =
     jugement !== null && piegeCourant
       ? evaluerJugementFakh(jugement, piegeCourant.vrai)
@@ -55,14 +82,29 @@ export default function SessionRapide23h({
     if (v.bon) {
       setPiegesJustes((c) => c + 1);
       sonJuste();
+      if (piegeCourant.errorLogId) {
+        marquerReussiteErreur(piegeCourant.errorLogId, { immediat: false });
+      }
     } else {
       sonFaux();
+      if (!piegeCourant.errorLogId) {
+        enregistrerErreurBoucle({
+          id: `23h:${uniteId}:${piegeCourant.cle}`,
+          uniteId,
+          competence: 'consigne',
+          sourceType: 'unite',
+          sourceId: piegeCourant.cle,
+          titre: `فخّ الليلة · ${rituel.uniteTitre}`,
+          detail: piegeCourant.enonce,
+          piege: piegeCourant.explication,
+        });
+      }
     }
     onJugementPiege?.(piegeCourant.cle);
   }
 
   function suivantPiege(): void {
-    if (idxPiege + 1 < rituel.pieges.length) {
+    if (idxPiege + 1 < rituel.cartes.length) {
       setIdxPiege((i) => i + 1);
       setJugement(null);
     } else {
@@ -111,14 +153,14 @@ export default function SessionRapide23h({
   return (
     <FocusShell
       testId="session-23h-shell"
-      titre={`طقس 3 د · ${rituel.uniteTitre}`}
+      titre={`طقس 5 د الليلي · ${rituel.uniteTitre}`}
       progression={
         etape === 'cloture'
           ? { actuel: 4, total: 4, pct: 100 }
           : { actuel: numeroEtape, total: 4 }
       }
       onQuitter={onQuitter}
-      labelQuitter="إغلاق طقس 3 دقائق"
+      labelQuitter="إغلاق طقس 5 دقائق"
       maxWidthClass="max-w-xl"
       footerAction={
         etape === 'pieges' && verdict ? (
@@ -129,7 +171,7 @@ export default function SessionRapide23h({
             className="studio-cta-primary w-full text-sm"
           >
             <span>
-              {idxPiege + 1 < rituel.pieges.length
+              {idxPiege + 1 < rituel.cartes.length
                 ? 'البطاقة التالية'
                 : 'الخطوة الأخيرة: ترتيب الآلية'}
             </span>

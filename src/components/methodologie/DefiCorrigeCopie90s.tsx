@@ -8,6 +8,7 @@ import {
 } from '../../data/methodologie/methodeExpress';
 import { ICONES_STUDIO } from '../../data/studioAssets';
 import { nb } from '../../utils/dates';
+import { enregistrerErreurBoucle } from '../../utils/errorLog';
 import { sonFaux, sonJuste } from '../../utils/son';
 import { noterReponse } from '../../utils/stats';
 import { BdiLtr, ScientificText } from '../BdiLtr';
@@ -48,6 +49,16 @@ export default function DefiCorrigeCopie90s({
       sonJuste();
     } else {
       sonFaux();
+      enregistrerErreurBoucle({
+        id: `methodo-90s:${carte.id}`,
+        uniteId: carte.uniteId,
+        competence: 'consigne',
+        sourceType: 'methodo',
+        sourceId: carte.id,
+        titre: `صحّح ورقة زميلك · ${carte.uniteLabel}`,
+        detail: carte.phraseFautive,
+        piege: carte.correctionCourte,
+      });
     }
   }
 
