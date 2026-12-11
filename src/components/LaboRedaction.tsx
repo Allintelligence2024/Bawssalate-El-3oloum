@@ -54,7 +54,7 @@ interface Props {
 
 export default function LaboRedaction({
   etat,
-  palierInitial = 'phrase',
+  palierInitial = 'guide',
   uniteInitiale,
   onEnregistrerTexteScientifique,
   onChoisirSynthese,
@@ -77,7 +77,7 @@ export default function LaboRedaction({
     }
     setPalierBrut(cible);
   };
-  const [sousGuide, setSousGuide] = useState<SousModeGuide>('briques');
+  const [sousGuide, setSousGuide] = useState<SousModeGuide>('bani');
   const [modeMoustakchif, setModeMoustakchif] = useState<ModeMoustakchif>(() =>
     chargerModeMoustakchif(),
   );
@@ -89,21 +89,21 @@ export default function LaboRedaction({
     chargerBriquesV2Reussis(),
   );
 
-  // إذا فتح التلميذ باني النص العلمي أو التركيب الحرّ بشاشة كاملة داخل المختبر
+  // يفتح باني النص العلمي مباشرة على وحدة التلميذ الحالية جاهزًا للحلّ
   if (palier === 'guide' && sousGuide === 'bani') {
     return (
       <BaniTexteScientifique
         etat={etat}
         uniteInitiale={uniteInitiale ?? etat.onboarding?.uniteDepart}
         onEnregistrerProgres={onEnregistrerTexteScientifique}
-        onFermer={() => setSousGuide('briques')}
+        onFermer={onFermer}
       />
     );
   }
 
   if (palier === 'libre') {
     return (
-      <div dir="rtl" className="fixed inset-0 z-[90] overflow-y-auto bg-cream">
+      <div dir="rtl" data-focus-shell="true" className="fixed inset-0 z-[90] overflow-y-auto bg-bg">
         <div className="sticky top-0 z-30 border-b border-line bg-paper/95 px-3 py-2 backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
             <button
@@ -151,6 +151,7 @@ export default function LaboRedaction({
   return (
     <div
       dir="rtl"
+      data-focus-shell="true"
       className="fixed inset-0 z-[90] overflow-y-auto bg-bg pb-16 text-ink"
       data-testid="labo-redaction"
     >

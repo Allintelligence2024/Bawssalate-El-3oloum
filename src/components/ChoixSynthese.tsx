@@ -1,9 +1,10 @@
-// التركيب الحرّ — اختيار الوحدة (P1.3) : 11 وضعية، واحدة لكلّ وحدة. يفتح SyntheseLibre.
+// التركيب الحرّ — اختيار الوحدة (11 وضعية، واحدة لكلّ وحدة).
+
+import { ArrowLeft } from 'lucide-react';
 import { SITUATIONS_SYNTHESE, type SituationSynthese } from '../data/syntheses';
 import { UNITES } from '../data/programme';
 import { nb } from '../utils/dates';
 import type { Etat } from '../types';
-import { IcoRetour } from './Icones';
 
 interface Props {
   etat: Etat;
@@ -11,53 +12,36 @@ interface Props {
   onFermer: () => void;
 }
 
-export default function ChoixSynthese({ etat, onChoisir, onFermer }: Props) {
+export default function ChoixSynthese({ etat, onChoisir }: Props) {
   return (
-    <div className="flex min-h-dvh flex-col bg-cream">
-      <header className="sticky top-0 z-20 border-b border-line bg-paper px-4 pb-3 pt-4">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <button onClick={onFermer} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-mute transition-colors hover:bg-sage-soft" aria-label="رجوع">
-            <span className="block h-5 w-5"><IcoRetour /></span>
-          </button>
-          <div className="min-w-0">
-            <p className="eyebrow">التركيب الحرّ · الجزء الثالث</p>
-            <h1 className="font-naskh truncate text-xl font-black">اختر وحدة</h1>
-          </div>
-        </div>
-      </header>
-      <main className="flex-1 px-4 pb-16 pt-4">
-        <div className="mx-auto max-w-3xl">
-          <p className="text-sm leading-relaxed text-mute">
-            {nb(SITUATIONS_SYNTHESE.length)} وضعية تغطّي كلّ الوحدات: تقرأ السند، تكتب بنفسك، ثمّ
-            تقارن بعناصر الإجابة الرسمية. يُستحسن مراجعة درس الوحدة أوّلًا قبل التحرير.
-          </p>
-          <ul className="mt-4 grid gap-2">
-            {SITUATIONS_SYNTHESE.map((s) => {
-              const u = UNITES.find((x) => x.id === s.uniteId);
-              const carte = etat.kafaa?.[`synthese${s.id.toUpperCase()}`];
-              const terminee = (u?.lessonIds ?? []).some((id) => etat.progression[id]?.statut === 'terminee');
-              return (
-                <li key={s.id}>
-                  <button type="button" onClick={() => onChoisir(s)} className="card flex w-full items-center justify-between gap-3 p-4 text-start transition-colors hover:border-forest">
-                    <span className="min-w-0">
-                      <p className="eyebrow">الوحدة {nb(u?.numero ?? 0)}</p>
-                      <p className="mt-0.5 truncate text-sm font-bold">{u?.titre}{s.titre ? ` · ${s.titre}` : ''}</p>
-                      <p className="mt-1 text-xs text-mute">
-                        {carte
-                          ? `كُتبت · مراجعة ${carte.prochaineRevision ?? ''}`
-                          : terminee
-                            ? 'جاهزة — أنهيت درسًا من هذه الوحدة'
-                            : 'وضعية مفتوحة للتدريب'}
-                      </p>
-                    </span>
-                    <span className="shrink-0 text-mute">←</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </main>
+    <div dir="rtl" className="mx-auto max-w-3xl px-3.5 pb-12 pt-3 sm:px-4">
+      <ul className="grid gap-2">
+        {SITUATIONS_SYNTHESE.map((s) => {
+          const u = UNITES.find((x) => x.id === s.uniteId);
+          const carte = etat.kafaa?.[`synthese${s.id.toUpperCase()}`];
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => onChoisir(s)}
+                className="card flex w-full items-center justify-between gap-3 p-3.5 text-start transition-colors hover:border-forest"
+              >
+                <span className="min-w-0">
+                  <p className="text-[11px] font-extrabold text-forest">
+                    الوحدة {nb(u?.numero ?? 0)}
+                    {carte ? ' · منجزة ✓' : ''}
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-bold text-ink">
+                    {u?.titre}
+                    {s.titre ? ` · ${s.titre}` : ''}
+                  </p>
+                </span>
+                <ArrowLeft className="h-4 w-4 shrink-0 text-mute" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

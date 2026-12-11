@@ -137,7 +137,10 @@ describe('entraîneur Bac — accessibilité (§10.3)', () => {
     );
     const violations = await analyser(zone);
     expect(violations, JSON.stringify(violations)).toEqual([]);
-    // Chaque consigne doit avoir son champ de rédaction, accessible par un libellé.
+    // Par défaut en mode papier : le champ de rédaction s'ouvre sur clic « اكتب إجابتك هنا » dans un <label>.
+    const toggle = zone.querySelector<HTMLButtonElement>('[data-testid="bac-toggle-write"]');
+    expect(toggle, 'bouton اكتب إجابتك هنا introuvable').not.toBeNull();
+    await act(async () => toggle!.click());
     const zones = zone.querySelectorAll('textarea');
     expect(zones.length).toBeGreaterThan(0);
     for (const t of zones) {
@@ -147,7 +150,7 @@ describe('entraîneur Bac — accessibilité (§10.3)', () => {
 });
 
 describe('simulation d’épreuve — accessibilité (§10.4)', () => {
-  it('la préparation et la salle d’épreuve ne produisent aucune violation', async () => {
+  it('la salle d’épreuve unifiée et le passage en correction ne produisent aucune violation', async () => {
     const { default: SimulationEpreuve } = await import('../components/SimulationEpreuve');
     const { SUJETS_OFFICIELS } = await import('../data/sujetsOfficiels');
     const sujet = SUJETS_OFFICIELS.find((s) => s.id === '2023-1')!;
@@ -161,22 +164,30 @@ describe('simulation d’épreuve — accessibilité (§10.4)', () => {
         onFermer={() => {}}
       />,
     );
-    expect(await analyser(zone)).toEqual([]);
+    const shell = document.body.querySelector<HTMLElement>('[data-testid="simulation-epreuve-shell"]') ?? zone;
+    expect(await analyser(shell)).toEqual([]);
 
-    // Lancer la simulation : chaque consigne doit exposer un champ libellé, et le choix
-    // d'auto-évaluation doit être un bouton avec aria-pressed (pas un contrôle muet).
-    const lancer = [...zone.querySelectorAll('button')].find((b) => b.textContent?.includes('ابدأ المحاكاة'));
-    expect(lancer, 'bouton de lancement introuvable').toBeDefined();
-    await act(async () => lancer!.click());
-
-    const violations = await analyser(zone);
-    expect(violations, JSON.stringify(violations)).toEqual([]);
-    const zones = zone.querySelectorAll('textarea');
+    // Ouvrir le champ optionnel de rédaction et vérifier son <label>
+    const toggle = shell.querySelector<HTMLButtonElement>('[data-testid="bac-toggle-write"]');
+    expect(toggle).not.toBeNull();
+    await act(async () => toggle!.click());
+    const zones = shell.querySelectorAll('textarea');
     expect(zones.length).toBeGreaterThan(0);
     for (const t of zones) {
       expect(t.closest('label'), 'textarea hors de tout <label> : illisible au lecteur d’écran').not.toBeNull();
     }
-    const presses = zone.querySelectorAll('button[aria-pressed]');
+
+    // Cliquer « أنهيت الامتحان » déverrouille la correction et les 3 boutons aria-pressed
+    const finir = [...shell.querySelectorAll('button')].find((b) => b.textContent?.includes('أنهيت الامتحان'));
+    expect(finir, 'bouton أنهيت الامتحان introuvable').toBeDefined();
+    await act(async () => finir!.click());
+    const reveler = shell.querySelector<HTMLButtonElement>('[data-testid="bac-reveal-correction"]');
+    expect(reveler, 'bouton اعرض التصحيح الرسمي introuvable après fin de simulation').not.toBeNull();
+    await act(async () => reveler!.click());
+
+    const violations = await analyser(shell);
+    expect(violations, JSON.stringify(violations)).toEqual([]);
+    const presses = shell.querySelectorAll('button[aria-pressed]');
     expect(presses.length).toBeGreaterThan(0);
   });
 });

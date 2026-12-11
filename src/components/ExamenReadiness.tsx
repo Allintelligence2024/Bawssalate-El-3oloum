@@ -48,7 +48,7 @@ interface Props {
   onFermer: () => void;
 }
 
-type Phase = 'ex1' | 'ex2' | 'ex3' | 'bilan';
+type Phase = 'setup' | 'ex1' | 'ex2' | 'ex3' | 'bilan';
 type PorteeReadiness = 'unite' | 'trimestre' | 'global';
 
 function composerInitial(
@@ -147,7 +147,7 @@ export default function ExamenReadiness({
   const [uniteChoisie, setUniteChoisie] = useState<string>(uniteParDefaut);
   const [chronoActif, setChronoActif] = useState<boolean>(true);
   const [secondes, setSecondes] = useState<number>(0);
-  const [phase, setPhase] = useState<Phase>('ex1');
+  const [phase, setPhase] = useState<Phase>('setup');
   const [initialisation] = useState(() =>
     composerInitial('unite', uniteParDefaut, historique.length * 7 + 2, []),
   );
@@ -170,7 +170,7 @@ export default function ExamenReadiness({
   }, [phase]);
 
   useEffect(() => {
-    if (!chronoActif || phase === 'bilan') return;
+    if (!chronoActif || phase === 'setup' || phase === 'bilan') return;
     const id = window.setInterval(() => setSecondes((s) => s + 1), 1000);
     return () => window.clearInterval(id);
   }, [chronoActif, phase]);
@@ -241,14 +241,9 @@ export default function ExamenReadiness({
           const fig = q.figureCle ? FIGURE_PAR_CLE[q.figureCle] : undefined;
           return (
             <article key={q.id} className="carte p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                <span className="text-forest">
-                  {nb(idx + 1)}. {q.tagAr}
-                </span>
-                <span className="tnum text-honey-ink">
-                  <BdiLtr>{nb(q.bareme)}</BdiLtr> ن
-                </span>
-              </div>
+              <p className="text-xs font-extrabold text-forest">
+                {nb(idx + 1)}. {q.tagAr}
+              </p>
               {q.schemaId && (
                 <div className="mt-2.5" data-testid="readiness-visual-doc">
                   <SchemasUltimesSvg id={q.schemaId} />
@@ -291,67 +286,129 @@ export default function ExamenReadiness({
   }
 
   const etapeActuelle = phase === 'ex1' ? 1 : phase === 'ex2' ? 2 : 3;
+  const enExamen = phase === 'ex1' || phase === 'ex2' || phase === 'ex3';
   const titreShell =
-    phase === 'bilan'
-      ? 'نتيجة اختبار الجاهزية'
-      : phase === 'ex1'
-        ? 'اختبار الجاهزية · التمرين 1'
-        : phase === 'ex2'
-          ? 'اختبار الجاهزية · التمرين 2'
-          : 'اختبار الجاهزية · التمرين 3';
+    phase === 'setup'
+      ? 'اختبار الجاهزية على 20'
+      : phase === 'bilan'
+        ? 'نتيجة اختبار الجاهزية'
+        : phase === 'ex1'
+          ? 'التمرين 1 · 5 ن'
+          : phase === 'ex2'
+            ? 'التمرين 2 · 7 ن'
+            : 'التمرين 3 · 8 ن';
 
   return (
     <FocusShell
       testId="examen-readiness"
       titre={titreShell}
-      progression={phase !== 'bilan' ? { actuel: etapeActuelle, total: 3 } : undefined}
+      progression={enExamen ? { actuel: etapeActuelle, total: 3 } : undefined}
       onQuitter={onFermer}
       maxWidthClass="max-w-3xl"
       actionGauche={
-        phase !== 'bilan' ? (
-          <button
-            type="button"
-            onClick={() => setChronoActif((v) => !v)}
-            aria-pressed={chronoActif}
-            title={chronoActif ? 'إخفاء المؤقّت' : 'إظهار المؤقّت'}
-            className="tnum inline-flex h-9 items-center gap-1 rounded-xl border border-line bg-bg px-2 text-xs font-extrabold text-ink-soft hover:border-forest"
-          >
+        enExamen && chronoActif ? (
+          <span className="tnum inline-flex h-9 items-center gap-1 rounded-xl border border-line bg-bg px-2.5 text-xs font-extrabold text-ink-soft">
             <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-            <BdiLtr>{chronoActif ? formatChrono(secondes) : 'بلا مؤقّت'}</BdiLtr>
-          </button>
+            <BdiLtr>{formatChrono(secondes)}</BdiLtr>
+          </span>
         ) : undefined
       }
     >
       <div ref={conteneurRef} className="space-y-3 pb-6">
-        {phase !== 'bilan' && (
-          <div className="flex items-center gap-2">
-            <select
-              data-testid="readiness-scope-select"
-              aria-label="نطاق الاختبار"
-              value={portee}
-              onChange={(e) => demarrer(e.target.value as PorteeReadiness, uniteChoisie)}
-              className="min-h-[38px] rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
+        {/* ═══════════════ بطاقة البداية المدمجة (فوق خط الطيّ 100% على 390x844) ═══════════════ */}
+        {phase === 'setup' && (
+          <section
+            data-testid="readiness-start-card"
+            className="carte space-y-4 p-4 sm:p-5"
+          >
+            <div>
+              <h1 className="font-naskh text-xl font-black text-ink">
+                اختبار الجاهزية على <BdiLtr>20</BdiLtr>
+              </h1>
+              <p className="mt-1 text-xs font-semibold text-mute">
+                اختر النطاق وابدأ مباشرة على سلّم الباك الرسمي (<BdiLtr>5 · 7 · 8</BdiLtr>).
+              </p>
+            </div>
+
+            {/* 3 شرائح نطاق مضغوطة */}
+            <div
+              className="grid grid-cols-3 gap-1.5"
+              role="radiogroup"
+              aria-label="نطاق اختبار الجاهزية"
             >
-              <option value="unite">وحدة محدّدة</option>
-              <option value="trimestre">الفصل الأول</option>
-              <option value="global">شامل (الباك)</option>
-            </select>
+              {(
+                [
+                  ['unite', 'وحدتي الحالية'],
+                  ['trimestre', 'الفصل الأول'],
+                  ['global', 'شامل'],
+                ] as const
+              ).map(([id, label]) => {
+                const actif = portee === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={actif}
+                    data-testid={`readiness-scope-${id}`}
+                    onClick={() => {
+                      sonClic();
+                      setPortee(id);
+                    }}
+                    className={`min-h-[42px] rounded-xl border px-2 text-xs font-extrabold transition-colors ${
+                      actif
+                        ? 'border-forest bg-forest text-paper'
+                        : 'border-line bg-bg text-ink-soft hover:border-forest/40'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
             {portee === 'unite' && (
-              <select
-                data-testid="readiness-unit-select"
-                aria-label="تغيير الوحدة"
-                value={uniteChoisie}
-                onChange={(e) => demarrer('unite', e.target.value)}
-                className="min-h-[38px] min-w-0 flex-1 truncate rounded-xl border border-line bg-paper px-2.5 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
-              >
-                {UNITES.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    الوحدة {nb(u.numero)} · {u.titre}
-                  </option>
-                ))}
-              </select>
+              <label className="block">
+                <span className="sr-only">اختر الوحدة</span>
+                <select
+                  data-testid="readiness-unit-select"
+                  aria-label="تغيير الوحدة"
+                  value={uniteChoisie}
+                  onChange={(e) => setUniteChoisie(e.target.value)}
+                  className="min-h-[42px] w-full rounded-xl border border-line bg-bg px-3 text-xs font-extrabold text-ink focus:border-forest focus:outline-none"
+                >
+                  {UNITES.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      الوحدة {nb(u.numero)} · {u.titre}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
-          </div>
+
+            {/* مفتاح مؤقّت هادئ */}
+            <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-bg/70 px-3.5 py-2 text-xs font-extrabold text-ink">
+              <span className="inline-flex items-center gap-2">
+                <Clock className="h-4 w-4 text-forest" aria-hidden="true" />
+                <span>مؤقّت هادئ</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={chronoActif}
+                onChange={(e) => setChronoActif(e.target.checked)}
+                className="h-4 w-4 accent-forest"
+              />
+            </label>
+
+            <button
+              type="button"
+              data-testid="readiness-start-btn"
+              onClick={() => demarrer(portee, uniteChoisie)}
+              className="btn btn-primary min-h-[48px] w-full text-sm font-extrabold"
+            >
+              ابدأ الاختبار ←
+            </button>
+          </section>
         )}
 
         {/* ═══════════════ التمرين 1 (5 نقاط) ═══════════════ */}

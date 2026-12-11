@@ -31,10 +31,10 @@ describe('V5 One-Road — القانون 1: رئيسية بضغطة واحدة �
 });
 
 describe('V5 One-Road — القانون 2: إلغاء شاشات الإعداد (سؤال 1 مباشرة)', () => {
-  it('ExamenReadiness يبدأ مباشرة في ex1 بلا phase setup', () => {
+  it('ExamenReadiness يعرض بطاقة بداية مضغوطة بـ 3 شرائح نطاق ومبدّل وحدة وزر ابدأ الاختبار', () => {
     const src = lireCode('src/components/ExamenReadiness.tsx');
-    assert.ok(src.includes("useState<Phase>('ex1')"), 'ExamenReadiness لا يبدأ مباشرة في ex1');
-    assert.equal(src.includes("phase === 'setup'"), false, 'شاشة setup ما زالت موجودة في ExamenReadiness');
+    assert.ok(src.includes('readiness-start-card'), 'بطاقة البداية المدمجة مفقودة في ExamenReadiness');
+    assert.ok(src.includes('readiness-start-btn'), 'زر ابدأ الاختبار مفقود في ExamenReadiness');
     assert.ok(src.includes('readiness-unit-select'), 'مبدّل الوحدة السريع مفقود في ExamenReadiness');
   });
 

@@ -27,7 +27,8 @@ import {
   enregistrerFuite,
   enregistrerReparationFuite,
 } from '../utils/radarFuites';
-import { IcoRetour, IcoVerifie } from './Icones';
+import { IcoVerifie } from './Icones';
+import FocusShell from './FocusShell';
 import GuideIndice from './GuideIndice';
 import MascotteKunz from './MascotteKunz';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
@@ -137,8 +138,13 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
     const total = serie.length;
     const xp = justes * 2;
     return (
-      <div dir="rtl" className="mx-auto max-w-2xl px-4 py-8" data-testid="fakh-bilan">
-        <div className="feedback-reveal">
+      <FocusShell
+        testId="fakh-bilan"
+        titre="صيّاد الفخاخ"
+        onQuitter={onFermer}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="feedback-reveal py-2">
           <p className="oeil">صيّاد الفخاخ · {unite?.titre ?? ''}</p>
           <h1 className="titre-1 mt-1">أنهيت الجولة!</h1>
 
@@ -194,7 +200,7 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
             />
           </div>
         </div>
-      </div>
+      </FocusShell>
     );
   }
 
@@ -205,36 +211,33 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
   const bon = verdict?.bon ?? false;
 
   return (
-    <div dir="rtl" className="mx-auto max-w-2xl px-4 pb-28 pt-5" data-testid="fakh-jeu">
-      <h1 className="sr-only">صيّاد الفخاخ · {unite.titre}</h1>
-      {/* شريط علوي موحّد: خروج + مبدّل وحدة سريع + عدّاد 5 أسئلة */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className="btn-mini shrink-0" onClick={onFermer}>
-          <span className="block h-3.5 w-3.5"><IcoRetour /></span> رجوع
-        </button>
-
+    <FocusShell
+      testId="fakh-jeu"
+      titre="صيّاد الفخاخ"
+      progression={{ actuel: index + 1, total: serie.length }}
+      onQuitter={onFermer}
+      maxWidthClass="max-w-2xl"
+      actionGauche={
         <select
           aria-label="تغيير الوحدة في صيّاد الفخاخ"
           data-testid="fakh-unit-select"
           value={uniteId}
           onChange={(e) => changerUnite(e.target.value)}
-          className="field min-h-[38px] max-w-[230px] flex-1 py-1 text-xs font-bold"
+          className="h-8 max-w-[140px] truncate rounded-lg border border-line bg-bg px-2 text-[11px] font-extrabold text-ink focus:border-forest focus:outline-none"
         >
           {jouables.map((u) => {
             const verrouillee = !peutOuvrirPiegesUnite(u.id, passActif);
             return (
               <option key={u.id} value={u.id}>
-                الوحدة {nb(u.numero)} · {u.titre}
+                و{nb(u.numero)} · {u.titre}
                 {verrouillee ? ' (Pass Bac)' : ''}
               </option>
             );
           })}
         </select>
-
-        <span className="mention tnum shrink-0">
-          {nb(index + 1)} / {nb(serie.length)}
-        </span>
-      </div>
+      }
+    >
+      <h1 className="sr-only">صيّاد الفخاخ · {unite.titre}</h1>
 
       {/* شريط تقدّم من 5 مقاطع */}
       <div className="mb-4 grid grid-cols-5 gap-1.5" aria-hidden="true">
@@ -354,6 +357,6 @@ export default function Fakh({ etat, uniteInitiale, onJugement, onSerieFinie, on
           </button>
         </div>
       )}
-    </div>
+    </FocusShell>
   );
 }

@@ -20,6 +20,7 @@ export const CLES_V2 = [
   'kunz_labo_curiosite_v1',
   'boussole_prescriptions_v1',
   'boussole_survie_examen_v1',
+  'boussole_bac_bareme_v1',
 ] as const;
 
 export type CleV2 = (typeof CLES_V2)[number];

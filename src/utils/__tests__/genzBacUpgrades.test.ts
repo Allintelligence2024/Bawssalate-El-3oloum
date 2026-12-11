@@ -33,14 +33,14 @@ import {
 } from '../youtubeCompanion';
 
 describe('الوثائق المرسومة لمواضيع الباك (figuresSujets)', () => {
-  it('توفّر وثائق أصلية لـ 7 مواضيع رسمية (2023-1 إلى 2026-2) وتُبقي 2023-2 فارغًا', () => {
-    expect(SUJETS_AVEC_FIGURES.length).toBeGreaterThanOrEqual(7);
-    for (const sid of ['2026-1', '2026-2', '2025-1', '2025-2', '2024-1', '2024-2', '2023-1']) {
+  it('توفّر وثائق أصلية لـ 30 موضوعًا رسميًّا تشمل جميع مواضيع 2013–2026 بالكامل', () => {
+    expect(SUJETS_AVEC_FIGURES.length).toBe(30);
+    for (const sid of ['2026-1', '2026-2', '2025-1', '2025-2', '2022-1', '2019-1', '2017x-1', '2013-1', '2013-2']) {
       expect(aDesFigures(sid)).toBe(true);
       expect(figuresDe(sid).length).toBeGreaterThanOrEqual(3);
     }
-    expect(figuresDe('2023-2')).toEqual([]);
-    expect(Object.values(FIGURES_SUJETS).flat().length).toBeGreaterThanOrEqual(25);
+    expect(figuresDe('1999-1')).toEqual([]);
+    expect(Object.values(FIGURES_SUJETS).flat().length).toBeGreaterThanOrEqual(100);
   });
 });
 

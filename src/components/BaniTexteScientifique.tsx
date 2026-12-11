@@ -7,7 +7,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  BookOpen,
   CheckCircle2,
   ChevronDown,
   Eye,
@@ -41,6 +40,7 @@ import { sonApplaudissement, sonClic, sonJuste } from '../utils/son';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
 import FocusShell from './FocusShell';
 import SchemasUltimesSvg from './SchemasUltimesSvg';
+import BoussoleAideSheet from './BoussoleAideSheet';
 import { BdiLtr, ScientificText } from './BdiLtr';
 
 interface Props {
@@ -112,8 +112,6 @@ export default function BaniTexteScientifique({
   const [texte, setTexte] = useState<string>(
     () => etat.textesScientifiques?.[initial]?.dernierTexte ?? '',
   );
-  // مطوي افتراضيًا حتى يبدأ التحرير فوق الطيّ فورًا
-  const [guideOuvert, setGuideOuvert] = useState<boolean>(false);
   const [modeleVisible, setModeleVisible] = useState<boolean>(false);
   const [rapportValide, setRapportValide] = useState<RapportAnalyseTexte | null>(null);
 
@@ -176,20 +174,6 @@ export default function BaniTexteScientifique({
     }
   }
 
-  function insererGabarit(partie: 'intro' | 'corps' | 'conclusion') {
-    sonClic();
-    if (partie === 'intro') {
-      const bloc = `${sujet.guidePlan.intro}\n${sujet.guidePlan.probleme}\n\n`;
-      setTexte((prev) => (prev.trim() ? `${bloc}${prev}` : bloc));
-    } else if (partie === 'corps') {
-      const bloc = `أوّلًا، … لأنّ … ممّا يؤدّي إلى …\nثانيًا، … بفضل … وبالتالي …\n`;
-      setTexte((prev) => (prev.trim() ? `${prev.trim()}\n\n${bloc}` : bloc));
-    } else {
-      const bloc = `\n\nخلاصة: ومنه نستنتج أنّ `;
-      setTexte((prev) => `${prev.trim()}${bloc}`);
-    }
-  }
-
   const boutonSelecteur = (
     <button
       type="button"
@@ -212,8 +196,6 @@ export default function BaniTexteScientifique({
         titre="مختبر التحرير"
         onQuitter={onFermer}
         actionGauche={boutonSelecteur}
-        onAide={modeAtelier === 'texte' ? () => setGuideOuvert((v) => !v) : undefined}
-        aideLabel="دليل بناء النص العلمي"
         testId="bani-texte-scientifique"
       >
         <div className="space-y-3.5">
@@ -271,20 +253,18 @@ export default function BaniTexteScientifique({
                 <div className="mt-2.5">
                   <SchemasUltimesSvg id={casDoc.schemaId} />
                 </div>
-                <p className="mt-2.5 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-xs font-bold leading-relaxed text-ink">
+                <p className="mt-2.5 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-sm font-bold leading-relaxed text-ink">
                   <ScientificText text={casDoc.consigne} />
                 </p>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    sonClic();
-                    setTexteDoc(casDoc.amorceAr);
-                  }}
-                  className="btn-mini mt-2.5 text-xs font-bold text-forest"
-                >
-                  + أدرج هيكل الجملة المنهجية
-                </button>
+                <div className="mt-2.5">
+                  <BoussoleAideSheet
+                    key={casDoc.id}
+                    verbe={casDoc.typeExercice === 'hypothese' ? 'اقترح فرضية' : 'حلِّل'}
+                    texteConsigne={casDoc.consigne}
+                    testId="bani-doc-boussole"
+                  />
+                </div>
 
                 <textarea
                   data-testid="labo-doc-input"
@@ -371,69 +351,35 @@ export default function BaniTexteScientifique({
             </section>
           ) : (
             <>
-              {/* بطاقة التعليمة الموجزة */}
+              {/* بطاقة التعليمة الموجزة + شريحة خطة النص المطوية */}
               <section className="carte p-4">
                 <p className="text-[11px] font-extrabold text-forest">
                   الوحدة {nb(sujet.uniteNumero)} · {sujet.uniteTitre}
                 </p>
-                <h2 className="font-naskh mt-1 text-base font-black text-ink sm:text-lg">
+                <h2 className="font-naskh mt-1 text-base font-black text-ink">
                   <ScientificText text={sujet.titre} />
                 </h2>
-                <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-xs font-bold leading-relaxed text-ink sm:text-sm">
+                <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-sm font-bold leading-relaxed text-ink">
                   <ScientificText text={sujet.consigne} />
                 </p>
+                <div className="mt-3">
+                  <BoussoleAideSheet
+                    key={sujet.id}
+                    labelChip="خطة النص"
+                    dataPersonnalisee={{
+                      verbeLabel: 'نصّ علمي',
+                      typeTache: 'complexe',
+                      libelleTache: 'مهمة مركّبة',
+                      etapes: [
+                        `المقدّمة والمشكل: ${sujet.guidePlan.probleme}`,
+                        ...sujet.guidePlan.pointsCles.slice(0, 2),
+                      ],
+                      piege: 'تجنّب سرد المصطلحات دون مقدّمة بمشكل علمي (؟) أو خاتمة تجيب عنه.',
+                    }}
+                    testId="bani-texte-boussole"
+                  />
+                </div>
               </section>
-
-              {/* دليل البناء (مطوي افتراضيًا — يُفتح بزر ؟ أو النقر) */}
-              {guideOuvert && (
-                <section className="carte space-y-2.5 border-forest/25 bg-paper p-4 text-xs leading-relaxed">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 font-extrabold text-forest">
-                      <BookOpen className="h-4 w-4" aria-hidden="true" />
-                      <span>دليل البناء السريع</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setGuideOuvert(false)}
-                      className="text-xs font-bold text-mute hover:text-ink"
-                    >
-                      إخفاء
-                    </button>
-                  </div>
-                  <p className="text-ink-soft">
-                    <strong className="text-ink">المشكل: </strong>
-                    {sujet.guidePlan.probleme}
-                  </p>
-                  <ul className="list-disc space-y-1 ps-5 text-ink-soft">
-                    {sujet.guidePlan.pointsCles.map((pt, idx) => (
-                      <li key={idx}>{pt}</li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => insererGabarit('intro')}
-                      className="btn-mini min-h-[36px] text-xs"
-                    >
-                      + مقدّمة ومشكل
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insererGabarit('corps')}
-                      className="btn-mini min-h-[36px] text-xs"
-                    >
-                      + روابط العرض
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insererGabarit('conclusion')}
-                      className="btn-mini min-h-[36px] text-xs"
-                    >
-                      + خاتمة
-                    </button>
-                  </div>
-                </section>
-              )}
 
               {/* محرّر النص العلمي */}
               <section className="carte p-4">

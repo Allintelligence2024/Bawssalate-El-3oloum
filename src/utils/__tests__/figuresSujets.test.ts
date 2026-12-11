@@ -14,16 +14,17 @@ describe('وثائق الموضوع 2023-1 (رسوم أصلية)', () => {
     expect(figuresDe('2023-1').length).toBeGreaterThan(0);
   });
 
-  it('كلّ موضوع بلا وثائق يعيد قائمة فارغة، ولا ينفجر', () => {
+  it('كلّ موضوع بلا وثائق يعيد قائمة فارغة، وكلّ مواضيع 2013–2026 تملك وثائق', () => {
     expect(figuresDe('1999-1')).toEqual([]);
-    expect(figuresDe('2023-2')).toEqual([]);
+    expect(figuresDe('2013-1').length).toBeGreaterThanOrEqual(3);
+    expect(figuresDe('2023-2').length).toBeGreaterThanOrEqual(3);
   });
 
   it('المفاتيح فريدة ومطابقة لنمط معروف', () => {
     for (const [sujetId, figures] of Object.entries(FIGURES_SUJETS)) {
       const cles = figures.map((f) => f.cle);
       expect(new Set(cles).size, `${sujetId}: مفتاح مكرّر`).toBe(cles.length);
-      for (const c of cles) expect(c).toMatch(/^\d{4}-\d-e\d-[a-z0-9]+$/);
+      for (const c of cles) expect(c).toMatch(/^\d{4}x?-\d-e\d-[a-z0-9]+$/);
     }
   });
 

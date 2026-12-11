@@ -14,8 +14,8 @@ import { chargerDomaine, composerJoueur } from '../utils/drills';
 import { nb, formatChrono } from '../utils/dates';
 import { sonFaux, sonJuste } from '../utils/son';
 import type { Qualite } from '../utils/srs';
+import { Clock } from 'lucide-react';
 import { choisirEnqueteExamBlanc, type EnqueteBac } from '../data/enquetesBac';
-import BadgeRelecture from './BadgeRelecture';
 import FocusShell from './FocusShell';
 import { BdiLtr } from './BdiLtr';
 
@@ -245,41 +245,39 @@ export default function ExamBlanc({
     return (
       <FocusShell
         testId="exam-blanc-shell"
-        titre="الامتحان التجريبي"
+        titre="الامتحان السريع"
         onQuitter={onFermer}
         maxWidthClass="max-w-2xl"
       >
-        <section className="card space-y-4 p-5">
+        <section data-testid="exam-blanc-start-card" className="card space-y-4 p-4 sm:p-5">
           <div>
-            <p className="eyebrow">وظيفة شاملة · بلا ضغط</p>
-            <h2 className="font-naskh mt-1 text-xl font-black">الامتحان التجريبي</h2>
+            <h1 className="font-naskh text-xl font-black text-ink">الامتحان السريع</h1>
+            <p className="mt-1 text-xs font-semibold text-mute">
+              <BdiLtr>{nb(NB_QCM)}</BdiLtr> أسئلة معارف + استقصاء وثيقتين في{' '}
+              <BdiLtr>10</BdiLtr> دقائق.
+            </p>
           </div>
 
-          <div className="space-y-2.5 text-xs">
-            <div className="rounded-xl border border-line bg-bg/60 p-3">
-              <p className="font-extrabold text-ink">1. استرجاع المعارف ({nb(NB_QCM)} أسئلة)</p>
-              <p className="mt-0.5 text-mute">سؤالان لكل مجال من البرنامج.</p>
-            </div>
-            <div className="rounded-xl border border-line bg-bg/60 p-3">
-              <p className="font-extrabold text-ink">
-                2. استغلال وثيقتين ({nb(enquete.etapes.length)} مراحل)
-              </p>
-              <p className="mt-0.5 text-mute">سند ← تحليل ← ربط ← استنتاج.</p>
-            </div>
-          </div>
-
-          <label className="flex items-center gap-2.5 rounded-xl border border-line bg-paper p-3 text-xs font-bold text-ink">
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-bg/70 px-3.5 py-2 text-xs font-extrabold text-ink">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4 text-forest" aria-hidden="true" />
+              <span>مؤقّت هادئ</span>
+            </span>
             <input
               type="checkbox"
               checked={chronoActif}
               onChange={(e) => setChronoActif(e.target.checked)}
-              className="h-4 w-4 rounded border-line"
+              className="h-4 w-4 accent-forest"
             />
-            <span>إظهار الوقت المنقضي (اختياري)</span>
           </label>
 
-          <button onClick={demarrerExamen} className="btn btn-primary min-h-[48px] w-full text-sm">
-            ابدأ الامتحان ←
+          <button
+            type="button"
+            data-testid="exam-blanc-start-btn"
+            onClick={demarrerExamen}
+            className="btn btn-primary min-h-[48px] w-full text-sm font-extrabold"
+          >
+            ابدأ الاختبار ←
           </button>
         </section>
       </FocusShell>
@@ -383,9 +381,6 @@ export default function ExamBlanc({
         <div className="space-y-3">
           <h2 className="font-naskh text-lg font-black">{enquete.titre}</h2>
           <p className="text-xs leading-relaxed text-mute">{enquete.situation}</p>
-          <div className="mt-3">
-            <BadgeRelecture review={enquete.review} source={enquete.sourceBac} />
-          </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-paper p-4">
@@ -398,7 +393,7 @@ export default function ExamBlanc({
             </div>
           </div>
 
-          {/* درجة البارم تُرقَّع أمام التلميذ كلما أتم مرحلة */}
+          {/* شريط تقدّم مراحل الاستقصاء الأربع */}
           <div className="mt-4 grid grid-cols-4 gap-2">
             {GRILLE_BAREME.map((g, k) => (
               <div
@@ -469,8 +464,7 @@ export default function ExamBlanc({
     );
   }
 
-  // ───────────── الشاشة النهائية: لا نسبة مئوية، بل دلالة على درجة البارم ─────────────
-  // الدرجة النهائية صادقة: كل مرحلة تُرقَّع خانتها إذا أُنجزت، ولا تُعلَّم إلا ما أُنجز فعلًا.
+  // الشاشة النهائية للامتحان السريع
   const totalFaux = qFaux + enqFaux;
   const toutJuste = totalFaux === 0;
   const barreauxFinaux = [0, 1, 2, 3].map((k) => k <= etape);
@@ -521,7 +515,7 @@ export default function ExamBlanc({
               إعادة الامتحان
             </button>
             <button onClick={onFermer} className="btn btn-primary w-full">
-              رجوع إلى الباك والمنهجية
+              إنهاء
             </button>
           </div>
       </section>

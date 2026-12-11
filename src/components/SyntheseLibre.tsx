@@ -11,6 +11,7 @@ import {
 } from '../utils/analyseTexteScientifique';
 import { UNITES } from '../data/programme';
 import FocusShell from './FocusShell';
+import BoussoleAideSheet from './BoussoleAideSheet';
 import { ScientificText } from './BdiLtr';
 
 function libelleUniteAr(uniteId: string): string {
@@ -126,12 +127,29 @@ export default function SyntheseLibre({
     >
       {etape === 'saisie' && (
         <section className="card p-4 sm:p-5">
-          <h2 className="font-naskh text-base font-extrabold leading-snug text-ink sm:text-lg">
+          <h2 className="font-naskh text-base font-extrabold leading-snug text-ink">
             <ScientificText text={sujet} />
           </h2>
-          <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-xs font-bold leading-relaxed text-ink sm:text-sm">
+          <p className="mt-2 rounded-xl border border-forest/25 bg-sage-soft/35 p-3 text-sm font-bold leading-relaxed text-ink">
             <ScientificText text={question} />
           </p>
+          <div className="mt-3">
+            <BoussoleAideSheet
+              labelChip="خطة التركيب"
+              dataPersonnalisee={{
+                verbeLabel: 'التركيب الحرّ',
+                typeTache: 'complexe',
+                libelleTache: 'مهمة مركّبة',
+                etapes: [
+                  'استخرج المعطيات الأساسية من السند والوثائق.',
+                  'اربط بين الآليات العلمية بعلاقات سببية واضحة.',
+                  'اختم باستنتاج مباشر يجيب عن المشكل المطروح.',
+                ],
+                piege: pieges[0] ?? 'تجنّب سرد المصطلحات دون ربط سببي منطقي.',
+              }}
+              testId="synthese-boussole-aide"
+            />
+          </div>
           <label className="mt-3 block">
             <span className="sr-only">إجابتك العلمية</span>
             <textarea
