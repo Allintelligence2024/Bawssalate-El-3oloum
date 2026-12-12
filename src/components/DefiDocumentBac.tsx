@@ -227,7 +227,7 @@ export default function DefiDocumentBac({
                 {questionCourante.etapeLabel}
               </span>
               <span className="tnum text-xs font-bold text-[var(--studio-ink-muted)]">
-                السؤال <BdiLtr>{nb(indexQ + 1)} / {nb(defi.questions.length)}</BdiLtr>
+                السؤال <BdiLtr>{nb(indexQ + 1)}/{nb(defi.questions.length)}</BdiLtr>
               </span>
             </div>
 
@@ -305,7 +305,7 @@ export default function DefiDocumentBac({
             </div>
             <div className="space-y-1.5">
               <span className="studio-brass-tag tnum inline-block px-3 py-0.5 text-xs">
-                <BdiLtr>{nb(score)} / {nb(defi.questions.length)}</BdiLtr>
+                <BdiLtr>{nb(score)}/{nb(defi.questions.length)}</BdiLtr>
               </span>
               <h2 className="font-naskh text-xl font-black text-[#F3F6F4]">
                 أنهيت تحليل وثيقة باك {nb(defi.annee)} في 5 دقائق

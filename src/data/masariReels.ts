@@ -31,8 +31,7 @@ export interface MasariUniteMeta {
   id: string;
   bannerBg: string;
   bannerLip: string;
-  artPng?: string;
-  artSvgId?: 'u8' | 'u9' | 'u10' | 'u11';
+  artSvgId: 'u1' | 'u2' | 'u3' | 'u4' | 'u5' | 'u6' | 'u7' | 'u8' | 'u9' | 'u10' | 'u11';
   artAlt: string;
 }
 
@@ -104,56 +103,56 @@ export const MASARI_DOMAINES: Record<'d1' | 'd2' | 'd3', MasariDomaineMeta> = {
   },
 };
 
-/** الهوية البصرية والمجسّم ثلاثي الأبعاد لكل وحدة من الوحدات الإحدى عشرة. */
+/** الهوية البصرية لكل وحدة من الوحدات الإحدى عشرة. */
 export const MASARI_UNITES: Record<string, MasariUniteMeta> = {
   u1: {
     id: 'u1',
     bannerBg: 'linear-gradient(135deg, #225342 0%, #16352a 100%)',
     bannerLip: '#0e241c',
-    artPng: '/assets/aistudio/u1-dna-rna_3bc50d48.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد لجزئي ADN و ARNm أثناء الاستنساخ',
+    artSvgId: 'u1',
+    artAlt: 'تمثيل علمي لجزئي ADN و ARNm أثناء الاستنساخ',
   },
   u2: {
     id: 'u2',
     bannerBg: 'linear-gradient(135deg, #1b5c58 0%, #113b3a 100%)',
     bannerLip: '#0a2626',
-    artPng: '/assets/masari/u2-protein.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد للبنية الفراغية للبروتين وحلزونات ألفا ووريقات بيتا',
+    artSvgId: 'u2',
+    artAlt: 'تمثيل علمي للبنية الفراغية للبروتين وحلزونات ألفا ووريقات بيتا',
   },
   u3: {
     id: 'u3',
     bannerBg: 'linear-gradient(135deg, #2a6332 0%, #1a4020 100%)',
     bannerLip: '#102914',
-    artPng: '/assets/masari/u3-enzyme.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد للإنزيم والموقع الفعال والركيزة',
+    artSvgId: 'u3',
+    artAlt: 'تمثيل علمي للإنزيم والموقع الفعال والركيزة',
   },
   u4: {
     id: 'u4',
     bannerBg: 'linear-gradient(135deg, #1e5f68 0%, #123c44 100%)',
     bannerLip: '#0b252b',
-    artPng: '/assets/masari/u4-antibody.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد للجسم المضاد والمستضدات المناعية',
+    artSvgId: 'u4',
+    artAlt: 'تمثيل علمي للجسم المضاد والمستضدات المناعية',
   },
   u5: {
     id: 'u5',
     bannerBg: 'linear-gradient(135deg, #254e63 0%, #163140 100%)',
     bannerLip: '#0d1e28',
-    artPng: '/assets/masari/u5-neuron.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد للعصبون والمشبك والسيالة العصبية',
+    artSvgId: 'u5',
+    artAlt: 'تمثيل علمي للعصبون والمشبك والسيالة العصبية',
   },
   u6: {
     id: 'u6',
     bannerBg: 'linear-gradient(135deg, #357526 0%, #214d18 100%)',
     bannerLip: '#14330e',
-    artPng: '/assets/masari/u6-chloroplast.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد للصانعة الخضراء والتيلاكوئيدات',
+    artSvgId: 'u6',
+    artAlt: 'تمثيل علمي للصانعة الخضراء والتيلاكوئيدات',
   },
   u7: {
     id: 'u7',
     bannerBg: 'linear-gradient(135deg, #2c6654 0%, #1b4337 100%)',
     bannerLip: '#102b23',
-    artPng: '/assets/masari/u7-mitochondria.png',
-    artAlt: 'مجسّم ثلاثي الأبعاد للميتوكندري والأعراف الداخلية وجزيئات ATP',
+    artSvgId: 'u7',
+    artAlt: 'تمثيل علمي للميتوكندري والأعراف الداخلية وجزيئات ATP',
   },
   u8: {
     id: 'u8',

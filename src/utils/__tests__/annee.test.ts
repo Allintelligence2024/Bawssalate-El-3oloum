@@ -79,7 +79,7 @@ describe('poidsBac — dérivé du corpus réel, pas d’un jugement à la main'
   // des protéines. On vérifie ici l'ordre réel du corpus : 90 blocs d'exercices, points
   // pondérés par le nombre d'unités de chaque exercice.
   const corpus = () =>
-    ['sujetsOfficiels.ts', 'sujets/s2013_2016.ts', 'sujets/s2017_2022.ts', 'sujets/s2024_2026.ts', 'sujetsCorriges.ts', 'enquetesBac.ts']
+    ['sujetsOfficiels.ts', 'sujets/s2013_2016.ts', 'sujets/s2017_2022.ts', 'sujets/s2023.ts', 'sujets/s2024_2026.ts', 'sujetsCorriges.ts', 'enquetesBac.ts']
       .map((f) => readFileSync(`${racine}data/${f}`, 'utf8'))
       .join('\n');
 

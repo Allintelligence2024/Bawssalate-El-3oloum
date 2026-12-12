@@ -14,7 +14,8 @@
 // par l'appelant, sur les mêmes clés que le reste du moteur local.
 
 import type { SujetOfficiel, VerbeConsigne } from '../data/sujetsOfficiels';
-import { corrigeDe } from '../data/sujetsCorriges';
+import type { CorrigeSujet } from '../data/sujetsCorriges';
+import { corrigePublieDe as corrigeDe } from '../data/corriges/publies';
 
 /** Niveau d'auto-évaluation : 0 = non atteint, 1 = partiel, 2 = conforme. */
 export type NiveauMaitrise = 0 | 1 | 2;
@@ -68,8 +69,11 @@ export function estEntrainable(sujetId: string): boolean {
  * Une consigne sans élément de réponse est incluse avec `points: null` et `attendu: []` :
  * l'élève doit la traiter quand même, mais on ne lui invente pas de critère.
  */
-export function construireGrille(sujet: SujetOfficiel): SujetEntrainable {
-  const corrige = corrigeDe(sujet.id);
+export function construireGrille(
+  sujet: SujetOfficiel,
+  corrigeOverride?: CorrigeSujet,
+): SujetEntrainable {
+  const corrige = corrigeOverride ?? corrigeDe(sujet.id);
   const consignes: GrilleConsigne[] = [];
   let baremeTotal = 0;
 

@@ -6,10 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAudioGlobalOptional } from '../../context/AudioGlobalContext';
 import type { PisteAudioLecon } from '../../data/audioLecons';
 import { obtenirStudioUnitePack } from '../../data/bac/uniteStudioData';
-import {
-  MASARI_DOMAINES,
-  itemsUniteComplets,
-} from '../../data/masariReels';
+import { MASARI_DOMAINES } from '../../data/masariReels';
 import {
   DOMAINES,
   UNITE_PAR_ID,
@@ -199,11 +196,9 @@ export default function UnitStudioWorkspace({
 
   if (!unite) return null;
 
-  const itemsComplets = itemsUniteComplets(unite.id);
   const leconsTerminees = unite.lessonIds.filter((lid) =>
     itemFait(etat, { type: 'lecon', id: lid }),
   ).length;
-  const stationsFaites = itemsComplets.filter((it) => itemFait(etat, it)).length;
   const jalonFait = itemFait(etat, { type: 'jalon', uniteId: unite.id });
   const audioAutorise = passActif || estAudioUniteGratuit(unite.id);
 
@@ -378,7 +373,7 @@ export default function UnitStudioWorkspace({
 
         <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-1 text-xs font-extrabold text-[var(--studio-ink)]">
           <BdiLtr className="inline-block whitespace-nowrap">
-            {nb(leconsTerminees)} / {nb(unite.lessonIds.length)}
+            {nb(leconsTerminees)}/{nb(unite.lessonIds.length)}
           </BdiLtr>
           <span>درس</span>
         </span>
@@ -411,15 +406,6 @@ export default function UnitStudioWorkspace({
           }
         }}
       />
-
-      {/* شرح لطيف لحالة إحياء المجسّم */}
-      <p className="px-1 text-center text-[11.5px] font-semibold text-[var(--studio-ink-muted)]">
-        {stationsFaites === 0
-          ? 'اضغط على أي محطة في المسار لبدء الدرس — كل درس تُكمله يُلوّن مجسّم الوحدة أكثر.'
-          : stationsFaites >= itemsComplets.length
-            ? 'أحييت جميع محطات هذه الوحدة بالألوان الكاملة — خُض تحدي الباك السريع للتتويج الذهبي.'
-            : `أحييت ${nb(stationsFaites)} من ${nb(itemsComplets.length)} محطات — أكمل بقية الدروس لتلوين المجسّم بالكامل.`}
-      </p>
 
       {/* ════════════════════════════════════════════════════════════════════ */}
       {/* الكتلة 1: الفهم السريع بلا حشو (آلية في 3 أزمنة + 3 فخاخ + الصوتيات) */}
@@ -537,7 +523,7 @@ export default function UnitStudioWorkspace({
                         <span className="tnum grid h-6 w-6 shrink-0 place-items-center rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[10.5px] font-black text-[var(--studio-ink-muted)]">
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-xs font-extrabold text-[var(--studio-ink)]">
+                        <span className="min-w-0 flex-1 text-xs font-extrabold leading-snug text-[var(--studio-ink)]">
                           {titre}
                         </span>
                       </button>
@@ -627,7 +613,7 @@ export default function UnitStudioWorkspace({
                 {studioPack.schemaTitre}
               </p>
               <span className="tnum text-[11px] font-bold text-[var(--studio-emerald)]">
-                <BdiLtr>{nb(schemaReussies)} / 4</BdiLtr>
+                <BdiLtr>{nb(schemaReussies)}/4</BdiLtr>
               </span>
             </div>
 
@@ -870,7 +856,7 @@ export default function UnitStudioWorkspace({
               data-testid="unit-controle10-badge"
               className="studio-brass-tag tnum px-2.5 py-1 text-xs font-black"
             >
-              آخر نتيجة: <BdiLtr>{nb(dernierScore10)} / 10</BdiLtr>
+              آخر نتيجة: <BdiLtr>{nb(dernierScore10)}/10</BdiLtr>
             </span>
           )}
         </div>
@@ -969,7 +955,7 @@ export default function UnitStudioWorkspace({
                   <p className="text-xs font-black text-[var(--studio-ink)]">
                     نتيجتك في اختبار الفرض:{' '}
                     <BdiLtr className="text-[var(--studio-emerald)]">
-                      {nb(scoreControleActuel)} / 10
+                      {nb(scoreControleActuel)}/10
                     </BdiLtr>
                   </p>
                   <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">

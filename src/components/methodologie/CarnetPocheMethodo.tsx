@@ -1,14 +1,28 @@
 // كراس الجيب المنهجي (القاعدة في 10 ثوانٍ)
-// يُفتح بنقرة واحدة من داخل أيّ ورشة دون فقدان تقدّم التمرين الحالي — يحتوي 4 قواعد ذهبية + بحث فوري في 26 فعلًا.
+// يُفتح بنقرة واحدة — يبرز الأفعال الـ 8 الأساسية التي تصنع 90% من نقطة الباك، والبقية خلف البحث أو زرّ التوسيع.
 
 import { useEffect, useMemo, useState } from 'react';
-import { filtrerVerbes26 } from '../../data/methodologie/kitfiMethodo';
+import { createPortal } from 'react-dom';
+import { VERBES_ADAIYA_26, filtrerVerbes26 } from '../../data/methodologie/kitfiMethodo';
 import { sonClic } from '../../utils/son';
 
 interface Props {
   ouvert: boolean;
   onFermer: () => void;
+  ongletInitial?: 'regles' | 'verbes';
 }
+
+/** الأفعال الأدائية الثمانية الأساسية التي تمثّل 90% من نقطة الباك. */
+export const IDS_VERBES_ESSENTIELS_8 = [
+  'v06', // حلّل
+  'v12', // فسّر
+  'v07', // قارن
+  'v14', // استنتج
+  'v17', // بيّن / وضّح
+  'v16', // اشرح
+  'v19', // اقترح فرضية
+  'v20', // صادق على / تحقّق من
+] as const;
 
 const REGLES_POCHE = [
   {
@@ -47,14 +61,31 @@ const REGLES_POCHE = [
   },
 ];
 
-export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
-  const [onglet, setOnglet] = useState<'regles' | 'verbes'>('regles');
+export default function CarnetPocheMethodo({
+  ouvert,
+  onFermer,
+  ongletInitial = 'verbes',
+}: Props) {
+  const [onglet, setOnglet] = useState<'regles' | 'verbes'>(ongletInitial);
   const [recherche, setRecherche] = useState('');
+  const [voirTousLesVerbes, setVoirTousLesVerbes] = useState(false);
 
-  const verbesFiltres = useMemo(
-    () => filtrerVerbes26('tous', recherche).slice(0, 12),
-    [recherche],
-  );
+  const verbesEssentiels = useMemo(() => {
+    const parId = new Map(VERBES_ADAIYA_26.map((v) => [v.id, v]));
+    return IDS_VERBES_ESSENTIELS_8.map((id) => parId.get(id)).filter(
+      (v): v is (typeof VERBES_ADAIYA_26)[number] => Boolean(v),
+    );
+  }, []);
+
+  const verbesAffiches = useMemo(() => {
+    const q = recherche.trim();
+    if (q) return filtrerVerbes26('tous', q);
+    if (voirTousLesVerbes) {
+      const idsTop = new Set<string>(IDS_VERBES_ESSENTIELS_8);
+      return [...verbesEssentiels, ...VERBES_ADAIYA_26.filter((v) => !idsTop.has(v.id))];
+    }
+    return verbesEssentiels;
+  }, [recherche, verbesEssentiels, voirTousLesVerbes]);
 
   useEffect(() => {
     if (!ouvert) return;
@@ -67,12 +98,14 @@ export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
 
   if (!ouvert) return null;
 
-  return (
+  const autresCount = VERBES_ADAIYA_26.length - verbesEssentiels.length;
+
+  const modal = (
     <div
       className="fixed inset-0 z-[95] flex items-end justify-center bg-ink/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="كراس الجيب المنهجي"
+      aria-label="قاموس الأفعال المنهجي"
       data-testid="carnet-poche-methodo"
       onClick={(e) => {
         if (e.target === e.currentTarget) onFermer();
@@ -82,12 +115,11 @@ export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
         dir="rtl"
         className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-paper shadow-xl sm:rounded-3xl"
       >
-        {/* ترويسة الكراس */}
         <header className="flex items-center justify-between gap-3 border-b border-line bg-sage-soft/40 px-5 py-3.5">
           <div>
             <p className="text-[11px] font-black text-forest">مرجع فوري دون مغادرة تمرينك</p>
             <h2 className="font-naskh text-base font-black text-ink sm:text-lg">
-              كراس الجيب المنهجي (القاعدة في 10 ثوانٍ)
+              قاموس الأفعال الأدائية
             </h2>
           </div>
           <button
@@ -96,29 +128,14 @@ export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
               sonClic();
               onFermer();
             }}
-            aria-label="إغلاق كراس الجيب المنهجي"
+            aria-label="إغلاق قاموس الأفعال"
             className="min-h-[40px] min-w-[40px] rounded-xl border border-line bg-paper px-3 text-xs font-black text-ink transition hover:border-forest"
           >
             ✕ إغلاق
           </button>
         </header>
 
-        {/* مبدّل التبويبين */}
         <div className="grid grid-cols-2 gap-2 border-b border-line bg-bg/60 px-5 py-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              sonClic();
-              setOnglet('regles');
-            }}
-            className={`min-h-[40px] rounded-xl text-xs font-extrabold transition ${
-              onglet === 'regles'
-                ? 'bg-forest text-on-primary shadow-sm'
-                : 'bg-paper text-ink-soft hover:text-ink'
-            }`}
-          >
-            4 قواعد ذهبية للورقة
-          </button>
           <button
             type="button"
             onClick={() => {
@@ -131,11 +148,24 @@ export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
                 : 'bg-paper text-ink-soft hover:text-ink'
             }`}
           >
-            بحث فوري في 26 فعلًا
+            الأفعال الـ 8 الأساسية
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sonClic();
+              setOnglet('regles');
+            }}
+            className={`min-h-[40px] rounded-xl text-xs font-extrabold transition ${
+              onglet === 'regles'
+                ? 'bg-forest text-on-primary shadow-sm'
+                : 'bg-paper text-ink-soft hover:text-ink'
+            }`}
+          >
+            4 قواعد ذهبية
           </button>
         </div>
 
-        {/* المحتوى القابل للتمرير */}
         <div className="flex-1 overflow-y-auto p-5">
           {onglet === 'regles' ? (
             <div className="space-y-3.5">
@@ -168,20 +198,27 @@ export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
                 type="search"
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
-                placeholder="اكتب أي فعل (حلّل، صادق، فسّر، أثبت، مخطط...)"
+                placeholder="ابحث في كلّ الأفعال (26 فعلًا: سمّ، أثبت، مخطّط...)"
                 className="min-h-[42px] w-full rounded-xl border border-line bg-bg/60 px-3.5 text-sm font-semibold text-ink placeholder:text-mute focus:border-forest focus:outline-none"
               />
 
-              <div className="space-y-2.5">
-                {verbesFiltres.map((v) => (
+              {!recherche.trim() && (
+                <p className="text-[11px] font-bold text-mute">
+                  الأفعال الـ 8 الأكثر ورودًا (تمثّل 90% من نقطة الباك):
+                </p>
+              )}
+
+              <div className="space-y-2.5" data-testid="carnet-verbes-list">
+                {verbesAffiches.map((v) => (
                   <div
                     key={v.id}
+                    data-testid={`carnet-verbe-${v.id}`}
                     className="rounded-xl border border-line bg-bg/50 p-3 text-xs leading-relaxed"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-naskh text-sm font-black text-forest">{v.verbe}</span>
                       <span className="text-[11px] font-bold text-mute">
-                        {v.typeTache === 'complexe' ? 'مهمة مركّبة (مفتوحة)' : 'مهمة بسيطة (مغلقة)'}
+                        {v.typeTache === 'complexe' ? 'مهمة مركّبة' : 'مهمة بسيطة'}
                       </span>
                     </div>
                     <p className="mt-1 font-semibold text-ink">{v.roleExact}</p>
@@ -190,16 +227,34 @@ export default function CarnetPocheMethodo({ ouvert, onFermer }: Props) {
                     </p>
                   </div>
                 ))}
-                {verbesFiltres.length === 0 && (
+                {verbesAffiches.length === 0 && (
                   <p className="py-6 text-center text-xs font-bold text-mute">
                     لا توجد نتيجة لـ «{recherche}» — جرّب كلمة أقصر.
                   </p>
                 )}
               </div>
+
+              {!recherche.trim() && autresCount > 0 && (
+                <button
+                  type="button"
+                  data-testid="btn-toggle-all-verbes"
+                  onClick={() => {
+                    sonClic();
+                    setVoirTousLesVerbes((v) => !v);
+                  }}
+                  className="w-full rounded-xl border border-line bg-bg/60 px-3 py-2.5 text-xs font-extrabold text-ink transition hover:border-forest"
+                >
+                  {voirTousLesVerbes
+                    ? 'إخفاء الأفعال الإضافية'
+                    : `عرض الـ ${autresCount} فعلًا الأخرى`}
+                </button>
+              )}
             </div>
           )}
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 }

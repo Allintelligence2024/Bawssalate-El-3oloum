@@ -5,7 +5,6 @@ import type { Figure, SerieFigure } from '../data/figuresSujets';
 import { nb } from '../utils/dates';
 import { ScientificText } from './BdiLtr';
 import { renderSchemaBacOfficiel } from './SchemasBacOfficiels';
-import { renderSchemaBacArchive } from './SchemasBacArchives';
 
 const COULEURS: Record<SerieFigure['couleur'], string> = {
   forest: '#2f5d47',
@@ -451,8 +450,14 @@ export function Legende({ figure }: { figure: Figure }) {
   );
 }
 
-/** بطاقة الوثيقة: عنوان + رسم أو جدول قابل للتكبير بنقرة واحدة + مفتاح (دون حرق التحليل). */
-export default function FigureSujet({ figure }: { figure: Figure }) {
+/** بطاقة الوثيقة: عنوان + معاينة مدمجة (≤165px) وزرّ واحد «تكبير الوثيقة» لملء الشاشة. */
+export default function FigureSujet({
+  figure,
+  compact = false,
+}: {
+  figure: Figure;
+  compact?: boolean;
+}) {
   const [zoomOuvert, setZoomOuvert] = useState(false);
 
   useEffect(() => {
@@ -464,8 +469,7 @@ export default function FigureSujet({ figure }: { figure: Figure }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [zoomOuvert]);
 
-  const schemaOfficiel =
-    renderSchemaBacOfficiel(figure.schema) ?? renderSchemaBacArchive(figure.schema);
+  const schemaOfficiel = renderSchemaBacOfficiel(figure.schema);
   const schemaEl =
     schemaOfficiel ??
     (figure.schema === 'thylakoide-2026-2' ? (
@@ -488,17 +492,19 @@ export default function FigureSujet({ figure }: { figure: Figure }) {
   return (
     <figure
       data-testid={`bac-figure-${figure.cle}`}
-      className="rounded-xl border border-line bg-paper p-3"
+      className={`rounded-xl border border-line bg-paper ${compact ? 'p-2' : 'p-3'}`}
     >
-      <figcaption className="text-xs font-bold leading-relaxed text-forest-deep">
+      <figcaption className="line-clamp-2 text-[11.5px] font-bold leading-snug text-forest-deep">
         <ScientificText text={figure.titre} />
       </figcaption>
 
       <button
         type="button"
         onClick={() => setZoomOuvert(true)}
-        aria-label={`اضغط للتكبير: ${figure.titre}`}
-        className="fond-schema-clair mt-2 block w-full rounded-lg bg-cream/60 p-1.5 text-start transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-forest"
+        aria-label={`تكبير الوثيقة: ${figure.titre}`}
+        className={`fond-schema-clair mt-1.5 block w-full overflow-hidden rounded-lg bg-cream/60 p-1 text-start transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-forest ${
+          compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''
+        }`}
       >
         {dessin}
       </button>
@@ -511,11 +517,11 @@ export default function FigureSujet({ figure }: { figure: Figure }) {
           type="button"
           data-testid={`bac-figure-zoom-${figure.cle}`}
           onClick={() => setZoomOuvert(true)}
-          aria-label="اضغط للتكبير"
+          aria-label="تكبير الوثيقة"
           className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line bg-cream px-2 text-[11px] font-bold text-ink-soft transition-colors hover:border-forest/40 hover:text-forest"
         >
           <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>اضغط للتكبير</span>
+          <span>تكبير الوثيقة</span>
         </button>
       </div>
 
@@ -526,12 +532,12 @@ export default function FigureSujet({ figure }: { figure: Figure }) {
           aria-modal="true"
           aria-label={figure.titre}
           data-testid="bac-figure-zoom-modal"
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-3"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3"
           onClick={(e) => {
             if (e.target === e.currentTarget) setZoomOuvert(false);
           }}
         >
-          <div className="max-h-[90dvh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-paper p-3.5 shadow-2xl">
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-paper p-3.5 shadow-2xl">
             <div className="flex items-start justify-between gap-2 border-b border-line pb-2.5">
               <p className="min-w-0 flex-1 text-xs font-extrabold leading-relaxed text-forest-deep">
                 <ScientificText text={figure.titre} />
@@ -545,7 +551,9 @@ export default function FigureSujet({ figure }: { figure: Figure }) {
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="fond-schema-clair mt-3 rounded-xl bg-cream/60 p-2">{dessin}</div>
+            <div className="fond-schema-clair mt-3 touch-pinch-zoom overflow-auto rounded-xl bg-cream/60 p-2">
+              {dessin}
+            </div>
             <Legende figure={figure} />
           </div>
         </div>

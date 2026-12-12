@@ -13,7 +13,8 @@
     "verifier:deploiement": "node scripts/verifier-deploiement.mjs",
     "lint": "eslint .",
     "verifier:metriques": "node scripts/sync-metrics.mjs --check",
-    "verifier:parite-rls": "node scripts/verifier-parite-rls.mjs"
+    "verifier:parite-rls": "node scripts/verifier-parite-rls.mjs",
+    "verifier:ux-bac": "node scripts/verifier-ux-bac.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

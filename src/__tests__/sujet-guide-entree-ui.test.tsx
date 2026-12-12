@@ -35,10 +35,16 @@ describe('entrée « sujet complet » depuis la liste des sujets', () => {
       );
     });
 
-    const bouton = [...zone.querySelectorAll('button')].find((b) =>
+    const btnOptions = zone.querySelector('[data-testid="btn-sujets-options"]') as HTMLButtonElement | null;
+    expect(btnOptions, 'bouton «⋮ خيارات» absent').toBeTruthy();
+    await act(async () => {
+      btnOptions!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    const bouton = [...document.body.querySelectorAll('button')].find((b) =>
       (b.textContent ?? '').includes('الموضوع كاملًا'),
     );
-    expect(bouton, 'bouton «الموضوع كاملًا» absent de la carte du sujet').toBeTruthy();
+    expect(bouton, 'bouton «الموضوع كاملًا» absent du menu options').toBeTruthy();
 
     await act(async () => {
       bouton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -61,7 +67,11 @@ describe('entrée « sujet complet » depuis la liste des sujets', () => {
         }),
       );
     });
-    const bouton = [...zone.querySelectorAll('button')].find((b) =>
+    const btnOptions = zone.querySelector('[data-testid="btn-sujets-options"]') as HTMLButtonElement | null;
+    await act(async () => {
+      btnOptions!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const bouton = [...document.body.querySelectorAll('button')].find((b) =>
       (b.textContent ?? '').includes('الموضوع كاملًا'),
     );
     expect(bouton).toBeUndefined();

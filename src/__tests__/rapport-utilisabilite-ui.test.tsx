@@ -152,7 +152,7 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     const texte = (zone!.textContent ?? '').replace(/\s+/g, ' ');
     expect(texte.indexOf('المنهجية'), 'onglet المنهجية absent').toBeGreaterThan(-1);
     expect(texte.indexOf('مواضيع الباك'), 'onglet مواضيع الباك absent').toBeGreaterThan(-1);
-    expect(texte.indexOf('صحّح ورقة زميلك (90 ثانية)'), 'carte 90s absente').toBeGreaterThan(-1);
+    expect(texte.indexOf('صحّح ورقة زميلك · 90 ثا'), 'carte 90s absente').toBeGreaterThan(-1);
     expect(texte, 'امتحان تجريبي doit être retiré').not.toContain('امتحان تجريبي');
   });
 });

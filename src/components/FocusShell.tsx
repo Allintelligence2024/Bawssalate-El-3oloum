@@ -100,7 +100,7 @@ export default function FocusShell({
             )}
             {progression && progression.total > 0 && (
               <BdiLtr className="tnum shrink-0 text-xs font-extrabold text-[var(--studio-emerald)]">
-                {nb(Math.min(progression.actuel, progression.total))} / {nb(progression.total)}
+                {nb(Math.min(progression.actuel, progression.total))}/{nb(progression.total)}
               </BdiLtr>
             )}
           </div>

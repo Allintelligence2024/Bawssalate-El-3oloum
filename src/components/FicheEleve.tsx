@@ -13,7 +13,6 @@ import { joursConsecutifsAvecBouclier, niveauDe, xpDe, xpTexte } from '../utils/
 import { joursAvantBac, revisionsDues } from '../utils/moteur';
 import { calculerTendanceReadiness } from '../utils/readinessEngine';
 import { WILAYA_PAR_CODE } from '../data/wilayas';
-import { etapesFaites } from '../utils/bacPasAPas';
 import { BdiLtr } from './BdiLtr';
 import { IcoRetour } from './Icones';
 
@@ -54,7 +53,7 @@ export default function FicheEleve({ etat, onFermer }: Props) {
   const kafaa = Object.values(etat.kafaa ?? {});
   const fragiles = kafaa.filter((k) => k.fragile).length;
   const dues = revisionsDues(etat).length;
-  const bEtapes = etapesFaites(etat);
+  const bEtapes = Object.keys(etat.bacEtapes ?? {}).length;
   const bExercices = Object.keys(etat.bacExercices ?? {}).length;
   const examens = (etat.examens?.length ?? 0) + (etat.examensReadiness?.length ?? 0);
   const tendance = calculerTendanceReadiness(etat.examensReadiness);

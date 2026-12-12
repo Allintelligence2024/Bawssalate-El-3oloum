@@ -26,7 +26,7 @@ import { UNITES, UNITE_PAR_ID } from '../data/programme';
 import { syncActive } from '../utils/sync';
 import { BdiLtr } from './BdiLtr';
 import { dateBacEffective } from '../config/annee';
-import { NOMBRE_SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
+import { NOMBRE_SUJETS_PUBLIES } from '../data/bac/publies';
 import {
   PRIX_PASS_BAC_DA,
   chargerPassBac,
@@ -433,8 +433,7 @@ export default function Ana({
                   </>
                 ) : (
                   <>
-                    الوحدات <BdiLtr>3–11</BdiLtr>، <BdiLtr>{nb(NOMBRE_SUJETS_OFFICIELS)}</BdiLtr> موضوع باك،{' '}
-                    <BdiLtr>88</BdiLtr> فخًّا، وخطة الإنقاذ حتى جوان <BdiLtr>2027</BdiLtr>
+                    الوحدات <BdiLtr>3–11</BdiLtr>، <BdiLtr>{nb(NOMBRE_SUJETS_PUBLIES)}</BdiLtr> مواضيع باك رسمية كاملة (<BdiLtr>2023–2026</BdiLtr>) وتحديثات مجانية حتى جوان <BdiLtr>2027</BdiLtr>
                   </>
                 )}
               </p>

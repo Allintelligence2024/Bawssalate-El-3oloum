@@ -238,22 +238,18 @@ export default function DefiAnalyseOuInterpretation60s({
             <div
               role="status"
               data-testid="defi-60s-feedback"
-              className={`rounded-2xl border p-4 text-xs leading-relaxed sm:text-[13px] ${
+              className={`space-y-1.5 rounded-2xl border p-3.5 text-xs leading-snug ${
                 estJuste
                   ? 'border-emerald-500/35 bg-emerald-500/10 text-[var(--studio-ink)]'
                   : 'border-rose-500/40 bg-rose-500/10 text-[var(--studio-ink)]'
               }`}
             >
-              <p className="font-black">
-                {estJuste
-                  ? 'تصنيف دقيق 100% ✓'
-                  : 'حذارِ! سُجّل هذا الفخّ في سجلّ أخطائك لمراجعته خلال 48 ساعة.'}
-              </p>
-              <p className="mt-1.5 font-medium text-[var(--studio-ink)]/90">
+              <p className="font-bold">
+                <span className="font-black text-[var(--studio-emerald)]">✓ المطلوب: </span>
                 {carte.explication}
               </p>
-              <p className="mt-1.5 border-t border-[var(--studio-border)] pt-1.5 text-[11px] font-extrabold text-[var(--studio-emerald)]">
-                القاعدة الذهبية: {carte.piege}
+              <p className="text-[11.5px] font-bold text-rose-500 dark:text-rose-300">
+                ⚠️ تجنّب: {carte.piege}
               </p>
             </div>
           )}

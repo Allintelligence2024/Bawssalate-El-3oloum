@@ -2,6 +2,25 @@
 // كلّ رسم SVG يعمل دون اتّصال، بعرض متجاوب 390px، وبمعزولية اتّجاه <tspan direction="ltr"> للرموز العلمية،
 // دون كشف الإجابات المطلوبة في التعليمة (الرموز A..D' أو الأرقام 1..6 تبقى كما في ورقة الامتحان).
 
+import {
+  SchemaZPsiiD12026,
+  SchemaAbetaSangCerveau2026,
+  SchemaPyrenoideDiatomee2025,
+  SchemaFluxPyrenoideCo22025,
+  SchemaAdoA1rMtb2025,
+  SchemaCanalNaScn1a2024,
+  SchemaP53CycleCellulaire2024,
+  SchemaP53Arg249Adn2024,
+  SchemaRubiscoCa1p2024,
+  SchemaPhagocytoseSpa2024,
+  SchemaSpaFcBlocage2024,
+  SchemaTyrArntMl9012023,
+  SchemaAromataseEstradiol2023,
+  SchemaQuercetineAromatase2023,
+  SchemaPerforineLtcMembrane2023,
+  SchemaPsiiDcmu2023,
+} from './SchemasBacOfficielsSuite';
+
 export function SchemaAlbumine2026() {
   return (
     <svg
@@ -1350,6 +1369,38 @@ export function renderSchemaBacOfficiel(schemaId?: string) {
       return <SchemaDorsale2019 />;
     case 'subduction-2019-2':
       return <SchemaSubduction2019 />;
+    case 'schema-z-psii-d1-2026':
+      return <SchemaZPsiiD12026 />;
+    case 'abeta-sang-cerveau-2026':
+      return <SchemaAbetaSangCerveau2026 />;
+    case 'pyrenoide-diatomee-2025':
+      return <SchemaPyrenoideDiatomee2025 />;
+    case 'flux-pyrenoide-co2-2025':
+      return <SchemaFluxPyrenoideCo22025 />;
+    case 'ado-a1r-mtb-2025':
+      return <SchemaAdoA1rMtb2025 />;
+    case 'canal-na-scn1a-2024':
+      return <SchemaCanalNaScn1a2024 />;
+    case 'p53-cycle-cellulaire-2024':
+      return <SchemaP53CycleCellulaire2024 />;
+    case 'p53-arg249-adn-2024':
+      return <SchemaP53Arg249Adn2024 />;
+    case 'rubisco-ca1p-2024':
+      return <SchemaRubiscoCa1p2024 />;
+    case 'phagocytose-spa-2024':
+      return <SchemaPhagocytoseSpa2024 />;
+    case 'spa-fc-blocage-2024':
+      return <SchemaSpaFcBlocage2024 />;
+    case 'tyr-arnt-ml901-2023':
+      return <SchemaTyrArntMl9012023 />;
+    case 'aromatase-estradiol-2023':
+      return <SchemaAromataseEstradiol2023 />;
+    case 'quercetine-aromatase-2023':
+      return <SchemaQuercetineAromatase2023 />;
+    case 'perforine-ltc-membrane-2023':
+      return <SchemaPerforineLtcMembrane2023 />;
+    case 'psii-dcmu-2023':
+      return <SchemaPsiiDcmu2023 />;
     default:
       return null;
   }

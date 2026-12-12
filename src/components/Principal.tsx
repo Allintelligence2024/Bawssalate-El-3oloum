@@ -244,13 +244,13 @@ export default function Principal({
     lancerMissionMoteur();
   }
 
-  function lancerConsolidationRapide(): void {
-    if (onSprint3Min) {
-      onSprint3Min(false);
+  function lancerDefiDocumentRapide(): void {
+    if (onOuvrirDefiDocumentBac) {
+      onOuvrirDefiDocumentBac(uniteCourante.unite.id);
       return;
     }
-    if (onFakh) {
-      onFakh(uniteCourante.unite.id, true, 5);
+    if (onOuvrirSujetsBac) {
+      onOuvrirSujetsBac(false);
       return;
     }
     lancerSessionDuJour();
@@ -341,9 +341,19 @@ export default function Principal({
               </span>
             </div>
 
-            <h1 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
-              {sessionJour.titre}
-            </h1>
+            {(() => {
+              const [titreAction, titreUniteCible] = sessionJour.titre.split(' · ');
+              return (
+                <h1 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
+                  <span className="block">{titreAction}</span>
+                  {titreUniteCible && (
+                    <span className="mt-0.5 block text-base font-extrabold text-emerald-200/95 sm:text-lg">
+                      {titreUniteCible}
+                    </span>
+                  )}
+                </h1>
+              );
+            })()}
             <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[#9BB3A8] sm:text-sm">
               {sessionJour.sousTitre}
             </p>
@@ -570,7 +580,7 @@ export default function Principal({
         <button
           type="button"
           data-testid="home-btn-quick-fix"
-          onClick={lancerConsolidationRapide}
+          onClick={lancerDefiDocumentRapide}
           className="studio-card studio-card-interactive flex min-h-[84px] items-center gap-3.5 p-4 text-right"
         >
           <div
@@ -578,7 +588,7 @@ export default function Principal({
             aria-hidden="true"
           >
             <img
-              src={ICONES_STUDIO.timer}
+              src={ICONES_STUDIO.labFlask}
               alt=""
               width={36}
               height={36}
@@ -588,10 +598,10 @@ export default function Principal({
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="font-naskh truncate text-[15px] font-black text-[var(--studio-ink)]">
-              تثبيت سريع (3 د)
+              تحدّي وثيقة باك (5 د)
             </h2>
             <p className="mt-1 line-clamp-1 text-xs font-medium text-[var(--studio-ink-muted)]">
-              أهم الفخاخ والأفعال الأدائية
+              منحنى أو جدول حقيقي باللمس
             </p>
           </div>
         </button>

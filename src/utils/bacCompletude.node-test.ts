@@ -11,6 +11,7 @@ import { FIGURES_SUJETS, figuresDe } from '../data/figuresSujets';
 import { renderSchemaBacOfficiel } from '../components/SchemasBacOfficiels';
 import { renderSchemaBacArchive } from '../components/SchemasBacArchives';
 import { SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
+import { corrigeDe } from '../data/sujetsCorriges';
 import {
   ANNEES_BAC_COMPLETES,
   SUJETS_BAC_COMPLETS,
@@ -148,7 +149,7 @@ describe('BAC Zero Unsolvable Subjects Quality Gate', () => {
 
   it('generates exact 0.25-pt ONEC criteria summing strictly to question & 20/20 subject totals', () => {
     for (const sujet of SUJETS_BAC_COMPLETS) {
-      const grille = construireGrille(sujet);
+      const grille = construireGrille(sujet, corrigeDe(sujet.id));
       assert.equal(grille.baremeTotal, 20, `${sujet.id} grille bareme must be 20`);
 
       const toutesCoches: Record<string, string[]> = {};

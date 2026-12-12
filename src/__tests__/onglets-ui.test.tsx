@@ -57,7 +57,8 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     // الرئيسية — مكتب المراجعة الهادئ: حصة اليوم + بطاقتان أكاديميتان ثانويتان بلا تكديس
     expect(zone.textContent).toContain('حصة اليوم');
     expect(zone.textContent).toContain('خطة إنقاذ الفرض');
-    expect(zone.textContent).toContain('تثبيت سريع');
+    expect(zone.textContent).toContain('تحدّي وثيقة باك (5 د)');
+    expect(zone.textContent).not.toContain('تثبيت سريع (3 د)');
     expect(zone.textContent).not.toContain('واش راك دير درك؟');
     expect(zone.textContent).not.toContain('خطة الـ 30 يومًا');
     expect(zone.textContent).not.toContain('67 بنية');
@@ -76,9 +77,9 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     const tabs = [...(studioTablist?.querySelectorAll('[role="tab"]') ?? [])] as HTMLButtonElement[];
     expect(tabs.length).toBe(2);
     expect(tabs.map((t) => t.textContent?.trim())).toEqual(['المنهجية', 'مواضيع الباك']);
-    expect(zone.textContent).toContain('صحّح ورقة زميلك (90 ثانية)');
-    expect(zone.textContent).toContain('5 قوالب للإجابة في الباك');
-    expect(zone.textContent).toContain('قاموس الأفعال (26 فعلًا)');
+    expect(zone.textContent).toContain('صحّح ورقة زميلك · 90 ثا');
+    expect(zone.textContent).toContain('قوالب الإجابة');
+    expect(zone.textContent).toContain('قاموس الأفعال');
     expect(zone.textContent).not.toContain('0 / 140');
     expect(zone.querySelectorAll('[data-testid="bac-studio-page"] svg').length).toBe(0);
 
@@ -87,7 +88,7 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     await vider(30);
     const txtSujets = zone.textContent ?? '';
     expect(txtSujets).toContain('مواضيع الباك الرسمية');
-    expect(txtSujets).toContain('مختبر التحرير العلمي');
+    expect(txtSujets).toContain('تحدّي وثيقة باك');
     expect(txtSujets).toContain('قاعة الامتحان');
 
     // مكتبة الوحدات: التجارب التفاعلية وخرائط الفهم والمجالات الثلاثة

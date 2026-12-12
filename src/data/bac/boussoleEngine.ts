@@ -6,7 +6,7 @@
 // محتوى يدوي غني للموضوعين المجانيين الكاملين (2026-1 و2026-2 = 6 تمارين كاملة) + مولّد ذكي لبقية المواضيع.
 
 import { UNITE_PAR_ID } from '../programme';
-import { corrigeDe } from '../sujetsCorriges';
+import { corrigePublieDe as corrigeDe } from '../corriges/publies';
 import type { ExerciceOfficiel, SujetOfficiel } from '../sujetsOfficiels';
 
 // ── 1. جسر الدرس الفوري («تذكير 20 ثانية») ────────────────────────────────

@@ -19,7 +19,7 @@ import {
   type PassBacEtat,
   type RaisonPassBac,
 } from '../utils/passBac';
-import { NOMBRE_SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
+import { NOMBRE_SUJETS_PUBLIES } from '../data/bac/publies';
 import { BdiLtr } from './BdiLtr';
 
 interface Props {
@@ -48,8 +48,8 @@ const CONTEXTE_RAISON: Record<RaisonPassBac, { titre: string; detail: string }> 
     detail: 'فعّل Pass Bac لتفكيك تعليمات البكالوريا بأشعّة X-Ray بلا حدود طوال الموسم.',
   },
   sujets_bac: {
-    titre: `موضوع ضمن أرشيف ${NOMBRE_SUJETS_OFFICIELS} موضوع بكالوريا (2013–2026)`,
-    detail: `موضوعا دورة 2026 مفتوحان بالكامل مجانًا. فعّل Pass Bac لفتح المواضيع الـ ${NOMBRE_SUJETS_OFFICIELS} كاملة بالوثائق والتصحيح النموذجي.`,
+    titre: `موضوع ضمن ${NOMBRE_SUJETS_PUBLIES} مواضيع باك رسمية كاملة (2023–2026)`,
+    detail: `موضوعا دورة 2026 مفتوحان بالكامل مجانًا. فعّل Pass Bac لفتح ${NOMBRE_SUJETS_PUBLIES} مواضيع باك رسمية كاملة (2023–2026) وتحديثات مجانية حتى جوان 2027.`,
   },
   simulation: {
     titre: 'محاكاة البكالوريا الرسمية (4 سا 30 د)',
@@ -107,7 +107,7 @@ const COMPARATIF_5_MODULES: {
   {
     module: 'مواضيع البكالوريا',
     gratuit: 'موضوعان رسميان كاملان (دورة 2026)',
-    passBac: `${NOMBRE_SUJETS_OFFICIELS} موضوعًا من 2013 إلى 2026 + محاكاة 4سا30 + 6 تمارين قصوى`,
+    passBac: `${NOMBRE_SUJETS_PUBLIES} مواضيع باك رسمية كاملة (2023–2026) وتحديثات مجانية حتى جوان 2027 + قاعة الامتحان`,
   },
   {
     module: 'الاختبارات والتحرير',
@@ -216,7 +216,7 @@ export default function ModalPassBac({
                     <BdiLtr>Pass Bac</BdiLtr> مفعّل على جهازك بالكامل
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                    كل الوحدات الـ 11، المواضيع الـ {NOMBRE_SUJETS_OFFICIELS}، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
+                    كل الوحدات الـ 11، <BdiLtr>{NOMBRE_SUJETS_PUBLIES}</BdiLtr> مواضيع باك رسمية كاملة (<BdiLtr>2023–2026</BdiLtr>) وتحديثات مجانية حتى جوان 2027، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
                     غدًا»، والصوتيات الكاملة مفتوحة لك حتى{' '}
                     <BdiLtr className="tnum font-bold text-ink">{DATE_EXPIRATION_PASS_BAC}</BdiLtr>.
                   </p>

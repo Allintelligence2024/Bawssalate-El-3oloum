@@ -121,7 +121,7 @@ export default function CartesDomaines({
                     </div>
                     <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-black/25 px-2 py-0.5 text-xs font-extrabold text-emerald-50 backdrop-blur-sm">
                       <BdiLtr className="inline-block whitespace-nowrap">
-                        {nb(dom.terminees)} / {nb(dom.lecons)}
+                        {nb(dom.terminees)}/{nb(dom.lecons)}
                       </BdiLtr>
                       <span>درس</span>
                     </span>
@@ -189,14 +189,14 @@ export default function CartesDomaines({
                                 <span className="inline-flex items-center gap-1">
                                   <span>دروس</span>
                                   <BdiLtr className="font-extrabold text-ink">
-                                    {nb(u.terminees)} / {nb(u.lecons)}
+                                    {nb(u.terminees)}/{nb(u.lecons)}
                                   </BdiLtr>
                                 </span>
                                 <span className="text-line" aria-hidden="true">·</span>
                                 <span className="inline-flex items-center gap-1">
                                   <span>تمارين</span>
                                   <BdiLtr className="font-extrabold text-ink">
-                                    {nb(u.drillsFaits)} / {nb(u.drillsTotal)}
+                                    {nb(u.drillsFaits)}/{nb(u.drillsTotal)}
                                   </BdiLtr>
                                 </span>
                                 {u.derniereNoteReadiness !== null && (
@@ -205,7 +205,7 @@ export default function CartesDomaines({
                                     <span className="inline-flex items-center gap-1">
                                       <span>جاهزية</span>
                                       <BdiLtr className="font-extrabold text-forest">
-                                        {u.derniereNoteReadiness.toFixed(1)} / 20
+                                        {u.derniereNoteReadiness.toFixed(1)}/20
                                       </BdiLtr>
                                     </span>
                                   </>

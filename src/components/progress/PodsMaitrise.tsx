@@ -1,7 +1,7 @@
 // 3 كبسولات مهارات زجاجية + شريط زخم الأسبوع (7 كرات زجاجية متوهّجة) — صفر SVG بالكامل.
 
 import { useEffect, useState } from 'react';
-import { calculerResumeEpisodesGlobal } from '../../data/bac';
+import { calculerResumeEpisodesGlobal } from '../../data/bac/publies';
 import { ICONES_PROGRES } from '../../data/progressAssets';
 import { useCountUp } from '../../hooks/useCountUp';
 import type { Etat } from '../../types';
@@ -92,7 +92,7 @@ export default function PodsMaitrise({
             </div>
             {noteReadiness !== null && (
               <span className="tnum rounded-xl border border-forest/25 bg-sage-soft px-2.5 py-1 text-xs font-black text-forest-deep">
-                <BdiLtr>{noteReadiness.toFixed(1)} / 20</BdiLtr>
+                <BdiLtr>{noteReadiness.toFixed(1)}/20</BdiLtr>
               </span>
             )}
           </div>
@@ -121,7 +121,7 @@ export default function PodsMaitrise({
                         <div className="flex items-center justify-between gap-2 text-[11px]">
                           <span className="truncate font-bold text-ink-soft">{axe.titre}</span>
                           <span className="tnum shrink-0 font-extrabold text-ink">
-                            <BdiLtr>{`${axe.note.toFixed(1)} / ${nb(axe.bareme)}`}</BdiLtr>
+                            <BdiLtr>{`${axe.note.toFixed(1)}/${nb(axe.bareme)}`}</BdiLtr>
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-line/65" aria-hidden="true">
@@ -322,7 +322,7 @@ export default function PodsMaitrise({
               </div>
             </div>
             <span className="tnum rounded-xl border border-honey-line bg-honey-soft px-2.5 py-1 text-[11px] font-black text-honey-ink">
-              <BdiLtr>{nb(joursActifsSemaine)} / 7</BdiLtr>
+              <BdiLtr>{nb(joursActifsSemaine)}/7</BdiLtr>
             </span>
           </div>
 

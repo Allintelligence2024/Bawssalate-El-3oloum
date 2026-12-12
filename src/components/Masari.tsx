@@ -308,7 +308,7 @@ export default function Masari({
                     </div>
                     <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-black/30 px-2.5 py-0.5 text-xs font-extrabold text-emerald-50 backdrop-blur-sm">
                       <BdiLtr className="inline-block whitespace-nowrap">
-                        {nb(termineesDom)} / {nb(totalLeconsDom)}
+                        {nb(termineesDom)}/{nb(totalLeconsDom)}
                       </BdiLtr>
                       <span>درس</span>
                     </span>
@@ -365,7 +365,7 @@ export default function Masari({
                                 <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
                                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                                     <BdiLtr className="inline-block whitespace-nowrap">
-                                      {nb(terminees)} / {nb(totalLecons)}
+                                      {nb(terminees)}/{nb(totalLecons)}
                                     </BdiLtr>
                                     <span>درس</span>
                                   </span>

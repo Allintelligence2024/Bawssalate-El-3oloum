@@ -72,3 +72,6 @@ audit-v2-*.md
 audit-reports/
 .aistudio/
 .playwright-cli/
+.qa-temp/
+qa-board.html
+

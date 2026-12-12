@@ -113,20 +113,35 @@ describe('Registre canonique Bac (src/data/bac/)', () => {
     assert.equal(choisirDefiDocumentInitial('u4').uniteId, 'u4');
   });
 
-  it('aucune chaîne codée en dur « 30 موضوع » ne subsiste dans les écrans Bac / Pass Bac', () => {
-    const fichiers = [
+  it('aucune chaîne « 30 موضوع » ou NOMBRE_SUJETS_OFFICIELS ne subsiste dans les écrans Bac / Pass Bac, et zéro mascotte dans UnitReelCard', () => {
+    const fichiersPass = [
+      'src/components/Ana.tsx',
       'src/components/ModalPassBac.tsx',
       'src/components/SalleExamen.tsx',
       'src/components/Tadarobati.tsx',
     ];
-    for (const chemin of fichiers) {
+    for (const chemin of fichiersPass) {
       const contenu = readFileSync(new URL(`../../../${chemin}`, import.meta.url), 'utf8');
       assert.equal(
         contenu.includes('30 موضوع'),
         false,
         `${chemin} contient encore un nombre codé en dur « 30 موضوع »`,
       );
+      assert.equal(
+        contenu.includes('NOMBRE_SUJETS_OFFICIELS'),
+        false,
+        `${chemin} importe encore NOMBRE_SUJETS_OFFICIELS (30) au lieu de NOMBRE_SUJETS_PUBLIES (8)`,
+      );
     }
+
+    const unitReel = readFileSync(
+      new URL('../../../src/components/masari/UnitReelCard.tsx', import.meta.url),
+      'utf8',
+    );
+    assert.equal(unitReel.includes('ExplorerMascotSvg'), false, 'UnitReelCard ne doit plus inclure ExplorerMascotSvg');
+    assert.equal(unitReel.includes('mascotte.webp'), false, 'UnitReelCard ne doit plus inclure mascotte.webp');
+    assert.equal(unitReel.includes('UnitArt3D'), false, 'UnitReelCard ne doit plus inclure UnitArt3D');
+    assert.equal(unitReel.includes('LessonNodeSvg'), false, 'UnitReelCard ne doit plus inclure LessonNodeSvg');
   });
 });
 

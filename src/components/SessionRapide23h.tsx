@@ -5,8 +5,12 @@
 // - المرحلة 3: شاشة ختام ليلية هادئة «خلاصة الليلة · طفي تليفونك وارقد مرتاح»
 
 import { useMemo, useState } from 'react';
+import { Flame, Sparkles, Compass } from 'lucide-react';
+import { calculerProgressionRang } from '../data/progressAssets';
 import { ICONES_STUDIO } from '../data/studioAssets';
-import { nb } from '../utils/dates';
+import type { Etat } from '../types';
+import { construireArbreAnalyse } from '../utils/arbreAnalyse';
+import { aujourdhui, nb } from '../utils/dates';
 import {
   chargerErrorLog,
   enregistrerErreurBoucle,
@@ -16,11 +20,14 @@ import {
 import { evaluerJugementFakh } from '../utils/fakh';
 import { construireRituel23h, evaluerSequence23h } from '../utils/session23h';
 import { sonFaux, sonJuste } from '../utils/son';
+import { statsActuelles } from '../utils/stats';
+import { joursConsecutifsAvecBouclier, VALEURS, xpDe } from '../utils/xp';
 import { BdiLtr } from './BdiLtr';
 import FocusShell from './FocusShell';
 
 interface Props {
   uniteId: string;
+  etat?: Etat;
   onJugementPiege?: (cle: string) => void;
   onTerminer: (resultat: { uniteId: string; piegesJustes: number; sequenceReussie: boolean }) => void;
   onQuitter: () => void;
@@ -30,6 +37,7 @@ type Etape = 'pieges' | 'sequence' | 'cloture';
 
 export default function SessionRapide23h({
   uniteId,
+  etat,
   onJugementPiege,
   onTerminer,
   onQuitter,
@@ -61,10 +69,46 @@ export default function SessionRapide23h({
   const [idxPiege, setIdxPiege] = useState(0);
   const [jugement, setJugement] = useState<boolean | null>(null);
   const [piegesJustes, setPiegesJustes] = useState(0);
+  const [piegesEnregistres, setPiegesEnregistres] = useState(0);
 
   const [selectionOrdre, setSelectionOrdre] = useState<number[]>([]);
   const [verifieSeq, setVerifieSeq] = useState<'idle' | 'ok' | 'erreur'>('idle');
   const [sequenceReussie, setSequenceReussie] = useState(false);
+
+  const recompenseNuit = useMemo(() => {
+    const xpGagne = rituel.cartes.length * VALEURS.fakh + VALEURS.fakhSerie;
+    const auj = aujourdhui();
+    if (!etat) {
+      const prog = calculerProgressionRang(1, xpGagne);
+      return {
+        xpGagne,
+        streak: 1,
+        rangSuivantNom: prog.rangSuivant?.nomAr ?? null,
+        activitesRestantes: prog.activitesRestantes,
+      };
+    }
+    const journalApres = etat.journal.includes(auj) ? etat.journal : [...etat.journal, auj];
+    const etatSimule: Etat = {
+      ...etat,
+      journal: journalApres,
+      fakhSeries: {
+        ...(etat.fakhSeries ?? {}),
+        [`23h:${auj}:${uniteId}`]: true,
+      },
+    };
+    const streak = Math.max(
+      1,
+      joursConsecutifsAvecBouclier(journalApres, etat.rythmeBienveillant?.joursRepos, auj),
+    );
+    const arbreApres = construireArbreAnalyse(etatSimule, statsActuelles());
+    const prog = calculerProgressionRang(arbreApres.racine.activitesTotal, xpDe(etatSimule));
+    return {
+      xpGagne,
+      streak,
+      rangSuivantNom: prog.rangSuivant?.nomAr ?? null,
+      activitesRestantes: prog.activitesRestantes,
+    };
+  }, [etat, rituel.cartes.length, uniteId]);
 
   const piegeCourant = rituel.cartes[idxPiege];
   const verdict =
@@ -98,6 +142,7 @@ export default function SessionRapide23h({
           detail: piegeCourant.enonce,
           piege: piegeCourant.explication,
         });
+        setPiegesEnregistres((c) => c + 1);
       }
     }
     onJugementPiege?.(piegeCourant.cle);
@@ -228,7 +273,7 @@ export default function SessionRapide23h({
               فخاخ البكالوريا · باللمس فقط
             </span>
             <span className="tnum rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2.5 py-1 font-bold text-[var(--studio-ink-muted)]">
-              البطاقة <BdiLtr>{nb(idxPiege + 1)} / 3</BdiLtr>
+              البطاقة <BdiLtr>{nb(idxPiege + 1)}/3</BdiLtr>
             </span>
           </div>
 
@@ -438,10 +483,48 @@ export default function SessionRapide23h({
               طفي تليفونك وارقد مرتاح
             </h1>
             <p className="mx-auto max-w-md text-xs leading-relaxed text-[#9BB3A8] sm:text-sm">
-              راجعتَ <BdiLtr>{nb(piegesJustes)} / 3</BdiLtr> فخاخ ورتّبت آلية «{rituel.uniteTitre}» —
+              راجعتَ <BdiLtr>{nb(piegesJustes)}/3</BdiLtr> فخاخ ورتّبت آلية «{rituel.uniteTitre}» —
               المخّ يثبّت المعلومات الآن أثناء النوم، كفّيت ووفّيت لليلة.
             </p>
           </div>
+
+          {/* شريط المكافأة الليلي في صف واحد: XP + السلسلة + الرتبة القادمة */}
+          <div
+            data-testid="session-23h-reward-bar"
+            className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-emerald-300/20 bg-white/[0.06] px-3 py-2.5 text-[11px] font-extrabold text-[#F3F6F4]"
+          >
+            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2 py-1 text-emerald-200">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <BdiLtr>+{nb(recompenseNuit.xpGagne)} XP</BdiLtr>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 px-2 py-1 text-amber-200">
+              <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>سلسلة {nb(recompenseNuit.streak)} يوم</span>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white/[0.08] px-2 py-1 text-[#D8E7E0]">
+              <Compass className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+              <span>
+                {recompenseNuit.rangSuivantNom
+                  ? `باقي ${nb(recompenseNuit.activitesRestantes)} أنشطة لرتبة «${recompenseNuit.rangSuivantNom}»`
+                  : 'رتبة بطل 20/20'}
+              </span>
+            </span>
+          </div>
+
+          {piegesEnregistres > 0 && (
+            <p
+              data-testid="session-23h-saved-traps-note"
+              className="rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-[11.5px] font-bold text-amber-100"
+            >
+              تمّ حفظ{' '}
+              {piegesEnregistres === 1
+                ? 'فخّ واحد'
+                : piegesEnregistres === 2
+                  ? 'فخّين'
+                  : `${nb(piegesEnregistres)} فخاخ`}{' '}
+              في سجلّ الأخطاء لمراجعتها تلقائيًا في جلستك القادمة.
+            </p>
+          )}
 
           <ol className="space-y-2 rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-4 text-right">
             {rituel.sequence.etapes.map((texte, i) => (

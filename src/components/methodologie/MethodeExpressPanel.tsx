@@ -1,10 +1,11 @@
-// واجهة «المنهجية السريعة (90 ثانية)» — 3 كتل نظيفة، صفر عدّاد 0 / 140، صفر SVG:
-// 1. بطاقة التحدّي الرئيسية (زرّ أخضر وحيد): صحّح ورقة زميلك (90 ثانية)
-// 2. 5 قوالب إجابة جاهزة (تفتح بسلاسة في 30 ثا: 3 خطوات + سطر فخّ أحمر)
-// 3. شريط سفلي هادئ: قاموس الأفعال (26 فعلًا) + ورشات إضافية (مطويّة للتعمّق)
+// واجهة «المنهجية السريعة» — 3 عناصر نظيفة (< 75 كلمة على الشاشة الأولى):
+// 1. بطاقة بطل مدمجة (زرّ أخضر وحيد): صحّح ورقة زميلك · 90 ثا
+// 2. صفّ أفقي سريع: تحليل أم تفسير؟ · 60 ثا
+// 3. 5 قوالب إجابة مغلقة افتراضيًّا (صفّ واحد لكلّ قالب، تفتح لـ 3 خطوات + فخّ + قبل/بعد)
+// + شريط سفلي هادئ: قاموس الأفعال + ورشات التعمّق (اختياري) في نافذة منفصلة.
 
-import { useState } from 'react';
-import { VERBES_ADAIYA_26 } from '../../data/methodologie/kitfiMethodo';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { EtapeParcoursMethodo } from '../../data/methodologie/kitfiPro';
 import {
   MOULES_BAC_5,
@@ -15,6 +16,7 @@ import { nb } from '../../utils/dates';
 import { peutOuvrirVueMethodo } from '../../utils/passBac';
 import { sonClic } from '../../utils/son';
 import { BdiLtr } from '../BdiLtr';
+import GuideMethodo60sModal from './GuideMethodo60sModal';
 
 export interface AtelierOptionnelItem {
   id: string;
@@ -33,8 +35,8 @@ export const ATELIERS_OPTIONNELS_WEEKEND: readonly AtelierOptionnelItem[] = [
   {
     id: 'taches',
     piste: 'etape1',
-    titre: 'مهمة مغلقة أم مركّبة؟',
-    detail: 'تفكيك خطوات التعليمة المفتوحة وتفادي نسيان نصف الإجابة.',
+    titre: 'إجابة مباشرة أم تحليل وربط؟',
+    detail: 'تفكيك خطوات السؤال وتفادي نسيان نصف الإجابة.',
   },
   {
     id: 'verbes',
@@ -94,7 +96,7 @@ export const ATELIERS_OPTIONNELS_WEEKEND: readonly AtelierOptionnelItem[] = [
     id: 'gestionTemps',
     piste: 'etape4',
     titre: 'توزيع وقت قاعة الامتحان',
-    detail: 'ضبط إيقاع 4 سا 30 د بين التمارين 5 ن · 7 ن · 8 ن.',
+    detail: 'ضبط إيقاع التمارين 5 ن · 7 ن · 8 ن بثقة وهدوء.',
   },
 ];
 
@@ -115,122 +117,178 @@ export default function MethodeExpressPanel({
 }: Props) {
   const [mouleOuvert, setMouleOuvert] = useState<MouleBacId | null>(null);
   const [extrasOuverts, setExtrasOuverts] = useState(false);
+  const [guide60sOuvert, setGuide60sOuvert] = useState(false);
+
+  useEffect(() => {
+    if (!extrasOuverts) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExtrasOuverts(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [extrasOuverts]);
 
   return (
     <div data-testid="methode-express-panel" className="space-y-4">
-      {/* 1. بطاقة الإجراء الرئيسية الوحيدة (1 زرّ أخضر): صحّح ورقة زميلك (90 ثانية) */}
+      {/* 1. شوف مثال محلول — بطاقة الدخول للمبتدئين بوسم «ابدأ من هنا» */}
       <section
-        data-testid="methodo-express-hero"
-        aria-label="تحدّي صحّح ورقة زميلك في 90 ثانية"
-        className="studio-hero studio-enter p-5 sm:p-6"
+        data-testid="methodo-step1-walkthrough"
+        aria-label="1. مثال محلول"
+        className="studio-enter space-y-2"
         style={{ '--studio-stagger': 1 } as React.CSSProperties}
       >
-        <div className="relative z-10 flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold text-emerald-300/95">
-                منعكس المصحّح · صفر كتابة
+        <p className="font-naskh px-1 text-xs font-black text-[var(--studio-emerald)]">
+          <BdiLtr>1.</BdiLtr> مثال محلول
+        </p>
+
+        <div
+          data-testid="card-methodo-start-here"
+          className="studio-hero p-4 sm:p-5"
+        >
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <span className="studio-brass-tag inline-block px-2 py-0.5 text-[10.5px]">
+                ابدأ من هنا
               </span>
-              <span className="studio-brass-tag tnum px-2.5 py-0.5 text-[11px]">
-                <BdiLtr>90</BdiLtr> ثانية · <BdiLtr>3</BdiLtr> أوراق
-              </span>
+              <h2 className="font-naskh text-base font-black leading-snug text-[#F3F6F4] sm:text-lg">
+                افهم المنهجية في <BdiLtr>60</BdiLtr> ثانية (مثال محلول)
+              </h2>
+              <p className="text-xs font-medium leading-snug text-[#9BB3A8]">
+                <BdiLtr>3</BdiLtr> شرائح بلا أسئلة · من <BdiLtr>0.50</BdiLtr> ن إلى العلامة الكاملة.
+              </p>
             </div>
 
-            <h2 className="font-naskh mt-2 text-lg font-black leading-snug text-[#F3F6F4] sm:text-xl">
-              صحّح ورقة زميلك (90 ثانية)
-            </h2>
-            <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#9BB3A8] sm:text-sm">
-              اقرأ إجابة تلميذ من 3 أسطر واكتشف بلمسة واحدة أين ضاعت{' '}
-              <BdiLtr className="font-bold text-amber-200">0.50</BdiLtr> ن في تصحيح الباك.
-            </p>
+            <div
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2"
+              aria-hidden="true"
+            >
+              <img
+                src={ICONES_STUDIO.methodCompass}
+                alt=""
+                width={40}
+                height={40}
+                decoding="async"
+                className="h-full w-full object-contain"
+              />
+            </div>
           </div>
 
-          <div
-            className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-16 sm:w-16"
-            aria-hidden="true"
+          <button
+            type="button"
+            data-testid="btn-open-guide-60s"
+            onClick={() => {
+              sonClic();
+              setGuide60sOuvert(true);
+            }}
+            className="studio-cta-primary relative z-10 mt-3.5 w-full px-5 text-sm"
           >
-            <img
-              src={ICONES_STUDIO.methodCompass}
-              alt=""
-              width={48}
-              height={48}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          </div>
+            <span>شاهد المثال الآن</span>
+            <span aria-hidden="true">←</span>
+          </button>
         </div>
-
-        <button
-          type="button"
-          data-testid="btn-start-defi-90s"
-          onClick={() => {
-            sonClic();
-            onLancerDefi90s();
-          }}
-          className="studio-cta-primary relative z-10 mt-5 w-full px-5 text-sm"
-        >
-          <span>ابدأ تحدّي 90 ثانية</span>
-          <span aria-hidden="true">←</span>
-        </button>
       </section>
 
-      {/* 1.ب التمرين السريع الثاني: تحليل أم تفسير؟ (60 ثانية · بلا كتابة) */}
-      {onLancerAnalyse60s && (
-        <button
-          type="button"
-          data-testid="btn-start-analyse-60s"
-          onClick={() => {
-            sonClic();
-            onLancerAnalyse60s();
-          }}
-          className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3.5 border-[var(--studio-brass-border)] p-4 text-right"
-          style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
-        >
-          <div
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2"
-            aria-hidden="true"
-          >
-            <img
-              src={ICONES_STUDIO.timer}
-              alt=""
-              width={34}
-              height={34}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-naskh text-[15px] font-black text-[var(--studio-ink)] sm:text-base">
-                تحليل أم تفسير؟ (60 ثانية)
-              </h3>
-              <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
-                <BdiLtr>4</BdiLtr> وثائق · بلا كتابة
-              </span>
-            </div>
-            <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-              مقتطف منحنى أو جدول حقيقي + جملة واحدة: اختر بلمسة هل هي تحليل أم تفسير أم استنتاج.
-            </p>
-          </div>
-          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
-        </button>
-      )}
+      {/* 2. جرّب باللمس — تحدّيان قصيران بدون كتابة */}
+      <section
+        data-testid="methodo-step2-practice"
+        aria-label="2. جرّب باللمس"
+        className="studio-enter space-y-2"
+        style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
+      >
+        <p className="font-naskh px-1 text-xs font-black text-[var(--studio-emerald)]">
+          <BdiLtr>2.</BdiLtr> جرّب باللمس
+        </p>
 
-      {/* 2. الكتلة الوسطى: 5 قوالب للإجابة في الباك (قراءة فورية في 30 ثانية + مثال قبل/بعد حقيقي) */}
+        <div className="space-y-2">
+          <button
+            type="button"
+            data-testid="btn-start-defi-90s"
+            onClick={() => {
+              sonClic();
+              onLancerDefi90s();
+            }}
+            className="studio-card studio-card-interactive flex min-h-[54px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-right"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-1.5"
+                aria-hidden="true"
+              >
+                <img
+                  src={ICONES_STUDIO.examPaper}
+                  alt=""
+                  width={26}
+                  height={26}
+                  decoding="async"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-naskh truncate text-sm font-black text-[var(--studio-ink)]">
+                  صحّح ورقة زميلك · <BdiLtr>90</BdiLtr> ثا
+                </p>
+                <p className="truncate text-[11px] font-medium text-[var(--studio-ink-muted)]">
+                  اكتشف بلمسة أين ضاعت <BdiLtr>0.50</BdiLtr> ن.
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                <BdiLtr>3</BdiLtr> أوراق
+              </span>
+              <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
+            </div>
+          </button>
+
+          {onLancerAnalyse60s && (
+            <button
+              type="button"
+              data-testid="btn-start-analyse-60s"
+              onClick={() => {
+                sonClic();
+                onLancerAnalyse60s();
+              }}
+              className="studio-card studio-card-interactive flex min-h-[54px] w-full items-center justify-between gap-3 border-[var(--studio-brass-border)] px-3.5 py-2.5 text-right"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-1.5"
+                  aria-hidden="true"
+                >
+                  <img
+                    src={ICONES_STUDIO.timer}
+                    alt=""
+                    width={26}
+                    height={26}
+                    decoding="async"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <span className="font-naskh truncate text-sm font-black text-[var(--studio-ink)]">
+                  تحليل أم تفسير؟ · <BdiLtr>60</BdiLtr> ثا
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                  <BdiLtr>4</BdiLtr> وثائق
+                </span>
+                <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
+              </div>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 3. القوالب السريعة — 5 قوالب إجابة مغلقة افتراضيًّا (<= سطرين عند الفتح) */}
       <section
         data-testid="methodo-5-moules"
-        aria-label="5 قوالب للإجابة في الباك"
-        className="studio-enter space-y-2.5"
+        aria-label="3. القوالب السريعة"
+        className="studio-enter space-y-2"
         style={{ '--studio-stagger': 2 } as React.CSSProperties}
       >
-        <div className="flex items-center justify-between gap-2 px-1">
-          <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
-            5 قوالب للإجابة في الباك
-          </h3>
-          <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-            قراءة في 30 ثا · بأمثلة باك حقيقية
-          </span>
-        </div>
+        <h3 className="font-naskh px-1 text-xs font-black text-[var(--studio-emerald)]">
+          <BdiLtr>3.</BdiLtr> القوالب السريعة · قوالب الإجابة (<BdiLtr>5</BdiLtr>)
+        </h3>
 
         <div className="studio-card overflow-hidden" role="list">
           <div className="divide-y divide-[var(--studio-border)]">
@@ -246,11 +304,11 @@ export default function MethodeExpressPanel({
                       sonClic();
                       setMouleOuvert(ouvert ? null : moule.id);
                     }}
-                    className="flex min-h-[62px] w-full items-center justify-between gap-3 px-4 py-3 text-right transition hover:bg-[var(--studio-surface-muted)]/60 active:scale-[0.995]"
+                    className="flex min-h-[50px] w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-right transition hover:bg-[var(--studio-surface-muted)]/60 active:scale-[0.995]"
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <span
-                        className={`tnum mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px] font-black transition ${
+                        className={`tnum grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px] font-black transition ${
                           ouvert
                             ? 'bg-[var(--studio-emerald)] text-white'
                             : 'bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]'
@@ -258,80 +316,38 @@ export default function MethodeExpressPanel({
                       >
                         {nb(idx + 1)}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-naskh text-sm font-black text-[var(--studio-ink)]">
-                            {moule.titre}
-                          </span>
-                          <span className="studio-brass-tag tnum px-1.5 py-0.5 text-[10px]">
-                            {moule.badge}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-xs text-[var(--studio-ink-muted)]">
-                          {moule.sousTitre}
-                        </p>
-                      </div>
+                      <span className="font-naskh min-w-0 truncate text-sm font-black text-[var(--studio-ink)]">
+                        {moule.titre}
+                      </span>
                     </div>
 
-                    <span
-                      className="studio-chevron shrink-0 text-[var(--studio-ink-muted)]"
-                      data-open={ouvert ? 'true' : 'false'}
-                      aria-hidden="true"
-                    />
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="studio-brass-tag tnum px-1.5 py-0.5 text-[10px]">
+                        {moule.badge}
+                      </span>
+                      <span
+                        className="studio-chevron text-[var(--studio-ink-muted)]"
+                        data-open={ouvert ? 'true' : 'false'}
+                        aria-hidden="true"
+                      />
+                    </div>
                   </button>
 
-                  <div
-                    className="studio-accordion"
-                    data-open={ouvert ? 'true' : 'false'}
-                    aria-hidden={!ouvert}
-                  >
-                    <div className="studio-accordion-inner">
-                      <div
-                        data-testid={`moule-body-${moule.id}`}
-                        className="space-y-2.5 border-t border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/45 px-4 py-3 text-xs"
-                      >
-                        <ul className="space-y-1.5 text-[var(--studio-ink)]">
-                          {moule.etapes.map((etape, i) => (
-                            <li key={i} className="flex items-start gap-2 leading-relaxed">
-                              <span
-                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--studio-emerald)]"
-                                aria-hidden="true"
-                              />
-                              <span>{etape}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <p className="rounded-lg border border-rose-500/25 bg-rose-500/8 px-2.5 py-1.5 text-[11.5px] font-bold leading-relaxed text-rose-500 dark:text-rose-300">
-                          الفخّ: {moule.piegeRouge}
-                        </p>
+                  {ouvert && (
+                    <div
+                      data-testid={`moule-body-${moule.id}`}
+                      className="space-y-2 border-t border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/45 px-4 py-3 text-xs"
+                    >
+                      <p className="font-bold leading-relaxed text-[var(--studio-ink)]">
+                        <span className="text-[var(--studio-emerald)]">✓ المطلوب: </span>
+                        {moule.requisCourt}
+                      </p>
 
-                        {/* مثال حقيقي من الباك: قبل (0.25/1) مقابل بعد (1/1) */}
-                        <div className="space-y-1.5 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-2.5">
-                          <p className="text-[10.5px] font-black text-[var(--studio-ink-muted)]">
-                            مثال حقيقي ({moule.sourceBac}):
-                          </p>
-                          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                            <div className="rounded-lg border border-rose-500/25 bg-rose-500/5 p-2">
-                              <p className="tnum text-[10px] font-black text-rose-600 dark:text-rose-300">
-                                قبل (<BdiLtr>0.25 / 1</BdiLtr>) ✕
-                              </p>
-                              <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--studio-ink)]/90">
-                                {moule.avant025}
-                              </p>
-                            </div>
-                            <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/8 p-2">
-                              <p className="tnum text-[10px] font-black text-emerald-700 dark:text-emerald-300">
-                                بعد (<BdiLtr>1 / 1</BdiLtr>) ✓
-                              </p>
-                              <p className="mt-0.5 text-[11px] font-semibold leading-relaxed text-[var(--studio-ink)]">
-                                {moule.apres100}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      <p className="rounded-lg border border-rose-500/25 bg-rose-500/8 px-2.5 py-1.5 text-[11.5px] font-bold leading-snug text-rose-500 dark:text-rose-300">
+                        ⚠️ تجنّب: {moule.piegeRouge}
+                      </p>
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}
@@ -339,101 +355,134 @@ export default function MethodeExpressPanel({
         </div>
       </section>
 
-      {/* 3. الشريط السفلي المضغوط (روابط ثانوية فقط — بلا عدّاد 0 / 140) */}
-      <section
-        aria-label="أدوات إضافية للمنهجية"
-        className="studio-enter space-y-2.5"
+      {/* الشريط السفلي الهادئ: قاموس الأفعال + ورشات التعمّق (اختياري) في نافذة مستقلة */}
+      <div
+        className="studio-enter grid grid-cols-2 gap-2"
         style={{ '--studio-stagger': 3 } as React.CSSProperties}
       >
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            data-testid="btn-carnet-poche-tadarobati"
-            onClick={() => {
-              sonClic();
-              onOuvrirDictionnaire26();
-            }}
-            className="studio-btn-quiet min-h-[46px] justify-between px-4 text-xs"
-          >
-            <span className="font-extrabold text-[var(--studio-ink)]">
-              قاموس الأفعال ({nb(VERBES_ADAIYA_26.length)} فعلًا)
-            </span>
-            <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            data-testid="btn-toggle-extra-workshops"
-            aria-expanded={extrasOuverts}
-            onClick={() => {
-              sonClic();
-              setExtrasOuverts((v) => !v);
-            }}
-            className="studio-btn-quiet min-h-[46px] justify-between px-4 text-xs"
-          >
-            <span className="font-extrabold text-[var(--studio-ink-muted)]">
-              ورشات إضافية (للتعمّق)
-            </span>
-            <span
-              className="studio-chevron text-[var(--studio-ink-muted)]"
-              data-open={extrasOuverts ? 'true' : 'false'}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-
-        {/* الدرج المطوي للورشات التفصيلية السابقة (اختياري لعطلة نهاية الأسبوع) */}
-        <div
-          className="studio-accordion"
-          data-open={extrasOuverts ? 'true' : 'false'}
-          aria-hidden={!extrasOuverts}
+        <button
+          type="button"
+          data-testid="btn-carnet-poche-tadarobati"
+          onClick={() => {
+            sonClic();
+            onOuvrirDictionnaire26();
+          }}
+          className="studio-btn-quiet min-h-[44px] justify-between px-3 text-xs"
         >
-          <div className="studio-accordion-inner">
-            <div
-              data-testid="extra-workshops-drawer"
-              className="studio-card mt-1 overflow-hidden"
-              role="list"
-            >
-              <div className="divide-y divide-[var(--studio-border)]">
-                {ATELIERS_OPTIONNELS_WEEKEND.map((atelier) => {
-                  const verrouille = !peutOuvrirVueMethodo(atelier.id, passActif);
-                  return (
-                    <button
-                      key={atelier.id}
-                      type="button"
-                      role="listitem"
-                      data-testid={`extra-workshop-${atelier.id}`}
-                      onClick={() =>
-                        onOuvrirAtelierOptionnel({
-                          piste: atelier.piste,
-                          vue: atelier.id,
-                        })
-                      }
-                      className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-2.5 text-right transition hover:bg-[var(--studio-surface-muted)]/60"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="font-naskh truncate text-xs font-black text-[var(--studio-ink)] sm:text-sm">
-                          {atelier.titre}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[var(--studio-ink-muted)]">
-                          {atelier.detail}
-                        </p>
-                      </div>
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--studio-surface-muted)]">
-                        {verrouille ? (
-                          <span className="studio-lock-glyph text-[var(--studio-brass)]" aria-label="Pass Bac" />
-                        ) : (
-                          <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
+          <span className="truncate font-extrabold text-[var(--studio-ink)]">
+            قاموس الأفعال
+          </span>
+          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-toggle-extra-workshops"
+          aria-expanded={extrasOuverts}
+          onClick={() => {
+            sonClic();
+            setExtrasOuverts(true);
+          }}
+          className="studio-btn-quiet min-h-[44px] justify-between px-3 text-xs"
+        >
+          <span className="truncate font-extrabold text-[var(--studio-ink-muted)]">
+            ورشات التعمّق (اختياري)
+          </span>
+          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* ورقة «ورشات التعمّق (اختياري)» المنفصلة — خارج الشاشة الرئيسية بالكامل */}
+      {extrasOuverts && (() => {
+        const sheet = (
+          <div
+            className="studio-modal-backdrop fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="ورشات التعمّق الاختيارية"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExtrasOuverts(false);
+          }}
+        >
+          <div
+            dir="rtl"
+            data-testid="extra-workshops-drawer"
+            className="studio-card flex max-h-[84dvh] w-full max-w-lg flex-col overflow-hidden rounded-b-none rounded-t-3xl sm:rounded-3xl"
+          >
+            <header className="flex items-center justify-between gap-3 border-b border-[var(--studio-border)] px-4 py-3.5">
+              <div>
+                <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                  ورشات التعمّق (اختياري)
+                </h3>
+                <p className="text-[11px] font-semibold text-[var(--studio-ink-muted)]">
+                  <BdiLtr>{ATELIERS_OPTIONNELS_WEEKEND.length}</BdiLtr> ورشة إضافية لمن يريد تدريبًا مفصّلًا.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  sonClic();
+                  setExtrasOuverts(false);
+                }}
+                aria-label="إغلاق ورشات التعمّق"
+                className="studio-btn-quiet min-h-[36px] px-3 text-xs"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-[var(--studio-border)]" role="list">
+              {ATELIERS_OPTIONNELS_WEEKEND.map((atelier) => {
+                const verrouille = !peutOuvrirVueMethodo(atelier.id, passActif);
+                return (
+                  <button
+                    key={atelier.id}
+                    type="button"
+                    role="listitem"
+                    data-testid={`extra-workshop-${atelier.id}`}
+                    onClick={() => {
+                      setExtrasOuverts(false);
+                      onOuvrirAtelierOptionnel({
+                        piste: atelier.piste,
+                        vue: atelier.id,
+                      });
+                    }}
+                    className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-2.5 text-right transition hover:bg-[var(--studio-surface-muted)]/60"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-naskh truncate text-xs font-black text-[var(--studio-ink)] sm:text-sm">
+                        {atelier.titre}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-[var(--studio-ink-muted)]">
+                        {atelier.detail}
+                      </p>
+                    </div>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--studio-surface-muted)]">
+                      {verrouille ? (
+                        <span className="studio-lock-glyph text-[var(--studio-brass)]" aria-label="Pass Bac" />
+                      ) : (
+                        <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
-      </section>
+        );
+        return typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet;
+      })()}
+
+      {/* دليل المبتدئ السريع في 60 ثانية (3 شرائح بدون اختبار) */}
+      <GuideMethodo60sModal
+        ouvert={guide60sOuvert}
+        onFermer={() => setGuide60sOuvert(false)}
+        onLancerPratique={() => {
+          if (onLancerAnalyse60s) onLancerAnalyse60s();
+          else onLancerDefi90s();
+        }}
+      />
     </div>
   );
 }

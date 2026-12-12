@@ -40,7 +40,7 @@ describe('durée de l’épreuve — une seule source de vérité', () => {
     for (const s of SUJETS_OFFICIELS) expect(s.dureeMin).toBe(DUREE_BAC_MIN);
   });
 
-  it('l’en-tête des sujets est dérivé de la constante (4 سا 30 د)', async () => {
+  it('affiche les 3 épisodes courts (12 د · 18 د · 25 د) sans barrière psychologique 4 سا 30 د', async () => {
     await monter(
       createElement(SujetsOfficiels, {
         onOuvrirSynthese: () => {},
@@ -48,10 +48,17 @@ describe('durée de l’épreuve — une seule source de vérité', () => {
         onFermer: () => {},
       }),
     );
-    const texte = zone!.textContent ?? '';
-    const heures = Math.floor(DUREE_BAC_MIN / 60);
-    const minutes = DUREE_BAC_MIN % 60;
-    expect(texte).toContain(`${heures} سا ${minutes} د`);
+    expect(zone!.textContent ?? '').not.toContain('4 سا 30 د');
+    const btnOptions = zone!.querySelector('[data-testid="btn-sujets-options"]') as HTMLButtonElement | null;
+    expect(btnOptions).toBeTruthy();
+    await act(async () => {
+      btnOptions!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const texte = document.body.textContent ?? '';
+    expect(texte).toContain('12 د');
+    expect(texte).toContain('18 د');
+    expect(texte).toContain('25 د');
+    expect(texte).not.toContain('4 سا 30 د');
   });
 
   it('l’en-tête ne se présente plus comme un simple « squelette » de sujet', async () => {

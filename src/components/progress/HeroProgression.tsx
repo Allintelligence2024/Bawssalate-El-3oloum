@@ -128,7 +128,7 @@ export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
             aria-hidden="true"
           />
           <span className="mt-1 rounded-full border border-amber-300/35 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
-            الرتبة <BdiLtr>{nb(rangActuel.numero)} / 5</BdiLtr> · {rangActuel.nomAr}
+            الرتبة <BdiLtr>{nb(rangActuel.numero)}/5</BdiLtr> · {rangActuel.nomAr}
           </span>
         </div>
 

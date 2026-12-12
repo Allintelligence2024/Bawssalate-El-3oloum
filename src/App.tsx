@@ -96,7 +96,6 @@ const Recherche = lazyAvecReessai(() => import('./components/Recherche'));
 const Flashcards = lazyAvecReessai(() => import('./components/Flashcards'));
 const SujetsOfficiels = lazyAvecReessai(() => import('./components/SujetsOfficiels'));
 const ExamBlanc = lazyAvecReessai(() => import('./components/ExamBlanc'));
-const BacPasAPas = lazyAvecReessai(() => import('./components/BacPasAPas'));
 const BaniTexteScientifique = lazyAvecReessai(() => import('./components/BaniTexteScientifique'));
 const ExamenReadiness = lazyAvecReessai(() => import('./components/ExamenReadiness'));
 const ModeYoutubeCompanion = lazyAvecReessai(() => import('./components/ModeYoutubeCompanion'));
@@ -1755,24 +1754,29 @@ function AppInterne() {
     }
     if (mode.type === 'bacPasAPas') {
       return (
-        <BacPasAPas
+        <SujetsOfficiels
           etat={etat}
-          sujetId={mode.sujetId}
-          exerciceNumero={mode.exercice}
-          onEtape={(cle, qualite) => {
-            coach.signalerTravailEffectue();
-            setEtat((prev) => ({
-              ...prev,
-              bacEtapes: { ...(prev.bacEtapes ?? {}), [cle]: qualite },
-            }));
+          sujetInitialId={mode.sujetId}
+          exerciceInitial={mode.exercice}
+          maitriseSujets={etat.maitriseSujets}
+          brouillonsSujets={etat.brouillonsSujets}
+          onEvaluerConsigne={onEvaluerConsigneSujet}
+          onBrouillonConsigne={onBrouillonConsigneSujet}
+          onPasseOutreSujet={onPasseOutreSujet}
+          onOuvrirBriques={(sujetId) => setMode({ type: 'briques', sujetId })}
+          onOuvrirSynthese={(s: SituationSynthese) => {
+            setMode({
+              type: 'synthese',
+              uniteId: s.id.toUpperCase(),
+              sujet: s.sujet,
+              question: s.question,
+              modele: s.modele,
+              pieges: s.pieges,
+              diagnostic: s.diagnostic,
+              retour: { type: 'sujetsBac' },
+            });
           }}
-          onTermine={(cle) =>
-            setEtat((prev) => ({
-              ...prev,
-              bacExercices: { ...(prev.bacExercices ?? {}), [cle]: true },
-            }))
-          }
-          onCarnetFaute={onCarnetFaute}
+          onOuvrirRecherche={(q) => setMode({ type: 'recherche', q })}
           onFermer={() => setMode({ type: 'sujetsBac' })}
         />
       );
@@ -1892,6 +1896,7 @@ function AppInterne() {
       return (
         <SessionRapide23h
           uniteId={mode.uniteId}
+          etat={etat}
           onJugementPiege={(cle) => {
             setEtat((prev) => ({
               ...prev,
@@ -1907,6 +1912,10 @@ function AppInterne() {
               return {
                 ...prev,
                 journal,
+                fakhSeries: {
+                  ...(prev.fakhSeries ?? {}),
+                  [`23h:${auj}:${mode.uniteId}`]: true,
+                },
                 sprints3Min: [...(prev.sprints3Min ?? []), new Date().toISOString()].slice(-60),
               };
             });
@@ -2028,7 +2037,7 @@ function AppInterne() {
                 className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl py-1 pe-1.5 ps-0.5 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
               >
                 <img
-                  src="/assets/brand/logo-mark.png"
+                  src="/assets/brand/logo-mark.webp"
                   alt=""
                   width={32}
                   height={32}
@@ -2071,7 +2080,7 @@ function AppInterne() {
                     }`}
                   >
                     <img
-                      src="/assets/studio/icons/icon-desk-study.png"
+                      src="/assets/studio/icons/icon-desk-study.webp"
                       alt=""
                       aria-hidden="true"
                       width={24}

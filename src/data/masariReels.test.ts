@@ -1,7 +1,5 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { CHEMIN, DOMAINES, UNITES, cleItem } from './programme';
 import { etatVierge } from '../types';
 import {
@@ -14,7 +12,7 @@ import {
   obtenirQuizOr,
 } from './masariReels';
 
-test('every official domain and all 11 units have complete Masari visual metadata and existing PNG assets', () => {
+test('every official domain and all 11 units have complete Masari visual metadata', () => {
   assert.equal(DOMAINES.length, 3);
   for (const d of DOMAINES) {
     const meta = MASARI_DOMAINES[d.id as 'd1' | 'd2' | 'd3'];
@@ -27,11 +25,7 @@ test('every official domain and all 11 units have complete Masari visual metadat
     const meta = MASARI_UNITES[u.id];
     assert.ok(meta, `missing unit meta for ${u.id}`);
     assert.ok(meta.bannerBg.includes('linear-gradient'));
-    assert.ok(meta.artPng || meta.artSvgId, `unit ${u.id} must specify artPng or artSvgId`);
-    if (meta.artPng) {
-      const diskPath = resolve(process.cwd(), 'public', meta.artPng.replace(/^\//, ''));
-      assert.equal(existsSync(diskPath), true, `missing static PNG asset at ${diskPath}`);
-    }
+    assert.equal(meta.artSvgId, u.id, `unit ${u.id} must specify artSvgId`);
   }
 });
 

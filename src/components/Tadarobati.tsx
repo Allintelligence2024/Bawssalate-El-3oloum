@@ -12,9 +12,8 @@ import type { EtapeParcoursMethodo } from '../data/methodologie/kitfiPro';
 import {
   NOMBRE_SUJETS_PUBLIES,
   SUJETS_PUBLIES,
-  SUJETS_TOUS,
   calculerBilanEpisodesSujet,
-} from '../data/bac';
+} from '../data/bac/publies';
 import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Etat } from '../types';
 import {
@@ -83,15 +82,10 @@ export default function Tadarobati({
   onOuvrirDefiDocumentBac,
   onOuvrirDefi90s,
   onOuvrirAnalyse60s,
-  onOuvrirLaboRedaction,
   onOuvrirSalleExamen,
-  onOuvrirBaniTexte,
   onOuvrirReadiness,
   onOuvrirMethodo,
   onOuvrirAteliersMethodo,
-  onOuvrirFlashcards,
-  onOuvrirSchemas,
-  onOuvrirFakh,
   ouvertRappel3q,
   onTravailEffectue,
   onOuvrirLecon,
@@ -241,62 +235,59 @@ export default function Tadarobati({
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════
-          التبويب ب — مواضيع الباك (Editorial Exam Archive)
+          التبويب ب — مواضيع الباك (3 كتل صافية فقط: المواضيع الرسمية + تحدّي 5 د + قاعة الامتحان)
          ═══════════════════════════════════════════════════════════════════ */}
       {ongletActif === 'sujets' && (
         <div
           role="tabpanel"
           aria-label="أرشيف مواضيع البكالوريا"
           data-testid="panel-bac-sujets"
-          className="space-y-4"
+          className="space-y-3.5"
         >
-          {/* بطاقة البطل — المواضيع الرسمية المنشورة (2023–2026 + الأرشيف الكامل) */}
+          {/* 1. بطاقة البطل — 8 مواضيع رسمية كاملة (2023–2026) مع شبكة 2×2 متناظرة */}
           <section
             data-testid="card-sujets-bac-hero"
             aria-label="المواضيع الرسمية للبكالوريا"
-            className="studio-hero studio-enter p-5 sm:p-6"
+            className="studio-hero studio-enter p-4 sm:p-6"
             style={{ '--studio-stagger': 1 } as React.CSSProperties}
           >
-            <div className="relative z-10 flex items-start justify-between gap-4">
+            <div className="relative z-10 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="studio-brass-tag tnum px-2.5 py-0.5 text-[11px]">
+                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[10.5px]">
                     5 ن · 7 ن · 8 ن
                   </span>
                   <span className="tnum text-[11px] font-bold text-emerald-300/90">
-                    {nb(NOMBRE_SUJETS_PUBLIES)} مواضيع منشورة · {nb(SUJETS_TOUS.length)} في الأرشيف
+                    {nb(NOMBRE_SUJETS_PUBLIES)} مواضيع رسمية كاملة (<BdiLtr>2023–2026</BdiLtr>)
                   </span>
                 </div>
 
-                <h2 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
+                <h2 className="font-naskh mt-2 text-lg font-black leading-snug text-[#F3F6F4] sm:text-2xl">
                   مواضيع الباك الرسمية (<BdiLtr>2023–2026</BdiLtr>)
                 </h2>
-                <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#9BB3A8] sm:text-sm">
-                  <strong className="tnum font-extrabold text-[#F3F6F4]">
-                    {nb(NOMBRE_SUJETS_PUBLIES)} مواضيع رسمية كاملة
-                  </strong>{' '}
-                  بنظام الحلقات (<BdiLtr>ت1 / ت2 / ت3</BdiLtr>) وتصحيح 0.25 ن يُجمع تلقائيًا على <BdiLtr>/20</BdiLtr>.
+                <p className="mt-1 text-xs font-medium leading-relaxed text-[#9BB3A8]">
+                  بنظام الحلقات (<BdiLtr>ت1 · ت2 · ت3</BdiLtr>) وتصحيح <BdiLtr>0.25</BdiLtr> ن يُجمع تلقائيًا على <BdiLtr>20</BdiLtr>.
                 </p>
               </div>
 
               <div
-                className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-16 sm:w-16"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-14 sm:w-14"
                 aria-hidden="true"
               >
                 <img
                   src={ICONES_STUDIO.examPaper}
                   alt=""
-                  width={48}
-                  height={48}
+                  width={44}
+                  height={44}
                   decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>
             </div>
 
-            {/* شرائح قفز سريع لأحدث المواضيع الرسمية مع نتيجة الحلقات التراكمية */}
+            {/* شرائح قفز سريع لأحدث 4 مواضيع في شبكة 2×2 متناظرة */}
             <div
-              className="relative z-10 mt-4 flex flex-wrap gap-1.5"
+              className="relative z-10 mt-3.5 grid grid-cols-2 gap-1.5"
               aria-label="وصول سريع لأحدث الدورات"
             >
               {sujetsAccesRapide.map((s) => {
@@ -307,9 +298,9 @@ export default function Tadarobati({
                     key={s.id}
                     type="button"
                     onClick={() => ouvrirSujetRapide(s.id, s.annee)}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-200/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#E6F1EC] transition hover:bg-white/[0.12] active:scale-[0.97]"
+                    className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#E6F1EC] transition hover:bg-white/[0.12] active:scale-[0.97]"
                   >
-                    <span className="tnum">
+                    <span className="tnum whitespace-nowrap">
                       باك {nb(s.annee)} · م{nb(s.numero)}
                     </span>
                     {bilan.episodesFaits > 0 && (
@@ -336,14 +327,14 @@ export default function Tadarobati({
                 if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
                 else onOuvrirUltimes();
               }}
-              className="studio-cta-primary relative z-10 mt-4 w-full px-5 text-sm"
+              className="studio-cta-primary relative z-10 mt-3.5 w-full px-5 text-sm"
             >
               <span>ابدأ حلّ موضوع</span>
               <span aria-hidden="true">←</span>
             </button>
           </section>
 
-          {/* تحدّي وثيقة باك (5 د) — تدريب سريع على منحنى/جدول رسمي دون إرهاق 4سا30 */}
+          {/* 2. تحدّي وثيقة باك (5 د) — بدون ذكر 4 سا 30 د */}
           {onOuvrirDefiDocumentBac && (
             <button
               type="button"
@@ -352,33 +343,33 @@ export default function Tadarobati({
                 sonClic();
                 onOuvrirDefiDocumentBac(uniteActive);
               }}
-              className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3.5 p-4 text-right"
+              className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3 p-3.5 text-right"
               style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
             >
               <div
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2"
                 aria-hidden="true"
               >
                 <img
                   src={ICONES_STUDIO.labFlask}
                   alt=""
-                  width={36}
-                  height={36}
+                  width={32}
+                  height={32}
                   decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
                     تحدّي وثيقة باك (5 د)
                   </h3>
                   <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
                     وثيقة رسمية · 0.25 ن
                   </span>
                 </div>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-                  منحنى أو أعمدة حقيقية من دورات 2023–2026 مع 3 أسئلة منهجية باللمس دون إرهاق 4 سا 30 د.
+                <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
+                  منحنى أو جدول من دورات <BdiLtr>2023–2026</BdiLtr> بـ 3 أسئلة باللمس.
                 </p>
               </div>
               <span
@@ -388,149 +379,70 @@ export default function Tadarobati({
             </button>
           )}
 
-          {/* بطاقتان أكاديميتان مرافقتان: مختبر التحرير العلمي + قاعة الامتحان */}
+          {/* 3. قاعة الامتحان — بطاقة واحدة مدمجة بخيارين حقيقيين فقط (بلا تكرار مع عيّان والوحدات) */}
           <section
-            aria-label="مختبرات التحضير للامتحان"
-            className="studio-enter grid grid-cols-1 gap-3 sm:grid-cols-2"
+            aria-label="قاعة الامتحان"
+            data-testid="card-salle-examen-compact"
+            className="studio-card studio-enter space-y-3 p-3.5 sm:p-4"
             style={{ '--studio-stagger': 2 } as React.CSSProperties}
           >
-            {/* البطاقة 1: مختبر التحرير العلمي */}
-            <button
-              type="button"
-              data-testid="btn-open-labo-redaction"
-              onClick={() => {
-                sonClic();
-                if (onOuvrirLaboRedaction) onOuvrirLaboRedaction();
-                else if (onOuvrirBaniTexte) onOuvrirBaniTexte(uniteActive);
-                else ouvrirAteliers({ piste: 'etape3', vue: 'studioTexte' });
-              }}
-              className="studio-card studio-card-interactive flex flex-col justify-between gap-3 p-4 text-right"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2">
-                  <img
-                    src={ICONES_STUDIO.deskStudy}
-                    alt=""
-                    aria-hidden="true"
-                    width={32}
-                    height={32}
-                    decoding="async"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
-                  ت1 · 5 ن
-                </span>
-              </div>
-              <div>
-                <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
-                  مختبر التحرير العلمي
-                </h3>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-                  بناء نصوص التمرين الأوّل واستغلال الوثائق خطوة بخطوة.
-                </p>
-              </div>
-            </button>
-
-            {/* البطاقة 2: قاعة الامتحان (جاهزية /20 + محاكاة 4 سا 30 د) */}
-            <div className="studio-card flex flex-col justify-between gap-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2">
                   <img
                     src={ICONES_STUDIO.timer}
                     alt=""
                     aria-hidden="true"
-                    width={32}
-                    height={32}
+                    width={28}
+                    height={28}
                     decoding="async"
                     className="h-full w-full object-contain"
                   />
                 </div>
-                {dernierReadiness ? (
-                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[11px]">
-                    <BdiLtr>{dernierReadiness.noteSur20.toFixed(1)} / 20</BdiLtr>
-                  </span>
-                ) : (
-                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
-                    4 سا 30 د
-                  </span>
-                )}
+                <div className="min-w-0">
+                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
+                    قاعة الامتحان
+                  </h3>
+                  <p className="text-[11.5px] font-medium text-[var(--studio-ink-muted)]">
+                    تقييم مستواك على <BdiLtr>20</BdiLtr> أو محاكاة كاملة على الورقة.
+                  </p>
+                </div>
               </div>
-
-              <div>
-                <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
-                  قاعة الامتحان
-                </h3>
-                <p className="mt-1 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-                  قياس الجاهزية على <BdiLtr>/20</BdiLtr> ومحاكاة التوقيت الرسمي للبكالوريا.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  data-testid="btn-open-salle-examen"
-                  onClick={() => {
-                    sonClic();
-                    if (onOuvrirReadiness) onOuvrirReadiness(uniteActive);
-                    else onOuvrirSalleExamen?.();
-                  }}
-                  className="studio-btn-quiet flex-1 px-3 py-1.5 text-xs font-extrabold"
-                >
-                  اختبار <BdiLtr>/20</BdiLtr>
-                </button>
-                {onOuvrirSalleExamen && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sonClic();
-                      onOuvrirSalleExamen();
-                    }}
-                    className="studio-btn-quiet px-3 py-1.5 text-xs"
-                  >
-                    محاكاة 4 سا 30
-                  </button>
-                )}
-              </div>
+              {dernierReadiness && (
+                <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-[11px]">
+                  <BdiLtr>{`${dernierReadiness.noteSur20.toFixed(1)}/20`}</BdiLtr>
+                </span>
+              )}
             </div>
-          </section>
 
-          {/* شريط أدوات تثبيت مساندة مضغوطة (بلا بطاقات ضخمة) */}
-          <div
-            className="studio-enter flex flex-wrap items-center gap-2 pt-1"
-            style={{ '--studio-stagger': 3 } as React.CSSProperties}
-          >
-            <button
-              type="button"
-              onClick={onOuvrirFakh}
-              className="studio-btn-quiet px-3 py-1.5 text-xs"
-            >
-              صيّاد الفخاخ
-            </button>
-            <button
-              type="button"
-              onClick={onOuvrirUltimes}
-              className="studio-btn-quiet px-3 py-1.5 text-xs"
-            >
-              تمارين مسعى علمي
-            </button>
-            <button
-              type="button"
-              onClick={onOuvrirSchemas}
-              className="studio-btn-quiet px-3 py-1.5 text-xs"
-            >
-              الرسوم التخطيطية
-            </button>
-            {onOuvrirFlashcards && (
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={onOuvrirFlashcards}
-                className="studio-btn-quiet px-3 py-1.5 text-xs"
+                data-testid="btn-open-salle-examen"
+                onClick={() => {
+                  sonClic();
+                  if (onOuvrirReadiness) onOuvrirReadiness(uniteActive);
+                  else onOuvrirSalleExamen?.();
+                }}
+                className="studio-btn-quiet min-h-[42px] justify-center px-2.5 text-xs font-extrabold text-[var(--studio-ink)]"
               >
-                بطاقات المصطلحات
+                اختبار تشخيصي <BdiLtr>/20</BdiLtr>
               </button>
-            )}
-          </div>
+              {onOuvrirSalleExamen && (
+                <button
+                  type="button"
+                  data-testid="btn-open-simulation-papier"
+                  onClick={() => {
+                    sonClic();
+                    onOuvrirSalleExamen();
+                  }}
+                  className="studio-btn-quiet min-h-[42px] justify-center px-2.5 text-xs font-bold text-[var(--studio-ink-muted)]"
+                >
+                  محاكاة كاملة (ورقة وقلم)
+                </button>
+              )}
+            </div>
+          </section>
         </div>
       )}
 

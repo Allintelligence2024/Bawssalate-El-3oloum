@@ -228,19 +228,18 @@ export default function DefiCorrigeCopie90s({
               <div
                 role="status"
                 data-testid="defi-90s-feedback"
-                className={`rounded-2xl border p-3.5 text-xs leading-relaxed sm:text-[13px] ${
+                className={`space-y-1.5 rounded-2xl border p-3.5 text-xs leading-snug ${
                   estJuste
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-[var(--studio-ink)]'
                     : 'border-amber-500/45 bg-amber-500/10 text-[var(--studio-ink)]'
                 }`}
               >
-                <p className="font-black">
-                  {estJuste
-                    ? 'عين مصحّح دقيقة! أنقذت 0.50 ن.'
-                    : 'الخلل الحقيقي في تصحيح الباك:'}
+                <p className="font-bold">
+                  <span className="font-black text-[var(--studio-emerald)]">✓ المطلوب: </span>
+                  <ScientificText text={carte.regleMemo} />
                 </p>
-                <p className="mt-1 text-[var(--studio-ink-muted)]">
-                  <ScientificText text={carte.correctionCourte} />
+                <p className="text-[11.5px] font-bold text-rose-500 dark:text-rose-300">
+                  ⚠️ تجنّب: <ScientificText text={carte.correctionCourte} />
                 </p>
               </div>
             )}

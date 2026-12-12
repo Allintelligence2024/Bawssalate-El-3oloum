@@ -13,6 +13,7 @@ export function BdiLtr({ children, className = '' }: BdiLtrProps) {
   return (
     <bdi
       dir="ltr"
+      style={{ unicodeBidi: 'isolate', direction: 'ltr' }}
       className={`inline-block whitespace-nowrap [direction:ltr] [unicode-bidi:isolate] ${className}`.trim()}
     >
       {children}

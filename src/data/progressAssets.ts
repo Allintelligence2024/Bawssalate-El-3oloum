@@ -30,7 +30,7 @@ export const RANGS_EXPLORATEUR: MetaRangExplorateur[] = [
     compassLabelAr: 'البوصلة الحديدية',
     seuilActivites: 0,
     seuilXp: 0,
-    image: '/assets/progress/ranks/rank-1-debutant.png',
+    image: '/assets/progress/ranks/rank-1-debutant.webp',
     alt: 'البوصلة الحديدية العلمية — رتبة مبتدئ',
   },
   {
@@ -40,7 +40,7 @@ export const RANGS_EXPLORATEUR: MetaRangExplorateur[] = [
     compassLabelAr: 'البوصلة الفضية',
     seuilActivites: 5,
     seuilXp: 150,
-    image: '/assets/progress/ranks/rank-2-explorateur.png',
+    image: '/assets/progress/ranks/rank-2-explorateur.webp',
     alt: 'البوصلة الفضية المتوهّجة بزمرد خفيف — رتبة مكتشف',
   },
   {
@@ -50,7 +50,7 @@ export const RANGS_EXPLORATEUR: MetaRangExplorateur[] = [
     compassLabelAr: 'بوصلة المحلّل',
     seuilActivites: 15,
     seuilXp: 600,
-    image: '/assets/progress/ranks/rank-3-analyste.png',
+    image: '/assets/progress/ranks/rank-3-analyste.webp',
     alt: 'بوصلة المحلّل بنقوش ADN وقرص قياس علمي — رتبة محلّل',
   },
   {
@@ -60,7 +60,7 @@ export const RANGS_EXPLORATEUR: MetaRangExplorateur[] = [
     compassLabelAr: 'بوصلة الخبير',
     seuilActivites: 35,
     seuilXp: 1800,
-    image: '/assets/progress/ranks/rank-4-expert.png',
+    image: '/assets/progress/ranks/rank-4-expert.webp',
     alt: 'بوصلة الخبير البرونزية بقلب زمردي مشعّ — رتبة خبير',
   },
   {
@@ -70,29 +70,29 @@ export const RANGS_EXPLORATEUR: MetaRangExplorateur[] = [
     compassLabelAr: 'البوصلة الذهبية 20/20',
     seuilActivites: 70,
     seuilXp: 4000,
-    image: '/assets/progress/ranks/rank-5-champion.png',
+    image: '/assets/progress/ranks/rank-5-champion.webp',
     alt: 'البوصلة الذهبية الحلقية بقلب حلزون ADN المضيء — رتبة بطل 20/20',
   },
 ];
 
 export const ICONES_PROGRES = {
-  compass: '/assets/progress/icons/icon-compass.png',
-  flame: '/assets/progress/icons/icon-flame.png',
-  shield: '/assets/progress/icons/icon-shield.png',
-  trophy: '/assets/progress/icons/icon-trophy.png',
+  compass: '/assets/progress/icons/icon-compass.webp',
+  flame: '/assets/progress/icons/icon-flame.webp',
+  shield: '/assets/progress/icons/icon-shield.webp',
+  trophy: '/assets/progress/icons/icon-trophy.webp',
 } as const;
 
 export const BANNIERES_DOMAINES: Record<string, { image: string; alt: string }> = {
   d1: {
-    image: '/assets/progress/domains/domain-1-proteines.png',
+    image: '/assets/progress/domains/domain-1-proteines.webp',
     alt: 'رسم علمي مضيء لبنية البروتينات وADN',
   },
   d2: {
-    image: '/assets/progress/domains/domain-2-energie.png',
+    image: '/assets/progress/domains/domain-2-energie.webp',
     alt: 'رسم علمي مضيء للصانعة الخضراء وتدفّق طاقة ATP',
   },
   d3: {
-    image: '/assets/progress/domains/domain-3-tectonique.png',
+    image: '/assets/progress/domains/domain-3-tectonique.webp',
     alt: 'رسم علمي مضيء للصفائح التكتونية وتيّارات الحمل في الرداء',
   },
 };

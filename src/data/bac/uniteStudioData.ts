@@ -5,7 +5,7 @@
 //   4. اختبار جاهزية الفرض (10 د · /10): سؤال درس + سؤال وثيقة يحدّث التقدّم ويسجّل الأخطاء في errorLog
 
 import { UNITE_PAR_ID } from '../programme';
-import { SUJETS_OFFICIELS } from '../sujetsOfficiels';
+import { SUJETS_PUBLIES } from './publies';
 import { SEQUENCES_BIOLOGIQUES_23H } from '../../utils/session23h';
 import { obtenirRappelCours20s } from './boussoleEngine';
 
@@ -380,7 +380,7 @@ export function obtenirStudioUnitePack(uniteId: string): StudioUnitePack {
 
   // استخراج أفكار الباك الحقيقية من المواضيع الرسمية لهذه الوحدة
   const idees: IdeeBacRecurrente[] = [];
-  for (const s of SUJETS_OFFICIELS) {
+  for (const s of SUJETS_PUBLIES) {
     for (const ex of s.exercices) {
       if (ex.unites.includes(uniteId)) {
         idees.push({

@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SujetOfficiel } from '../data/sujetsOfficiels';
-import { figuresDe } from '../data/figuresSujets';
+import { figuresPublieesDe as figuresDe } from '../data/figuresSujetsPublies';
 import {
   cleConsigne,
   construireGrille,
@@ -34,7 +34,7 @@ import {
   type ScoresSujetComplet,
 } from '../utils/baremeBac';
 import { lireBaremeSujet, sauvegarderBaremeSujet } from '../utils/baremeBacStorage';
-import { figuresPourExercice, figuresPourPartie } from '../utils/completudeSujetsBac';
+import { figuresPourExercice, figuresPourPartie } from '../utils/figuresFiltre';
 import { nb } from '../utils/dates';
 import { BdiLtr, ScientificText } from './BdiLtr';
 import FigureSujet from './FigureSujet';
