@@ -50,8 +50,12 @@ describe('Sprint V4 — Copy-Diet & Plain Bac Arabic', () => {
     'src/components/ReglagesParcours.tsx',
     'src/components/LaboratoireCuriosite.tsx',
     'src/components/methodologie/CarnetPocheMethodo.tsx',
-    'src/components/methodologie/AtelierTacheSimpleComplexe.tsx',
-    'src/components/methodologie/DiagnosticMethodo3Min.tsx',
+    'src/components/methodologie/MethodeExpressPanel.tsx',
+    'src/components/methodologie/GpsCopieSheet.tsx',
+    'src/components/methodologie/Module3Poches.tsx',
+    'src/components/methodologie/ModuleSquelette3Unites.tsx',
+    'src/components/methodologie/ModuleStyloRouge.tsx',
+    'src/components/methodologie/ModuleTexteEtSchema.tsx',
   ];
 
   const expressionsBannies = [

@@ -106,14 +106,13 @@ const SalleExamen = lazyAvecReessai(() => import('./components/SalleExamen'));
 const Session3MinMix = lazyAvecReessai(() => import('./components/Session3MinMix'));
 const SessionRapide23h = lazyAvecReessai(() => import('./components/SessionRapide23h'));
 const DefiDocumentBac = lazyAvecReessai(() => import('./components/DefiDocumentBac'));
-const DefiCorrigeCopie90s = lazyAvecReessai(
-  () => import('./components/methodologie/DefiCorrigeCopie90s'),
+const ModuleStyloRouge = lazyAvecReessai(
+  () => import('./components/methodologie/ModuleStyloRouge'),
 );
-const DefiAnalyseOuInterpretation60s = lazyAvecReessai(
-  () => import('./components/methodologie/DefiAnalyseOuInterpretation60s'),
+const Module3Poches = lazyAvecReessai(
+  () => import('./components/methodologie/Module3Poches'),
 );
 const ModalPassBac = lazyAvecReessai(() => import('./components/ModalPassBac'));
-import type { EtapeParcoursMethodo } from './data/methodologie/kitfiPro';
 import {
   abonnerDemandePassBac,
   abonnerPassBac,
@@ -432,7 +431,7 @@ function AppInterne() {
   const [origineExercices, setOrigineExercices] = useState<'principal' | 'masari' | 'tadarobati' | 'ana'>('tadarobati');
   const [vueExercices, setVueExercices] = useState<'liste' | 'ateliers'>('liste');
   const [origineMethodo, setOrigineMethodo] = useState<'masari' | 'tadarobati'>('tadarobati');
-  const [methodoCible, setMethodoCible] = useState<{ piste?: EtapeParcoursMethodo; vue?: string } | null>(null);
+  const [methodoCible, setMethodoCible] = useState<{ piste?: string; vue?: string } | null>(null);
   const ouvrirExercices = (
     origine: 'principal' | 'masari' | 'tadarobati' | 'ana',
     vue: 'liste' | 'ateliers' = 'liste',
@@ -1943,8 +1942,7 @@ function AppInterne() {
     }
     if (mode.type === 'defiCopie90s') {
       return (
-        <DefiCorrigeCopie90s
-          uniteId={mode.uniteId}
+        <ModuleStyloRouge
           onTerminer={() => {
             coach.signalerTravailEffectue();
             setEtat((prev) => {
@@ -1953,14 +1951,25 @@ function AppInterne() {
               return { ...prev, journal };
             });
           }}
+          onOuvrirBac2026={() => {
+            setMode(null);
+            try {
+              sessionStorage.setItem(
+                'kunz_sujets_nav_v1',
+                JSON.stringify({ sujetId: '2026-1', exoNum: 3, exoActif: 3, modeAutonomie: 'boussole' }),
+              );
+            } catch {
+              // تجاهل
+            }
+            ouvrirSujetsBacProtege(false);
+          }}
           onQuitter={() => setMode(null)}
         />
       );
     }
     if (mode.type === 'defiAnalyse60s') {
       return (
-        <DefiAnalyseOuInterpretation60s
-          uniteId={mode.uniteId}
+        <Module3Poches
           onTerminer={() => {
             coach.signalerTravailEffectue();
             setEtat((prev) => {
@@ -1968,6 +1977,18 @@ function AppInterne() {
               const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
               return { ...prev, journal };
             });
+          }}
+          onOuvrirBac2026={() => {
+            setMode(null);
+            try {
+              sessionStorage.setItem(
+                'kunz_sujets_nav_v1',
+                JSON.stringify({ sujetId: '2026-1', exoNum: 2, exoActif: 2, modeAutonomie: 'boussole' }),
+              );
+            } catch {
+              // تجاهل
+            }
+            ouvrirSujetsBacProtege(false);
           }}
           onQuitter={() => setMode(null)}
         />
@@ -2267,6 +2288,17 @@ function AppInterne() {
             }}
             onOuvrirUltimes={ouvrirUltimesProtege}
             onOuvrirSujetsBac={ouvrirSujetsBacProtege}
+            onOuvrirSujetBacCible={(sujetId, exoNum) => {
+              try {
+                sessionStorage.setItem(
+                  'kunz_sujets_nav_v1',
+                  JSON.stringify({ sujetId, exoNum, exoActif: exoNum, modeAutonomie: 'boussole' }),
+                );
+              } catch {
+                // تجاهل
+              }
+              ouvrirSujetsBacProtege(false);
+            }}
             onOuvrirDefiDocumentBac={(uniteId) => setMode({ type: 'defiDocumentBac', uniteId })}
             onOuvrirDefi90s={(uniteId) => setMode({ type: 'defiCopie90s', uniteId })}
             onOuvrirAnalyse60s={(uniteId) => setMode({ type: 'defiAnalyse60s', uniteId })}

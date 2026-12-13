@@ -14,7 +14,17 @@ import {
   type SegmentAnatomieConsigne,
 } from '../data/methodologie/analyseurConsigne';
 import { attenduDe } from '../data/methodologie/attenduVerbes';
-import { normaliserArabe } from '../data/methodologie/analyseProf';
+
+function normaliserArabe(texte: string): string {
+  return texte
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
 
 export interface GuideBoussoleConsigne {
   verbePrincipal: string;

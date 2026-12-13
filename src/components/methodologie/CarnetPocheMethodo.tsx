@@ -1,10 +1,11 @@
-// كراس الجيب المنهجي (القاعدة في 10 ثوانٍ)
-// يُفتح بنقرة واحدة — يبرز الأفعال الـ 8 الأساسية التي تصنع 90% من نقطة الباك، والبقية خلف البحث أو زرّ التوسيع.
+// كراس الجيب المنهجي — موحّد بنظام التصميم `studio-*` (وضع نهاري + ليلي).
+// يبرز الأفعال الـ 8 الأساسية التي تصنع 90% من نقطة الباك، والـ 18 الأخرى خلف البحث أو زرّ التوسيع.
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { VERBES_ADAIYA_26, filtrerVerbes26 } from '../../data/methodologie/kitfiMethodo';
 import { sonClic } from '../../utils/son';
+import { BdiLtr, ScientificText } from '../BdiLtr';
 
 interface Props {
   ouvert: boolean;
@@ -26,35 +27,35 @@ export const IDS_VERBES_ESSENTIELS_8 = [
 
 const REGLES_POCHE = [
   {
-    titre: '1. 4 خطوات التحليل (معيار الباك)',
+    titre: '1. خطوات التحليل (معيار الباك)',
     points: [
-      'تعريف الوثيقة: نوعها + محور التراتيب بدلالة الفواصل + الشروط (+0.25ن).',
+      'تعريف الوثيقة: نوعها + محور التراتيب بدلالة الفواصل + الشروط (+0.25 ن).',
       'تفكيك المعطيات: تقسيم المجالات بالأرقام والوحدات دون أي «لأنّ».',
-      'العلاقة البيانية: «كلّما زاد X زاد/تناقص Y» — ممنوع عبارة «هذا يدلّ على» داخل التحليل!',
+      'العلاقة البيانية: «كلّما زاد X زاد/تناقص Y» — ممنوع «هذا يدلّ على» داخل التحليل!',
       'الاستنتاج: إجابة مباشرة عن هدف السياق دون تكرار أرقام المنحنى.',
     ],
   },
   {
-    titre: '2. مغلقة ≠ مفتوحة + أفعال تتغيّر حسب السياق',
+    titre: '2. العين ≠ المخّ ≠ المحامي',
     points: [
-      'مغلقة (سمّ، استخرج، حدّد): إجراء أو إجراءات صريحة ومحدّدة مباشرة (بلا خطوات مخفية).',
-      'مفتوحة (اشرح، بيّن، صادق، أثبت باستغلال وثيقة): استغلّ كلّ شكل ← استنتاجات ← تركيب.',
-      'فخّ التكرار: إذا استُغلّت الوثيقة في التعليمة 1، فـ«اشرح/اقترح فرضية» بعدها مباشرة دون إعادة التحليل.',
+      'العين (حلّل، قارن، استخرج): ما تراه بالأرقام والوحدات بلا تفسير.',
+      'المخّ (فسّر، علّل، اشرح بلا وثيقة): آلية علمية مباشرة من مكتسباتك.',
+      'المحامي (باستغلال الوثيقة، بيّن، صادق): استغلّ كلّ شكل ← استنتاجات ← ربط وحكم.',
     ],
   },
   {
-    titre: '3. جدول الرسوم الـ 3 والمخطط المزدوج (الجزء III)',
+    titre: '3. الرسوم الـ 3 والمخطط التحصيلي',
     points: [
       'رسم وظيفي: تسلسل زمني بأرقام (1 ← 2 ← 3) + أسهم + مفتاح + عنوان.',
-      'رسم تفسيري: بنية جزيئية وروابط وتكامل بنيوي (بلا ترقيم زمني إلزامي).',
-      'مخطّط تحصيلي (الجزء III): إطارات نصّية + أسهم + عمودان (طبيعي | دواء/خلل) + إطار عام وعنوان مؤطّر.',
+      'رسم تفسيري: بنية جزيئية وروابط وتكامل بنيوي.',
+      'مخطّط تحصيلي: إطارات نصّية + أسهم + عمودان (طبيعي | دواء/خلل) + عنوان مؤطّر.',
     ],
   },
   {
     titre: '4. عبارات ممنوعة ✕ ← صياغة وزارية ✓',
     points: [
       '✕ «المنحنى يصعد» ← ✓ «تتزايد قيمة [المتغيّر] من ... إلى ...».',
-      '✕ «الإنزيم يموت» ← ✓ «تتكسّر الروابط الضعيفة فيفقد بنيته الفراغية بشكل غير عكوس».',
+      '✕ «الإنزيم يموت» ← ✓ «تتكسّر الروابط فتتخرّب بنيته الفراغية».',
       '✕ «ربما سبب المرض...» ← ✓ جملة سببية جازمة قابلة للاختبار دون «ربما».',
       '✕ «الجسم المضاد يقتل الميكروب» ← ✓ «يشكّل معقّدًا مناعيًا يُبطل مفعوله ويُسهّل بلعمته».',
     ],
@@ -102,10 +103,10 @@ export default function CarnetPocheMethodo({
 
   const modal = (
     <div
-      className="fixed inset-0 z-[95] flex items-end justify-center bg-ink/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="studio-modal-backdrop fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="قاموس الأفعال المنهجي"
+      aria-label="قاموس الأفعال الأدائية"
       data-testid="carnet-poche-methodo"
       onClick={(e) => {
         if (e.target === e.currentTarget) onFermer();
@@ -113,13 +114,15 @@ export default function CarnetPocheMethodo({
     >
       <div
         dir="rtl"
-        className="flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-paper shadow-xl sm:rounded-3xl"
+        className="studio-page flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[var(--studio-border-strong)] bg-[var(--studio-canvas)] shadow-2xl sm:rounded-3xl"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-line bg-sage-soft/40 px-5 py-3.5">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--studio-border)] bg-[var(--studio-surface)] px-4 py-3.5 sm:px-5">
           <div>
-            <p className="text-[11px] font-black text-forest">مرجع فوري دون مغادرة تمرينك</p>
-            <h2 className="font-naskh text-base font-black text-ink sm:text-lg">
-              قاموس الأفعال الأدائية
+            <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">
+              مرجع فوري دون مغادرة تمرينك
+            </p>
+            <h2 className="font-naskh text-base font-black text-[var(--studio-ink)] sm:text-lg">
+              قاموس الأفعال الأدائية (<BdiLtr>26</BdiLtr>)
             </h2>
           </div>
           <button
@@ -129,13 +132,13 @@ export default function CarnetPocheMethodo({
               onFermer();
             }}
             aria-label="إغلاق قاموس الأفعال"
-            className="min-h-[40px] min-w-[40px] rounded-xl border border-line bg-paper px-3 text-xs font-black text-ink transition hover:border-forest"
+            className="studio-btn-quiet min-h-[40px] px-3 text-xs font-black"
           >
             ✕ إغلاق
           </button>
         </header>
 
-        <div className="grid grid-cols-2 gap-2 border-b border-line bg-bg/60 px-5 py-2.5">
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-4 py-2.5 sm:px-5">
           <button
             type="button"
             onClick={() => {
@@ -144,8 +147,8 @@ export default function CarnetPocheMethodo({
             }}
             className={`min-h-[40px] rounded-xl text-xs font-extrabold transition ${
               onglet === 'verbes'
-                ? 'bg-forest text-on-primary shadow-sm'
-                : 'bg-paper text-ink-soft hover:text-ink'
+                ? 'bg-[var(--studio-emerald)] text-[#052218]'
+                : 'bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             الأفعال الـ 8 الأساسية
@@ -158,30 +161,34 @@ export default function CarnetPocheMethodo({
             }}
             className={`min-h-[40px] rounded-xl text-xs font-extrabold transition ${
               onglet === 'regles'
-                ? 'bg-forest text-on-primary shadow-sm'
-                : 'bg-paper text-ink-soft hover:text-ink'
+                ? 'bg-[var(--studio-emerald)] text-[#052218]'
+                : 'bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             4 قواعد ذهبية
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {onglet === 'regles' ? (
-            <div className="space-y-3.5">
+            <div className="space-y-3">
               {REGLES_POCHE.map((bloc) => (
                 <section
                   key={bloc.titre}
-                  className="rounded-2xl border border-line bg-bg/55 p-4"
+                  className="studio-card p-4"
                 >
-                  <h3 className="font-naskh text-sm font-black text-forest">{bloc.titre}</h3>
-                  <ul className="mt-2 space-y-1.5 text-xs font-semibold leading-relaxed text-ink">
+                  <h3 className="font-naskh text-sm font-black text-[var(--studio-emerald)]">
+                    {bloc.titre}
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 text-xs font-semibold leading-relaxed text-[var(--studio-ink)]">
                     {bloc.points.map((pt, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <span className="mt-0.5 text-forest" aria-hidden="true">
+                        <span className="mt-0.5 text-[var(--studio-emerald)]" aria-hidden="true">
                           •
                         </span>
-                        <span>{pt}</span>
+                        <span>
+                          <ScientificText text={pt} />
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -199,12 +206,12 @@ export default function CarnetPocheMethodo({
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 placeholder="ابحث في كلّ الأفعال (26 فعلًا: سمّ، أثبت، مخطّط...)"
-                className="min-h-[42px] w-full rounded-xl border border-line bg-bg/60 px-3.5 text-sm font-semibold text-ink placeholder:text-mute focus:border-forest focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-3.5 text-sm font-semibold text-[var(--studio-ink)] placeholder:text-[var(--studio-ink-muted)] focus:border-[var(--studio-emerald)] focus:outline-none"
               />
 
               {!recherche.trim() && (
-                <p className="text-[11px] font-bold text-mute">
-                  الأفعال الـ 8 الأكثر ورودًا (تمثّل 90% من نقطة الباك):
+                <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                  الأفعال الـ 8 الأكثر ورودًا (تمثّل <BdiLtr>90%</BdiLtr> من نقطة الباك):
                 </p>
               )}
 
@@ -213,22 +220,26 @@ export default function CarnetPocheMethodo({
                   <div
                     key={v.id}
                     data-testid={`carnet-verbe-${v.id}`}
-                    className="rounded-xl border border-line bg-bg/50 p-3 text-xs leading-relaxed"
+                    className="studio-card p-3.5 text-xs leading-relaxed"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-naskh text-sm font-black text-forest">{v.verbe}</span>
-                      <span className="text-[11px] font-bold text-mute">
+                      <span className="font-naskh text-sm font-black text-[var(--studio-emerald)]">
+                        {v.verbe}
+                      </span>
+                      <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
                         {v.typeTache === 'complexe' ? 'مهمة مركّبة' : 'مهمة بسيطة'}
                       </span>
                     </div>
-                    <p className="mt-1 font-semibold text-ink">{v.roleExact}</p>
-                    <p className="mt-1.5 rounded-lg bg-sage-soft/45 px-2.5 py-1.5 font-bold text-forest">
-                      ✓ {v.formuleGarantie}
+                    <p className="mt-1 font-semibold text-[var(--studio-ink)]">
+                      <ScientificText text={v.roleExact} />
+                    </p>
+                    <p className="mt-2 rounded-lg bg-[var(--studio-emerald-soft)] px-2.5 py-1.5 font-bold text-[var(--studio-emerald)]">
+                      ✓ <ScientificText text={v.formuleGarantie} />
                     </p>
                   </div>
                 ))}
                 {verbesAffiches.length === 0 && (
-                  <p className="py-6 text-center text-xs font-bold text-mute">
+                  <p className="py-6 text-center text-xs font-bold text-[var(--studio-ink-muted)]">
                     لا توجد نتيجة لـ «{recherche}» — جرّب كلمة أقصر.
                   </p>
                 )}
@@ -242,7 +253,7 @@ export default function CarnetPocheMethodo({
                     sonClic();
                     setVoirTousLesVerbes((v) => !v);
                   }}
-                  className="w-full rounded-xl border border-line bg-bg/60 px-3 py-2.5 text-xs font-extrabold text-ink transition hover:border-forest"
+                  className="studio-btn-quiet w-full min-h-[44px] px-3 text-xs"
                 >
                   {voirTousLesVerbes
                     ? 'إخفاء الأفعال الإضافية'

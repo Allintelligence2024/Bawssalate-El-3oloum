@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import type { Etat } from '../types';
 import { CHEMIN, UNITES, leconsDeUnite } from '../data/programme';
-import { calculerStatsMethodoUnifiees } from '../data/methodologie/statsMethodoUnifiees';
+import { calculerStatsMethodoUnifiees } from '../utils/methodoStore';
 import { ajouterJours, aujourdhui, nb, formatJourAr, joursNb } from '../utils/dates';
 import { joursConsecutifsAvecBouclier, niveauDe, xpDe, xpTexte } from '../utils/xp';
 import { joursAvantBac, revisionsDues } from '../utils/moteur';

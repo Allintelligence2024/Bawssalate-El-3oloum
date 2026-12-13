@@ -8,7 +8,16 @@
 // 6) قائمة تحقّق سريعة (15 ثانية قبل الكتابة) + صيغ 20/20 المضمونة والفخاخ الممنوعة.
 
 import { VERBES_ADAIYA_26, type TypeTache, type VerbeAdaiya } from './kitfiMethodo';
-import { normaliserArabe } from './analyseProf';
+
+function normaliserArabe(texte: string): string {
+  return texte
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export interface ExempleConsigneXray {
   id: string;

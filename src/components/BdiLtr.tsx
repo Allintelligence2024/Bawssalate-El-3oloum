@@ -27,7 +27,7 @@ export function BdiLtr({ children, className = '' }: BdiLtrProps) {
  * بحيث تُعزل كلّ صيغة علمية داخل `<BdiLtr>` دون تغيير البيانات الخام.
  */
 const SCIENTIFIC_TOKEN_RE =
-  /((?:ADP\s*\+\s*Pi\s*→\s*ATP(?:\s*,\s*H[⁺+])?)|(?:[+\-−]?\d+(?:[.,]\d+)?\s*(?:mV|ms|µM|mM|Hz|pA|°C|%|mg\/L))|(?:pH\s*=\s*\d+(?:[.,]\d+)?)|(?:[A-Za-z][A-Za-z0-9*]*(?:[²³⁺⁻₂₃₊₋]|[+\-])+)|(?:\b(?:NADP[⁺+]?|NADPH,H[⁺+]?|NADH,H[⁺+]?|NAD[⁺+]?|ATP|ADP|Pi|DNA|ADN|ARNm|ARNt|ARNr|ARN|HC\*O₃⁻|C\*O₂|CO₂|O₂|H₂O|H⁺|Na⁺|K⁺|Ca²⁺|Cl⁻|PPSE|PPSI|ONEC|Vmax|SIRT1|P53|RSV|PSII|PSI|Atz|QB|QA|GST|ASIC1a|PcTx1|PcTx2|Anti-Aβ|ATV-Aβ|TfR|Aβ|CMH|LTc|LT4|LT8|LB|TCR|Ig|Fc|SPA|SOD|ROS|BZP|CA1P|RuDP|APG|XP)\b(?:\s*→\s*[A-Za-z0-9*⁺⁻²³₂₃,+]+)*))/g;
+  /((?:[A-Z][A-Za-z0-9₂₃₄₆₁₂⁺⁻]*(?:\([A-Za-z0-9₂₃₄]+\))?(?:[–\-][A-Za-z][A-Za-z0-9₂₃₄₆₁₂⁺⁻]*(?:\([A-Za-z0-9₂₃₄]+\))?)+)|(?:[A-Za-z]{2,4}\d+\s*→\s*[A-Za-z]{2,4}\d*)|(?:[ACGTU]{3}\s*→\s*[ACGTU]{3})|(?:ADP\s*\+\s*Pi\s*→\s*ATP(?:\s*,\s*H[⁺+])?)|(?:[+\-−]?\d+(?:[.,]\d+)?\s*(?:mV|ms|µM|mM|Hz|pA|°C|%|mg\/L|µmol\/L|µmol\/m²|µg\/mL|g\/dL|nmol\/L))|(?:pH\s*=?\s*\d+(?:[.,]\d+)?)|(?:NADPH,H[⁺+]|NADH,H[⁺+]|NADP[⁺+]|NAD[⁺+]|2-DG|O₂⁻|H₂O₂|C₆H₁₂O₆|C₃H₄O₃|HCO₃⁻|HC\*O₃⁻|C\*O₂|Cu²⁺|Zn²⁺|Ca²⁺|Na⁺|K⁺|Cl⁻|H⁺|e⁻|•OH)|(?:[A-Za-z][A-Za-z0-9*]*(?:[²³⁺⁻₂₃₊₋]|[+\-])+)|(?:\b(?:NADPH,H|NADH,H|NADP|NAD|ATP|ADP|Pi|GTP|DNA|ADN|ARNm|ARNt|ARNr|ARNv|ADNv|ARN|CO₂|O₂|H₂O|PPSE|PPSI|ONEC|Vmax|SIRT1|P53A?|RSV|PSII|PSI|Atz|QB|QA|GST|GSH|ASIC1a|PcTx1|PcTx2|Anti-Aβ|ATV-Aβ|Anti-A|TfR|Aβ|CMH\s*I|CMH|LTc|LT4|LT8|LB|TCR|CD4|CD8|Ig|Fc|SPA|SOD|ROS|EDA|BZP|CA1P|RuDP|RudiP|APG|Rubisco|NAGA|GalNAc|ML901|TyrRS|DCMU|VIH|gp120|Scn1a|GABA|Ach|Mtb|A1R|Ado|RIP|XP)\b(?:\s*→\s*[A-Za-z0-9*⁺⁻²³₂₃,+]+)*))/g;
 
 export function ScientificText({ text, className }: { text: string; className?: string }) {
   if (!text) return null;

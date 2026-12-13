@@ -29,6 +29,7 @@ import {
   chargerCochesRubricBac,
   chargerScoresEpisodesBac,
   enregistrerCochesEtScoreEpisode,
+  enregistrerScoreAutoEpisode,
 } from '../utils/bacEpisodes';
 import { deriverNiveauMaitrise, formaterNoteQuart } from '../utils/baremeBac';
 import { preparerBoussoleConsigne } from '../utils/boussoleSujet';
@@ -296,6 +297,39 @@ export default function SujetsOfficiels({
         for (const q of sec.questions) {
           const qs = score.parQuestion[q.cle];
           if (qs && qs.coches > 0) {
+            onEvaluerConsigne(
+              sujet.id,
+              `e${exerciceCourant.numero}-p${q.partieIndex}-c${q.consigneIndex}`,
+              deriverNiveauMaitrise(qs.obtenu, qs.max),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  function enregistrerScoreAuto(payload: {
+    noteObtenue: number;
+    bareme: number;
+    plein: number;
+    totalCriteres: number;
+    parQuestion: Record<string, { obtenu: number; max: number }>;
+  }) {
+    if (!sujet || !exerciceCourant || !grille025) return;
+    const maj = enregistrerScoreAutoEpisode({
+      sujetId: sujet.id,
+      exercice: exerciceCourant.numero,
+      note: payload.noteObtenue,
+      bareme: payload.bareme,
+      plein: payload.plein,
+      totalIndicateurs: payload.totalCriteres,
+    });
+    setScoresEpisodes(maj);
+    if (onEvaluerConsigne) {
+      for (const sec of grille025.sections) {
+        for (const q of sec.questions) {
+          const qs = payload.parQuestion[q.cle];
+          if (qs && qs.obtenu > 0) {
             onEvaluerConsigne(
               sujet.id,
               `e${exerciceCourant.numero}-p${q.partieIndex}-c${q.consigneIndex}`,
@@ -719,6 +753,30 @@ export default function SujetsOfficiels({
         </div>
       </header>
 
+      {/* شريط ثابت خارج التمرير لزرّ «📄 عرض الوثيقة» يمنع أيّ تداخل مع رأس سلّم 0.25 ن */}
+      {sujet && exerciceCourant && grille025 && modeAutonomie === 'boussole' && !estEtape0Document && (
+        <div className="shrink-0 border-b border-[var(--studio-border)]/70 bg-[var(--studio-canvas)]/95 px-3 py-2 backdrop-blur-md sm:px-4">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+            <button
+              type="button"
+              data-testid="btn-open-doc-sheet"
+              onClick={() => {
+                sonClic();
+                setDocSheetOuvert(true);
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[var(--studio-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] shadow-sm transition hover:border-emerald-500 active:scale-[0.98]"
+            >
+              <span aria-hidden="true">📄</span>
+              <span>عرض الوثيقة</span>
+            </button>
+
+            <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
+              {nb(exerciceCourant.bareme)} ن
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* 2. مساحة التمرين الهادئة: خطوة واحدة فقط في كلّ شاشة */}
       <main ref={mainScrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-8 pt-3 sm:px-4">
         <div className="mx-auto max-w-2xl space-y-3">
@@ -730,77 +788,69 @@ export default function SujetsOfficiels({
             modeAutonomie === 'boussole' ? (
               estEtape0Document ? (
                 /* ═══ الخطوة 0 — الوثيقة أوّلًا (صفر أسئلة مكدّسة) ═══ */
-                <section
-                  data-testid="sujets-step0-document"
-                  aria-label="تأمّل الوثيقة قبل البدء"
-                  className="space-y-3"
-                >
-                  <div className="studio-card space-y-2 p-3.5 sm:p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-black text-[var(--studio-emerald)]">
-                        اقرأ الوثيقة بهدوء أوّلًا
-                      </span>
-                      <span className="studio-brass-tag tnum px-2 py-0.5 text-[10.5px]">
-                        {nb(exerciceCourant.bareme)} ن
-                      </span>
-                    </div>
+                (() => {
+                  const estPiloteEx3 = sujet.id === '2026-1' && exerciceCourant.numero === 3;
+                  const titreEtape0 = estPiloteEx3
+                    ? 'مبيد الأترازين (Atz) والتركيب الضوئي — مقاومة الذرة والزنجبيل الأرقطي'
+                    : exerciceCourant.theme;
+                  const contexteEtape0 = estPiloteEx3
+                    ? 'سند: مخطّط سلسلة نقل الإلكترونات في التركيب الضوئي (المعالم 1 ← 4) ونمذجة البروتين D1. الوثيقة 1: (أ) جدول تألّق الكلوروفيل وامتصاص CO₂ عند نبات شاهد ومعالَج؛ (ب) امتصاص CO₂ بعد الأترازين عند خمسة نباتات.'
+                    : contextePrincipal;
+                  return (
+                    <section
+                      data-testid="sujets-step0-document"
+                      aria-label="تأمّل الوثيقة قبل البدء"
+                      className="space-y-3"
+                    >
+                      <div className="studio-card space-y-2 p-3.5 sm:p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-black text-[var(--studio-emerald)]">
+                            اقرأ الوثيقة بهدوء أوّلًا
+                          </span>
+                          <span className="studio-brass-tag tnum px-2 py-0.5 text-[10.5px]">
+                            {nb(exerciceCourant.bareme)} ن
+                          </span>
+                        </div>
 
-                    <h1 className="font-naskh text-sm font-black leading-snug text-[var(--studio-ink)] sm:text-base">
-                      <ScientificText text={exerciceCourant.theme} />
-                    </h1>
+                        <h1 className="font-naskh text-sm font-black leading-snug text-[var(--studio-ink)] sm:text-base">
+                          <ScientificText text={titreEtape0} />
+                        </h1>
 
-                    {contextePrincipal && (
-                      <div>
-                        <p
-                          className={`text-xs leading-relaxed text-[var(--studio-ink-muted)] ${
-                            !contexteEtendu ? 'line-clamp-2' : ''
-                          }`}
-                        >
-                          <ScientificText text={contextePrincipal} />
-                        </p>
-                        {contextePrincipal.length > 105 && (
-                          <button
-                            type="button"
-                            onClick={() => setContexteEtendu((v) => !v)}
-                            className="mt-1 text-[11px] font-extrabold text-[var(--studio-emerald)]"
-                          >
-                            {contexteEtendu ? 'عرض أقل' : 'اقرأ كامل السند'}
-                          </button>
+                        {contexteEtape0 && (
+                          <div>
+                            <p
+                              className={`text-xs leading-relaxed text-[var(--studio-ink-muted)] ${
+                                !contexteEtendu ? 'line-clamp-2' : ''
+                              }`}
+                            >
+                              <ScientificText text={contexteEtape0} />
+                            </p>
+                            {contexteEtape0.length > 105 && (
+                              <button
+                                type="button"
+                                onClick={() => setContexteEtendu((v) => !v)}
+                                className="mt-1 text-[11px] font-extrabold text-[var(--studio-emerald)]"
+                              >
+                                {contexteEtendu ? 'عرض أقل' : 'اقرأ كامل السند'}
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
 
-                  {figsExerciceCourant.length > 0 && (
-                    <div data-testid="sujets-sanad-documents" className="space-y-2.5">
-                      {figsExerciceCourant.map((f) => (
-                        <FigureSujet key={f.cle} figure={f} compact />
-                      ))}
-                    </div>
-                  )}
-                </section>
+                      {figsExerciceCourant.length > 0 && (
+                        <div data-testid="sujets-sanad-documents" className="space-y-2.5">
+                          {figsExerciceCourant.map((f) => (
+                            <FigureSujet key={f.cle} figure={f} compact />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })()
               ) : (
-                /* ═══ الخطوات 1..3 — شارة «📄 عرض الوثيقة» + بطاقة خطوة واحدة فقط ═══ */
+                /* ═══ الخطوات 1..3 — بطاقة خطوة واحدة فقط (زرّ الوثيقة ثابت أعلى التمرير) ═══ */
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      data-testid="btn-open-doc-sheet"
-                      onClick={() => {
-                        sonClic();
-                        setDocSheetOuvert(true);
-                      }}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[var(--studio-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] shadow-sm transition hover:border-emerald-500 active:scale-[0.98]"
-                    >
-                      <span aria-hidden="true">📄</span>
-                      <span>عرض الوثيقة</span>
-                    </button>
-
-                    <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-                      {nb(exerciceCourant.bareme)} ن
-                    </span>
-                  </div>
-
                   <MoteurBoussoleBac
                     sujet={sujet}
                     exercice={exerciceCourant}
@@ -809,6 +859,7 @@ export default function SujetsOfficiels({
                     onBasculerCritere={basculerCritere025}
                     onCocherQuestionComplete={cocherQuestionComplete}
                     onEnregistrerManques={enregistrerManquesQuestion}
+                    onScoreAutoChange={enregistrerScoreAuto}
                     brouillon={brouillonCourant}
                     onBrouillon={majBrouillonExo}
                     declencheurCorrection={declencheurCorrection}

@@ -77,9 +77,13 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     const tabs = [...(studioTablist?.querySelectorAll('[role="tab"]') ?? [])] as HTMLButtonElement[];
     expect(tabs.length).toBe(2);
     expect(tabs.map((t) => t.textContent?.trim())).toEqual(['المنهجية', 'مواضيع الباك']);
-    expect(zone.textContent).toContain('صحّح ورقة زميلك · 90 ثا');
-    expect(zone.textContent).toContain('قوالب الإجابة');
-    expect(zone.textContent).toContain('قاموس الأفعال');
+    expect(zone.textContent).toContain('خطّة تمريني في نقرتين');
+    expect(zone.textContent).toContain('إتقان المنهجية في 10 دقائق');
+    expect(zone.textContent).toContain('سرّ الـ 3 جيوب');
+    expect(zone.textContent).toContain('نفس القالب · 3 وحدات');
+    expect(zone.textContent).toContain('قلم المصحّح الأحمر');
+    expect(zone.textContent).toContain('سرّ النصّ العلمي والمخطّط');
+    expect(zone.textContent).toContain('قاموس الأفعال الأدائية');
     expect(zone.textContent).not.toContain('0 / 140');
     expect(zone.querySelectorAll('[data-testid="bac-studio-page"] svg').length).toBe(0);
 

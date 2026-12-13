@@ -9,7 +9,7 @@ import {
   chargerFiliereBac,
   sauvegarderFiliereBac,
   type FiliereBac,
-} from '../data/methodologie/kitfiVague1';
+} from '../utils/filiereBac';
 import {
   QUOTA_PAR_OBJECTIF,
   QUOTA_INTENSIF,

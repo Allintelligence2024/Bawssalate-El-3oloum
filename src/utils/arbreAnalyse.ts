@@ -4,7 +4,7 @@
 import {
   calculerStatsMethodoUnifiees,
   type StatsMethodoUnifiees,
-} from '../data/methodologie/statsMethodoUnifiees';
+} from './methodoStore';
 import { CHEMIN, DOMAINES, UNITES } from '../data/programme';
 import type { Etat } from '../types';
 import { niveauConfiance } from './bridge';

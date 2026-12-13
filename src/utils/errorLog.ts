@@ -32,6 +32,9 @@ export interface ErrorLogEntry {
   /** وسم خاص يتيح للواجهة معرفة إن كان الخطأ جديدًا لم يُراجع بعد */
   sujetId?: string;
   exoNum?: 1 | 2 | 3;
+  subjectId?: string;
+  exerciseId?: string;
+  questionId?: string;
 }
 
 export interface RepriseBacEtat {
@@ -166,6 +169,9 @@ export interface NouvelleErreurInput {
   bonneReponseIndex?: 0 | 1 | 2;
   sujetId?: string;
   exoNum?: 1 | 2 | 3;
+  subjectId?: string;
+  exerciseId?: string;
+  questionId?: string;
   nowMs?: number;
 }
 
@@ -189,8 +195,11 @@ export function upsertErrorLogPure(
     questionReessai: input.questionReessai,
     choixReessai: input.choixReessai,
     bonneReponseIndex: input.bonneReponseIndex,
-    sujetId: input.sujetId,
+    sujetId: input.sujetId ?? input.subjectId,
     exoNum: input.exoNum,
+    subjectId: input.subjectId ?? input.sujetId,
+    exerciseId: input.exerciseId,
+    questionId: input.questionId,
     nextReviewAt,
     consecutiveSuccesses: 0,
     mastered: false,

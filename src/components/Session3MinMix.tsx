@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Flame, RotateCcw, XCircle } from 'lucide-react';
 import type { Etat } from '../types';
 import { serieFakh } from '../utils/fakh';
-import { genererQuestionsSprint } from '../data/methodologie/sprintMethodo';
+import { genererQuestionsRapidesAcademie } from '../data/methodologie/academie8Min';
 import { UNITE_PAR_ID } from '../data/programme';
 import {
   classerErreurEnBucket,
@@ -61,8 +61,8 @@ function construireMixQuotidien(etat: Etat, seed: number): CarteMix3Min[] {
     bucketFuite: classerErreurEnBucket(p.lecon, p.enonce),
   }));
 
-  // 2) سحب 4 أسئلة ردود فعل منهجية من مولّد السبرينت (أفعال حربائية، تحليل≠تفسير، استنتاج، مصطلح وزاري)
-  const sprintQs = genererQuestionsSprint(seed).slice(0, 4);
+  // 2) سحب 4 أسئلة ردود فعل منهجية من أكاديمية الـ 8 دقائق
+  const sprintQs = genererQuestionsRapidesAcademie(seed).slice(0, 4);
   const cartesMethodo: CarteMix3Min[] = sprintQs.map((q) => ({
     id: `mix-meth-${q.id}`,
     categorie: 'ردّة فعل منهجية',
@@ -71,13 +71,11 @@ function construireMixQuotidien(etat: Etat, seed: number): CarteMix3Min[] {
     options: q.options,
     explication: q.reglePapier,
     bucketFuite:
-      q.outilCible === 'taches'
-        ? 'verbes_action'
-        : q.outilCible === 'conclusions'
-          ? 'analyse_vs_interpretation'
-          : q.outilCible === 'traducteur'
-            ? 'formulation_non_scientifique'
-            : 'lacunes_texte_scientifique',
+      q.categorie === 'analyse'
+        ? 'analyse_vs_interpretation'
+        : q.categorie === 'formulation'
+          ? 'formulation_non_scientifique'
+          : 'verbes_action',
   }));
 
   // مزج متوازن: منهجية ← فخّ ← منهجية ← منهجية ← فخّ ← منهجية

@@ -8,7 +8,6 @@
 // صفر SVG في الواجهة، صفر عبارات تحفيزية، صفر أقفال مزدوجة.
 
 import { useEffect, useMemo, useState } from 'react';
-import type { EtapeParcoursMethodo } from '../data/methodologie/kitfiPro';
 import {
   NOMBRE_SUJETS_PUBLIES,
   SUJETS_PUBLIES,
@@ -61,7 +60,8 @@ interface Props {
   onOuvrirReadiness?: (uniteId?: string) => void;
   onOuvrirYoutubeCheck?: (uniteId?: string) => void;
   onOuvrirMethodo: () => void;
-  onOuvrirAteliersMethodo?: (cible?: { piste?: EtapeParcoursMethodo; vue?: string }) => void;
+  onOuvrirAteliersMethodo?: (cible?: { piste?: string; vue?: string }) => void;
+  onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
   onOuvrirFlashcards?: () => void;
   onOuvrirSyntheses?: () => void;
   onOuvrirAteliersCartes?: () => void;
@@ -80,12 +80,9 @@ export default function Tadarobati({
   onOuvrirUltimes,
   onOuvrirSujetsBac,
   onOuvrirDefiDocumentBac,
-  onOuvrirDefi90s,
-  onOuvrirAnalyse60s,
   onOuvrirSalleExamen,
   onOuvrirReadiness,
-  onOuvrirMethodo,
-  onOuvrirAteliersMethodo,
+  onOuvrirSujetBacCible,
   ouvertRappel3q,
   onTravailEffectue,
   onOuvrirLecon,
@@ -110,14 +107,23 @@ export default function Tadarobati({
     };
   }, []);
 
-  const ouvrirAteliers = (cible?: { piste?: EtapeParcoursMethodo; vue?: string }) => {
-    sonClic();
-    if (onOuvrirAteliersMethodo) {
-      onOuvrirAteliersMethodo(cible);
-    } else {
-      onOuvrirMethodo();
+  function ouvrirBacCible(sujetId: string, exoNum: 1 | 2 | 3) {
+    if (onOuvrirSujetBacCible) {
+      onOuvrirSujetBacCible(sujetId, exoNum);
+      return;
     }
-  };
+    const annee = Number(sujetId.slice(0, 4)) || 2026;
+    try {
+      sessionStorage.setItem(
+        'kunz_sujets_nav_v1',
+        JSON.stringify({ annee, sujetId, exoNum, exoActif: exoNum, modeAutonomie: 'boussole' }),
+      );
+    } catch {
+      // تجاهل
+    }
+    if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
+    else onOuvrirUltimes();
+  }
 
   function ouvrirSujetRapide(sujetId: string, annee: number) {
     sonClic();
@@ -204,7 +210,7 @@ export default function Tadarobati({
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════
-          التبويب أ — المنهجية السريعة (90 ثانية · 5 قوالب · صفر 0/140)
+          التبويب أ — أكاديمية المنهجية في 8 دقائق + بوصلة التمرين (GPS)
          ═══════════════════════════════════════════════════════════════════ */}
       {ongletActif === 'methodologie' && (
         <div
@@ -213,23 +219,9 @@ export default function Tadarobati({
           data-testid="panel-bac-methodologie"
         >
           <MethodeExpressPanel
-            passActif={passActif}
-            onLancerDefi90s={() => {
-              if (onOuvrirDefi90s) {
-                onOuvrirDefi90s(uniteActive);
-              } else {
-                ouvrirAteliers({ vue: 'corrige90s' });
-              }
-            }}
-            onLancerAnalyse60s={() => {
-              if (onOuvrirAnalyse60s) {
-                onOuvrirAnalyse60s(uniteActive);
-              } else {
-                ouvrirAteliers({ vue: 'analyse60s' });
-              }
-            }}
             onOuvrirDictionnaire26={() => setCarnetPocheOuvert(true)}
-            onOuvrirAtelierOptionnel={(cible) => ouvrirAteliers(cible)}
+            onOuvrirSujetBacCible={ouvrirBacCible}
+            onTravailEffectue={onTravailEffectue}
           />
         </div>
       )}

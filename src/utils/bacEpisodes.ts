@@ -68,3 +68,27 @@ export function enregistrerCochesEtScoreEpisode(params: {
   ecrireJson(CLE_SCORES, scores);
   return scores;
 }
+
+export function enregistrerScoreAutoEpisode(params: {
+  sujetId: string;
+  exercice: 1 | 2 | 3;
+  note: number;
+  bareme: number;
+  plein: number;
+  totalIndicateurs: number;
+}): Record<string, ScoreEpisodeBac> {
+  const scores = chargerScoresEpisodesBac();
+  const cle = cleEpisodeBac(params.sujetId, params.exercice);
+  scores[cle] = {
+    sujetId: params.sujetId,
+    exercice: params.exercice,
+    note: params.note,
+    bareme: params.bareme,
+    coches: params.plein,
+    totalIndicateurs: params.totalIndicateurs,
+    majLe: new Date().toISOString().slice(0, 10),
+  };
+  ecrireJson(CLE_SCORES, scores);
+  return scores;
+}
+

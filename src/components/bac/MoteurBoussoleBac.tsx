@@ -25,7 +25,10 @@ import {
 } from '../../utils/errorLog';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
+import { BAC_UNIVERSEL_8 } from '../../data/bac/universel';
 import GrilleCorrection025 from './GrilleCorrection025';
+import MoteurBacUniversel from './MoteurBacUniversel';
+import PiloteBoussole2026 from './PiloteBoussole2026';
 
 interface Props {
   sujet: SujetOfficiel;
@@ -43,6 +46,13 @@ interface Props {
   declencheurRappelCours?: number;
   onPasserPapier: () => void;
   onEtapeChange?: (etapeIdx: number) => void;
+  onScoreAutoChange?: (payload: {
+    noteObtenue: number;
+    bareme: number;
+    plein: number;
+    totalCriteres: number;
+    parQuestion: Record<string, { obtenu: number; max: number }>;
+  }) => void;
   nomEpisode?: string;
   onExerciceSuivant?: () => void;
   onTerminerAujourdhui?: () => void;
@@ -153,7 +163,49 @@ function TexteAvecMotsCles({
   );
 }
 
-export default function MoteurBoussoleBac({
+export default function MoteurBoussoleBac(props: Props) {
+  const specSujet = BAC_UNIVERSEL_8[props.sujet.id];
+  const specExo = specSujet?.[props.exercice.numero];
+  if (specExo) {
+    return (
+      <MoteurBacUniversel
+        sujet={props.sujet}
+        exercice={props.exercice}
+        spec={specExo}
+        grille025={props.grille025}
+        onScoreAutoChange={props.onScoreAutoChange}
+        declencheurCorrection={props.declencheurCorrection}
+        declencheurRappelCours={props.declencheurRappelCours}
+        onEtapeChange={props.onEtapeChange}
+        nomEpisode={props.nomEpisode}
+        onExerciceSuivant={props.onExerciceSuivant}
+        onTerminerAujourdhui={props.onTerminerAujourdhui}
+      />
+    );
+  }
+  if (props.sujet.id === '2026-1') {
+    return (
+      <PiloteBoussole2026
+        sujet={props.sujet}
+        exercice={props.exercice}
+        grille025={props.grille025}
+        pointsCoches={props.pointsCoches}
+        onBasculerCritere={props.onBasculerCritere}
+        onCocherQuestionComplete={props.onCocherQuestionComplete}
+        onEnregistrerManques={props.onEnregistrerManques}
+        declencheurCorrection={props.declencheurCorrection}
+        declencheurRappelCours={props.declencheurRappelCours}
+        onEtapeChange={props.onEtapeChange}
+        nomEpisode={props.nomEpisode}
+        onExerciceSuivant={props.onExerciceSuivant}
+        onTerminerAujourdhui={props.onTerminerAujourdhui}
+      />
+    );
+  }
+  return <MoteurBoussoleBacClassique {...props} />;
+}
+
+function MoteurBoussoleBacClassique({
   sujet,
   exercice,
   grille025,

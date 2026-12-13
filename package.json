@@ -5,7 +5,7 @@
   "type": "module",
   "description": "بوصلة العلوم Lite — تطبيق مراجعة مادة علوم الطبيعة والحياة — بكالوريا علوم تجريبية (الجزائر) — وفق بروتوكول المراجعة في 6 مراحل",
   "scripts": {
-    "dev": "vite --host --port 3000",
+    "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host --port 3000",
     "test": "vitest run && node --test scripts/verifier-inventaire-boussole.test.mjs",
@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "verifier:metriques": "node scripts/sync-metrics.mjs --check",
     "verifier:parite-rls": "node scripts/verifier-parite-rls.mjs",
-    "verifier:ux-bac": "node scripts/verifier-ux-bac.mjs"
+    "verifier:ux-bac": "node scripts/verifier-ux-bac.mjs",
+    "verifier:bac-antitriche": "node scripts/verifier-bac-antitriche.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

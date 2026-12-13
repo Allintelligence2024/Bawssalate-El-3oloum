@@ -266,7 +266,12 @@ export default defineConfig({
       '@noble/hashes/pbkdf2',
     ],
   },
-  server: { host: true, port: 3000, allowedHosts: true },
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+    hmr: process.env.DISABLE_HMR !== 'true',
+  },
   build: {
     target: 'es2022',
     outDir: 'dist',

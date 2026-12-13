@@ -24,6 +24,12 @@
   --studio-hero-bg: linear-gradient(155deg, #0c3527 0%, #09261c 56%, #071e16 100%);
   --studio-hero-sheen: radial-gradient(75% 58% at 50% 0%, rgba(52, 211, 153, 0.16) 0%, rgba(16, 185, 129, 0) 70%);
   --studio-hero-border: rgba(167, 243, 208, 0.16);
+  --studio-danger-ink: #9f1239;
+  --studio-danger-bg: rgba(244, 63, 94, 0.1);
+  --studio-danger-border: rgba(244, 63, 94, 0.42);
+  --studio-success-ink: #065f46;
+  --studio-success-bg: rgba(16, 185, 129, 0.12);
+  --studio-success-border: rgba(16, 185, 129, 0.45);
 }
 
 [data-theme='dark'] {
@@ -46,6 +52,12 @@
   --studio-hero-bg: linear-gradient(155deg, #103226 0%, #0c251c 56%, #081a13 100%);
   --studio-hero-sheen: radial-gradient(75% 58% at 50% 0%, rgba(52, 211, 153, 0.15) 0%, rgba(16, 185, 129, 0) 72%);
   --studio-hero-border: rgba(167, 243, 208, 0.12);
+  --studio-danger-ink: #fecdd3;
+  --studio-danger-bg: rgba(244, 63, 94, 0.18);
+  --studio-danger-border: rgba(251, 113, 133, 0.45);
+  --studio-success-ink: #a7f3d0;
+  --studio-success-bg: rgba(16, 185, 129, 0.16);
+  --studio-success-border: rgba(52, 211, 153, 0.45);
 }
 
 /* خلفية شاشة الأستوديو */

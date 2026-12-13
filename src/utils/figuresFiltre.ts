@@ -1,5 +1,5 @@
-// أدوات تصفية الوثائق حسب التمرين والجزء — خفيفة دون استيراد سجلّات الأرشيف.
-import type { Figure } from '../data/figuresSujets';
+// دوالّ تصفية وثائق البكالوريا حسب التمرين أو الجزء النشط دون استيراد الأرشيف الكامل.
+import type { Figure } from '../data/figuresSujetsPublies';
 
 export function figuresPourExercice(figures: Figure[], numeroExercice: number): Figure[] {
   const motif = `-e${numeroExercice}-`;
