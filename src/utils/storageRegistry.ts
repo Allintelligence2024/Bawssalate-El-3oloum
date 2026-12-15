@@ -1,8 +1,34 @@
 // src/utils/storageRegistry.ts
-// السجلّ المركزي الوحيد لمفاتيح وحدات V2/V3 (المنهجية، مختبر الفضول، وضع الإنقاذ، والتوجيه الذكي).
-// مصدر الحقيقة الموحّد لـ «مستواي»، XP، التصدير الاحتياطي (paquetExportComplet)، والاستيراد، والتصفير الكامل.
+// السجلّ المركزي الوحيد لمفاتيح التخزين النشطة (V3 + مفاتيح V2 الحية فقط).
+// مصدر الحقيقة الموحّد للتصدير الاحتياطي (paquetExportComplet)، الاستيراد، والتصفير الكامل «مسح كل بياناتي».
 
-export const CLES_V2 = [
+/** المفاتيح الـ 7 النشطة في البنية V3 (الأخطاء، المنهجية، حلقات الباك، الاستئناف، تقويم الوحدات، الكوتش). */
+export const CLES_V3_ACTIVES = [
+  'kunz_error_log_v1',
+  'kunz_methodo_v3',
+  'boussole_bac_episodes_scores_v1',
+  'boussole_bac_episodes_coches_v1',
+  'kunz_reprise_bac_v1',
+  'kunz_unite_controle10_v1',
+  'boussole_invitation_ignoree_v1',
+] as const;
+
+/** المفاتيح القليلة التي ما زالت حيّة من V2 (الوصفات، وضع الإنقاذ، سلّم الباك، الشعبة). */
+export const CLES_V2_ACTIVES = [
+  'boussole_prescriptions_v1',
+  'boussole_survie_examen_v1',
+  'boussole_bac_bareme_v1',
+  'boussole_filiere_bac_v1',
+] as const;
+
+/** القائمة البيضاء النشطة للتصدير والاستيراد الكامل. */
+export const CLES_V2 = [...CLES_V3_ACTIVES, ...CLES_V2_ACTIVES] as const;
+
+/**
+ * مفاتيح V2 الميتة المحذوفة من التصدير وحساب XP،
+ * مع الاحتفاظ بقائمتها لتنظيفها نهائيًا عند تنفيذ «مسح كل بياناتي».
+ */
+export const CLES_V2_OBSOLETES = [
   'kunz_methodo_kitfi_v1',
   'boussole_sprint_methodo_v1',
   'boussole_redaction_zero_piege_v1',
@@ -10,7 +36,6 @@ export const CLES_V2 = [
   'boussole_scenarios_temps_bac_v1',
   'boussole_analyse_prof_v1',
   'boussole_kitfi_vague1_v1',
-  'boussole_filiere_bac_v1',
   'boussole_diag_methodo_v1',
   'boussole_radar_doc_v1',
   'boussole_moustakchif_mode_v1',
@@ -18,20 +43,36 @@ export const CLES_V2 = [
   'kunz_labo_reponse_v1',
   'boussole_sim_complet_v1',
   'kunz_labo_curiosite_v1',
-  'boussole_prescriptions_v1',
-  'boussole_survie_examen_v1',
-  'boussole_bac_bareme_v1',
 ] as const;
 
+export type CleV3Active = (typeof CLES_V3_ACTIVES)[number];
 export type CleV2 = (typeof CLES_V2)[number];
 
-const CLES_V2_SET = new Set<string>(CLES_V2);
+const CLES_ACTIVES_SET = new Set<string>(CLES_V2);
 
-export function estCleV2Autorisee(cle: string): boolean {
-  return CLES_V2_SET.has(cle);
+const EVENEMENTS_MAJ_V3 = [
+  'kunz:error-log-maj',
+  'kunz:methodo-v3-maj',
+  'boussole:bac-episodes-maj',
+  'kunz:reprise-bac-maj',
+] as const;
+
+function notifierMajStoresV3(): void {
+  if (typeof window === 'undefined') return;
+  for (const nomEvt of EVENEMENTS_MAJ_V3) {
+    try {
+      window.dispatchEvent(new CustomEvent(nomEvt));
+    } catch {
+      // تجاهل آمن في بيئات غير المتصفح
+    }
+  }
 }
 
-/** يقرأ كل مفاتيح V2/V3 الموجودة فعليًا في localStorage لإدراجها في النسخة الاحتياطية. */
+export function estCleV2Autorisee(cle: string): boolean {
+  return CLES_ACTIVES_SET.has(cle);
+}
+
+/** يقرأ كل مفاتيح V3/V2 النشطة الموجودة فعليًا في localStorage لإدراجها في النسخة الاحتياطية. */
 export function exporterDonneesV2(): Record<string, string> {
   const resultat: Record<string, string> = {};
   if (typeof localStorage === 'undefined') return resultat;
@@ -46,7 +87,7 @@ export function exporterDonneesV2(): Record<string, string> {
   return resultat;
 }
 
-/** يستعيد فقط المفاتيح المسموح بها من القائمة البيضاء، ويزيل ما لم يعد موجودًا في النسخة. */
+/** يستعيد فقط المفاتيح النشطة المسموح بها من القائمة البيضاء، ويزيل ما لم يعد موجودًا في النسخة. */
 export function restaurerDonneesV2(donnees?: Record<string, string>): void {
   if (!donnees || typeof localStorage === 'undefined') return;
   for (const cle of CLES_V2) {
@@ -60,102 +101,18 @@ export function restaurerDonneesV2(donnees?: Record<string, string>): void {
       // تجاهل آمن عند امتلاء التخزين
     }
   }
+  notifierMajStoresV3();
 }
 
-/** يمسح كل مفاتيح V2/V3 عند «مسح كل بياناتي» من إعدادات «مستواي». */
+/** يمسح كل المفاتيح النشطة (V3 + V2 الحية) وكذلك مفاتيح V2 القديمة عند «مسح كل بياناتي». */
 export function viderDonneesV2(): void {
   if (typeof localStorage === 'undefined') return;
-  for (const cle of CLES_V2) {
+  for (const cle of [...CLES_V2, ...CLES_V2_OBSOLETES]) {
     try {
       localStorage.removeItem(cle);
     } catch {
       // تجاهل آمن
     }
   }
-}
-
-function compterTableauStrings(brut: string | null): number {
-  if (!brut) return 0;
-  try {
-    const parsed: unknown = JSON.parse(brut);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string').length : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function compterChampsTableaux(brut: string | null, champs: readonly string[]): number {
-  if (!brut) return 0;
-  try {
-    const parsed: unknown = JSON.parse(brut);
-    if (!parsed || typeof parsed !== 'object') return 0;
-    const obj = parsed as Record<string, unknown>;
-    let n = 0;
-    for (const champ of champs) {
-      const val = obj[champ];
-      if (Array.isArray(val)) {
-        n += val.filter((x) => typeof x === 'string').length;
-      }
-    }
-    return n;
-  } catch {
-    return 0;
-  }
-}
-
-/**
- * يحسب عدد أنشطة وحدات V2 المنجزة (ورشات المنهجية الموحّدة + بطاقات مختبر الفضول)
- * بشكل حتمي وآمن في المتصفح والاختبارات دون استيراد ملفات البيانات الثقيلة، لتغذية `xpDe` و`detailXp`.
- */
-export function compterActivitesV2(): number {
-  if (typeof localStorage === 'undefined') return 0;
-  let total = 0;
-  try {
-    total += compterChampsTableaux(localStorage.getItem('kunz_labo_reponse_v1'), [
-      'verbesReussis',
-      'documentsFaits',
-      'copiesFaites',
-    ]);
-    total += compterChampsTableaux(localStorage.getItem('kunz_methodo_kitfi_v1'), [
-      'tachesReussies',
-      'schemasQuizReussis',
-    ]);
-    total += compterChampsTableaux(localStorage.getItem('boussole_kitfi_pro_v1'), [
-      'surligneurReussis',
-      'squelettesReussis',
-      'studioTextesReussis',
-      'rayonsXReussis',
-      'traducteurReussis',
-    ]);
-    total += compterChampsTableaux(localStorage.getItem('boussole_kitfi_vague1_v1'), [
-      'cameleonsReussis',
-      'clausesReussies',
-      'conclusionsReussies',
-      'validationsReussies',
-      'plansDoublesReussis',
-      'duosReussis',
-    ]);
-    total += compterTableauStrings(localStorage.getItem('boussole_analyse_prof_v1'));
-    total += compterTableauStrings(localStorage.getItem('boussole_radar_doc_v1'));
-    total += compterTableauStrings(localStorage.getItem('boussole_redaction_zero_piege_v1'));
-    total += compterTableauStrings(localStorage.getItem('boussole_scenarios_temps_bac_v1'));
-  } catch {
-    // تجاهل آمن
-  }
-  try {
-    const brutCuriosite = localStorage.getItem('kunz_labo_curiosite_v1');
-    if (brutCuriosite) {
-      const parsed: unknown = JSON.parse(brutCuriosite);
-      if (parsed && typeof parsed === 'object') {
-        if (Array.isArray(parsed)) {
-          total += parsed.length;
-        } else {
-          total += Object.values(parsed as Record<string, unknown>).filter(Boolean).length;
-        }
-      }
-    }
-  } catch {
-    // تجاهل آمن
-  }
-  return total;
+  notifierMajStoresV3();
 }

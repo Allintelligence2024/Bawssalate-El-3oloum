@@ -1,28 +1,43 @@
-// بطاقات المجالات الـ 3 المصوّرة (3 مجالات ← 11 وحدة رسمية) — صفر SVG، صور PNG مخصّصة، أكورديون CSS Grid سلس.
+// بطاقات المجالات الـ 3 بالخلفيات العلمية الحقيقية (ADN · الطاقة · التكتونية)
+// مع قناع RTL داكن يضمن تباينًا >= 7:1، ودون أي عدّادات تمارين مقلقة (0/76).
 
 import { useState } from 'react';
-import { BANNIERES_DOMAINES } from '../../data/progressAssets';
 import type { NoeudDomaineArbre, StatutNoeud } from '../../utils/arbreAnalyse';
 import { nb } from '../../utils/dates';
-import type { DiagnosticUnite, StatutUniteHonnete } from '../../utils/etatEleve';
+import type { DiagnosticUnite } from '../../utils/etatEleve';
+import { computeUnitCardVisual, type UnitCardVisual } from '../../utils/unitCardState';
 import { BdiLtr } from '../BdiLtr';
+import UnitScienceIcon from '../icons/UnitScienceIcon';
 
 interface Props {
   domaines: NoeudDomaineArbre[];
   diagnosticParUnite?: Record<string, DiagnosticUnite>;
   onOuvrirUnite: (uniteId: string) => void;
-  onAllerExercices: (uniteId?: string) => void;
-  onDemarrerRevision: (lessonIds: string[]) => void;
+  onAllerExercices?: (uniteId?: string) => void;
+  onDemarrerRevision?: (lessonIds: string[]) => void;
 }
 
-function classeBadgeHonnete(statut: StatutUniteHonnete): string {
-  if (statut === 'maitrise') {
+const DOMAIN_BG_BY_ID: Record<string, string> = {
+  d1: '/assets/progress/domains/domain-1-proteines.webp',
+  d2: '/assets/progress/domains/domain-2-energie.webp',
+  d3: '/assets/progress/domains/domain-3-tectonique.webp',
+};
+
+function statutCompatDeVisuel(visuel: UnitCardVisual): StatutNoeud {
+  if (visuel.status === 'maitrise') return 'solide';
+  if (visuel.status === 'a_revoir') return 'fragile';
+  if (visuel.status === 'en_cours') return 'en_cours';
+  return 'vierge';
+}
+
+function classeBadgeVisuel(visuel: UnitCardVisual): string {
+  if (visuel.tone === 'emerald') {
     return 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)]';
   }
-  if (statut === 'moyen') {
+  if (visuel.tone === 'amber') {
     return 'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]';
   }
-  if (statut === 'faible') {
+  if (visuel.tone === 'danger') {
     return 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]';
   }
   return 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]';
@@ -46,10 +61,7 @@ export default function CartesDomaines({
   domaines,
   diagnosticParUnite,
   onOuvrirUnite,
-  onAllerExercices,
-  onDemarrerRevision,
 }: Props) {
-  // المجالات مطوية افتراضيًّا لتبقى الشاشة هادئة وتُفتح بنقرة ناعمة
   const [domaineOuvert, setDomaineOuvert] = useState<string | null>(null);
 
   return (
@@ -72,34 +84,26 @@ export default function CartesDomaines({
       <div className="space-y-3.5">
         {domaines.map((dom) => {
           const ouvert = domaineOuvert === dom.domaineId;
-          const banniere = BANNIERES_DOMAINES[dom.domaineId];
           const estVierge = dom.statut === 'vierge';
+          const bgImg = DOMAIN_BG_BY_ID[dom.domaineId] ?? DOMAIN_BG_BY_ID.d1;
 
           return (
             <article key={dom.domaineId} className="progress-domain-card">
-              {/* ترويسة المجال المصوّرة مع حماية AAA لتباين النص وحدود تركيز دائرية نظيفة */}
+              {/* ترويسة المجال بالخلفية العلمية وقناع RTL داكن >= 7:1 */}
               <button
                 type="button"
                 onClick={() => setDomaineOuvert(ouvert ? null : dom.domaineId)}
                 aria-expanded={ouvert}
                 data-testid={`domain-card-toggle-${dom.domaineId}`}
+                data-domain-bg={bgImg}
+                style={{
+                  ['--domain-bg-img' as string]: `url('${bgImg}')`,
+                  backgroundImage: `linear-gradient(270deg, rgba(7, 28, 21, 0.94) 0%, rgba(7, 28, 21, 0.78) 58%, rgba(7, 28, 21, 0.38) 100%), url('${bgImg}')`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'left center',
+                }}
                 className="group relative flex min-h-[104px] w-full items-center justify-between gap-3 overflow-hidden rounded-2xl p-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:ring-inset sm:p-5"
               >
-                {banniere && (
-                  <img
-                    src={banniere.image}
-                    alt=""
-                    aria-hidden="true"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-left opacity-95 transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                )}
-                <div
-                  className="progress-domain-scrim pointer-events-none absolute inset-0"
-                  aria-hidden="true"
-                />
-
                 <div className="relative z-10 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-naskh text-base font-black text-white sm:text-lg">
@@ -117,12 +121,12 @@ export default function CartesDomaines({
                       }`}
                     >
                       {estVierge
-                        ? `ابدأ الآن · ${nb(dom.unites.length)} وحدات`
+                        ? `${nb(dom.unites.length)} وحدات`
                         : dom.libelleStatut}
                     </span>
                   </div>
 
-                  {/* شريط تقدّم سائل + عدّاد بـ BdiLtr محمي من الانعكاس */}
+                  {/* شريط تقدّم سائل + عدّاد الدروس فقط */}
                   <div className="mt-3 flex items-center gap-3">
                     <div
                       className="h-2 flex-1 overflow-hidden rounded-full bg-white/16 ring-1 ring-white/10"
@@ -135,18 +139,18 @@ export default function CartesDomaines({
                         }}
                       />
                     </div>
-                    <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-black/25 px-2 py-0.5 text-xs font-extrabold text-emerald-50 backdrop-blur-sm">
+                    <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-black/35 px-2 py-0.5 text-xs font-extrabold text-emerald-50 backdrop-blur-sm">
                       <BdiLtr className="inline-block whitespace-nowrap">
                         {`${nb(dom.terminees)}/${nb(dom.lecons)}`}
                       </BdiLtr>
-                      <span>درس</span>
+                      <span>دروس</span>
                     </span>
                   </div>
                 </div>
 
-                {/* سهم CSS خالص داخل دائرة زجاجية */}
+                {/* سهم CSS داخل دائرة زجاجية */}
                 <span
-                  className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 bg-white/12 text-white backdrop-blur-sm transition-colors group-hover:bg-white/20"
+                  className="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 bg-black/30 text-white backdrop-blur-sm transition-colors group-hover:bg-black/45"
                   aria-hidden="true"
                 >
                   <span
@@ -156,7 +160,7 @@ export default function CartesDomaines({
                 </span>
               </button>
 
-              {/* أكورديون CSS Grid سلس (0fr -> 1fr) */}
+              {/* أكورديون الوحدات النظيف (دون عدّادات تمارين 0/76) */}
               <div
                 className="progress-accordion-grid"
                 data-open={ouvert ? 'true' : 'false'}
@@ -165,17 +169,35 @@ export default function CartesDomaines({
                 <div className="progress-accordion-inner">
                   <ul className="divide-y divide-[var(--studio-border)] border-t border-[var(--studio-border)] bg-[var(--studio-surface)] px-4 py-1 sm:px-5">
                     {dom.unites.map((u) => {
-                      const pctUnite =
-                        u.lecons > 0 ? Math.round((u.terminees / u.lecons) * 100) : 0;
+                      const diag = diagnosticParUnite?.[u.uniteId];
+                      const meilleurScorePct =
+                        diag && diag.meilleurScoreReelPct != null
+                          ? diag.meilleurScoreReelPct
+                          : diag?.mesureReelle && (diag.erreursActivesCount ?? 0) === 0
+                            ? diag.scoreReelPct
+                            : null;
+                      const visuel = computeUnitCardVisual({
+                        leconsTerminees: u.terminees,
+                        leconsTotal: u.lecons,
+                        erreursOuvertes: diag?.erreursActivesCount ?? 0,
+                        meilleurScorePct,
+                      });
+                      const statutVisuel = statutCompatDeVisuel(visuel);
+                      const largeurBarre =
+                        visuel.percent > 0 ? Math.max(10, Math.min(100, visuel.percent)) : 0;
+
                       return (
                         <li
                           key={u.uniteId}
-                          className="flex flex-wrap items-center justify-between gap-3 py-3"
+                          className="flex items-center justify-between gap-3 py-3"
                         >
+                          <UnitScienceIcon uniteId={u.uniteId} size={40} />
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`h-2 w-2 shrink-0 rounded-full ${pointStatutClass(u.statut)}`}
+                                data-testid={`unite-dot-statut-${u.uniteId}`}
+                                data-statut={statutVisuel}
+                                className={`h-2 w-2 shrink-0 rounded-full ${pointStatutClass(statutVisuel)}`}
                                 aria-hidden="true"
                               />
                               <button
@@ -183,93 +205,48 @@ export default function CartesDomaines({
                                 tabIndex={ouvert ? 0 : -1}
                                 data-testid={`arbre-unite-${u.uniteId}`}
                                 onClick={() => onOuvrirUnite(u.uniteId)}
-                                className="tnum text-start text-xs font-extrabold text-[var(--studio-ink)] underline-offset-2 transition-colors hover:text-[var(--studio-emerald)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 rounded-md sm:text-sm"
+                                className="tnum truncate text-start text-xs font-extrabold text-[var(--studio-ink)] underline-offset-2 transition-colors hover:text-[var(--studio-emerald)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 rounded-md sm:text-sm"
                               >
                                 الوحدة {nb(u.numero)} · {u.titre}
                               </button>
-                              {(() => {
-                                const diag = diagnosticParUnite?.[u.uniteId];
-                                const statut: StatutUniteHonnete = diag?.statut ?? 'non_commence';
-                                const libelle = diag?.libelleStatut ?? 'لم يبدأ';
-                                return (
-                                  <span
-                                    data-testid={`unite-statut-honnete-${u.uniteId}`}
-                                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-black ${classeBadgeHonnete(statut)}`}
-                                  >
-                                    <span>{libelle}</span>
-                                    {diag?.mesureReelle && diag.scoreReelPct !== null && (
-                                      <BdiLtr className="tnum">{`${diag.scoreReelPct}%`}</BdiLtr>
-                                    )}
-                                  </span>
-                                );
-                              })()}
                             </div>
 
-                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 ps-4">
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
                               <div
-                                className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--studio-border)]"
+                                className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--studio-border)]"
                                 aria-hidden="true"
                               >
                                 <div
-                                  className={`h-full rounded-full ${barreUniteClass(u.statut)}`}
-                                  style={{
-                                    width: `${Math.max(u.terminees > 0 ? 12 : 0, pctUnite)}%`,
-                                  }}
+                                  data-testid={`unite-bar-statut-${u.uniteId}`}
+                                  data-statut={statutVisuel}
+                                  className={`h-full rounded-full ${barreUniteClass(statutVisuel)}`}
+                                  style={{ width: `${largeurBarre}%` }}
                                 />
                               </div>
-                              <div className="tnum flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
-                                <span className="inline-flex items-center gap-1">
-                                  <span>دروس</span>
-                                  <BdiLtr className="font-extrabold text-[var(--studio-ink)]">
-                                    {`${nb(u.terminees)}/${nb(u.lecons)}`}
-                                  </BdiLtr>
-                                </span>
-                                <span className="text-[var(--studio-border-strong)]" aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-1">
-                                  <span>تمارين</span>
-                                  <BdiLtr className="font-extrabold text-[var(--studio-ink)]">
-                                    {`${nb(u.drillsFaits)}/${nb(u.drillsTotal)}`}
-                                  </BdiLtr>
-                                </span>
-                                {u.derniereNoteReadiness !== null && (
-                                  <>
-                                    <span className="text-[var(--studio-border-strong)]" aria-hidden="true">·</span>
-                                    <span className="inline-flex items-center gap-1">
-                                      <span>جاهزية</span>
-                                      <BdiLtr className="font-extrabold text-[var(--studio-emerald)]">
-                                        {`${u.derniereNoteReadiness.toFixed(1)}/20`}
-                                      </BdiLtr>
-                                    </span>
-                                  </>
-                                )}
-                                {u.fragiles.length > 0 && (
-                                  <span className="font-extrabold text-[var(--studio-danger-ink)]">
-                                    · {nb(u.fragiles.length)} هشّ
-                                  </span>
-                                )}
-                              </div>
+                              <span className="tnum inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
+                                <BdiLtr className="font-extrabold text-[var(--studio-ink)]">
+                                  {`${nb(u.terminees)}/${nb(u.lecons)}`}
+                                </BdiLtr>
+                                <span>دروس</span>
+                              </span>
+                              <span
+                                data-testid={`unite-statut-honnete-${u.uniteId}`}
+                                data-statut={statutVisuel}
+                                className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[10px] font-black ${classeBadgeVisuel(visuel)}`}
+                              >
+                                {visuel.labelAr}
+                              </span>
                             </div>
                           </div>
 
-                          {u.fragiles.length > 0 ? (
-                            <button
-                              type="button"
-                              tabIndex={ouvert ? 0 : -1}
-                              onClick={() => onDemarrerRevision(u.fragiles)}
-                              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] px-3 text-xs font-extrabold text-[var(--studio-danger-ink)] transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
-                            >
-                              ثبّت الآن ←
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              tabIndex={ouvert ? 0 : -1}
-                              onClick={() => onAllerExercices(u.uniteId)}
-                              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-extrabold text-[var(--studio-success-ink)] transition-all hover:border-[var(--studio-emerald)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
-                            >
-                              تمارين ←
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            tabIndex={ouvert ? 0 : -1}
+                            onClick={() => onOuvrirUnite(u.uniteId)}
+                            className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-extrabold text-[var(--studio-success-ink)] transition-all hover:border-[var(--studio-emerald)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                          >
+                            افتح ←
+                          </button>
                         </li>
                       );
                     })}

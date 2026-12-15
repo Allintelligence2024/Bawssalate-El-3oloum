@@ -43,13 +43,6 @@ describe('V5 One-Road — القانون 2: إلغاء شاشات الإعداد
     assert.equal(src.includes('{!session &&'), false, 'شاشة الإعداد المسبقة ما زالت في ModeYoutubeCompanion');
     assert.ok(src.includes('yt-unit-select'), 'مبدّل الوحدة السريع مفقود في ModeYoutubeCompanion');
   });
-
-  it('Fakh يبدأ مباشرة في jeu بلا شاشة choix', () => {
-    const src = lireCode('src/components/Fakh.tsx');
-    assert.ok(src.includes("useState<Phase>('jeu')"), 'Fakh لا يبدأ مباشرة في jeu');
-    assert.equal(src.includes("phase === 'choix'"), false, 'شاشة choix ما زالت موجودة في Fakh');
-    assert.ok(src.includes('fakh-unit-select'), 'مبدّل الوحدة السريع مفقود في Fakh');
-  });
 });
 
 describe('V5 One-Road — القانون 3 و4: قاعدة 80/20 وجولات الـ 5 أسئلة', () => {

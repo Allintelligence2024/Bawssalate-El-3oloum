@@ -5,6 +5,7 @@
 // أو وسم «غير ممتحن فيه» + زر قراءة صوتية + جسر «تابع مع المستكشف».
 
 import { useEffect, useState } from 'react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import {
   SUGGESTIONS_GLOSSAIRE,
   chercherMotGlossaire,
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const [requete, setRequete] = useState('');
   const [entree, setEntree] = useState<EntreeGlossaireMoustakchif | null>(null);
   const [introuvable, setIntrouvable] = useState<string | null>(null);

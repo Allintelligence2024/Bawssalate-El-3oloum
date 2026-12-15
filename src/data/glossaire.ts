@@ -44,8 +44,8 @@ export const GLOSSAIRE: TermeGlossaire[] = [
   { ar: 'النمط الظاهري', fr: 'phénotype' },
   { ar: 'تساوي السيادة', fr: 'codominance' },
   { ar: 'النمط الفرداني', fr: 'haplotype' },
-  { ar: 'Introns', fr: 'introns' },
-  { ar: 'Exons', fr: 'exons' },
+  { ar: 'القطع غير الدالة (إنترونات)', fr: 'introns' },
+  { ar: 'القطع الدالة (إكسونات)', fr: 'exons' },
 
   // ── الوحدة 2 · البروتينات ──
   { ar: 'أمفوتيري', fr: 'amphotère' },

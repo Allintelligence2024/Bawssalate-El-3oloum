@@ -33,11 +33,7 @@ interface Props {
   /** الوحدة المستهدفة للتمرير التلقائي إليها عند القدوم من «مستواي». */
   uniteInitiale?: string;
   onItemReussi: (id: string, erreurs?: number) => void;
-  onOuvrirAtelier: () => void;
   onOuvrirAtelierCarte?: (atelierId: string) => void;
-  onOuvrirImmunite: () => void;
-  onOuvrirOrogenese: () => void;
-  onOuvrirStructureTerre: () => void;
   onOuvrirMethodo: () => void;
   onOuvrirUltimes: () => void;
   onOuvrirFlashcards: () => void;
@@ -63,11 +59,7 @@ export default function Exercices({
   vueInitiale = 'liste',
   uniteInitiale,
   onItemReussi,
-  onOuvrirAtelier,
   onOuvrirAtelierCarte,
-  onOuvrirImmunite,
-  onOuvrirOrogenese,
-  onOuvrirStructureTerre,
   onOuvrirLecon,
 }: Props) {
   const [vue, setVue] = useState<Vue>(() => ({ type: vueInitiale }));
@@ -181,14 +173,7 @@ export default function Exercices({
   // ───────────── ورشات الخرائط الذهنية (30 خريطة بصرية تفاعلية تغطّي الوحدات الـ 11) ─────────────
   if (vue.type === 'ateliers') {
     const ouvrirAtelierParId = (id: string) => {
-      if (onOuvrirAtelierCarte) {
-        onOuvrirAtelierCarte(id);
-        return;
-      }
-      if (id === 'immunite') onOuvrirImmunite();
-      else if (id === 'orogenese') onOuvrirOrogenese();
-      else if (id === 'structure') onOuvrirStructureTerre();
-      else onOuvrirAtelier();
+      onOuvrirAtelierCarte?.(id);
     };
 
     const total = LISTE_ATELIERS_CARTES.length;

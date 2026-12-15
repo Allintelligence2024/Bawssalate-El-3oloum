@@ -8,12 +8,12 @@
 // صفر SVG في الواجهة، صفر عبارات تحفيزية، صفر أقفال مزدوجة.
 
 import { useEffect, useMemo, useState } from 'react';
+import { FileText, LineChart, Timer } from 'lucide-react';
 import {
   NOMBRE_SUJETS_PUBLIES,
   SUJETS_PUBLIES,
   calculerBilanEpisodesSujet,
 } from '../data/bac/publies';
-import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Etat } from '../types';
 import {
   EVENT_BAC_EPISODES_MAJ,
@@ -32,10 +32,10 @@ import { BdiLtr } from './BdiLtr';
 import RappelTroisQuestions from './RappelTroisQuestions';
 import CarnetPocheMethodo from './methodologie/CarnetPocheMethodo';
 import MethodeExpressPanel, { type ModuleAcademieActif } from './methodologie/MethodeExpressPanel';
+import type { MouleSqueletteId } from '../data/methodologie/academie8Min';
 
 interface Props {
   etat: Etat;
-  onOuvrirSession3Min?: () => void;
   onResultatKafaa?: (
     key: string,
     qualite: Qualite,
@@ -44,8 +44,6 @@ interface Props {
   ) => void;
   onDemarrerRevueCroisee?: () => void;
   onChoisirDefi?: (type: TypeDefi) => void;
-  onDemarrerKouest?: (lessonId: string) => void;
-  onSprint3Min?: () => void;
   onAllerExercices?: () => void;
   onOuvrirUltimes: () => void;
   onOuvrirSujetsBac?: (simulationDirecte?: boolean) => void;
@@ -54,7 +52,6 @@ interface Props {
   onOuvrirAnalyse60s?: (uniteId?: string) => void;
   onOuvrirLaboRedaction?: () => void;
   onOuvrirSalleExamen?: () => void;
-  onOuvrirExamBlanc?: () => void;
   onOuvrirBaniTexte?: (uniteId?: string) => void;
   onOuvrirReadiness?: (uniteId?: string) => void;
   onOuvrirYoutubeCheck?: (uniteId?: string) => void;
@@ -65,12 +62,12 @@ interface Props {
   onOuvrirSyntheses?: () => void;
   onOuvrirAteliersCartes?: () => void;
   onOuvrirSchemas: () => void;
-  onOuvrirFakh: () => void;
   ouvertRappel3q?: boolean;
   onTravailEffectue?: () => void;
   onOuvrirLecon?: (lessonId: string) => void;
   passActif?: boolean;
   stationMethodoInitiale?: ModuleAcademieActif;
+  mouleSqueletteInitial?: MouleSqueletteId;
   onStationMethodoConsommee?: () => void;
   onStationActiveChange?: (active: boolean) => void;
 }
@@ -90,6 +87,7 @@ export default function Tadarobati({
   onOuvrirLecon,
   passActif: passProp,
   stationMethodoInitiale = null,
+  mouleSqueletteInitial,
   onStationMethodoConsommee,
   onStationActiveChange,
 }: Props) {
@@ -234,6 +232,7 @@ export default function Tadarobati({
             onOuvrirSujetBacCible={ouvrirBacCible}
             onTravailEffectue={onTravailEffectue}
             moduleInitial={stationMethodoInitiale}
+            mouleSqueletteInitial={mouleSqueletteInitial}
             onModuleInitialConsomme={onStationMethodoConsommee}
             onStationActiveChange={onStationActiveChange}
           />
@@ -277,17 +276,10 @@ export default function Tadarobati({
               </div>
 
               <div
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-14 sm:w-14"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-emerald-200/18 bg-emerald-400/12 text-emerald-200 sm:h-14 sm:w-14"
                 aria-hidden="true"
               >
-                <img
-                  src={ICONES_STUDIO.examPaper}
-                  alt=""
-                  width={44}
-                  height={44}
-                  decoding="async"
-                  className="h-full w-full object-contain"
-                />
+                <FileText className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
               </div>
             </div>
 
@@ -353,17 +345,10 @@ export default function Tadarobati({
               style={{ '--studio-stagger': 1.5 } as React.CSSProperties}
             >
               <div
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
                 aria-hidden="true"
               >
-                <img
-                  src={ICONES_STUDIO.labFlask}
-                  alt=""
-                  width={32}
-                  height={32}
-                  decoding="async"
-                  className="h-full w-full object-contain"
-                />
+                <LineChart className="h-5 w-5" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -394,16 +379,11 @@ export default function Tadarobati({
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2">
-                  <img
-                    src={ICONES_STUDIO.timer}
-                    alt=""
-                    aria-hidden="true"
-                    width={28}
-                    height={28}
-                    decoding="async"
-                    className="h-full w-full object-contain"
-                  />
+                <div
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]"
+                  aria-hidden="true"
+                >
+                  <Timer className="h-5 w-5" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">

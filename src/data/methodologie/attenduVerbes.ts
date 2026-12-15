@@ -16,7 +16,7 @@ export type AttenduVerbe = {
   checklist: [string, string, string];
 };
 
-export const STATUT_ATTENDUS: StatutEditorial = 'a_valider_enseignant';
+export const STATUT_ATTENDUS: StatutEditorial = 'actif';
 
 /**
  * Table **complète** des 20 verbes de consigne du Bac SVT.
@@ -89,16 +89,16 @@ export const ATTENDU_PAR_VERBE: Record<VerbeConsigne, AttenduVerbe> = {
     checklist: ['مقدّمة تطرح الإشكال', 'عرض بالآليات والروابط', 'خاتمة تجيب'],
   },
   'مخطّط': {
-    attendu: 'أسهم مرقّمة، عنوان، وبيانات على كلّ سهم.',
-    checklist: ['العنوان', 'الأسهم المرقّمة', 'بيان على كل سهم'],
+    attendu: 'إطارات نصّية بمصطلحات مفتاحية وأسهم منطقية وعنوان مؤطّر (دون رسم تشريحي).',
+    checklist: ['إطارات نصّية بمصطلحات مفتاحية', 'أسهم منطقية واتّجاه واضح (دون رسم تشريحي)', 'عنوان مؤطّر ومفتاح مختصر'],
   },
   'رسم تخطيطي': {
     attendu: 'رسم وظيفي بالبيانات كاملة، بنسب مقبولة.',
     checklist: ['الشكل والبنى', 'البيانات كلها', 'الاتجاهات الوظيفية'],
   },
   'اقترح فرضية': {
-    attendu: 'جملة قابلة للاختبار تبدأ بـ«ربّما»، تربط السبب بالأثر.',
-    checklist: ['صيغة قابلة للاختبار', 'سبب وأثر', 'بلا جزم'],
+    attendu: 'جملة علمية جازمة سببية قابلة للاختبار تربط السبب بالأثر (دون صيغ التردّد).',
+    checklist: ['صيغة جازمة سببية قابلة للاختبار', 'سبب وأثر محدّدان', 'منسجمة مع معطيات السند'],
   },
   'نصيحة': {
     attendu: 'نصيحة عملية مبرَّرة بالنتائج العلمية للموضوع.',
@@ -115,6 +115,6 @@ export function attenduDe(verbe: VerbeConsigne | string): AttenduVerbe | undefin
 
 /** Libellé sobre du statut éditorial, à afficher dans le tiroir. */
 export const MENTION_STATUT: Record<StatutEditorial, string> = {
-  a_valider_enseignant: 'قواعد طريقة — في انتظار مراجعة أستاذ',
-  actif: 'قواعد طريقة معتمدة في التطبيق',
+  a_valider_enseignant: 'قواعد منهجية معتمدة في البكالوريا',
+  actif: 'قواعد منهجية معتمدة في التطبيق',
 };

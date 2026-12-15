@@ -5,7 +5,11 @@ import { obtenirRappelCours20s } from '../../data/bac/boussoleEngine';
 import type { Grille025Exercice } from '../../data/bac/microTachesBac';
 import type { ExerciceOfficiel, SujetOfficiel } from '../../data/sujetsOfficiels';
 import { nb } from '../../utils/dates';
-import { enregistrerErreurBoucle, type CompetenceONEC } from '../../utils/errorLog';
+import {
+  cloreErreursParRemediation,
+  enregistrerErreurBoucle,
+  type CompetenceONEC,
+} from '../../utils/errorLog';
 import {
   calculerScoreGrilleAntitriche,
   evaluerQuestionAntitriche,
@@ -194,6 +198,23 @@ export default function MoteurBacUniversel({
     const obtenuQuestion = Object.values(bilanQ.criteres).reduce((acc, c) => acc + c.pointsObtenus, 0);
     const scorePctQuestion = maxQuestion > 0 ? Math.round((obtenuQuestion / maxQuestion) * 100) : 0;
     const attemptsQuestion = essaisCumules.length > 0 ? Math.max(1, ...essaisCumules) : 1;
+    if (scorePctQuestion >= 80) {
+      cloreErreursParRemediation({
+        sourceId: `${sujet.id}:e${exercice.numero}:${question.id}`,
+        uniteId: spec.uniteId,
+        competence: compQuestion,
+        sourceType: 'bac',
+      });
+    }
+    const scorePctEx =
+      bilanEx.bareme > 0 ? Math.round((bilanEx.noteObtenue / bilanEx.bareme) * 100) : 0;
+    if (estDerniereQuestion && scorePctEx >= 80) {
+      cloreErreursParRemediation({
+        sourcePrefix: `${sujet.id}:e${exercice.numero}`,
+        uniteId: spec.uniteId,
+        sourceType: 'bac',
+      });
+    }
     trackTelemetryEvent('bac_answer', {
       sujetId: sujet.id,
       exercice: exercice.numero,

@@ -9,7 +9,7 @@
 
 import { UNITES } from '../data/programme';
 import type { Etat } from '../types';
-import { chargerScoresEpisodesBac } from './bacEpisodes';
+import { chargerScoresEpisodesBac, INDEX_EPISODES_BAC, type IndexEpisodeBac } from './bacEpisodes';
 import { aujourdhui, differenceJours } from './dates';
 import {
   chargerErrorLog,
@@ -27,6 +27,8 @@ import {
   type BilanBoucle,
 } from './prescriptions';
 import type { StorageLike } from './profilErreurs';
+
+export { INDEX_EPISODES_BAC, type IndexEpisodeBac };
 
 export type PhaseAnnee = 'debut' | 'croisiere' | 'creux' | 'sprint_bac';
 
@@ -55,43 +57,6 @@ export const POIDS_BAC_UNITE: Record<string, number> = {
   u10: 4, // التحوّل وعلاقته بالتكتونية
   u11: 4, // الجيولوجيا التطبيقية
 };
-
-export interface IndexEpisodeBac {
-  sujetId: string;
-  annee: number;
-  numero: 1 | 2;
-  exoNum: 1 | 2 | 3;
-  unites: readonly string[];
-  label: string;
-}
-
-/** فهرس خفيف (~1 ك.ب) يربط المواضيع الـ 8 الرسمية بوحداتها دون استيراد نصوص المواضيع في حزمة القالب. */
-export const INDEX_EPISODES_BAC: readonly IndexEpisodeBac[] = [
-  { sujetId: '2026-1', annee: 2026, numero: 1, exoNum: 1, unites: ['u2', 'u1'], label: 'باك 2026 · م1 · التمرين 1' },
-  { sujetId: '2026-1', annee: 2026, numero: 1, exoNum: 2, unites: ['u3', 'u2'], label: 'باك 2026 · م1 · التمرين 2' },
-  { sujetId: '2026-1', annee: 2026, numero: 1, exoNum: 3, unites: ['u6'], label: 'باك 2026 · م1 · التمرين 3' },
-  { sujetId: '2026-2', annee: 2026, numero: 2, exoNum: 1, unites: ['u6'], label: 'باك 2026 · م2 · التمرين 1' },
-  { sujetId: '2026-2', annee: 2026, numero: 2, exoNum: 2, unites: ['u5', 'u2'], label: 'باك 2026 · م2 · التمرين 2' },
-  { sujetId: '2026-2', annee: 2026, numero: 2, exoNum: 3, unites: ['u4'], label: 'باك 2026 · م2 · التمرين 3' },
-  { sujetId: '2025-1', annee: 2025, numero: 1, exoNum: 1, unites: ['u1'], label: 'باك 2025 · م1 · التمرين 1' },
-  { sujetId: '2025-1', annee: 2025, numero: 1, exoNum: 2, unites: ['u6'], label: 'باك 2025 · م1 · التمرين 2' },
-  { sujetId: '2025-1', annee: 2025, numero: 1, exoNum: 3, unites: ['u5'], label: 'باك 2025 · م1 · التمرين 3' },
-  { sujetId: '2025-2', annee: 2025, numero: 2, exoNum: 1, unites: ['u7'], label: 'باك 2025 · م2 · التمرين 1' },
-  { sujetId: '2025-2', annee: 2025, numero: 2, exoNum: 2, unites: ['u3', 'u2'], label: 'باك 2025 · م2 · التمرين 2' },
-  { sujetId: '2025-2', annee: 2025, numero: 2, exoNum: 3, unites: ['u4'], label: 'باك 2025 · م2 · التمرين 3' },
-  { sujetId: '2024-1', annee: 2024, numero: 1, exoNum: 1, unites: ['u4', 'u1'], label: 'باك 2024 · م1 · التمرين 1' },
-  { sujetId: '2024-1', annee: 2024, numero: 1, exoNum: 2, unites: ['u5'], label: 'باك 2024 · م1 · التمرين 2' },
-  { sujetId: '2024-1', annee: 2024, numero: 1, exoNum: 3, unites: ['u2', 'u1'], label: 'باك 2024 · م1 · التمرين 3' },
-  { sujetId: '2024-2', annee: 2024, numero: 2, exoNum: 1, unites: ['u1'], label: 'باك 2024 · م2 · التمرين 1' },
-  { sujetId: '2024-2', annee: 2024, numero: 2, exoNum: 2, unites: ['u6', 'u3'], label: 'باك 2024 · م2 · التمرين 2' },
-  { sujetId: '2024-2', annee: 2024, numero: 2, exoNum: 3, unites: ['u4'], label: 'باك 2024 · م2 · التمرين 3' },
-  { sujetId: '2023-1', annee: 2023, numero: 1, exoNum: 1, unites: ['u5'], label: 'باك 2023 · م1 · التمرين 1' },
-  { sujetId: '2023-1', annee: 2023, numero: 1, exoNum: 2, unites: ['u1', 'u3'], label: 'باك 2023 · م1 · التمرين 2' },
-  { sujetId: '2023-1', annee: 2023, numero: 1, exoNum: 3, unites: ['u3', 'u2'], label: 'باك 2023 · م1 · التمرين 3' },
-  { sujetId: '2023-2', annee: 2023, numero: 2, exoNum: 1, unites: ['u4'], label: 'باك 2023 · م2 · التمرين 1' },
-  { sujetId: '2023-2', annee: 2023, numero: 2, exoNum: 2, unites: ['u6'], label: 'باك 2023 · م2 · التمرين 2' },
-  { sujetId: '2023-2', annee: 2023, numero: 2, exoNum: 3, unites: ['u2', 'u3'], label: 'باك 2023 · م2 · التمرين 3' },
-];
 
 const EPISODE_MAP = new Map<string, IndexEpisodeBac>(
   INDEX_EPISODES_BAC.map((e) => [`${e.sujetId}:e${e.exoNum}`, e]),
@@ -124,6 +89,7 @@ export interface DiagnosticUnite {
   leconsTotal: number;
   bacEpisodesCount: number;
   bacScorePct: number | null;
+  meilleurScoreReelPct?: number | null;
   erreursActivesCount: number;
   erreursBacUnite: ErrorLogEntry[];
   prochaineLeconId: string;
@@ -490,6 +456,14 @@ export function assemblerEtatEleve(etat: Etat, options: OptionsEtatEleve = {}): 
       }
     }
 
+    const scoresEvaluationReels = [
+      bacScorePct,
+      derniereReadiness !== null ? Math.max(0, Math.min(100, Math.round((derniereReadiness / 20) * 100))) : null,
+      ctrl10 !== null ? Math.max(0, Math.min(100, Math.round((ctrl10 / 10) * 100))) : null,
+    ].filter((s): s is number => s !== null);
+    const meilleurScoreReelPct =
+      scoresEvaluationReels.length > 0 ? Math.max(...scoresEvaluationReels) : null;
+
     return {
       uniteId: u.id,
       numero: u.numero,
@@ -505,6 +479,7 @@ export function assemblerEtatEleve(etat: Etat, options: OptionsEtatEleve = {}): 
       leconsTotal,
       bacEpisodesCount,
       bacScorePct,
+      meilleurScoreReelPct,
       erreursActivesCount: errUnite.length,
       erreursBacUnite,
       prochaineLeconId,

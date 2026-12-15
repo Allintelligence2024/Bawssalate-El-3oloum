@@ -2,6 +2,7 @@
 // القراءة لا تُحتسب حصّة ولا تفتح القفل: البروتوكول يبقى بترتيبه.
 
 import { useMemo, useState } from 'react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import type { Etat } from '../types';
 import { rechercher, type FiltreRecherche } from '../utils/recherche';
 import { chercherGlossaire } from '../data/glossaire';
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function Recherche({ etat, onOuvrirLecon, onFermer, requeteInitiale }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const [q, setQ] = useState(requeteInitiale ?? '');
   const [filtre, setFiltre] = useState<FiltreRecherche>({});
   const resultats = useMemo(() => rechercher(q, 60, filtre), [q, filtre]);

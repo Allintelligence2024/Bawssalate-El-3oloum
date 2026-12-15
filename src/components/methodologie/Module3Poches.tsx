@@ -13,6 +13,7 @@ import {
 } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
+  cloreErreursSiStationReussie,
   enregistrerCartePoche,
   enregistrerErreurMethodo,
 } from '../../utils/methodoStore';
@@ -177,6 +178,9 @@ export default function Module3Poches({
     sonClic();
     if (index + 1 >= total) {
       sonApplaudissement();
+      const scoreSessionPct =
+        pointsMaxSession > 0 ? Math.round((pointsSession / pointsMaxSession) * 100) : 0;
+      cloreErreursSiStationReussie('poches', scoreSessionPct);
       setTermine(true);
       onTerminer?.();
       return;
@@ -419,7 +423,7 @@ export default function Module3Poches({
                       aria-hidden="true"
                       className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border text-[11px] font-black ${
                         cochee
-                          ? 'border-[var(--studio-brass)] bg-[var(--studio-brass)] text-white'
+                          ? 'border-[#047857] bg-[#047857] text-white'
                           : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)]'
                       }`}
                     >

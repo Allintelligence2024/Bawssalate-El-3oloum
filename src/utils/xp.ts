@@ -2,8 +2,9 @@
 // وبلا نسبة مئوية ولا سلسلة تُعرض كخسارة (القاعدة المضادة للقلق تبقى كاملة).
 
 import type { Etat } from '../types';
+import { chargerScoresEpisodesBac } from './bacEpisodes';
 import { ajouterJours, aujourdhui, differenceJours, nbGrand } from './dates';
-import { compterActivitesV2 } from './storageRegistry';
+import { calculerProgressionAcademie, chargerMethodoV3 } from './methodoStore';
 
 // مكوّنات الخبرة — كل واحدة لها حدّ معروف ليشعر التلميذ بما يكسبه.
 export const VALEURS = {
@@ -11,8 +12,7 @@ export const VALEURS = {
   lecon: 60, // درس مُتمّم كاملًا
   jalon: 200, // جسر وحدة مكتوب
   atelier: 150, // ورشة منجزة
-  atelierV2: 10, // ورشة منهجية موحّدة أو مختبر الفضول (V2)
-  drill: 3, // عنصر تدريب جيب عنه correctly
+  drill: 3, // عنصر تدريب أُجيب عنه بشكل صحيح
   demiHeure: 10, // كل نصف ساعة تركيز مسجّلة
   bacExercice: 6, // exercice du Bac terminé pas à pas (les étapes valent déjà 3/2/0)
   fakh: 2, // piège démasqué (juste ou piège, tant que le jugement est bon)
@@ -44,7 +44,6 @@ export function detailXp(etat: Etat): DetailXpLigne[] {
   }
   const jalons = Object.values(etat.jalons).filter((j) => j.fait).length;
   const ateliers = Object.values(etat.ateliers ?? {}).filter((a) => a.fait).length;
-  const activitesV2 = compterActivitesV2();
   const drills = Object.keys(etat.drills ?? {}).length;
   const minutesSures = Number.isFinite(etat.minutesTotales) ? Math.max(0, etat.minutesTotales) : 0;
   const demiHeures = Math.floor(minutesSures / 30);
@@ -57,6 +56,21 @@ export function detailXp(etat: Etat): DetailXpLigne[] {
   const bacExercices = Object.keys(etat.bacExercices ?? {}).length;
   const fakh = Object.keys(etat.fakh ?? {}).length;
   const fakhSeries = Object.keys(etat.fakhSeries ?? {}).length;
+
+  // مصدر الحقيقة الوحيد لنقاط المنهجية V3 وحلقات الباك الرسمية
+  const methodoProg = calculerProgressionAcademie(chargerMethodoV3());
+  const xpMethodoV3 =
+    methodoProg.faits > 0
+      ? Math.max(methodoProg.faits * 15, Math.round(methodoProg.pointsReelsTotal * 20))
+      : 0;
+
+  const bacEpisodesListe = Object.values(chargerScoresEpisodesBac()).filter(
+    (s) => s && (s.coches > 0 || s.note > 0),
+  );
+  const xpBacEpisodes = bacEpisodesListe.reduce(
+    (somme, ep) => somme + Math.max(25, Math.round(ep.note * 10)),
+    0,
+  );
 
   const lignes: DetailXpLigne[] = [
     { id: 'phase', label: 'مراحل مُنجزة', compte: phases, unitaire: VALEURS.phase, points: phases * VALEURS.phase },
@@ -71,13 +85,21 @@ export function detailXp(etat: Etat): DetailXpLigne[] {
     { id: 'demiHeure', label: 'تركيز مسجّل', compte: demiHeures, unitaire: VALEURS.demiHeure, points: demiHeures * VALEURS.demiHeure },
   ];
 
-  if (activitesV2 > 0) {
+  if (xpMethodoV3 > 0) {
     lignes.push({
-      id: 'methodoV2',
-      label: 'ورشات المنهجية والفضول',
-      compte: activitesV2,
-      unitaire: VALEURS.atelierV2,
-      points: activitesV2 * VALEURS.atelierV2,
+      id: 'methodoV3',
+      label: 'أكاديمية المنهجية',
+      compte: methodoProg.faits,
+      points: xpMethodoV3,
+    });
+  }
+
+  if (xpBacEpisodes > 0) {
+    lignes.push({
+      id: 'bacEpisodes',
+      label: 'حلقات الباك الرسمية',
+      compte: bacEpisodesListe.length,
+      points: xpBacEpisodes,
     });
   }
 

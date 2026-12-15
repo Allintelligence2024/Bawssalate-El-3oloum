@@ -10,7 +10,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { UNITE_PAR_ID, uniteDeLecon } from '../data/programme';
-import { attenduDe, MENTION_STATUT } from '../data/methodologie/attenduVerbes';
+import { attenduDe } from '../data/methodologie/attenduVerbes';
 import type { Etat } from '../types';
 import { titreLecon } from '../data/programme';
 import CarteLecon from './CarteLecon';
@@ -139,7 +139,6 @@ export default function TiroirBoussole({
                     </li>
                   ))}
                 </ol>
-                <p className="petit doux mt-3">{MENTION_STATUT.a_valider_enseignant}</p>
               </>
             ) : (
               <p className="petit doux">هذا الفعل ما عندوش بطاقة بعد — نمشيو بالقاعدة العامة: دليل، تفسير، استنتاج.</p>

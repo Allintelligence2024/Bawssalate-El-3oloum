@@ -48,7 +48,7 @@ const coquilleValide = u => typeof u === 'string' && COQUILLE.includes(u);
 // à la première ouverture de la leçon ou de la carte mentale. Une base R2 externe sort du
 // périmètre du worker (origine différente) : le cache HTTP du navigateur prend le relais.
 const illustrationValide = u => typeof u === 'string' &&
-  (/^(?:\/(?:lecons|mindmap)\/img\/[a-zA-Z0-9_.-]+\.(?:webp|svg)|\/lecons\/schemas\/[a-zA-Z0-9_.-]+\.webp)$/.test(u));
+  (/^(?:\/(?:lecons|mindmap)\/img\/[a-zA-Z0-9_.-]+\.(?:webp|svg)|\/lecons\/schemas\/[a-zA-Z0-9_.-]+\.webp|\/assets\/units\/[a-zA-Z0-9_.-]+\.webp)$/.test(u));
 // Phase 5 : les 65 MP3 (/audio/lecons/ et /audio/mourchid/) ne figurent dans aucun précache.
 // Ils sont servis à la demande (<audio preload="none">) et mis en cache après la première lecture.
 const audioValide = u => typeof u === 'string' &&

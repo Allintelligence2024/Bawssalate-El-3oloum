@@ -3,6 +3,7 @@
 // إلى جانب الملخّصات الصوتية، التصوّر العلمي، وتمارين الوحدة والباك في صفحة مستقلّة لكل وحدة.
 
 import { useEffect, useMemo, useState } from 'react';
+import { Headphones, Network } from 'lucide-react';
 import { useAudioGlobalOptional } from '../../context/AudioGlobalContext';
 import type { PisteAudioLecon } from '../../data/audioLecons';
 import { obtenirStudioUnitePack } from '../../data/bac/uniteStudioData';
@@ -14,12 +15,12 @@ import {
   titreLecon,
   type ItemChemin,
 } from '../../data/programme';
-import { ICONES_STUDIO } from '../../data/studioAssets';
 import type { Etat } from '../../types';
 import { chargerAudioLecons, lireAudioLeconsCache } from '../../utils/audioLeconsChargeur';
 import { urlAudioLecon } from '../../utils/audioUrl';
 import { nb } from '../../utils/dates';
 import {
+  cloreErreursParRemediation,
   enregistrerErreurBoucle,
   type ErrorLogEntry,
 } from '../../utils/errorLog';
@@ -67,7 +68,6 @@ interface Props {
   onVoirUnite: (uniteId: string) => void;
   onMarquerNoeudOr?: (cle: string) => void;
   onOuvrirMindmap: () => void;
-  onOuvrirLaboCuriosite?: () => void;
   onOuvrirAteliersCartes?: () => void;
   onOuvrirExamenDemain?: (uniteId: string) => void;
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
@@ -91,7 +91,6 @@ export default function UnitStudioWorkspace({
   onVoirUnite,
   onMarquerNoeudOr,
   onOuvrirMindmap,
-  onOuvrirLaboCuriosite,
   onOuvrirAteliersCartes,
   onOuvrirExamenDemain,
   onOuvrirSujetBacCible,
@@ -321,6 +320,9 @@ export default function UnitStudioWorkspace({
       );
       setDernierScore10(score);
       sauverScoreControle10(unite.id, score);
+      if (score >= 8) {
+        cloreErreursParRemediation({ uniteId: unite.id, sourceType: 'unite' });
+      }
     }
   }
 
@@ -525,16 +527,11 @@ export default function UnitStudioWorkspace({
             className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-right transition hover:bg-[var(--studio-surface-muted)]/60"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-1.5">
-                <img
-                  src={ICONES_STUDIO.audio}
-                  alt=""
-                  aria-hidden="true"
-                  width={22}
-                  height={22}
-                  decoding="async"
-                  className="h-full w-full object-contain"
-                />
+              <div
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
+                aria-hidden="true"
+              >
+                <Headphones className="h-4 w-4" strokeWidth={2} />
               </div>
               <div className="min-w-0">
                 <p className="font-naskh text-xs font-black text-[var(--studio-ink)] sm:text-sm">
@@ -1030,39 +1027,8 @@ export default function UnitStudioWorkspace({
         )}
       </section>
 
-      {/* التصوّر العلمي + حوصلة الوحدة (بطاقات مساعدة سريعة) */}
-      <section aria-label="التصوّر العلمي للوحدة" className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          data-testid="unit-studio-labs"
-          onClick={() => {
-            sonClic();
-            if (onOuvrirLaboCuriosite) onOuvrirLaboCuriosite();
-            else onVoirUnite(unite.id);
-          }}
-          className="studio-science-plate flex flex-col items-start gap-2.5 p-4 text-right"
-        >
-          <div className="grid h-11 w-11 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2">
-            <img
-              src={ICONES_STUDIO.labFlask}
-              alt=""
-              aria-hidden="true"
-              width={32}
-              height={32}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <div>
-            <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-[15px]">
-              تجارب تفاعلية
-            </h3>
-            <p className="mt-0.5 text-[11px] font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-              محاكاة الظواهر المخبرية
-            </p>
-          </div>
-        </button>
-
+      {/* التصوّر العلمي للوحدة (خرائط الفهم) */}
+      <section aria-label="التصوّر العلمي للوحدة" className="grid grid-cols-1 gap-3">
         <button
           type="button"
           data-testid="unit-studio-mindmap"
@@ -1071,18 +1037,13 @@ export default function UnitStudioWorkspace({
             if (onOuvrirAteliersCartes) onOuvrirAteliersCartes();
             else onOuvrirMindmap();
           }}
-          className="studio-science-plate flex flex-col items-start gap-2.5 p-4 text-right"
+          className="studio-science-plate flex items-center gap-3 p-4 text-right"
         >
-          <div className="grid h-11 w-11 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2">
-            <img
-              src={ICONES_STUDIO.mindmap}
-              alt=""
-              aria-hidden="true"
-              width={32}
-              height={32}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
+          <div
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
+            aria-hidden="true"
+          >
+            <Network className="h-5 w-5" strokeWidth={2} />
           </div>
           <div>
             <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-[15px]">

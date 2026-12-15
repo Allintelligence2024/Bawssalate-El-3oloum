@@ -17,7 +17,6 @@ const FICHIERS = [
   'src/utils/microNoeuds.ts',
   'src/utils/planDuJour.ts',
   'src/utils/evenements.ts',
-  'src/utils/accesSujets.ts',
   'src/data/briques/types.ts',
   'src/data/briques/u1.ts',
   'src/data/briques/sujet-2025-1.ts',

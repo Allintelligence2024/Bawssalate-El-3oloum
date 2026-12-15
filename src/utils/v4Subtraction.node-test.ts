@@ -44,11 +44,9 @@ describe('Sprint V4 — Copy-Diet & Plain Bac Arabic', () => {
     'src/components/Tadarobati.tsx',
     'src/components/SalleExamen.tsx',
     'src/components/ExamenReadiness.tsx',
-    'src/components/SimulationEpreuve.tsx',
     'src/components/Ana.tsx',
     'src/components/ArbreAnalyse.tsx',
     'src/components/ReglagesParcours.tsx',
-    'src/components/LaboratoireCuriosite.tsx',
     'src/components/methodologie/CarnetPocheMethodo.tsx',
     'src/components/methodologie/MethodeExpressPanel.tsx',
     'src/components/methodologie/GpsCopieSheet.tsx',
@@ -116,9 +114,12 @@ describe('Sprint V4 — Hygiène du dépôt', () => {
     'src/components/CarteStats.tsx',
     'src/components/CarteTropheesTactiques.tsx',
     'src/components/Fetes.tsx',
+    'src/components/LaboratoireCuriosite.tsx',
+    'src/data/methodologie/exercicesUnite1.ts',
+    'src/data/methodologie/verbesEtMethodes.ts',
   ];
 
-  it('les 11 composants morts sont bien supprimés', () => {
+  it('les composants et fichiers morts sont bien supprimés', () => {
     for (const fichier of composantsSupprimes) {
       assert.equal(
         existsSync(new URL(`../../${fichier}`, import.meta.url)),

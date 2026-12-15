@@ -4,10 +4,48 @@
 import { cleEpisodeBac, type ScoreEpisodeBac } from '../data/bac';
 
 export const CLE_SCORES_BAC_EPISODES = 'boussole_bac_episodes_scores_v1';
+export const CLE_COCHES_BAC_EPISODES = 'boussole_bac_episodes_coches_v1';
 const CLE_SCORES = CLE_SCORES_BAC_EPISODES;
-const CLE_COCHES = 'boussole_bac_episodes_coches_v1';
+const CLE_COCHES = CLE_COCHES_BAC_EPISODES;
 
 export const EVENT_BAC_EPISODES_MAJ = 'boussole:bac-episodes-maj';
+
+export interface IndexEpisodeBac {
+  sujetId: string;
+  annee: number;
+  numero: 1 | 2;
+  exoNum: 1 | 2 | 3;
+  unites: readonly string[];
+  label: string;
+}
+
+/** فهرس خفيف (~1 ك.ب) يربط المواضيع الـ 8 الرسمية بوحداتها دون استيراد نصوص المواضيع في حزمة القالب. */
+export const INDEX_EPISODES_BAC: readonly IndexEpisodeBac[] = [
+  { sujetId: '2026-1', annee: 2026, numero: 1, exoNum: 1, unites: ['u2', 'u1'], label: 'باك 2026 · م1 · التمرين 1' },
+  { sujetId: '2026-1', annee: 2026, numero: 1, exoNum: 2, unites: ['u3', 'u2'], label: 'باك 2026 · م1 · التمرين 2' },
+  { sujetId: '2026-1', annee: 2026, numero: 1, exoNum: 3, unites: ['u6'], label: 'باك 2026 · م1 · التمرين 3' },
+  { sujetId: '2026-2', annee: 2026, numero: 2, exoNum: 1, unites: ['u6'], label: 'باك 2026 · م2 · التمرين 1' },
+  { sujetId: '2026-2', annee: 2026, numero: 2, exoNum: 2, unites: ['u5', 'u2'], label: 'باك 2026 · م2 · التمرين 2' },
+  { sujetId: '2026-2', annee: 2026, numero: 2, exoNum: 3, unites: ['u4'], label: 'باك 2026 · م2 · التمرين 3' },
+  { sujetId: '2025-1', annee: 2025, numero: 1, exoNum: 1, unites: ['u1'], label: 'باك 2025 · م1 · التمرين 1' },
+  { sujetId: '2025-1', annee: 2025, numero: 1, exoNum: 2, unites: ['u6'], label: 'باك 2025 · م1 · التمرين 2' },
+  { sujetId: '2025-1', annee: 2025, numero: 1, exoNum: 3, unites: ['u5'], label: 'باك 2025 · م1 · التمرين 3' },
+  { sujetId: '2025-2', annee: 2025, numero: 2, exoNum: 1, unites: ['u7'], label: 'باك 2025 · م2 · التمرين 1' },
+  { sujetId: '2025-2', annee: 2025, numero: 2, exoNum: 2, unites: ['u3', 'u2'], label: 'باك 2025 · م2 · التمرين 2' },
+  { sujetId: '2025-2', annee: 2025, numero: 2, exoNum: 3, unites: ['u4'], label: 'باك 2025 · م2 · التمرين 3' },
+  { sujetId: '2024-1', annee: 2024, numero: 1, exoNum: 1, unites: ['u4', 'u1'], label: 'باك 2024 · م1 · التمرين 1' },
+  { sujetId: '2024-1', annee: 2024, numero: 1, exoNum: 2, unites: ['u5'], label: 'باك 2024 · م1 · التمرين 2' },
+  { sujetId: '2024-1', annee: 2024, numero: 1, exoNum: 3, unites: ['u2', 'u1'], label: 'باك 2024 · م1 · التمرين 3' },
+  { sujetId: '2024-2', annee: 2024, numero: 2, exoNum: 1, unites: ['u1'], label: 'باك 2024 · م2 · التمرين 1' },
+  { sujetId: '2024-2', annee: 2024, numero: 2, exoNum: 2, unites: ['u6', 'u3'], label: 'باك 2024 · م2 · التمرين 2' },
+  { sujetId: '2024-2', annee: 2024, numero: 2, exoNum: 3, unites: ['u4'], label: 'باك 2024 · م2 · التمرين 3' },
+  { sujetId: '2023-1', annee: 2023, numero: 1, exoNum: 1, unites: ['u5'], label: 'باك 2023 · م1 · التمرين 1' },
+  { sujetId: '2023-1', annee: 2023, numero: 1, exoNum: 2, unites: ['u1', 'u3'], label: 'باك 2023 · م1 · التمرين 2' },
+  { sujetId: '2023-1', annee: 2023, numero: 1, exoNum: 3, unites: ['u3', 'u2'], label: 'باك 2023 · م1 · التمرين 3' },
+  { sujetId: '2023-2', annee: 2023, numero: 2, exoNum: 1, unites: ['u4'], label: 'باك 2023 · م2 · التمرين 1' },
+  { sujetId: '2023-2', annee: 2023, numero: 2, exoNum: 2, unites: ['u6'], label: 'باك 2023 · م2 · التمرين 2' },
+  { sujetId: '2023-2', annee: 2023, numero: 2, exoNum: 3, unites: ['u2', 'u3'], label: 'باك 2023 · م2 · التمرين 3' },
+];
 
 function lireJson<T>(
   cle: string,

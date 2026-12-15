@@ -5,9 +5,8 @@
 // - المرحلة 3: شاشة ختام ليلية هادئة «خلاصة الليلة · طفي تليفونك وارقد مرتاح»
 
 import { useMemo, useState } from 'react';
-import { Flame, Sparkles, Compass } from 'lucide-react';
+import { Flame, MoonStar, Sparkles, Compass } from 'lucide-react';
 import { calculerProgressionRang } from '../data/progressAssets';
-import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Etat } from '../types';
 import { construireArbreAnalyse } from '../utils/arbreAnalyse';
 import { aujourdhui, nb } from '../utils/dates';
@@ -464,15 +463,11 @@ export default function SessionRapide23h({
           aria-label="خلاصة الليلة"
           className="studio-hero space-y-5 p-6 text-center sm:p-7"
         >
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-emerald-300/20 bg-white/[0.06] p-3">
-            <img
-              src={ICONES_STUDIO.timer}
-              alt=""
-              aria-hidden="true"
-              width={44}
-              height={44}
-              className="h-full w-full object-contain"
-            />
+          <div
+            className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-emerald-300/25 bg-emerald-400/12 text-emerald-200"
+            aria-hidden="true"
+          >
+            <MoonStar className="h-8 w-8" strokeWidth={1.9} />
           </div>
 
           <div className="space-y-2">

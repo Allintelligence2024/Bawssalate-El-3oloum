@@ -108,3 +108,74 @@ describe('وثائق الموضوع 2023-1 (رسوم أصلية)', () => {
     }
   });
 });
+
+describe('تطابق وثائق 2025–2026 مع التصحيحات الرسمية (Lot 2)', () => {
+  it('كلّ المنحنيات المنشورة في 2025–2026 تقع نقاطها داخل حدود محاورها بترتيب تصاعدي', () => {
+    for (const id of ['2026-1', '2026-2', '2025-1', '2025-2']) {
+      for (const f of figuresDe(id)) {
+        if (f.type !== 'courbe' && f.type !== 'colonnes') continue;
+        expect(f.axeX && f.axeY, `${f.cle}: محاور ناقصة`).toBeTruthy();
+        for (const s of f.series!) {
+          for (const [x, y] of s.points) {
+            expect(x, `${f.cle}/${s.nom}: x=${x}`).toBeGreaterThanOrEqual(f.axeX!.min);
+            expect(x, `${f.cle}/${s.nom}: x=${x}`).toBeLessThanOrEqual(f.axeX!.max);
+            expect(y, `${f.cle}/${s.nom}: y=${y}`).toBeGreaterThanOrEqual(f.axeY!.min);
+            expect(y, `${f.cle}/${s.nom}: y=${y}`).toBeLessThanOrEqual(f.axeY!.max);
+          }
+          for (let i = 1; i < s.points.length; i++) {
+            expect(s.points[i][0], `${f.cle}/${s.nom}: x غير تصاعدي`).toBeGreaterThan(s.points[i - 1][0]);
+          }
+        }
+      }
+    }
+  });
+
+  it('الأرقام الحرجة في الوثائق الـ 6 مطابقة للتصحيحات الرسمية ONEC', () => {
+    const getFig = (sujetId: string, cle: string) =>
+      figuresDe(sujetId).find((f) => f.cle === cle)!;
+
+    // 2025-2-e2-doc1 (ALS/SOD)
+    const als = getFig('2025-2', '2025-2-e2-doc1');
+    expect(als.lignes?.[0]).toEqual(['شخص سليم', '100%', '~4', '~10%']);
+    expect(als.lignes?.[1]).toEqual(['شخص مصاب بـ ALS', '~30%', '~12', '~80%']);
+
+    // 2025-2-e2-doc2 (EDA/O2-)
+    const eda = getFig('2025-2', '2025-2-e2-doc2');
+    expect(eda.axeX).toMatchObject({ min: 1, max: 4, unite: 'أسابيع' });
+    expect(eda.axeY).toMatchObject({ min: 0, max: 25, unite: 'µmol/L' });
+    const serieEda = eda.series!.find((s) => s.nom.includes('الحقن اليومي'))!;
+    expect(serieEda.points).toEqual([[1, 21], [2, 18], [3, 13], [4, 10]]);
+
+    // 2026-2-e3-doc1b (Alzheimer Aβ)
+    const abeta = getFig('2026-2', '2026-2-e3-doc1b');
+    expect(abeta.axeX).toMatchObject({ min: 0, max: 2.5, unite: 'و.إ' });
+    expect(abeta.series!.find((s) => s.nom === 'في الدم')!.points.at(-1)).toEqual([2.5, 0]);
+    expect(abeta.series!.find((s) => s.nom === 'في المخ')!.points.every((p) => p[1] === 100)).toBe(true);
+
+    // 2026-2-e2-doc1b (Patch Clamp ASIC1a)
+    const asic = getFig('2026-2', '2026-2-e2-doc1b');
+    expect(asic.axeY).toMatchObject({ min: -10, max: 0, unite: 'pA' });
+    expect(asic.series!.find((s) => s.nom.includes('pH 6.0'))!.points).toContainEqual([2, -10]);
+    expect(asic.series!.find((s) => s.nom.includes('pH 7.4'))!.points.every((p) => p[1] === 0)).toBe(true);
+
+    // 2025-2-e3-doc1 & doc2 (Sang A->O / NAGA)
+    const sang1 = getFig('2025-2', '2025-2-e3-doc1');
+    expect(sang1.lignes?.[0]).toEqual(['من O إلى A', 'تحلّل ضعيف', '0.3–0.5', '4–7']);
+    expect(sang1.lignes?.[1]).toEqual(['من A إلى O', 'تحلّل شديد', '2.5–5', '15–30']);
+    const sang2 = getFig('2025-2', '2025-2-e3-doc2');
+    expect(sang2.lignes?.[1]?.[2]).toBe('ارتصاص جزئي');
+    expect(sang2.lignes?.[2]?.[2]).toBe('عدم ارتصاص (−)');
+
+    // 2025-1-e2-doc2a (CA) & 2025-1-e3-doc1 (Mtb)
+    const ca = getFig('2025-1', '2025-1-e2-doc2a');
+    expect(ca.series!.find((s) => s.nom === 'HC*O₃⁻')!.points[0]).toEqual([0, 100]);
+    expect(ca.series!.find((s) => s.nom === 'HC*O₃⁻')!.points.at(-1)).toEqual([10, 0]);
+    expect(ca.series!.find((s) => s.nom === 'C*O₂')!.points[0]).toEqual([0, 0]);
+    expect(ca.series!.find((s) => s.nom === 'C*O₂')!.points.at(-1)).toEqual([10, 100]);
+
+    const mtb = getFig('2025-1', '2025-1-e3-doc1');
+    expect(mtb.axeX).toMatchObject({ min: 0, max: 20, unite: 'µmol/L' });
+    expect(mtb.series![0].points.at(-1)).toEqual([20, 0]);
+  });
+});
+

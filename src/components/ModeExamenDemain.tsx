@@ -7,6 +7,7 @@
 //   4) هيكل النص العلمي السريع + ورقة نجاة الصباح + بطاقة انتصار قابلة للمشاركة (8 د)
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import {
   CheckCircle2,
   Flame,
@@ -85,6 +86,7 @@ export default function ModeExamenDemain({
   onFermer,
   onOuvrirReadiness,
 }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const defaut = uniteInitiale ?? etat.onboarding?.uniteDepart ?? 'u3';
   const audioGlobal = useAudioGlobalOptional();
 

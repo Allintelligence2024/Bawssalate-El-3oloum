@@ -132,13 +132,15 @@ test('clesV2 et backup : export, validation, restauration filtrée et effacement
     clear: () => { store.clear(); },
   };
   try {
-    store.set('boussole_sprint_methodo_v1', JSON.stringify({ sessions: 2 }));
-    store.set('kunz_labo_curiosite_v1', JSON.stringify({ 'u1-transcription': true }));
+    store.set('kunz_methodo_v3', JSON.stringify({ pochesFaites: ['p1'] }));
+    store.set('kunz_error_log_v1', JSON.stringify([{ id: 'e1' }]));
+    store.set('boussole_sprint_methodo_v1', JSON.stringify({ obsolete: true }));
     store.set('cle_non_v2', 'ignored');
 
     const exported = exporterDonneesV2();
-    assert.equal(exported.boussole_sprint_methodo_v1, JSON.stringify({ sessions: 2 }));
-    assert.equal(exported.kunz_labo_curiosite_v1, JSON.stringify({ 'u1-transcription': true }));
+    assert.equal(exported.kunz_methodo_v3, JSON.stringify({ pochesFaites: ['p1'] }));
+    assert.equal(exported.kunz_error_log_v1, JSON.stringify([{ id: 'e1' }]));
+    assert.equal(exported.boussole_sprint_methodo_v1, undefined, 'Les clés V2 mortes ne doivent plus être exportées');
     assert.equal(exported.cle_non_v2, undefined);
 
     const valide = lireSauvegarde({
@@ -147,12 +149,12 @@ test('clesV2 et backup : export, validation, restauration filtrée et effacement
       donneesV2: exported,
     });
     assert.ok(valide?.donneesV2);
-    assert.equal(valide.donneesV2.boussole_sprint_methodo_v1, JSON.stringify({ sessions: 2 }));
+    assert.equal(valide.donneesV2.kunz_methodo_v3, JSON.stringify({ pochesFaites: ['p1'] }));
 
     const invalide = lireSauvegarde({
       version: 3,
       etat: { progression: {} },
-      donneesV2: { boussole_sprint_methodo_v1: 12345 },
+      donneesV2: { kunz_methodo_v3: 12345 },
     });
     assert.equal(invalide, null);
 
@@ -160,12 +162,13 @@ test('clesV2 et backup : export, validation, restauration filtrée et effacement
     for (const k of CLES_V2) {
       assert.equal(store.get(k), undefined);
     }
+    assert.equal(store.get('boussole_sprint_methodo_v1'), undefined, 'viderDonneesV2 nettoie aussi les anciennes clés V2');
 
     restaurerDonneesV2({
-      boussole_sprint_methodo_v1: '{"sessions":5}',
+      kunz_methodo_v3: '{"pochesFaites":["p1","p2"]}',
       cle_intruse: 'malveillant',
     });
-    assert.equal(store.get('boussole_sprint_methodo_v1'), '{"sessions":5}');
+    assert.equal(store.get('kunz_methodo_v3'), '{"pochesFaites":["p1","p2"]}');
     assert.equal(store.get('cle_intruse'), undefined, 'Les clés hors liste blanche doivent être ignorées');
   } finally {
     (globalThis as { localStorage?: Storage }).localStorage = prev;

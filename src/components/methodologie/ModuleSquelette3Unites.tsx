@@ -10,6 +10,7 @@ import {
 } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
+  cloreErreursSiStationReussie,
   enregistrerErreurMethodo,
   enregistrerTourSquelette,
 } from '../../utils/methodoStore';
@@ -22,6 +23,7 @@ interface Props {
   onTerminer?: () => void;
   onModuleSuivant?: () => void;
   onOuvrirBac2026?: () => void;
+  mouleInitial?: MouleSqueletteId;
 }
 
 const POINTS_PAR_TOUR = 1.0;
@@ -31,8 +33,9 @@ export default function ModuleSquelette3Unites({
   onTerminer,
   onModuleSuivant,
   onOuvrirBac2026,
+  mouleInitial = 'analyse_doc',
 }: Props) {
-  const [mouleId, setMouleId] = useState<MouleSqueletteId>('analyse_doc');
+  const [mouleId, setMouleId] = useState<MouleSqueletteId>(mouleInitial);
   const [tourIdx, setTourIdx] = useState<0 | 1 | 2>(0);
   const [slots, setSlots] = useState<
     [BriqueSquelette | null, BriqueSquelette | null, BriqueSquelette | null]
@@ -155,6 +158,8 @@ export default function ModuleSquelette3Unites({
       return;
     }
     sonApplaudissement();
+    const scoreSessionPct = Math.round((pointsSession / (3 * POINTS_PAR_TOUR)) * 100);
+    cloreErreursSiStationReussie('squelette', scoreSessionPct);
     setMouleTermine(true);
     onTerminer?.();
   }

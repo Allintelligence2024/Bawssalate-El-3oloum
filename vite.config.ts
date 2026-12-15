@@ -103,6 +103,7 @@ function precacheManifest(): Plugin {
       ajouterVisuels('lecons/img', '/lecons/img', /\.(webp|svg)$/);
       ajouterVisuels('lecons/schemas', '/lecons/schemas', /\.webp$/);
       ajouterVisuels('mindmap/img', '/mindmap/img', /\.(webp|svg)$/);
+      ajouterVisuels('assets/units', '/assets/units', /\.webp$/);
 
       const audios: string[] = [];
       for (const sous of ['lecons', 'mourchid']) {
@@ -156,10 +157,23 @@ function detecterVideosRangs(): Record<string, { mp4?: string; webm?: string }> 
   return map;
 }
 
+function detecterIconesUnites3D(): Record<string, string> {
+  const dir = join(process.cwd(), 'public/assets/units');
+  const map: Record<string, string> = {};
+  if (!existsSync(dir)) return map;
+  for (const fichier of readdirSync(dir)) {
+    const match = /^(u(?:[1-9]|1[01]))\.webp$/i.exec(fichier);
+    if (!match) continue;
+    map[match[1].toLowerCase()] = `/assets/units/${fichier}`;
+  }
+  return map;
+}
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __PROGRESS_RANK_VIDEOS__: JSON.stringify(detecterVideosRangs()),
+    __UNIT_3D_ICONS__: JSON.stringify(detecterIconesUnites3D()),
   },
   plugins: [react(), tailwindcss(), precacheManifest()],
   optimizeDeps: {

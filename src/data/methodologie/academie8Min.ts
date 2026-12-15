@@ -871,6 +871,14 @@ export const GPS_DOCUMENTS: readonly OptionGps<GpsDocId>[] = [
   { id: 'sans_doc', label: 'بلا وثيقة' },
 ];
 
+/** الأفعال التي تستوجب وجود وثيقة ولا يصحّ معها خيار «بلا وثيقة». */
+export const GPS_VERBES_EXIGEANT_DOC: ReadonlySet<GpsVerbeId> = new Set(['hallil', 'sadiq']);
+
+export function gpsDocEstValidePourVerbe(verbeId: GpsVerbeId, docId: GpsDocId): boolean {
+  if (docId === 'sans_doc' && GPS_VERBES_EXIGEANT_DOC.has(verbeId)) return false;
+  return true;
+}
+
 export interface EtapeChecklistGps {
   id: string;
   texte: string;
@@ -980,37 +988,48 @@ export function construireCarteGps(verbeId: GpsVerbeId, docId: GpsDocId): CarteB
       ],
       phraseDemarrage: startByDoc[docId],
       piegeRouge: 'لا تُعد قراءة الأرقام من جديد — التفسير يجيب عن «لماذا» فقط!',
-      cibleBac: { sujetId: '2025-1', exoNum: 2, label: 'باك 2025 · موضوع 1 · ت2' },
+      cibleBac: { sujetId: '2026-2', exoNum: 2, label: 'باك 2026 · موضوع 2 · ت2' },
     };
   }
 
   // 3) بيّن
   if (verbeId === 'bayyin') {
     const estMulti = docId === 'deux_figures';
+    const sansDoc = docId === 'sans_doc';
     return {
       verbeId,
       docId,
-      poche: docId === 'sans_doc' ? 'cerveau' : 'avocat',
-      pocheLabel: docId === 'sans_doc' ? 'المخّ' : 'المحامي',
-      checklist: estMulti
+      poche: sansDoc ? 'cerveau' : 'avocat',
+      pocheLabel: sansDoc ? 'المخّ' : 'المحامي',
+      checklist: sansDoc
         ? [
-            { id: 'c1', texte: 'استغلّ الشكل (أ) بأرقامه ← استنتاج جزئي.', points: '+0.25 ن' },
-            { id: 'c2', texte: 'استغلّ الشكل (ب) بأرقامه ← استنتاج جزئي.', points: '+0.25 ن' },
-            { id: 'c3', texte: 'اربط الاستنتاجين للإجابة على التعليمة.', points: '+0.50 ن' },
+            { id: 'c1', texte: 'حدّد المفهوم أو الظاهرة من مكتسباتك العلمية.', points: '+0.25 ن' },
+            { id: 'c2', texte: 'رتّب خطوات الآلية الجزيئية بتسلسل سببي.', points: '+0.50 ن' },
+            { id: 'c3', texte: 'اختم بالنتيجة الوظيفية التي تثبت المطلوب.', points: '+0.25 ن' },
           ]
-        : [
-            { id: 'c1', texte: 'استغلّ معطيات الوثيقة بالأرقام والشاهد.', points: '+0.25 ن' },
-            { id: 'c2', texte: 'استخرج الاستنتاج العلمي المباشر.', points: '+0.25 ن' },
-            { id: 'c3', texte: 'ركّب التسلسل السببي حتى المطلوب.', points: '+0.50 ن' },
-          ],
-      phraseDemarrage: estMulti
-        ? 'من الشكل (أ) نلاحظ [...] فنستنتج [...]. ومن الشكل (ب) [...]؛ وبالربط بينهما يتبيّن أنّ [...].'
-        : docId === 'barres_tableau'
-          ? 'بمقارنة معطيات الجدول مع الشاهد نلاحظ [...]، مما يبيّن أنّ [...].'
-          : 'انطلاقًا من معطيات الوثيقة [...] نستنتج [...]، وبالتالي يتبيّن أنّ [...].',
-      piegeRouge: estMulti
-        ? 'القفز مباشرة للتركيب دون استغلال كلّ شكل لوحده يُسقط نصف العلامة!'
-        : 'ممنوع السرد المحفوظ دون توظيف أرقام ومعطيات الوثيقة.',
+        : estMulti
+          ? [
+              { id: 'c1', texte: 'استغلّ الشكل (أ) بأرقامه ← استنتاج جزئي.', points: '+0.25 ن' },
+              { id: 'c2', texte: 'استغلّ الشكل (ب) بأرقامه ← استنتاج جزئي.', points: '+0.25 ن' },
+              { id: 'c3', texte: 'اربط الاستنتاجين للإجابة على التعليمة.', points: '+0.50 ن' },
+            ]
+          : [
+              { id: 'c1', texte: 'استغلّ معطيات الوثيقة بالأرقام والشاهد.', points: '+0.25 ن' },
+              { id: 'c2', texte: 'استخرج الاستنتاج العلمي المباشر.', points: '+0.25 ن' },
+              { id: 'c3', texte: 'ركّب التسلسل السببي حتى المطلوب.', points: '+0.50 ن' },
+            ],
+      phraseDemarrage: sansDoc
+        ? 'انطلاقًا من المكتسبات العلمية، تحدث آلية [...] عبر [...]، مما يؤدّي إلى [...] ويتبيّن بذلك أنّ [...].'
+        : estMulti
+          ? 'من الشكل (أ) نلاحظ [...] فنستنتج [...]. ومن الشكل (ب) [...]؛ وبالربط بينهما يتبيّن أنّ [...].'
+          : docId === 'barres_tableau'
+            ? 'بمقارنة معطيات الجدول مع الشاهد نلاحظ [...]، مما يبيّن أنّ [...].'
+            : 'انطلاقًا من معطيات الوثيقة [...] نستنتج [...]، وبالتالي يتبيّن أنّ [...].',
+      piegeRouge: sansDoc
+        ? 'ممنوع سرد مصطلحات مبعثرة دون تسلسل سببي يربط الآلية بالنتيجة المطلوبة.'
+        : estMulti
+          ? 'القفز مباشرة للتركيب دون استغلال كلّ شكل لوحده يُسقط نصف العلامة!'
+          : 'ممنوع السرد المحفوظ دون توظيف أرقام ومعطيات الوثيقة.',
       cibleBac: { sujetId: '2026-1', exoNum: 2, label: 'باك 2026 · موضوع 1 · ت2' },
     };
   }
@@ -1086,7 +1105,7 @@ export function construireCarteGps(verbeId: GpsVerbeId, docId: GpsDocId): CarteB
     pocheLabel: 'المحامي',
     checklist: [
       { id: 'c1', texte: 'إطارات نصّية + أسهم سببية واضحة.', points: '+0.50 ن' },
-      { id: 'c2', texte: 'عمودان متقابلان (طبيعي | دواء أو خلل).', points: '+0.25 ن' },
+      { id: 'c2', texte: 'عمودان متقابلان عند وجود مقارنة (طبيعي | دواء/خلل)، أو مسار متسلسل لحالة واحدة.', points: '+0.25 ن' },
       { id: 'c3', texte: 'مفتاح مختصر + عنوان مؤطّر في الأسفل.', points: '+0.25 ن' },
     ],
     phraseDemarrage: 'العنوان: مخطّط تحصيلي يوضّح [آلية التأثير في الحالة الطبيعية وفي وجود المادة/الخلل].',
@@ -1178,6 +1197,7 @@ export interface DataTexteEtSchema {
     clozeSegments: readonly string[];
     clozeBonnes: readonly string[];
     clozeDistracteurs: readonly string[];
+    whyAr: Readonly<Record<string, string>>;
     clozeWhyAr: string;
   };
   schema: {
@@ -1193,6 +1213,7 @@ export interface DataTexteEtSchema {
     miroirConsigne: string;
     branches: readonly [BrancheMiroir, BrancheMiroir];
     distracteurs: readonly string[];
+    whyAr: Readonly<Record<string, string>>;
     whySlotsAr: string;
     whyArrowsAr: string;
   };
@@ -1277,6 +1298,14 @@ export const DATA_TEXTE_ET_SCHEMA: DataTexteEtSchema = {
       'موت البروتين',
       'NADPH,H⁺',
     ],
+    whyAr: {
+      'الروابط الببتيدية فقط':
+        'فخّ علمي: الروابط الببتيدية تثبّت البنية الأولية فقط، أمّا استقرار البنية الفراغية الوظيفية فتضمنه الروابط الضعيفة (الهيدروجينية والشاردية والكارهة للماء) والجسور ثنائية الكبريت.',
+      'موت البروتين':
+        'فخّ تعبيري: البروتين جزيئة كيميائية لا تموت؛ بل تتخرّب بنيتها الفراغية بتكسّر الروابط فتفقد وظيفتها.',
+      'NADPH,H⁺':
+        'فخّ خارج الموضوع: NADPH, H⁺ مرافق إنزيمي يخصّ المرحلة الكيموضوئية للتركيب الضوئي (الوحدة 6) ولا يدخل في بنية البروتين.',
+    },
     clozeWhyAr: 'تذكّر: الصيغة العامة هي H₂N–CH(R)–COOH، وتستقرّ البنية بروابط هيدروجينية وشاردية ولا يموت البروتين بل يتخرّب.',
   },
   schema: {
@@ -1343,7 +1372,7 @@ export const DATA_TEXTE_ET_SCHEMA: DataTexteEtSchema = {
           },
           {
             id: 'mm-3',
-            bonne: 'ارتفاع تألّق اليخضور وغياب ATP/NADPH',
+            bonne: 'ارتفاع تألّق اليخضور وغياب ATP وNADPH, H⁺',
             flecheAttendue: '→',
             flecheLabel: 'يؤدّي التثبيط إلى ارتفاع التألّق وغياب النواتج',
           },
@@ -1352,8 +1381,14 @@ export const DATA_TEXTE_ET_SCHEMA: DataTexteEtSchema = {
       },
     ],
     distracteurs: ['إنتاج NADH,H⁺', 'تنشيط إنزيم روبيسكو'],
+    whyAr: {
+      'إنتاج NADH,H⁺':
+        'فخّ قاتل: في المرحلة الكيموضوئية للتركيب الضوئي يُنتَج المرافق المرجَع NADPH, H⁺ وليس NADH,H⁺ الخاص بالتنفّس الخلوي.',
+      'تنشيط إنزيم روبيسكو':
+        'فخّ علمي: مبيد الأترازين يثبّط نقل الإلكترونات في PSII ولا ينشّط إنزيم روبيسكو، بل يؤدّي إلى غياب ATP وNADPH, H⁺ وتوقّف حلقة كالفن.',
+    },
     whySlotsAr:
-      'تحقّق من كلّ خانة: في الشاهد نُنتج ATP وNADPH,H⁺ (لا NADH,H⁺)، ومع الأترازين يُثبَّط نقل الإلكترونات إلى QB فيرتفع التألّق ويغيب ATP/NADPH.',
+      'تحقّق من كلّ خانة: في الشاهد نُنتج ATP وNADPH, H⁺ (لا NADH,H⁺)، ومع الأترازين يُثبَّط نقل الإلكترونات إلى QB فيرتفع التألّق ويغيب ATP وNADPH, H⁺.',
     whyArrowsAr:
       'اضبط الأسهم بدقّة: «→ يؤدّي إلى» للتسلسل السببي (الشاهد ونتائج التثبيط)، و«✕ تثبيط» لقطع نقل الإلكترونات؛ أمّا «+ تنشيط» فيُخصّص للتنشيط البيولوجي الحقيقي (مثل IL-2).',
   },

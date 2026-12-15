@@ -15,6 +15,7 @@ import { prechaufferAudioMourchid } from '../utils/audioMourchidChargeur';
 import { prechaufferAudioLecons } from '../utils/audioLeconsChargeur';
 import { useEffect, useRef, useState } from 'react';
 import { synchroniserThemeIframe } from '../utils/themeIframe';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import BoutonMoustakchif from './BoutonMoustakchif';
 
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export default function LecteurLecon({ lessonId, onFermer, favori, onBasculerFavori }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const lecon = getLessonGoldSummary(lessonId);
   const unite = uniteDeLecon(lessonId);
   const aContenu = aContenuLecon(lessonId);

@@ -355,7 +355,7 @@ export function SchemaPsiiDcmu2023() {
       leftTitle="شروط عادية (ضوء)"
       leftItems={['أكسدة الماء ← O₂ + H⁺ + e⁻', 'نقل e⁻ عبر السلسلة وضخّ H⁺', 'تركيب ATP وNADPH,H⁺']}
       rightTitle="في وجود DCMU"
-      rightItems={['تثبّت DCMU على مستوى PSII', 'توقّف نقل الإلكترونات وطرح O₂', 'توقّف ATP وNADPH وحلقة كالفن']}
+      rightItems={['تثبّت DCMU على مستوى PSII', 'توقّف نقل الإلكترونات وطرح O₂', 'توقّف ATP وNADPH, H⁺ وحلقة كالفن']}
       footer="تعطيل المرحلة الكيموضوئية يوقف حتمًا المرحلة الكيموحيوية"
     />
   );

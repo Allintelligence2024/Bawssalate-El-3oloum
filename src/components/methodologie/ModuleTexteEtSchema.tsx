@@ -11,6 +11,7 @@ import {
 } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
+  cloreErreursSiStationReussie,
   enregistrerErreurMethodo,
   enregistrerEtapeTexteSchema,
 } from '../../utils/methodoStore';
@@ -53,20 +54,7 @@ function libelleFleche(f: EtatFleche): string {
 }
 
 function TexteMiroir({ text }: { text: string }) {
-  if (!text.includes('ATP/NADPH')) {
-    return <ScientificText text={text} />;
-  }
-  const parts = text.split('ATP/NADPH');
-  return (
-    <>
-      {parts.map((part, i) => (
-        <span key={i}>
-          <ScientificText text={part} />
-          {i < parts.length - 1 && <BdiLtr>ATP/NADPH</BdiLtr>}
-        </span>
-      ))}
-    </>
-  );
+  return <ScientificText text={text} />;
 }
 
 export default function ModuleTexteEtSchema({
@@ -244,14 +232,17 @@ export default function ModuleTexteEtSchema({
 
     sonFaux();
     setClozeEssais((n) => n + 1);
-    setClozeErr(texte.clozeWhyAr);
+    const distracteurCloze = Object.values(clozeRemplis).find((mot) => Boolean(texte.whyAr[mot]));
+    const msgCloze = distracteurCloze ? texte.whyAr[distracteurCloze] : texte.clozeWhyAr;
+    setClozeErr(msgCloze);
     enregistrerErreurMethodo({
       id: 'methodo-ts-cloze',
       uniteId: texte.uniteId,
       competence: 'texte',
       sourceId: 'texte_schema:cloze',
       titre: 'الكلمات المفتاحية للنصّ العلمي',
-      detail: texte.clozeWhyAr,
+      detail: msgCloze,
+      piege: distracteurCloze,
     });
   }
 
@@ -301,7 +292,14 @@ export default function ModuleTexteEtSchema({
 
     sonFaux();
     setMiroirEssais((n) => n + 1);
-    const msg = !slotsOk ? schema.whySlotsAr : schema.whyArrowsAr;
+    const distracteurMiroir = !slotsOk
+      ? Object.values(miroirRemplis).find((mot) => Boolean(schema.whyAr[mot]))
+      : undefined;
+    const msg = !slotsOk
+      ? distracteurMiroir
+        ? schema.whyAr[distracteurMiroir]
+        : schema.whySlotsAr
+      : schema.whyArrowsAr;
     setMiroirErr(msg);
     enregistrerErreurMethodo({
       id: 'methodo-ts-miroir',
@@ -310,6 +308,7 @@ export default function ModuleTexteEtSchema({
       sourceId: 'texte_schema:miroir',
       titre: !slotsOk ? 'خانات مرآة المخطّط التحصيلي' : 'مفاتيح أسهم المخطّط (→ / + / ✕)',
       detail: msg,
+      piege: distracteurMiroir,
     });
   }
 
@@ -487,6 +486,8 @@ export default function ModuleTexteEtSchema({
         data-testid="ts-finish-btn"
         onClick={() => {
           sonApplaudissement();
+          const scoreSessionPct = Math.round((pointsSession / 4.0) * 100);
+          cloreErreursSiStationReussie('texte_schema', scoreSessionPct);
           setTermine(true);
           onTerminer?.();
         }}

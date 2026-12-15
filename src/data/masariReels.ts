@@ -533,15 +533,29 @@ export function obtenirQuizOr(item: ItemChemin): QuizOr {
     return construireQuizMelange(cle, src.question, src.options, src.explication);
   }
 
-  // احتياطي نظيف لأي متطلّب سابق غير مدرج في QCM_LECONS
+  // حارس دفاعي: إن مُرّر معرّف وحدة مباشرة (u1..u11) نرجع سؤال الوحدة نفسها لا سؤالًا وراثيًا ثابتًا
+  const jalonDirect = QUIZ_JALONS_OR[item.id];
+  if (jalonDirect) {
+    return construireQuizMelange(cle, jalonDirect.question, jalonDirect.options, jalonDirect.explication);
+  }
+
+  // احتياطي نظيف مرتبط بوحدة المتطلّب أو بالمنهجية العلمية العامة دون تكرار CMH/ABO
+  const uniteProprietaire = Object.values(UNITE_PAR_ID).find(
+    (u) => u.lessonIds.includes(item.id) || (u.prerequis ?? []).includes(item.id),
+  );
+  if (uniteProprietaire && QUIZ_JALONS_OR[uniteProprietaire.id]) {
+    const j = QUIZ_JALONS_OR[uniteProprietaire.id];
+    return construireQuizMelange(cle, j.question, j.options, j.explication);
+  }
+
   return construireQuizMelange(
     cle,
-    'ما القاعدة الوراثية الأساسية التي نحتاجها قبل دراسة نظام CMH والزمر الدموية؟',
+    'ما الخطوة المنهجية الأولى قبل استخراج الاستنتاج العلمي من أيّ وثيقة تجريبية في البكالوريا؟',
     [
-      'تُحمَل المورثات على الصبغيات بأليلات متعددة وقد تتعبّر معاً في حالة السيادة المشتركة (مثل CMH و A/B)',
-      'يملك كل فرد أليلاً واحداً فقط من كل مورثة دون أي تنوّع وراثي',
-      'تنتقل المورثات من البروتين نحو الـ ADN خلال الانقسام الخلوي',
+      'تحليل معطيات الوثيقة بدقّة بالأرقام والوحدات وربط الشروط التجريبية بالنتائج الملاحَظة',
+      'كتابة خلاصة محفوظة مسبقًا دون قراءة محاور الوثيقة أو معطياتها',
+      'تجاهل الشاهد التجريبي والاكتفاء بذكر نتيجة واحدة معزولة',
     ],
-    'فهم الأليلات والسيادة المشتركة هو المفتاح المباشر لفهم نظام CMH والزمر الدموية ABO.',
+    'الاستنتاج السليم في البكالوريا يُبنى دائمًا على استغلال دقيق ومقارن لمعطيات الوثيقة والشاهد.',
   );
 }

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { ArrowRight, Check, Copy, LifeBuoy, Settings, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Copy, FileText, LifeBuoy, Pencil, Settings, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import type { Etat, FauteCarnet, Objectif, TailleTexte } from '../types';
 import { EtatIllisible, paquetExportComplet, RestaurationEnAttente } from '../utils/storage';
 import { lireSauvegarde, normaliserSauvegarde, TAILLE_MAX_SAUVEGARDE } from '../utils/backup';
@@ -247,6 +248,7 @@ export default function Ana({
   const uniteActuelle = etat.onboarding?.uniteDepart ?? uniteDeLaClasse() ?? 'u3';
   const uniteActuelleObj = UNITE_PAR_ID[uniteActuelle] ?? UNITES[0];
   const [selecteurUniteOuvert, setSelecteurUniteOuvert] = useState(false);
+  useOverlayBackGuard(selecteurUniteOuvert, () => setSelecteurUniteOuvert(false));
 
   async function importerFichier(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     const fichier = e.target.files?.[0];
@@ -325,85 +327,92 @@ export default function Ana({
         </button>
       </header>
 
-      {/* ═══ القسم 1: مستواي (وحدتي في الليسي + رحلة المستكشف + Pass Bac) ═══ */}
-      <div hidden={volet !== 'analyse'} className="space-y-5">
-        {/* 1. مبدّل «وحدتي في الليسي» الوحيد في التطبيق — حصريًّا هنا في مستواي */}
-        <section
-          data-testid="mostaway-unit-panel"
-          aria-label="وحدتي في الليسي"
-          className="studio-card p-3.5 sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
-                وحدتي في الليسي
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[var(--studio-ink-muted)]/85">
-                تُوجّه بها حصّة اليوم والاختبارات تلقائيًّا
-              </p>
-            </div>
-
-            <button
-              type="button"
-              data-testid="mostaway-unit-pill"
-              aria-expanded={selecteurUniteOuvert}
-              disabled={!onChangerUniteDepart}
-              onClick={() => setSelecteurUniteOuvert((v) => !v)}
-              className="studio-btn-quiet max-w-full px-3 py-1.5 text-xs disabled:opacity-70 sm:text-[13px]"
-            >
-              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span className="truncate font-extrabold">
-                الوحدة {nb(uniteActuelleObj.numero)} · {uniteActuelleObj.titre}
-              </span>
-              <span
-                className="studio-chevron ms-1 opacity-70"
-                data-open={selecteurUniteOuvert ? 'true' : 'false'}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-
-          <div
-            className="studio-accordion mt-2.5"
-            data-open={selecteurUniteOuvert ? 'true' : 'false'}
-            aria-hidden={!selecteurUniteOuvert}
+      {/* ═══ القسم 1: مستواي (شريحة الوحدة المدمجة + لوحة التقدّم + Pass Bac) ═══ */}
+      <div hidden={volet !== 'analyse'} className="space-y-4">
+        {/* شريحة مدمجة قابلة للنقر في أعلى مستواي تفتح نافذة اختيار الوحدة بالدارجة */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            data-testid="mostaway-unit-pill"
+            aria-haspopup="dialog"
+            aria-expanded={selecteurUniteOuvert}
+            disabled={!onChangerUniteDepart}
+            onClick={() => setSelecteurUniteOuvert(true)}
+            className="inline-flex min-h-[38px] max-w-full items-center gap-2 rounded-2xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] transition hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] active:scale-[0.98] disabled:opacity-70"
           >
-            <div className="studio-accordion-inner">
-              <div
-                data-testid="mostaway-unit-switcher"
-                role="region"
-                aria-label="اختيار وحدتك الحالية في الليسي"
-                className="grid gap-1.5 border-t border-[var(--studio-border)] pt-3 sm:grid-cols-2"
-              >
+            <span className="truncate">
+              في الليسي: الوحدة <BdiLtr>{nb(uniteActuelleObj.numero)}</BdiLtr> · {uniteActuelleObj.titre}
+            </span>
+            <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
+          </button>
+        </div>
+
+        {selecteurUniteOuvert && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mostaway-unit-modal-title"
+            data-testid="mostaway-unit-switcher"
+            className="studio-modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+            onClick={() => setSelecteurUniteOuvert(false)}
+          >
+            <div
+              className="studio-card max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-b-none rounded-t-3xl p-5 sm:rounded-3xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2
+                    id="mostaway-unit-modal-title"
+                    className="font-naskh text-lg font-black text-[var(--studio-ink)]"
+                  >
+                    وين راك واصل في الليسي درك؟
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
+                    تُوجّه بها حصّة اليوم والاختبارات مباشرة دون أن نرجّعوك للدرس الأول.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="إغلاق"
+                  onClick={() => setSelecteurUniteOuvert(false)}
+                  className="studio-btn-quiet grid h-10 w-10 shrink-0 place-items-center rounded-xl p-0"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 {UNITES.map((u) => {
                   const actif = u.id === uniteActuelleObj.id;
                   return (
                     <button
                       key={u.id}
                       type="button"
+                      data-testid={`mostaway-unit-option-${u.id}`}
                       onClick={() => {
                         onChangerUniteDepart?.(u.id);
                         setSelecteurUniteOuvert(false);
                       }}
-                      className={`flex min-h-[40px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-right text-xs transition active:scale-[0.98] ${
+                      className={`flex min-h-[48px] flex-col justify-center rounded-xl border px-3 py-2 text-right transition active:scale-[0.98] ${
                         actif
-                          ? 'border-emerald-500/45 bg-[var(--studio-emerald-soft)] font-black text-[var(--studio-ink)]'
-                          : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 font-bold text-[var(--studio-ink-muted)] hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
+                          ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-ink)]'
+                          : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 text-[var(--studio-ink-muted)] hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
-                      <span className="truncate">
-                        {nb(u.numero)}. {u.titre}
+                      <span className="tnum text-[10.5px] font-black text-[var(--studio-emerald)]">
+                        الوحدة <BdiLtr>{nb(u.numero)}</BdiLtr>
                       </span>
-                      {actif && (
-                        <span className="studio-check-glyph shrink-0 text-emerald-500" aria-hidden="true" />
-                      )}
+                      <span className="mt-0.5 line-clamp-1 text-xs font-extrabold text-[var(--studio-ink)]">
+                        {u.titre}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
           </div>
-        </section>
+        )}
 
         {/* 2. رحلة المستكشف نحو 20/20 (البطل + الخطوة القادمة + 3 كبسولات + 3 مجالات مصوّرة) */}
         <ArbreAnalyse
@@ -671,6 +680,29 @@ export default function Ana({
           theme={theme}
           onChangerTheme={onChangerTheme}
         />
+        {onOuvrirFiche && (
+          <button
+            type="button"
+            data-testid="settings-btn-fiche-a4"
+            onClick={onOuvrirFiche}
+            className="studio-card studio-card-interactive flex w-full items-center justify-between gap-3 p-4 text-start"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]" aria-hidden="true">
+                <FileText className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+                  ملفّي <BdiLtr>A4</BdiLtr> للطباعة
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--studio-ink-muted)]">
+                  ملخّص تقدّمك الكامل في صفحة جاهزة للطباعة أو الحفظ.
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 text-xs font-extrabold text-[var(--studio-emerald)]">افتح ←</span>
+          </button>
+        )}
         <ReglageRappel etat={etat} onChanger={onRappel} />
 
         {/* العمل دون إنترنت ووضع 4G وتثبيت التطبيق */}

@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UNITES } from '../programme';
-import { SUJETS_OFFICIELS } from '../sujetsOfficiels';
 import {
   calculerRadarONEC,
   erreursDuesAujourdhui,
-  estimerNotesParUnite,
   marquerReussiteErreurPure,
   upsertErrorLogPure,
   type ErrorLogEntry,
 } from '../../utils/errorLog';
-import { obtenirProfilBoussole, obtenirRappelCours20s } from './boussoleEngine';
+import { obtenirRappelCours20s } from './boussoleEngine';
+import { BAC_UNIVERSEL_8 } from './universel';
+import { SUJETS_PUBLIES } from './publies';
 import { obtenirStudioUnitePack } from './uniteStudioData';
 import {
   CARTES_ANALYSE_INTERPRETATION_60S,
@@ -118,43 +118,19 @@ test('errorLog: ONEC 4-competency radar & per-unit /20 estimation prioritize act
   assert.ok(barreDocs);
   assert.equal(barreDocs.erreursActives, 2);
   assert.equal(barreDocs.actionCible, 'analyse60s');
-  assert.ok(barreDocs.scorePct < 60);
-
-  const est = estimerNotesParUnite(ETAT_BASE, log);
-  assert.equal(est.parUnite.length, UNITES.length);
-  assert.equal(est.priorite.uniteId, 'u3');
-  assert.ok(est.plusForte.noteSur20 >= est.priorite.noteSur20);
+  assert.ok(barreDocs.scorePct !== null && barreDocs.scorePct < 60);
 });
 
-test('boussoleEngine: all 6 profiles of 2026-1 & 2026-2 + dynamic fallback + 20s course bridge', () => {
-  for (const sujetId of ['2026-1', '2026-2']) {
-    const sujet = SUJETS_OFFICIELS.find((s) => s.id === sujetId);
-    assert.ok(sujet, `Sujet ${sujetId} manquant`);
+test('boussoleEngine: all 8 published subjects covered by BAC_UNIVERSEL_8 + 20s course bridge for 11 units', () => {
+  assert.equal(SUJETS_PUBLIES.length, 8);
+  for (const sujet of SUJETS_PUBLIES) {
+    const specSujet = BAC_UNIVERSEL_8[sujet.id];
+    assert.ok(specSujet, `Sujet publié ${sujet.id} absent de BAC_UNIVERSEL_8`);
     for (const ex of sujet.exercices) {
-      const profil = obtenirProfilBoussole(sujet, ex);
-      if (ex.numero === 1) {
-        assert.equal(profil.type, 'ex1');
-        assert.equal(profil.q2Blocs.length, 3);
-        assert.ok(profil.motsCles025.length >= 4);
-      } else if (ex.numero === 2) {
-        assert.equal(profil.type, 'ex2');
-        assert.ok(profil.reperes.length >= 3);
-        assert.ok(profil.analyseOptions.some((o) => o.estAnalyse));
-        assert.ok(profil.analyseOptions.some((o) => o.estPiegeExplication));
-      } else {
-        assert.equal(profil.type, 'ex3');
-        assert.equal(profil.hypotheses.length, 3);
-        assert.equal(profil.syntheseSlots.length, 4);
-      }
+      const specExo = specSujet[ex.numero];
+      assert.ok(specExo, `Exercice ${sujet.id}:${ex.numero} absent de BAC_UNIVERSEL_8`);
+      assert.ok(specExo.questions.length > 0);
     }
-  }
-
-  // Fallback dynamique sur un sujet antérieur
-  const ancien = SUJETS_OFFICIELS.find((s) => s.id !== '2026-1' && s.id !== '2026-2');
-  assert.ok(ancien);
-  for (const ex of ancien.exercices) {
-    const p = obtenirProfilBoussole(ancien, ex);
-    assert.equal(p.type, `ex${ex.numero}`);
   }
 
   // Pont de rappel 20s disponible pour les 11 unités

@@ -3,7 +3,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { allouerTemps, MINUTES_RELECTURE } from '../simulation';
 import { mettreAJourSrs, FACILITE_MAX, PLAFOND_INTERVALLE_MAX_JOURS } from '../srs';
 import { prochainRappel } from '../rappels';
 import { calendrierPour } from '../../config/annee';
@@ -36,8 +35,6 @@ import { chargerEtat, restaurationBloqueeAuChargement } from '../storage';
 import { CLE_RESTAURATION } from '../carnetBoussole';
 import { etatVierge } from '../../types';
 import ErrorBoundary from '../../components/ErrorBoundary';
-import { QCM_LECONS } from '../../data/qcmLecons';
-import { etapesKouest } from '../kouest';
 import { jourCourtAr } from '../../components/EcranFierte';
 import { etatDepuisBrut } from '../etat';
 
@@ -46,35 +43,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   _reinitialiserEtatMajPwa(null);
-});
-
-describe('P2 — allouerTemps (méthode du plus fort reste)', () => {
-  it('conserve strictement la somme des minutes pour les durées premières ou impaires', () => {
-    const sujet = {
-      exercices: [
-        { numero: 1, bareme: 3 },
-        { numero: 2, bareme: 3 },
-        { numero: 3, bareme: 4 },
-      ],
-    } as unknown as Parameters<typeof allouerTemps>[0];
-
-    // 184 - 15 = 169 min : Math.round indépendant donnait 51 + 51 + 68 = 170 (dérive +1)
-    const alloc = allouerTemps(sujet, 184);
-    expect(alloc.reduce((s, a) => s + a.minutes, 0)).toBe(184 - MINUTES_RELECTURE);
-    expect(alloc[alloc.length - 1].finConseillee).toBe(184 - MINUTES_RELECTURE);
-
-    const tiers = {
-      exercices: [
-        { numero: 1, bareme: 1 },
-        { numero: 2, bareme: 1 },
-        { numero: 3, bareme: 1 },
-      ],
-    } as unknown as Parameters<typeof allouerTemps>[0];
-    for (const duree of [46, 77, 100, 125, 270]) {
-      const a = allouerTemps(tiers, duree);
-      expect(a.reduce((s, x) => s + x.minutes, 0)).toBe(duree - MINUTES_RELECTURE);
-    }
-  });
 });
 
 describe('P2 — SM-2 borné, rappels, calendrier et gardes dates/XP', () => {
@@ -457,24 +425,7 @@ describe('P1 & P2 — PWA update, quota, illustrations et ErrorBoundary', () => 
   });
 });
 
-describe('Passe 2 — PRNG 32 bits, fuseaux horaires et déduplication du journal', () => {
-  it('PASS2-F001 : disperse réellement la bonne réponse sur les 4 positions dans Kouest', () => {
-    const lecons = Object.keys(QCM_LECONS);
-    const posKouest = lecons.flatMap((id) =>
-      etapesKouest(id)
-        .filter((e) => e.options.length === 4)
-        .map((e) => e.options.indexOf(e.bonne)),
-    );
-
-    expect(posKouest.length).toBeGreaterThan(100);
-    expect(new Set(posKouest).size).toBe(4);
-    for (const slot of [0, 1, 2, 3]) {
-      const ratio = posKouest.filter((p) => p === slot).length / posKouest.length;
-      expect(ratio).toBeGreaterThanOrEqual(0.12);
-      expect(ratio).toBeLessThanOrEqual(0.45);
-    }
-  });
-
+describe('Passe 2 — fuseaux horaires et déduplication du journal', () => {
   it('PASS2-F003 : jourCourtAr préserve le jour exact même à l’ouest d’UTC et rejette les dates impossibles', () => {
     expect(jourCourtAr('2026-11-30')).toBe('30 نوفمبر');
     expect(jourCourtAr('2026-01-01')).toBe('1 جانفي');

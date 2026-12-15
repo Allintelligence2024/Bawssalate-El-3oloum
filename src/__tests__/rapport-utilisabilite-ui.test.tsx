@@ -139,12 +139,10 @@ describe('B2 — une seule action principale sur l’accueil', () => {
     await monter(
       <Tadarobati
         etat={etat}
-        onDemarrerKouest={() => {}}
         onResultatKafaa={() => {}}
         onOuvrirUltimes={() => {}}
         onOuvrirMethodo={() => {}}
         onOuvrirSchemas={() => {}}
-        onOuvrirFakh={() => {}}
       />,
     );
 

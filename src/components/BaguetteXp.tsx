@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Etat } from '../types';
 import { nb, joursNb } from '../utils/dates';
 import { WILAYA_PAR_CODE } from '../data/wilayas';
+import { EVENT_BAC_EPISODES_MAJ } from '../utils/bacEpisodes';
+import { EVENT_METHODO_V3_MAJ } from '../utils/methodoStore';
 import { detailXp, joursConsecutifsAvecBouclier, niveauDe, xpDe, xpTexte } from '../utils/xp';
 import { syncActive } from '../utils/sync';
 // Icônes SVG au lieu des symboles textuels (⚡ 🔥 ▲ ▼) : ces caractères manquent
@@ -27,6 +29,19 @@ let dernierXpVu: number | null = null;
 export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKey }: Props) {
   const [ouvert, setOuvert] = useState(false);
   const [gain, setGain] = useState<string | null>(null);
+  const [versionExterne, setVersionExterne] = useState(0);
+  useEffect(() => {
+    const maj = () => setVersionExterne((v) => v + 1);
+    window.addEventListener(EVENT_METHODO_V3_MAJ, maj);
+    window.addEventListener(EVENT_BAC_EPISODES_MAJ, maj);
+    window.addEventListener('storage', maj);
+    return () => {
+      window.removeEventListener(EVENT_METHODO_V3_MAJ, maj);
+      window.removeEventListener(EVENT_BAC_EPISODES_MAJ, maj);
+      window.removeEventListener('storage', maj);
+    };
+  }, []);
+  void versionExterne;
   const xp = xpDe(etat);
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const conteneurRef = useRef<HTMLDivElement | null>(null);
@@ -96,7 +111,10 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
           <IcoEclair className="h-3.5 w-3.5" />
         </span>
         <span className="leading-tight">
-          <span className="tnum block whitespace-nowrap text-[11.5px] font-black text-forest-deep sm:text-[12px]">
+          <span
+            data-testid="header-xp-value"
+            className="tnum block whitespace-nowrap text-[11.5px] font-black text-forest-deep sm:text-[12px]"
+          >
             <BdiLtr>{gain ?? xpTexte(xp)}</BdiLtr>
           </span>
           <span className="mt-0.5 hidden items-center gap-1 whitespace-nowrap text-[10px] font-bold text-mute sm:flex">

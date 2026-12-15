@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import {
   aDesFiguresPubliees as aDesFigures,
   figuresPublieesDe as figuresDe,
@@ -94,7 +95,6 @@ interface Props {
   onFermer: () => void;
   sujetInitialId?: string;
   exerciceInitial?: number;
-  onOuvrirPasAPas?: (sujetId: string, exercice: number) => void;
   maitriseSujets?: Record<string, Record<string, NiveauMaitrise>>;
   brouillonsSujets?: Record<string, Record<string, string>>;
   onEvaluerConsigne?: (sujetId: string, cle: string, niveau: NiveauMaitrise) => void;
@@ -115,7 +115,6 @@ export default function SujetsOfficiels({
   onFermer,
   sujetInitialId,
   exerciceInitial,
-  onOuvrirPasAPas,
   maitriseSujets,
   brouillonsSujets,
   onEvaluerConsigne,
@@ -129,7 +128,7 @@ export default function SujetsOfficiels({
   onReparerCibleBoussole,
   onTravailEffectue,
 }: Props) {
-  void onOuvrirPasAPas;
+  useOverlayBackGuard(true, onFermer);
   void maitriseSujets;
   void onPasseOutreSujet;
   void onOuvrirBriques;
@@ -143,6 +142,14 @@ export default function SujetsOfficiels({
   const sujetForce = sujetInitialId
     ? SUJETS_OFFICIELS.find((s) => s.id === sujetInitialId)
     : undefined;
+
+  const sujetDemandeInitial = sujetForce?.id ?? initialNav.sujetId ?? null;
+  const estDemandeVerrouilleeInitiale = Boolean(
+    !estPassBacActif() && sujetDemandeInitial && !peutOuvrirSujetBac(sujetDemandeInitial, false),
+  );
+  const [sujetVerrouilleDemande, setSujetVerrouilleDemande] = useState<string | null>(() =>
+    estDemandeVerrouilleeInitiale ? sujetDemandeInitial : null,
+  );
 
   const [annee, setAnnee] = useState<number>(() => {
     const sujetCible =
@@ -160,12 +167,23 @@ export default function SujetsOfficiels({
   });
 
   const [sujetId, setSujetId] = useState<string | null>(() => {
-    const cible = sujetForce?.id ?? initialNav.sujetId ?? null;
+    const cible = sujetDemandeInitial;
     if (!estPassBacActif() && cible && !peutOuvrirSujetBac(cible, false)) {
       return '2026-1';
     }
     return cible;
   });
+
+  useEffect(() => {
+    if (passActif && sujetVerrouilleDemande) {
+      const retrouve = SUJETS_OFFICIELS.find((s) => s.id === sujetVerrouilleDemande);
+      if (retrouve) {
+        setAnnee(retrouve.annee);
+        setSujetId(retrouve.id);
+      }
+      setSujetVerrouilleDemande(null);
+    }
+  }, [passActif, sujetVerrouilleDemande]);
 
   const [filtreFigures, setFiltreFigures] = useState<boolean>(Boolean(initialNav.filtreFigures));
   const [modeAutonomie, setModeAutonomie] = useState<'boussole' | 'papier'>(
@@ -786,6 +804,43 @@ export default function SujetsOfficiels({
       {/* 2. مساحة التمرين الهادئة: خطوة واحدة فقط في كلّ شاشة */}
       <main ref={mainScrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-8 pt-3 sm:px-4">
         <div className="mx-auto max-w-2xl space-y-3">
+          {sujetVerrouilleDemande && !passActif && (
+            <div
+              role="status"
+              data-testid="sujets-paywall-banner"
+              className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="font-extrabold text-[var(--studio-ink)]">
+                  الموضوع <BdiLtr>{sujetVerrouilleDemande}</BdiLtr> يتطلّب Pass Bac
+                </p>
+                <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">
+                  المواضيع المجّانية المفتوحة هي دورتا 2026 — عرضنا لك موضوع 2026-1 ريثما تفعّل Pass Bac.
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="btn-banner-pass-bac"
+                  onClick={() => {
+                    sonClic();
+                    demanderPassBac('sujets_bac');
+                  }}
+                  className="rounded-xl bg-[var(--studio-emerald)] px-3 py-1.5 text-[11px] font-extrabold text-white transition active:scale-[0.97]"
+                >
+                  تفعيل Pass Bac
+                </button>
+                <button
+                  type="button"
+                  aria-label="إخفاء التنبيه"
+                  onClick={() => setSujetVerrouilleDemande(null)}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--studio-border)] text-xs font-black text-[var(--studio-ink-muted)]"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          )}
           {!sujet ? (
             <p className="py-8 text-center text-sm text-[var(--studio-ink-muted)]">
               لا يوجد موضوع مطابق لهذا التصفية.

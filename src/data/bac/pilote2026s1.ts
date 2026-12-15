@@ -486,7 +486,7 @@ export const PILOTE_2026_1: Record<1 | 2 | 3, ExercicePilote2026> = {
               {
                 id: 'lg1',
                 etiquette: 'المعلم 1',
-                avant: 'النظام الضوئي الأوّل في السلسلة (يضمّ D1/D2):',
+                avant: 'النظام الضوئي الثاني (نقطة انطلاق e⁻، يحوي D1/D2):',
                 bonne: 'PSII',
                 options: ['PSII', 'ATP سنتاز', 'حلقة كالفن'],
                 whyAr: {
@@ -510,7 +510,7 @@ export const PILOTE_2026_1: Record<1 | 2 | 3, ExercicePilote2026> = {
               {
                 id: 'lg3',
                 etiquette: 'المعلم 3',
-                avant: 'النظام الضوئي الثاني الذي يستقبل الإلكترونات وينشّطها بالضوء:',
+                avant: 'النظام الضوئي الأوّل (يستقبل e⁻ بعد السلسلة وينشّطها بالضوء):',
                 bonne: 'PSI',
                 options: ['PSI', 'الريبوزوم', 'الميتوكوندري'],
                 whyAr: {
@@ -544,7 +544,7 @@ export const PILOTE_2026_1: Record<1 | 2 | 3, ExercicePilote2026> = {
             items: [
               {
                 id: 'a1',
-                texte: 'معالجة بالأترزين (Atz)',
+                texte: 'معالجة بالأترازين (Atz)',
                 whyAr: 'تبدأ السلسلة بمعالجة النبتة بمبيد الأترازين (الشكل أ).',
               },
               {
@@ -712,7 +712,7 @@ export const PILOTE_2026_1: Record<1 | 2 | 3, ExercicePilote2026> = {
               {
                 id: 's4',
                 texte: 'توقّف تثبيت CO₂ وموت النبات',
-                whyAr: 'بغياب ATP وNADPH تتوقّف حلقة كالفن ويموت النبات الحسّاس.',
+                whyAr: 'بغياب ATP وNADPH, H⁺ تتوقّف حلقة كالفن ويموت النبات الحسّاس.',
               },
             ],
             distractors: [

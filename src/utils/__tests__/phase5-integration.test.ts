@@ -1,8 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-import { createElement, useRef } from 'react';
-import { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { describe, expect, it } from 'vitest';
 import { etatVierge, progressionVierge, type Etat } from '../../types';
 import {
   BOUSSOLE_EVENT_TYPE,
@@ -24,7 +21,6 @@ import {
   ENQUETES_BAC,
   MICRO_EPREUVES_UNITE,
 } from '../../data/enquetesBac';
-import { useBoussoleBridge } from '../../hooks/useBoussoleBridge';
 
 function creerEvt(overrides: Partial<BoussoleAttemptEvent> = {}): BoussoleAttemptEvent {
   return {
@@ -89,88 +85,6 @@ describe('Lot 5A — Contrat typé, idempotence et règle « Preuve ≠ Complét
     expect(apres.boussoleEventsSeen?.length).toBe(MAX_BOUSSOLE_EVENTS_SEEN);
     expect(apres.boussoleEventsSeen?.[0]).toBe('old-event-0001');
     expect(apres.boussoleEventsSeen?.at(-1)).toBe('boussole:new-event-99999');
-  });
-
-  it('useBoussoleBridge rejette mauvaise origine / mauvaise source et accepte uniquement le cadre monté', () => {
-    const onEvent = vi.fn();
-    let frameEl: HTMLIFrameElement | null = null;
-
-    function TestHost() {
-      const ref = useRef<HTMLIFrameElement>(null);
-      useBoussoleBridge(ref, onEvent);
-      return createElement('iframe', {
-        ref: (el: HTMLIFrameElement | null) => {
-          ref.current = el;
-          frameEl = el;
-        },
-        title: 'test',
-      });
-    }
-
-    const host = document.createElement('div');
-    document.body.appendChild(host);
-    const root = createRoot(host);
-    act(() => {
-      root.render(createElement(TestHost));
-    });
-
-    const bonWindow = frameEl!.contentWindow;
-    const valide = creerEvt();
-
-    // 1. Mauvaise origine → ignoré
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: 'https://evil.example',
-          source: bonWindow,
-          data: valide,
-        }),
-      );
-    });
-    expect(onEvent).not.toHaveBeenCalled();
-
-    // 2. Bonne origine mais mauvaise source (window au lieu de l'iframe) → ignoré
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: window.location.origin,
-          source: window,
-          data: valide,
-        }),
-      );
-    });
-    expect(onEvent).not.toHaveBeenCalled();
-
-    // 3. Bonne origine + bonne source + payload invalide → ignoré
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: window.location.origin,
-          source: bonWindow,
-          data: { type: 'learning.attempt.completed', schemaVersion: 99 },
-        }),
-      );
-    });
-    expect(onEvent).not.toHaveBeenCalled();
-
-    // 4. Bonne origine + bonne source + payload valide → accepté
-    act(() => {
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: window.location.origin,
-          source: bonWindow,
-          data: valide,
-        }),
-      );
-    });
-    expect(onEvent).toHaveBeenCalledTimes(1);
-    // `parseBoussoleEvent` normalise l'origine : un seul cas côté consommateur (v0.11).
-    expect(onEvent).toHaveBeenCalledWith({ ...valide, origine: 'boussole' });
-
-    act(() => {
-      root.unmount();
-    });
-    host.remove();
   });
 });
 

@@ -10,9 +10,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import SujetsOfficiels from '../components/SujetsOfficiels';
-import { DUREE_BAC_MIN } from '../utils/simulation';
 import { SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
 import { libelleMission } from '../utils/planDuJour';
+
+const DUREE_BAC_MIN = 270;
 
 let root: Root | undefined;
 let zone: HTMLDivElement | undefined;

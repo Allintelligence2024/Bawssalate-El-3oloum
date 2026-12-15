@@ -1,4 +1,5 @@
 // تسجيل عامل الخدمة (PWA يدوية) وإدارة التحديثات المتحكَّم فيها
+import { CLE_DATA_SAVER } from './dataSaver';
 
 let workerEnAttente: ServiceWorker | null = null;
 let rechargementEnCours = false;
@@ -70,7 +71,7 @@ function uniteActivePourPrechauffage(): string {
 
 function economieDonneesActive(): boolean {
   try {
-    if (window.localStorage.getItem('kunz_data_saver') === '1') return true;
+    if (window.localStorage.getItem(CLE_DATA_SAVER) === '1') return true;
   } catch {
     // تجاهل
   }

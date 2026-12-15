@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { ArrowRight, Clock, FileCheck2, Lock, Timer } from 'lucide-react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import type { BilanExamen, Etat, ExamenReadinessRecord } from '../types';
 import type { Qualite } from '../utils/srs';
 import { SUJETS_PUBLIES } from '../data/bac/publies';
@@ -64,6 +65,14 @@ export default function SalleExamen({
       return 'menu';
     }
     return presetInitial;
+  });
+
+  useOverlayBackGuard(true, () => {
+    if (preset !== 'menu') {
+      setPreset('menu');
+    } else {
+      onFermer();
+    }
   });
 
   if (preset === 'rapide10') {

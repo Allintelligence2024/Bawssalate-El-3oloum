@@ -12,6 +12,7 @@ import {
   QCM_PIEGES_CONSIGNES,
   construireCarteGps,
   genererQuestionsRapidesAcademie,
+  gpsDocEstValidePourVerbe,
 } from './academie8Min';
 import {
   TOTAL_ACADEMIE,
@@ -127,11 +128,25 @@ describe('academie8Min — données et invariants pédagogiques (10 min · anti-
     expect(fleches.length).toBe(4);
     expect(fleches.map((n) => n.flecheAttendue)).toEqual(['→', '→', '✕', '→']);
     expect(fleches.some((n) => n.flecheAttendue === '✕' && n.coupeAval)).toBe(true);
+
+    // Lot 1 : كلّ فخّ في المحطّة 04 يملك تعليل whyAr صريحًا، وتعليل الأسهم سلسلة نصّية وليست خريطة
+    for (const d of texte.clozeDistracteurs) {
+      expect(texte.whyAr[d]?.trim().length).toBeGreaterThan(15);
+    }
+    for (const d of schema.distracteurs) {
+      expect(schema.whyAr[d]?.trim().length).toBeGreaterThan(15);
+    }
+    expect(typeof schema.whyArrowsAr).toBe('string');
+    expect(slots.some((s) => s.bonne?.includes('ATP/NADPH'))).toBe(false);
   });
 
-  it('GPS Copie : toutes les 35 combinaisons (7×5) produisent une carte concise', () => {
+  it('GPS Copie : toutes les 35 combinaisons (7×5) produisent une carte concise et cohérente', () => {
     expect(GPS_VERBES.length).toBe(7);
     expect(GPS_DOCUMENTS.length).toBe(5);
+
+    expect(gpsDocEstValidePourVerbe('hallil', 'sans_doc')).toBe(false);
+    expect(gpsDocEstValidePourVerbe('sadiq', 'sans_doc')).toBe(false);
+    expect(gpsDocEstValidePourVerbe('bayyin', 'sans_doc')).toBe(true);
 
     for (const v of GPS_VERBES) {
       for (const d of GPS_DOCUMENTS) {
@@ -151,6 +166,17 @@ describe('academie8Min — données et invariants pédagogiques (10 min · anti-
 
     const multi = construireCarteGps('bayyin', 'deux_figures');
     expect(multi.poche).toBe('avocat');
+
+    const bayyinSansDoc = construireCarteGps('bayyin', 'sans_doc');
+    expect(bayyinSansDoc.poche).toBe('cerveau');
+    expect(bayyinSansDoc.phraseDemarrage).toContain('المكتسبات العلمية');
+    expect(bayyinSansDoc.checklist.map((c) => c.texte).join(' ')).not.toContain('معطيات الوثيقة');
+
+    const mokhattat = construireCarteGps('mokhattat', 'courbe');
+    expect(mokhattat.checklist[1].texte).toContain('عمودان متقابلان عند وجود مقارنة');
+
+    const fassir = construireCarteGps('fassir', 'courbe');
+    expect(fassir.cibleBac.sujetId).toBe('2026-2');
   });
 
   it('génère 4 questions rapides de méthodologie pour Session3MinMix', () => {

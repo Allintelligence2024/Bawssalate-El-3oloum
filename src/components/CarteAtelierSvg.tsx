@@ -1257,14 +1257,14 @@ function SvgSynapse({ spec, noeudsPlaces, indexActif, noeudInspecteId, onInspect
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   8) مخطّط الاقتران الطاقوي (أكسدة/ضوء ← تدرّج بروتونات ← ATP/NADPH)
+   8) مخطّط الاقتران الطاقوي (أكسدة/ضوء ← تدرّج بروتونات ← ATP/NADPH, H⁺)
    ═══════════════════════════════════════════════════════════════════════════ */
 function SvgEnergie({ spec, noeudsPlaces, indexActif, noeudInspecteId, onInspecterNoeud }: Props) {
   const places = new Set(noeudsPlaces);
   const p = (i: number) => places.has(spec.noeuds[i].id);
   const zSource = spec.zonesSvg?.[0] ?? 'أكسدة الماء والضوء';
   const zCouplage = spec.zonesSvg?.[1] ?? 'التدرّج والكرة المذنّبة';
-  const zSortie = spec.zonesSvg?.[2] ?? 'نواتج الطاقة (ATP / NADPH)';
+  const zSortie = spec.zonesSvg?.[2] ?? 'نواتج الطاقة (ATP / NADPH, H⁺)';
 
   return (
     <svg

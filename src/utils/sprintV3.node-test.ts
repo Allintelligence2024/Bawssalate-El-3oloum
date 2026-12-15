@@ -11,11 +11,11 @@ import { UNITE_PAR_ID, leconsDeUnite } from '../data/programme';
 import type { Etat } from '../types';
 import {
   CLES_V2,
-  compterActivitesV2,
   exporterDonneesV2,
   restaurerDonneesV2,
   viderDonneesV2,
 } from './storageRegistry';
+import { enregistrerCartePoche } from './methodoStore';
 import { detailXp, xpDe } from './xp';
 import { calculerSessionJour, detecterTopFuiteReadiness } from './moteurSessionJour';
 import {
@@ -78,32 +78,33 @@ describe('Sprint V3 — Bloc 1 : Socle de Vérité Unique', () => {
     assert.equal(new Set(lecons).size, lecons.length);
   });
 
-  it('storageRegistry inclut boussole_survie_examen_v1, exporte/restaure/vide et remonte dans xpDe/detailXp', () => {
+  it('storageRegistry inclut boussole_survie_examen_v1 et les clés V3, exporte/restaure/vide et remonte dans xpDe/detailXp', () => {
     assert.ok(CLES_V2.includes(CLE_SURVIE_EXAMEN));
+    assert.ok(CLES_V2.includes('kunz_methodo_v3'));
 
     const etat = etatBase();
     assert.equal(xpDe(etat), 0);
 
-    localStorage.setItem('kunz_labo_curiosite_v1', JSON.stringify({ c1: true, c2: true }));
+    enregistrerCartePoche('p1', 0.5, 0.5);
+    enregistrerCartePoche('p2', 1.0, 0.5);
     localStorage.setItem(CLE_SURVIE_EXAMEN, JSON.stringify({ u3: { etapeCourante: 'bilan' } }));
 
-    assert.equal(compterActivitesV2(), 2);
     const details = detailXp(etat);
-    const ligneV2 = details.find((d) => d.label.includes('ورشات المنهجية'));
-    assert.ok(ligneV2, 'detailXp doit exposer une ligne pour les activités V2');
-    assert.equal(ligneV2.points, 20);
+    const ligneV3 = details.find((d) => d.id === 'methodoV3');
+    assert.ok(ligneV3, 'detailXp doit exposer une ligne pour kunz_methodo_v3');
+    assert.equal(ligneV3.points, 30);
     assert.equal(
       xpDe(etat),
       details.reduce((s, d) => s + d.points, 0),
     );
 
     const exporte = exporterDonneesV2();
-    assert.ok(exporte['kunz_labo_curiosite_v1']);
+    assert.ok(exporte['kunz_methodo_v3']);
     assert.ok(exporte[CLE_SURVIE_EXAMEN]);
     viderDonneesV2();
-    assert.equal(compterActivitesV2(), 0);
+    assert.equal(xpDe(etat), 0);
     restaurerDonneesV2(exporte);
-    assert.equal(compterActivitesV2(), 2);
+    assert.equal(xpDe(etat), 30);
   });
 });
 

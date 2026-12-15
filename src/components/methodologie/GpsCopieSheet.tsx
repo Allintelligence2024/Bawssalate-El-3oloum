@@ -8,6 +8,7 @@ import {
   GPS_DOCUMENTS,
   GPS_VERBES,
   construireCarteGps,
+  gpsDocEstValidePourVerbe,
   type GpsDocId,
   type GpsVerbeId,
 } from '../../data/methodologie/academie8Min';
@@ -49,11 +50,15 @@ export default function GpsCopieSheet({
   function choisirVerbe(id: GpsVerbeId) {
     sonClic();
     setVerbeId(id);
+    if (!gpsDocEstValidePourVerbe(id, docId)) {
+      setDocId(id === 'sadiq' ? 'deux_figures' : 'courbe');
+    }
     setCoches({});
     enregistrerUtilisationGps();
   }
 
   function choisirDoc(id: GpsDocId) {
+    if (!gpsDocEstValidePourVerbe(verbeId, id)) return;
     sonClic();
     setDocId(id);
     setCoches({});
@@ -145,17 +150,23 @@ export default function GpsCopieSheet({
             <div className="flex flex-wrap gap-1.5">
               {GPS_DOCUMENTS.map((d) => {
                 const actif = d.id === docId;
+                const desactive = !gpsDocEstValidePourVerbe(verbeId, d.id);
                 return (
                   <button
                     key={d.id}
                     type="button"
                     data-testid={`gps-doc-${d.id}`}
                     aria-pressed={actif}
+                    disabled={desactive}
+                    aria-disabled={desactive}
+                    title={desactive ? 'هذا الفعل يتطلّب وثيقة' : undefined}
                     onClick={() => choisirDoc(d.id)}
-                    className={`min-h-[40px] rounded-xl border px-3 text-xs font-extrabold transition active:scale-[0.97] ${
-                      actif
-                        ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]'
-                        : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border-strong)]'
+                    className={`min-h-[40px] rounded-xl border px-3 text-xs font-extrabold transition ${
+                      desactive
+                        ? 'cursor-not-allowed border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)] opacity-45'
+                        : actif
+                          ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)] active:scale-[0.97]'
+                          : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-border-strong)] active:scale-[0.97]'
                     }`}
                   >
                     {d.label}

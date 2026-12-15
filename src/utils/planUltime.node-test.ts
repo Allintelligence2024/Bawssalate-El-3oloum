@@ -7,7 +7,6 @@ import { etatVierge } from '../types';
 import { normaliserBaseAudio } from './audioUrl';
 import { genererPlan30JoursScience } from './plan30Jours';
 import { construireArbreAnalyse } from './arbreAnalyse';
-import { composerSprint3Min, melangerSprint } from './sprint3Min';
 import type { StatsReponses } from './stats';
 import {
   activerJourReposEtat,
@@ -78,20 +77,6 @@ test('construireArbreAnalyse builds 3 domains -> 11 units and detects priority a
   assert.equal(arbre.domaines[0].statut, 'fragile');
   assert.equal(arbre.priorites.actionRecommandee.type, 'revision');
   assert.equal(arbre.competences.reponsesTotal, 11);
-});
-
-test('composerSprint3Min returns 6 valid items and Math.imul shuffle is unbiased', () => {
-  const items = composerSprint3Min(etatVierge(), '2026-11-28');
-  assert.equal(items.length, 6);
-  for (const item of items) {
-    assert.ok(item.options.includes(item.bonneReponse));
-  }
-  const positions = new Set<number>();
-  for (let i = 0; i < 40; i++) {
-    const shuffled = melangerSprint(['A', 'B', 'C', 'D'], `seed-long-production-${i}-2026`);
-    positions.add(shuffled.indexOf('A'));
-  }
-  assert.equal(positions.size, 4);
 });
 
 test('weekly protected rest-day shield preserves streak across 1-day gap with 1/week cap', () => {

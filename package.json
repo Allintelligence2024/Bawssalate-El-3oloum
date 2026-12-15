@@ -14,7 +14,6 @@
     "lint": "eslint .",
     "verifier:metriques": "node scripts/sync-metrics.mjs --check",
     "verifier:parite-rls": "node scripts/verifier-parite-rls.mjs",
-    "verifier:ux-bac": "node scripts/verifier-ux-bac.mjs",
     "verifier:bac-antitriche": "node scripts/verifier-bac-antitriche.mjs"
   },
   "dependencies": {

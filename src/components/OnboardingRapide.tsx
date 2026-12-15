@@ -1,8 +1,6 @@
 // src/components/OnboardingRapide.tsx
 // إعداد البداية السريع (30 ثانية) لتلاميذ الباك المنضمّين في منتصف السنة (ديسمبر / فيفري / أفريل):
-// 1) «وين راك واصل في الليسي؟» — تخصيص فوري للوحدة الحالية بلا تأنيب «تأخّرت».
-// 2) «واش أكثر حاجة تطيّحلك النقاط في الفروض؟» — تخصيص الأولوية.
-// 3) الانطلاق الفوري في خطّاف التطبيق الأقوى: «سبرينت الورقة السريع (+1.25 ن في دقيقتين)».
+// تصميم مدمج على 390×844 عبر تبويبات الفصول + شبكة عمودين بحيث يبقى زرّ «التالي» مرئيًّا دون تمرير طويل.
 
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Compass, FileText, Sparkles, Zap } from 'lucide-react';
@@ -45,15 +43,20 @@ const OBSTACLES: Array<{
 ];
 
 const GROUPES_TRIMESTRES = [
-  { label: 'الفصل الأول · البروتينات والإنزيمات', ids: ['u1', 'u2', 'u3'] },
-  { label: 'الفصل الثاني · المناعة، الأعصاب، والطاقة', ids: ['u4', 'u5', 'u6', 'u7'] },
-  { label: 'الفصل الثالث · الجيولوجيا والتكتونية', ids: ['u8', 'u9', 'u10', 'u11'] },
-];
+  { id: 't1', tabLabel: 'الفصل 1', label: 'البروتينات والإنزيمات', ids: ['u1', 'u2', 'u3'] },
+  { id: 't2', tabLabel: 'الفصل 2', label: 'المناعة، الأعصاب، والطاقة', ids: ['u4', 'u5', 'u6', 'u7'] },
+  { id: 't3', tabLabel: 'الفصل 3', label: 'الجيولوجيا والتكتونية', ids: ['u8', 'u9', 'u10', 'u11'] },
+] as const;
+
+function trimestreDeUnite(uid: string): string {
+  return GROUPES_TRIMESTRES.find((g) => (g.ids as readonly string[]).includes(uid))?.id ?? 't1';
+}
 
 export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
   const uniteDefaut = uniteDeLaClasse() ?? 'u3';
   const [etape, setEtape] = useState<1 | 2>(1);
   const [uniteDepart, setUniteDepart] = useState<string>(uniteDefaut);
+  const [trimestreActif, setTrimestreActif] = useState<string>(() => trimestreDeUnite(uniteDefaut));
   const [obstacle, setObstacle] = useState<ObstaclePrincipal>('methodologie');
   const conteneurRef = useRef<HTMLDivElement>(null);
 
@@ -77,6 +80,9 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
     );
   }
 
+  const groupeActif =
+    GROUPES_TRIMESTRES.find((g) => g.id === trimestreActif) ?? GROUPES_TRIMESTRES[0];
+
   return (
     <div
       ref={conteneurRef}
@@ -87,8 +93,8 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
       data-testid="onboarding-rapide"
       className="fixed inset-0 z-50 overflow-y-auto studio-modal-backdrop"
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-8">
-        <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-4 sm:py-8">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <p className="oeil">إعداد سريع · 30 ثانية · بلا حساب</p>
           <button
             type="button"
@@ -104,56 +110,82 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
         </div>
 
         {/* مؤشّر الخطوتين */}
-        <div className="mb-5 grid grid-cols-2 gap-2" aria-hidden="true">
+        <div className="mb-4 grid grid-cols-2 gap-2" aria-hidden="true">
           <span className="h-1.5 rounded-full bg-forest" />
           <span className={`h-1.5 rounded-full ${etape === 2 ? 'bg-forest' : 'bg-line'}`} />
         </div>
 
         {etape === 1 && (
-          <section className="carte p-5 sm:p-6">
-            <h1 id="onboarding-titre" className="font-naskh text-2xl font-black leading-snug text-ink">
+          <section className="carte p-4 sm:p-6">
+            <h1 id="onboarding-titre" className="font-naskh text-xl font-black leading-snug text-ink sm:text-2xl">
               وين راك واصل في الليسي درك؟
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
               اختر وحدتك الحالية باش نوجّهلك التمارين والنصوص عليها مباشرة — ما نرجّعوكش للدرس
               الأول تاع سبتمبر وما نقولولكش «راك روطار».
             </p>
 
-            <div className="mt-4 space-y-4">
-              {GROUPES_TRIMESTRES.map((grp) => (
-                <div key={grp.label}>
-                  <p className="mb-2 text-[11px] font-extrabold text-mute">{grp.label}</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {grp.ids.map((uid) => {
-                      const u = UNITES.find((x) => x.id === uid);
-                      if (!u) return null;
-                      const actif = uniteDepart === u.id;
-                      return (
-                        <button
-                          key={u.id}
-                          type="button"
-                          data-testid={`onboarding-unit-${u.id}`}
-                          aria-pressed={actif}
-                          onClick={() => {
-                            sonClic();
-                            setUniteDepart(u.id);
-                          }}
-                          className={`min-h-[48px] rounded-xl border px-3 py-2.5 text-right text-xs transition-colors ${
-                            actif
-                              ? 'border-forest bg-sage-soft/60 font-extrabold text-forest-deep'
-                              : 'border-line bg-paper font-semibold text-ink hover:border-forest/45'
-                          }`}
-                        >
-                          <span className="tnum block text-[10.5px] font-bold text-forest">
-                            الوحدة {nb(u.numero)}
-                          </span>
-                          <span className="mt-0.5 block leading-snug">{u.titre}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+            {/* تبويبات الفصول المدمجة (3 فصول ← شبكة عمودين مضغوطة بلا تمرير طويل) */}
+            <div
+              role="tablist"
+              aria-label="فصول السنة الدراسية"
+              className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-cream/70 p-1"
+            >
+              {GROUPES_TRIMESTRES.map((grp) => {
+                const actif = grp.id === groupeActif.id;
+                return (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={actif}
+                    data-testid={`onboarding-trimester-${grp.id}`}
+                    onClick={() => {
+                      sonClic();
+                      setTrimestreActif(grp.id);
+                    }}
+                    className={`min-h-[36px] whitespace-nowrap rounded-xl px-2 text-xs font-extrabold transition ${
+                      actif
+                        ? 'bg-[#047857] text-white shadow-xs'
+                        : 'text-mute hover:text-ink'
+                    }`}
+                  >
+                    {grp.tabLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="mt-2.5 text-[11px] font-extrabold text-mute">{groupeActif.label}</p>
+
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {groupeActif.ids.map((uid) => {
+                const u = UNITES.find((x) => x.id === uid);
+                if (!u) return null;
+                const actif = uniteDepart === u.id;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    data-testid={`onboarding-unit-${u.id}`}
+                    aria-pressed={actif}
+                    onClick={() => {
+                      sonClic();
+                      setUniteDepart(u.id);
+                    }}
+                    className={`min-h-[56px] rounded-xl border px-3 py-2 text-right text-xs transition-colors ${
+                      actif
+                        ? 'border-forest bg-sage-soft/60 font-extrabold text-forest-deep'
+                        : 'border-line bg-paper font-semibold text-ink hover:border-forest/45'
+                    }`}
+                  >
+                    <span className="tnum block text-[10.5px] font-bold text-forest">
+                      الوحدة <BdiLtr>{nb(u.numero)}</BdiLtr>
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block leading-snug">{u.titre}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <button
@@ -163,7 +195,7 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
                 sonClic();
                 setEtape(2);
               }}
-              className="btn btn-primary mt-6 min-h-[48px] w-full text-sm"
+              className="btn btn-primary mt-4 min-h-[48px] w-full text-sm"
             >
               التالي (سؤال أخير) ←
             </button>
@@ -171,16 +203,16 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
         )}
 
         {etape === 2 && (
-          <section className="carte p-5 sm:p-6">
-            <h1 id="onboarding-titre" className="font-naskh text-2xl font-black leading-snug text-ink">
+          <section className="carte p-4 sm:p-6">
+            <h1 id="onboarding-titre" className="font-naskh text-xl font-black leading-snug text-ink sm:text-2xl">
               واش أكثر حاجة تطيّحلك النقاط؟
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
               أغلب تلاميذ 7/20 فاهمين الدرس مليح — المشكل غالبًا في طريقة استغلال الوثائق أو
               التحرير. اختر عقبتك الأولى:
             </p>
 
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-3.5 space-y-2.5">
               {OBSTACLES.map((ob) => {
                 const Ico = ob.icone;
                 const actif = obstacle === ob.id;
@@ -194,7 +226,7 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
                       sonClic();
                       setObstacle(ob.id);
                     }}
-                    className={`flex min-h-[64px] w-full items-start gap-3 rounded-2xl border p-3.5 text-right transition-colors ${
+                    className={`flex min-h-[60px] w-full items-start gap-3 rounded-2xl border p-3 text-right transition-colors ${
                       actif
                         ? 'border-forest bg-sage-soft/55 text-forest-deep'
                         : 'border-line bg-paper text-ink hover:border-forest/45'
@@ -219,7 +251,7 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
               })}
             </div>
 
-            <div className="mt-6 space-y-2.5">
+            <div className="mt-5 space-y-2">
               {(() => {
                 const u = UNITES.find((x) => x.id === uniteDepart);
                 const numU = u ? `الوحدة ${nb(u.numero)}` : 'وحدتك';
@@ -228,7 +260,7 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
                     type="button"
                     data-testid="onboarding-start-sprint"
                     onClick={() => valider(true)}
-                    className="btn btn-primary inline-flex min-h-[50px] w-full items-center justify-center gap-2 text-sm"
+                    className="btn btn-primary inline-flex min-h-[48px] w-full items-center justify-center gap-2 text-sm"
                   >
                     <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>

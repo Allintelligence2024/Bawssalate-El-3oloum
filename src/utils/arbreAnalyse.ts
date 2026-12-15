@@ -2,9 +2,7 @@
 // الامتحانات التجريبية، دروع الانتظام، وسجلّ الأخطاء في بنية شجرية واضحة وسهلة الفهم.
 
 import {
-  calculerProgressionAcademie,
   calculerStatsMethodoUnifiees,
-  chargerMethodoV3,
   type StatsMethodoUnifiees,
 } from './methodoStore';
 import { CHEMIN, DOMAINES, UNITES } from '../data/programme';
@@ -389,8 +387,6 @@ export function construireArbreAnalyse(
           };
 
   // الجذر — مزامنة حيّة مع المخازن الحقيقية الأربعة (الوحدات + المنهجية V3 + حلقات الباك + السلسلة النوعية)
-  const methodoEtat = chargerMethodoV3();
-  const methodoProg = calculerProgressionAcademie(methodoEtat);
   const scoresBacEpisodes = chargerScoresEpisodesBac();
   const bacEpisodesListe = Object.values(scoresBacEpisodes).filter(
     (s) => s && (s.coches > 0 || s.note > 0),
@@ -410,19 +406,12 @@ export function construireArbreAnalyse(
     bacEpisodesListe.length,
     etatEleve.bacEpisodesEvalues,
   );
-  const xpMethodo = Math.max(
-    methodoFaitsUnifies * 15,
-    Math.round(methodoProg.pointsReelsTotal * 20),
-  );
-  const xpBacEpisodes =
-    bacEpisodesListe.length > 0
-      ? bacEpisodesListe.reduce((s, ep) => s + Math.max(25, Math.round(ep.note * 10)), 0)
-      : bacEpisodesCount * 35;
 
   const faits = itemsFaits(etat);
   const totalItems = CHEMIN.length;
   const progressionPct = totalItems > 0 ? Math.round((faits / totalItems) * 100) : 0;
-  const xp = xpDe(etat) + xpMethodo + xpBacEpisodes;
+  // مصدر الحقيقة الوحيد للـ XP (يشمل etat + kunz_methodo_v3 + boussole_bac_episodes_scores_v1)
+  const xp = xpDe(etat);
   const niveau = niveauDe(xp);
   const joursSuiteLegacy = joursConsecutifsAvecBouclier(
     etat.journal,
@@ -480,12 +469,11 @@ export function construireArbreAnalyse(
     (etat.sprints3Min?.length ?? 0) +
     methodoFaitsUnifies;
 
-  // توحيد دقّة الإجابات: دمج محاولات صيّاد الفخاخ وورشات المنهجية V2 المحفوظة سابقًا
-  // حتى لا تظهر «0 محاولة» أبدًا لتلميذ أنجز فخاخًا أو ورشات بالفعل.
+  // توحيد دقّة الإجابات: دمج محاولات صيّاد الفخاخ ودقّة المنهجية الحقيقية (النقاط المحصّلة فعليًا لا 100% وهمية)
   const exerciceTotalStats = stats.parSource.exercice.justes + stats.parSource.exercice.fausses;
-  const atelierTotalStats = stats.parSource.atelier.justes + stats.parSource.atelier.fausses;
   const extraFakhJustes = Math.max(0, fakhCount - exerciceTotalStats);
-  const extraMethodoJustes = Math.max(0, methodoFaitsUnifies - atelierTotalStats);
+  const extraMethodoJustes = Math.max(0, methodoV2.justesReels - stats.parSource.atelier.justes);
+  const extraMethodoFausses = Math.max(0, methodoV2.faussesReels - stats.parSource.atelier.fausses);
 
   const parSourceUnifiee: Record<SourceReponse, Compteurs> = {
     phase: { ...stats.parSource.phase },
@@ -493,7 +481,7 @@ export function construireArbreAnalyse(
     jalon: { ...stats.parSource.jalon },
     atelier: {
       justes: stats.parSource.atelier.justes + extraMethodoJustes,
-      fausses: stats.parSource.atelier.fausses,
+      fausses: stats.parSource.atelier.fausses + extraMethodoFausses,
     },
     exercice: {
       justes: stats.parSource.exercice.justes + extraFakhJustes,
@@ -502,7 +490,7 @@ export function construireArbreAnalyse(
   };
 
   const reponsesJustes = stats.justes + extraFakhJustes + extraMethodoJustes;
-  const reponsesFausses = stats.fausses;
+  const reponsesFausses = stats.fausses + extraMethodoFausses;
   const reponsesTotal = reponsesJustes + reponsesFausses;
 
   const joursActifsExtras = new Set<string>();

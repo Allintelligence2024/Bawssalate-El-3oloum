@@ -10,6 +10,10 @@
 
 import { UNITES, UNITE_PAR_ID, titreLecon } from '../data/programme';
 import { QCM_LECONS } from '../data/qcmLecons';
+import {
+  resoudreCibleCompetenceONEC,
+  type CibleBoussole as CibleBoussoleBase,
+} from '../engine/coach/routageCompetences';
 import type { Etat } from '../types';
 import {
   INDEX_EPISODES_BAC,
@@ -59,7 +63,7 @@ export const META_STATIONS_METHODO: Record<
 };
 
 export type CibleBoussole =
-  | { kind: 'methodo'; station: StationMethodoId; titreStation: string }
+  | Extract<CibleBoussoleBase, { kind: 'methodo' }>
   | { kind: 'lecon'; lessonId: string; uniteId: string; titreLecon: string }
   | { kind: 'bac'; sujetId: string; exoNum: 1 | 2 | 3; uniteId: string; labelBac: string }
   | { kind: 'unite'; uniteId: string; titreUnite: string };
@@ -118,28 +122,22 @@ export function cleCibleBoussole(cible: CibleBoussole): string {
 
 /**
  * يبحث عن أفضل حلقة باك رسمية تطابق وحدة معيّنة (يفضّل مواضيع 2026 المجانية أولًا).
+ * يُعيد `null` للوحدات التي لا تملك حلقة باك مبرمجة (مثل وحدات الجيولوجيا u8..u11)
+ * حتى لا يحدث أبدًا تحويل صامت نحو تمرين خارج الوحدة.
  */
 export function trouverEpisodeBacPourUnite(uniteId: string): {
   sujetId: string;
   exoNum: 1 | 2 | 3;
   uniteId: string;
   labelBac: string;
-} {
+} | null {
   const exact = INDEX_EPISODES_BAC.find((e) => e.unites.includes(uniteId));
-  if (exact) {
-    return {
-      sujetId: exact.sujetId,
-      exoNum: exact.exoNum,
-      uniteId,
-      labelBac: exact.label,
-    };
-  }
-  const defaut = INDEX_EPISODES_BAC[0];
+  if (!exact) return null;
   return {
-    sujetId: defaut.sujetId,
-    exoNum: defaut.exoNum,
-    uniteId: defaut.unites[0] ?? 'u1',
-    labelBac: defaut.label,
+    sujetId: exact.sujetId,
+    exoNum: exact.exoNum,
+    uniteId,
+    labelBac: exact.label,
   };
 }
 
@@ -175,20 +173,21 @@ function trouverLeconUnite(
   };
 }
 
-const RE_FORMULATION_INTERDITE =
-  /قلم|ممنوع|صياغة|مصطلح|كلمة\s*ممنوعة|تعبير\s*خاطئ|صياغات|مصحّح/;
-
 /**
- * يربط أي خطأ واحد في `kunz_error_log_v1` بهدفه الإصلاحي الدقيق:
+ * يربط أي خطأ واحد في `kunz_error_log_v1` بهدفه الإصلاحي الدقيق عبر جدول التوجيه الموحّد `ROUTAGE_COMPETENCE_ONEC`:
  *   • خطأ مفهوم بيولوجي في وحدة (`sourceType === 'unite'`) → الدرس الدقيق للوحدة في «الوحدات».
- *   • خطأ تعليمة/فعل (`consigne`) → المحطّة 01 (`سرّ الـ 3 جيوب`).
- *   • خطأ استغلال وثيقة / تحليل مقابل تفسير (`documents`) → المحطّة 02 (`نفس القالب · 3 وحدات`).
- *   • خطأ صياغة / كلمة ممنوعة / مسعى (`demarche` أو صياغة ممنوعة) → المحطّة 03 (`قلم المصحّح الأحمر`).
- *   • خطأ نصّ علمي / مخطّط تحصيلي (`texte`) → المحطّة 04 (`سرّ النصّ العلمي والمخطّط`).
+ *   • `consigne` → المحطّة 01 (`سرّ الـ 3 جيوب`).
+ *   • `documents` → المحطّة 02 (`نفس القالب · 3 وحدات` · قالب تحليل وثيقة).
+ *   • `demarche` → المحطّة 02 (قالب مهمّة مركّبة / مصادقة) أو باك `2026-1 ت3` إذا كانت المحطّة 02 >= 80%
+ *                  (وتوجيه أخطاء الصياغة والكلمات الممنوعة إلى المحطّة 03 `قلم المصحّح الأحمر`).
+ *   • `texte` → المحطّة 04 (`سرّ النصّ العلمي والمخطّط`).
  */
 export function ciblerReparationErreur(
-  err: Pick<ErrorLogEntry, 'uniteId' | 'competence' | 'sourceType' | 'sourceId' | 'titre' | 'detail' | 'piege'>,
+  err: Pick<ErrorLogEntry, 'uniteId' | 'competence' | 'sourceType' | 'sourceId' | 'titre' | 'detail' | 'piege'> & {
+    id?: string;
+  },
   etat?: Etat,
+  scoreStation2Pct?: number | null,
 ): {
   cible: CibleBoussole;
   titre: string;
@@ -196,7 +195,6 @@ export function ciblerReparationErreur(
   libelleCta: string;
   badgeDuree: string;
 } {
-  // 1) خطأ مفهوم بيولوجي مرتبط بوحدة → الدرس الدقيق في «الوحدات»
   if (err.sourceType === 'unite') {
     const lecon = trouverLeconUnite(err.uniteId, err.sourceId, etat);
     const u = UNITE_PAR_ID[lecon.uniteId];
@@ -209,26 +207,47 @@ export function ciblerReparationErreur(
     };
   }
 
-  // 2) خطأ صياغة / كلمة ممنوعة أو مسعى → المحطّة 03 (قلم المصحّح الأحمر)
-  const texteErreur = `${err.titre} ${err.detail} ${err.piege ?? ''}`;
-  let station: StationMethodoId;
-  if (RE_FORMULATION_INTERDITE.test(texteErreur) || err.competence === 'demarche') {
-    station = 'stylo';
-  } else if (err.competence === 'consigne') {
-    station = 'poches';
-  } else if (err.competence === 'documents') {
-    station = 'squelette';
-  } else {
-    station = 'texte_schema';
+  const res = resoudreCibleCompetenceONEC({
+    competence: err.competence,
+    uniteId: err.uniteId,
+    sourceType: err.sourceType,
+    sourceId: err.sourceId,
+    errorId: err.id,
+    titre: err.titre,
+    detail: err.detail,
+    piege: err.piege,
+    etat,
+    scoreStation2Pct,
+  });
+
+  if (res.cible.kind === 'bac') {
+    return {
+      cible: res.cible,
+      titre: 'طبّق الاستدلال في باك 2026 ت3',
+      corps: 'أتممت المحطّة 02 بنجاح — ثبّت المسعى العلمي في التمرين 3.',
+      libelleCta: res.libelleCta,
+      badgeDuree: '5 د',
+    };
   }
 
-  const meta = META_STATIONS_METHODO[station];
+  if (res.cible.kind === 'methodo') {
+    const meta = META_STATIONS_METHODO[res.cible.station];
+    return {
+      cible: res.cible,
+      titre: `أصلح الخطأ في محطّة ${meta.num}`,
+      corps: `${meta.titre}: ${meta.promesseCourte}`,
+      libelleCta: `افتح محطّة ${meta.num}`,
+      badgeDuree: meta.duree,
+    };
+  }
+
+  const lecon = trouverLeconUnite(err.uniteId, err.sourceId, etat);
   return {
-    cible: { kind: 'methodo', station, titreStation: meta.titre },
-    titre: `أصلح الخطأ في محطّة ${meta.num}`,
-    corps: `${meta.titre}: ${meta.promesseCourte}`,
-    libelleCta: `افتح محطّة ${meta.num}`,
-    badgeDuree: meta.duree,
+    cible: { kind: 'lecon', ...lecon },
+    titre: `أصلح مفهوم ${lecon.titreLecon}`,
+    corps: `ثبّت درس «${lecon.titreLecon}» لتجاوز الخطأ المسجّل.`,
+    libelleCta: 'افتح الدرس الآن',
+    badgeDuree: '5 د',
   };
 }
 
@@ -242,12 +261,13 @@ export function reparationBilanEpisodeBac(params: {
   noteObtenue: number;
   bareme: number;
   etat?: Etat;
+  scoreStation2Pct?: number | null;
 }): {
   cible: CibleBoussole;
   titre: string;
   libelleCta: string;
 } | null {
-  const { uniteId, competenceDominante, noteObtenue, bareme, etat } = params;
+  const { uniteId, competenceDominante, noteObtenue, bareme, etat, scoreStation2Pct } = params;
   if (bareme > 0 && noteObtenue >= bareme) return null;
 
   if (competenceDominante === 'notion_unite') {
@@ -259,18 +279,35 @@ export function reparationBilanEpisodeBac(params: {
     };
   }
 
-  const mapStation: Record<CompetenceONEC, StationMethodoId> = {
-    consigne: 'poches',
-    documents: 'squelette',
-    demarche: 'stylo',
-    texte: 'texte_schema',
-  };
-  const station = mapStation[competenceDominante];
-  const meta = META_STATIONS_METHODO[station];
+  const res = resoudreCibleCompetenceONEC({
+    competence: competenceDominante,
+    uniteId,
+    etat,
+    scoreStation2Pct,
+  });
+
+  if (res.cible.kind === 'bac') {
+    return {
+      cible: res.cible,
+      titre: `طبّق المسعى العلمي الآن في ${res.cible.labelBac}`,
+      libelleCta: res.libelleCta,
+    };
+  }
+
+  if (res.cible.kind === 'methodo') {
+    const meta = META_STATIONS_METHODO[res.cible.station];
+    return {
+      cible: res.cible,
+      titre: `أصلح الخطأ الأكبر في محطّة ${meta.num}: ${meta.titre}`,
+      libelleCta: `تدرّب في محطّة ${meta.num}`,
+    };
+  }
+
+  const lecon = trouverLeconUnite(uniteId, undefined, etat);
   return {
-    cible: { kind: 'methodo', station, titreStation: meta.titre },
-    titre: `أصلح الخطأ الأكبر في محطّة ${meta.num}: ${meta.titre}`,
-    libelleCta: `تدرّب في محطّة ${meta.num}`,
+    cible: { kind: 'lecon', ...lecon },
+    titre: `راجع «${lecon.titreLecon}»`,
+    libelleCta: 'راجع الدرس الآن',
   };
 }
 
@@ -364,9 +401,26 @@ function construireRecommandation(
   }
 
   // الأولوية 3ب — المنهجية مكتملة ← حلقة الباك الموافقة للوحدة الأعلى استعجالًا
+  // إن لم تملك الوحدة حلقة باك (مثل الجيولوجيا u8..u11)، يوجّه مباشرةً إلى درس/اختبار نفس الوحدة في «الوحدات».
   if (motif === 'epreuve_bac') {
     const uPrio = etatEleve.unitePrioritaire;
     const ep = trouverEpisodeBacPourUnite(uPrio.uniteId);
+    if (!ep) {
+      const lecon = trouverLeconUnite(uPrio.uniteId, undefined, etatBrut);
+      const cible: CibleBoussole = { kind: 'lecon', ...lecon };
+      return {
+        motif: 'unite_prioritaire',
+        etapeEscalade,
+        microAction60s,
+        eyebrow,
+        badgeDuree: microAction60s ? '60 ثا' : '5 د',
+        titre: `أولويتك الآن · ${uPrio.titre}`,
+        corps: `ابدأ بدرس «${lecon.titreLecon}» لتثبيت هذه الوحدة.`,
+        libelleCta: 'افتح الدرس الآن',
+        cibleCle: cleCibleBoussole(cible),
+        cible,
+      };
+    }
     const cible: CibleBoussole = { kind: 'bac', ...ep };
     return {
       motif,

@@ -11,6 +11,7 @@ import {
 } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
+  cloreErreursSiStationReussie,
   enregistrerCopieStylo,
   enregistrerErreurMethodo,
 } from '../../utils/methodoStore';
@@ -130,6 +131,8 @@ export default function ModuleStyloRouge({
     sonClic();
     if (index + 1 >= total) {
       sonApplaudissement();
+      const scoreSessionPct = Math.round((pointsSession / (total * 0.75)) * 100);
+      cloreErreursSiStationReussie('stylo', scoreSessionPct);
       setTermine(true);
       onTerminer?.();
       return;

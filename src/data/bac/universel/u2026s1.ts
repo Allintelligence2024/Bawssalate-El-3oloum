@@ -415,9 +415,9 @@ export const U_2026_1: SujetBacUniversel = {
             indice: 'تذكّر مسار الإلكترونات من النظام الضوئي الثاني إلى المستقبل النهائي.',
             mode: 'legende',
             reperes: [
-              { numero: '1', description: 'النظام الضوئي الأوّل في السلسلة (يحوي D1)' },
+              { numero: '1', description: 'النظام الضوئي الثاني (نقطة انطلاق e⁻، يحوي D1)' },
               { numero: '2', description: 'الناقل الإلكتروني المرتبط بالبروتين D1' },
-              { numero: '3', description: 'النظام الضوئي الثاني في السلسلة' },
+              { numero: '3', description: 'النظام الضوئي الأوّل (يستقبل e⁻ بعد السلسلة)' },
               { numero: '4', description: 'المستقبل النهائي للإلكترونات في الحشوة' },
             ],
             bonnes: ['PSII', 'الناقل QB', 'PSI', 'NADP⁺'],
@@ -557,7 +557,7 @@ export const U_2026_1: SujetBacUniversel = {
                 whyAr: 'فخّ: التألّق ضياع طاقة ضوئية ولا يحوّل المبيد إلى سكريات.',
               },
             ],
-            competence: 'demarche',
+            competence: 'consigne',
           },
         ],
         criteres: [
@@ -587,7 +587,7 @@ export const U_2026_1: SujetBacUniversel = {
             items: [
               { id: 'm1', texte: 'تشابه بنيوي يسمح لـ Atz بالتثبّت مكان QB في D1.', colonne: 'a', whyAr: 'يفسّر توقّف نقل الإلكترونات عند النباتات الحسّاسة.' },
               { id: 'm2', texte: 'إنزيم GST يربط Atz بـ GSH لتشكيل معقّد غير فعّال.', colonne: 'b', whyAr: 'هذا الدليل يصادق مباشرة على فرضية إنزيم الذرة.' },
-              { id: 'm3', texte: 'توقّف نقل الإلكترونات وانعدام ATP وNADPH,H⁺.', colonne: 'a', whyAr: 'نتيجة شغل موقع QB بالأترزين عند الشوفان والسمردة.' },
+              { id: 'm3', texte: 'توقّف نقل الإلكترونات وانعدام ATP وNADPH,H⁺.', colonne: 'a', whyAr: 'نتيجة شغل موقع QB بالأترازين عند الشوفان والسمردة.' },
               { id: 'm4', texte: 'بقاء موقع QB شاغرًا واستمرار الكيموضوئية.', colonne: 'b', whyAr: 'نتيجة إبطال مفعول Atz بمعقّد Atz–GSH عند الذرة.' },
             ],
             competence: 'demarche',
@@ -601,7 +601,7 @@ export const U_2026_1: SujetBacUniversel = {
             indice: 'تثبّت Atz مكان QB ← توقّف النواتج الكيموضوئية ← دور GST وGSH عند الذرة ← المصادقة.',
             items: [
               { id: 'v1', texte: 'Atz ينافس QB على D1', whyAr: 'نبدأ بآلية التأثير عند النبات الحسّاس (الشكل أ).' },
-              { id: 'v2', texte: 'توقّف نقل e⁻ وغياب ATP/NADPH', whyAr: 'النتيجة المباشرة لمنع تثبّت QB.' },
+              { id: 'v2', texte: 'توقّف نقل e⁻ وغياب ATP/NADPH, H⁺', whyAr: 'النتيجة المباشرة لمنع تثبّت QB.' },
               { id: 'v3', texte: 'توقّف التركيب الضوئي وموت الحسّاس', whyAr: 'نغلق تفسير حساسية الشوفان والسمردة.' },
               { id: 'v4', texte: 'GST يربط Atz بـ GSH', whyAr: 'ننتقل لآلية الذرة من الشكل (ب).' },
               { id: 'v5', texte: 'معقّد غير فعّال يمنع تثبّته', whyAr: 'شرح سبب بقاء موقع QB حرًّا.' },

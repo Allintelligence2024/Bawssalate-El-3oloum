@@ -7,6 +7,7 @@
 //   3) الصوت والملخّصات: كبسولات المستكشف الصوتية الـ 10 + مكتبة ملخّصات الدروس الـ 55.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import {
   BRANCHES,
   QUESTIONS,
@@ -76,6 +77,7 @@ export default function Mourchid({
   onOuvrirLecon,
   onFermer,
 }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const [onglet, setOnglet] = useState<OngletMourchid>(ongletInitial);
 
   // ── حالة المحادثة الذكية ──

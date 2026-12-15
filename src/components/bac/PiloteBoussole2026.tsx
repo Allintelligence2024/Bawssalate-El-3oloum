@@ -6,9 +6,13 @@ import type { Grille025Exercice, QuestionGrille025 } from '../../data/bac/microT
 import { PILOTE_2026_1 } from '../../data/bac/pilote2026s1';
 import type { ExerciceOfficiel, SujetOfficiel } from '../../data/sujetsOfficiels';
 import { nb } from '../../utils/dates';
-import { enregistrerErreurBoucle } from '../../utils/errorLog';
+import {
+  cloreErreursParRemediation,
+  enregistrerErreurBoucle,
+  type CompetenceONEC,
+} from '../../utils/errorLog';
 import { buildSupportReportUrl } from '../../config/support';
-import { getSupportCode } from '../../utils/telemetry';
+import { getSupportCode, trackTelemetryEvent } from '../../utils/telemetry';
 import { sonClic } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import GrilleCorrection025 from './GrilleCorrection025';
@@ -159,6 +163,34 @@ export default function PiloteBoussole2026({
   function allerQuestionSuivante() {
     sonClic();
     enregistrerManquesAuto(grilleQuestionCourante);
+    const qG = grilleQuestionCourante?.sections[0]?.questions[0];
+    if (qG) {
+      const totalPts = qG.criteres.reduce((a, c) => a + c.points, 0);
+      const obtenuPts = qG.criteres.reduce((a, c, idx) => {
+        const legacyCle = `${qG.cle}-pt-${idx}`;
+        return a + (pointsCoches[c.id] || pointsCoches[legacyCle] ? c.points : 0);
+      }, 0);
+      const scorePct = totalPts > 0 ? Math.round((obtenuPts / totalPts) * 100) : 0;
+      const compQ: CompetenceONEC =
+        exercice.numero === 1 ? 'texte' : exercice.numero === 2 ? 'documents' : 'demarche';
+      trackTelemetryEvent('bac_answer', {
+        sujetId: sujet.id,
+        exercice: exercice.numero,
+        questionId: question.id,
+        atelier: question.gestes[0]?.kind ?? 'geste',
+        scorePct,
+        attempts: 1,
+        competence: compQ,
+      });
+      if (scorePct >= 80) {
+        cloreErreursParRemediation({
+          sourceId: `${sujet.id}:e${exercice.numero}`,
+          uniteId: spec.uniteId,
+          competence: compQ,
+          sourceType: 'bac',
+        });
+      }
+    }
     if (!estDerniereQuestion) {
       setQIdx((v) => v + 1);
       setGIdx(0);

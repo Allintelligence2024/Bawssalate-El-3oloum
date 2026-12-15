@@ -4,6 +4,7 @@
 // الخطوة 3: جملة الباك + البطاقة + الملخّص الصوتي القصير (2 د) — تثبيت الصياغة، بطاقة الدرس، والملخّص الصوتي
 
 import { useEffect, useMemo, useState } from 'react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import { getLessonGoldSummary, type LessonGoldSummary } from '../data/lessonGoldSummaries';
 import { titreLecon, uniteDeLecon } from '../data/programme';
 import { aContenuLecon, questionLecon } from '../data/leconsPassives';
@@ -295,6 +296,8 @@ export default function ProtocoleRunner({
   const [choixBac, setChoixBac] = useState<string | null>(null);
   const [bacValide, setBacValide] = useState(() => (progression?.phases?.length ?? 0) >= 6);
   const [erreurs, setErreurs] = useState(0);
+
+  useOverlayBackGuard(true, onFermer);
 
   useEffect(() => {
     prechaufferSchemasSvt();

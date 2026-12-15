@@ -12,7 +12,6 @@ import { normaliserBaseAudio } from '../audioUrl';
 import { appliquerEvenementBoussole } from '../boussoleAdapter';
 import { genererPlan30JoursScience } from '../plan30Jours';
 import { construireArbreAnalyse } from '../arbreAnalyse';
-import { composerSprint3Min, melangerSprint } from '../sprint3Min';
 import {
   activerJourReposEtat,
   bouclierReposDisponibleSemaine,
@@ -200,23 +199,7 @@ describe('خطة الـ 30 يومًا الذكية في العلوم + شجرة 
   });
 });
 
-describe('الموجة 3 — سبرينت ٣ دقائق ودرع الراحة الأسبوعي ووضع 4G', () => {
-  it('composerSprint3Min يركّب 6 أسئلة صالحة مع خلط غير منحاز لـ bonneReponse', () => {
-    const etat = etatVierge();
-    const items = composerSprint3Min(etat, '2026-11-28');
-    expect(items).toHaveLength(6);
-    for (const item of items) {
-      expect(item.options).toContain(item.bonneReponse);
-      expect(item.options.length).toBeGreaterThanOrEqual(2);
-    }
-    const positions = new Set<number>();
-    for (let i = 0; i < 40; i++) {
-      const m = melangerSprint(['A', 'B', 'C', 'D'], `graine-production-longue-${i}-2026-11-28`);
-      positions.add(m.indexOf('A'));
-    }
-    expect(positions.size).toBe(4);
-  });
-
+describe('الموجة 3 — درع الراحة الأسبوعي ووضع 4G', () => {
   it('درع الراحة الأسبوعي يحفظ السلسلة عبر فجوة يوم واحد ويلتزم بسقف يوم واحد في الأسبوع', () => {
     const journal = ['2026-11-22', '2026-11-23', '2026-11-25', '2026-11-26'];
     expect(joursConsecutifsAvecBouclier(journal, [], '2026-11-26')).toBe(2);

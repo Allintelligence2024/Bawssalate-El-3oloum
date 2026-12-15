@@ -6,7 +6,7 @@
 //   4. 3 بطاقات مجالات مصوّرة بأكورديون سلس (CartesDomaines)
 
 import { useEffect, useMemo, useState } from 'react';
-import { ICONES_PROGRES } from '../data/progressAssets';
+import { Target } from 'lucide-react';
 import { UNITE_PAR_ID } from '../data/programme';
 import type { Etat, FauteCarnet, NoteCarnet } from '../types';
 import { construireArbreAnalyse } from '../utils/arbreAnalyse';
@@ -23,6 +23,7 @@ import {
 } from '../utils/errorLog';
 import { assemblerEtatEleve, type EtatEleve } from '../utils/etatEleve';
 import {
+  ciblerReparationErreur,
   recommandationPrioritaireDirecte,
   type CibleBoussole,
   type RecommandationBoussole,
@@ -62,7 +63,6 @@ export default function ArbreAnalyse({
   etat,
   carnet,
   evaluationsEntraineur,
-  onOuvrirFiche,
   onOuvrirReadiness,
   onOuvrirEntraineur,
   onLancerActionRadarONEC,
@@ -183,7 +183,6 @@ export default function ArbreAnalyse({
       <HeroProgression
         racine={arbre.racine}
         etatEleve={etatEleve}
-        onOuvrirFiche={onOuvrirFiche}
       />
 
       {/* ═══ 2. بطاقة الخطوة القادمة + التقدير الواقعي /20 للوحدات + دفتر الأخطاء التفاعلي ═══ */}
@@ -195,15 +194,12 @@ export default function ArbreAnalyse({
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <img
-              src={ICONES_PROGRES.compass}
-              alt=""
+            <div
+              className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
               aria-hidden="true"
-              width={40}
-              height={40}
-              decoding="async"
-              className="mt-0.5 h-10 w-10 shrink-0 object-contain"
-            />
+            >
+              <Target className="h-5 w-5" strokeWidth={2.2} />
+            </div>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">أولوية بوصلة التوجيه الآن</p>
               <h3 className="font-naskh mt-0.5 text-base font-black text-[var(--studio-ink)] sm:text-lg">
@@ -438,11 +434,20 @@ export default function ArbreAnalyse({
                                 ) : (
                                   <button
                                     type="button"
-                                    data-testid={`btn-confirm-mastered-${err.id}`}
-                                    onClick={() => validerReessaiErreur(err)}
+                                    data-testid={`btn-remediate-error-${err.id}`}
+                                    onClick={() => {
+                                      const rep = ciblerReparationErreur(err, etat);
+                                      if (onLancerCibleBoussole) {
+                                        onLancerCibleBoussole(rep.cible);
+                                      } else if (rep.cible.kind === 'lecon') {
+                                        onOuvrirLecon(rep.cible.lessonId);
+                                      } else if (rep.cible.kind === 'unite') {
+                                        onAllerUniteMasari?.(rep.cible.uniteId);
+                                      }
+                                    }}
                                     className="progress-cta-emerald min-h-[38px] w-full rounded-xl px-3 text-xs font-black"
                                   >
-                                    فهمت التصحيح وأتقنت القاعدة — أزِل من السجلّ ✓
+                                    أصلح هذا الخطأ الآن ←
                                   </button>
                                 )}
                               </div>
@@ -522,10 +527,11 @@ export default function ArbreAnalyse({
         </div>
       </section>
 
-      {/* ═══ 3. كبسولات المهارات الثلاث + رادار ONEC + زخم الأسبوع ═══ */}
+      {/* ═══ 3. كبسولات الجاهزية ودقّة المنهجية + رادار ONEC + آخر 7 أيام ═══ */}
       <PodsMaitrise
         arbre={arbre}
         etat={etat}
+        etatEleve={etatEleve}
         errorLog={errorLog}
         onOuvrirReadiness={onOuvrirReadiness}
         onOuvrirEntraineur={onOuvrirEntraineur}

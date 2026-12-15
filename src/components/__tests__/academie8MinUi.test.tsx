@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import CarnetPocheMethodo from '../methodologie/CarnetPocheMethodo';
 import GpsCopieSheet from '../methodologie/GpsCopieSheet';
 import Module3Poches from '../methodologie/Module3Poches';
 import ModuleSquelette3Unites from '../methodologie/ModuleSquelette3Unites';
@@ -259,7 +260,7 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
       'نقل الإلكترونات لـ QB',
       'إنتاج ATP وNADPH,H⁺',
       'نقل الإلكترونات إلى QB',
-      'ارتفاع تألّق اليخضور وغياب ATP/NADPH',
+      'ارتفاع تألّق اليخضور وغياب ATP وNADPH, H⁺',
     ];
     for (const mot of motsMiroir) {
       const btn = [...document.querySelectorAll('[data-testid^="ts-miroir-word-"]')].find(
@@ -397,6 +398,25 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
     });
     expect(check0.getAttribute('aria-checked')).toBe('true');
 
+    // حلّل يفرض وثيقة : خيار «بلا وثيقة» معطّل
+    expect((document.querySelector('[data-testid="gps-doc-sans_doc"]') as HTMLButtonElement).disabled).toBe(true);
+
+    act(() => {
+      (document.querySelector('[data-testid="gps-verbe-bayyin"]') as HTMLButtonElement).click();
+    });
+    expect((document.querySelector('[data-testid="gps-doc-sans_doc"]') as HTMLButtonElement).disabled).toBe(false);
+    act(() => {
+      (document.querySelector('[data-testid="gps-doc-sans_doc"]') as HTMLButtonElement).click();
+    });
+    expect(document.querySelector('[data-testid="gps-starter-phrase"]')?.textContent).toContain('المكتسبات العلمية');
+
+    // الانتقال من «بلا وثيقة» إلى «صادق» يعطّل «بلا وثيقة» ويحوّل تلقائيًا إلى وثيقة صالحة
+    act(() => {
+      (document.querySelector('[data-testid="gps-verbe-sadiq"]') as HTMLButtonElement).click();
+    });
+    expect((document.querySelector('[data-testid="gps-doc-sans_doc"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('[data-testid="gps-doc-deux_figures"]')?.getAttribute('aria-pressed')).toBe('true');
+
     act(() => {
       (document.querySelector('[data-testid="gps-verbe-bayyin"]') as HTMLButtonElement).click();
       (document.querySelector('[data-testid="gps-doc-deux_figures"]') as HTMLButtonElement).click();
@@ -407,5 +427,20 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
       (document.querySelector('[data-testid="gps-bac-bridge-btn"]') as HTMLButtonElement).click();
     });
     expect(onBac).toHaveBeenCalledWith('2026-1', 2);
+  });
+
+  it('CarnetPocheMethodo : affiche le 3e onglet «قبل 0.25 ← بعد 1/1» avec les 5 exemples MOULES_BAC_5', () => {
+    monter(createElement(CarnetPocheMethodo, { ouvert: true, onFermer: () => {} }));
+
+    const tabExemples = document.querySelector('[data-testid="carnet-tab-exemples"]') as HTMLButtonElement;
+    expect(tabExemples).toBeTruthy();
+    act(() => {
+      tabExemples.click();
+    });
+
+    const cards = document.querySelectorAll('[data-testid^="carnet-exemple-"]');
+    expect(cards.length).toBe(5);
+    expect(document.querySelector('[data-testid="carnet-exemples-list"]')?.textContent).toContain('0.25/1');
+    expect(document.querySelector('[data-testid="carnet-exemples-list"]')?.textContent).toContain('1/1');
   });
 });

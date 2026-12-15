@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import { UNITE_PAR_ID, titreItem, type ItemChemin } from '../../data/programme';
 import {
   MASARI_UNITES,
@@ -44,6 +45,7 @@ export default function LessonCardModal({
   onGagnerOr,
   cle,
 }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const unite = UNITE_PAR_ID[uniteId];
   const uniteMeta = MASARI_UNITES[uniteId];
   const estJalon = item.type === 'jalon';

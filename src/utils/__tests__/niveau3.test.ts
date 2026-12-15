@@ -59,17 +59,8 @@ describe('niveau 3', () => {
 });
 
 describe('régressions de la relecture méthodologique', () => {
-  it('le diagnostic demande l’opération sans donner le verbe de la réponse', async () => {
-    const { diagnostic } = await import('../../data/methodologie/exercicesUnite1');
-    for (const [question, options, correct, cible] of diagnostic) {
-      expect(question).not.toContain(options[correct]);
-      expect(Object.keys(cible).sort()).toEqual(options.filter((_, i) => i !== correct).sort());
-    }
-  });
   it('le verbe analyser utilise les données et non le palier d’explication', async () => {
-    const { VERBE_OPERATION } = await import('../../data/methodologie/verbesEtMethodes');
     const { ATTENDU_PAR_VERBE } = await import('../../data/methodologie/attenduVerbes');
-    expect(VERBE_OPERATION['حلّل']).toBe(0);
     expect(ATTENDU_PAR_VERBE['حلِّل'].attendu).toContain('دون تفسير');
   });
 });

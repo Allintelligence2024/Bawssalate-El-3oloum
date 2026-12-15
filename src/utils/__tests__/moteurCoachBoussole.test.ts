@@ -307,12 +307,13 @@ describe('محرّك بوصلة التوجيه الموحّد (moteurDecision)',
       titreStation: 'سرّ الـ 3 جيوب',
     });
 
-    // 2) خطأ استغلال وثيقة / تحليل مقابل تفسير → المحطّة 02 (نفس القالب · 3 وحدات)
+    // 2) خطأ استغلال وثيقة / تحليل مقابل تفسير → المحطّة 02 (نفس القالب · 3 وحدات · تحليل وثيقة)
     const rDoc = ciblerReparationErreur(creerErreur({ competence: 'documents' }), etat);
     expect(rDoc.cible).toEqual({
       kind: 'methodo',
       station: 'squelette',
       titreStation: 'نفس القالب · 3 وحدات',
+      mouleInitial: 'analyse_doc',
     });
 
     // 3) خطأ صياغة / كلمة ممنوعة → المحطّة 03 (قلم المصحّح الأحمر)

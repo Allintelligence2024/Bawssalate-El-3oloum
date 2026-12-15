@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Compass, X } from 'lucide-react';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import { preparerBoussoleConsigne } from '../../utils/boussoleSujet';
 import {
   segmenterConsigneXRay,
@@ -80,6 +81,7 @@ export function XRayConsigneSheet({
   selection: SelectionXRayConsigne | null;
   onFermer: () => void;
 }) {
+  useOverlayBackGuard(Boolean(selection), onFermer);
   if (!selection) return null;
 
   const guide = preparerBoussoleConsigne(selection.verbeDeclencheur, selection.consigneTexte);

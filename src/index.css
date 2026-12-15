@@ -7,114 +7,113 @@
    بوصلة العلوم — نظام تصميم حديث، gamesified، نظيف ومنعش
    ======================================================================== */
 @theme {
-  /* ── Palette « maquette » (étape 0 de l'intégration) ──────────────────────
-     encre #183d31 · pin #225342 · miel #b07d22 · papier #fffef8 · sol #f6f6ee
-     Les noms de jetons restent les mêmes que l'ancienne palette : aucun
-     composant n'a besoin d'être modifié pour changer de peau. */
-  --color-ink: #183d31;
-  --color-ink-soft: #4e6557;
-  --color-mute: #5c7367;
-  --color-bg: #f6f6ee;
-  --color-surface: #fffef8;
-  --color-line: #dfe5d7;
-  /* Vert principal — couleur principale de l'application (boutons, design) */
-  --color-primary: #225342;
-  --color-primary-hover: #1c4738;
-  --color-primary-soft: #eaf3e5;
-  /* Vert secondaire (alias, anciennement bleu) */
-  --color-secondary: #3f7f68;
-  --color-secondary-hover: #356c58;
-  --color-secondary-soft: #eef6ea;
-  /* Beige (alias → vert clair, anciennement beige) */
-  --color-beige: #eaf3e5;
-  --color-beige-soft: #f3f8ef;
-  --color-success: #225342;
-  --color-success-soft: #eaf3e5;
+  /* ── Palette unifiée « مستواي » / studio-* ──────────────────────────────────
+     Remappage automatique des écrans legacy (LecteurLecon, ProtocoleRunner,
+     GlossaireMoustakchif, ReglagesParcours, CarteHorsLigne) sans réécriture JSX. */
+  --color-ink: #0d2b20;
+  --color-ink-soft: #4b6157;
+  --color-mute: #52685e;
+  --color-canvas: #f6f5f0;
+  --color-bg: #f6f5f0;
+  --color-surface: #ffffff;
+  --color-line: rgba(13, 43, 32, 0.1);
+  /* Vert émeraude unifié (WCAG AA >= 5.4:1 avec texte blanc #ffffff) */
+  --color-primary: #047857;
+  --color-primary-hover: #065f46;
+  --color-primary-soft: rgba(16, 185, 129, 0.1);
+  /* Vert secondaire */
+  --color-secondary: #0f6b4e;
+  --color-secondary-hover: #065f46;
+  --color-secondary-soft: #edf7f2;
+  /* Surfaces douces */
+  --color-beige: #edf7f2;
+  --color-beige-soft: #f2f1eb;
+  --color-success: #047857;
+  --color-success-soft: rgba(16, 185, 129, 0.12);
   /* Logique : avertissement / erreur → ROUGE */
   --color-warning: #b91c1c;
   --color-warning-soft: #fdecec;
   --color-error: #dc2626;
   --color-error-soft: #fde8e8;
-  /* Miel — accent de la maquette (badges, filets, preuves, pièges).
-     #b07d22 reste lisible en décoratif (3,6:1) ; pour du TEXTE miel on utilise
-     --color-honey-ink (#79531f, 6,8:1). */
-  --color-gold: #b07d22;
-  --color-gold-soft: #f9f2e3;
-  --color-honey: #b07d22;
-  --color-honey-ink: #79531f;
-  --color-honey-soft: #f9f2e3;
-  --color-honey-line: #e3c98f;
-  --color-cream: #f6f6ee;
-  --color-paper: #fffef8;
-  --color-on-primary: #f7fbf8;
-  --color-sage: #eaf3e5;
-  --color-sage-soft: #f3f8ef;
-  /* Feuille — l'accent vif : halo, jauges, jalons du parcours, état « aujourd'hui » du rythme. */
-  --color-leaf: #4e9c2e;
-  --color-leaf-soft: #edf6e2;
+  /* Laiton / Miel académique (contraste AA >= 5.9:1 sur surface claire) */
+  --color-gold: #9e7b1b;
+  --color-gold-soft: rgba(212, 175, 55, 0.12);
+  --color-honey: #9e7b1b;
+  --color-honey-ink: #7c580f;
+  --color-honey-soft: rgba(212, 175, 55, 0.12);
+  --color-honey-line: rgba(180, 140, 32, 0.28);
+  --color-cream: #f6f5f0;
+  --color-paper: #ffffff;
+  --color-on-primary: #ffffff;
+  --color-sage: #dff1e8;
+  --color-sage-soft: #f2f1eb;
+  /* Feuille — accent vif pour jalons et rythme */
+  --color-leaf: #10b981;
+  --color-leaf-soft: rgba(16, 185, 129, 0.12);
   /* clay → ROUGE (sémantique faute / erreur / destructif) */
   --color-clay: #dc2626;
   --color-clay-soft: #fde8e8;
-  --color-forest: #225342;
-  --color-forest-deep: #16352a;
-  --gradient-primary: linear-gradient(135deg, #225342 0%, #16352a 100%);
-  --gradient-success: linear-gradient(135deg, #225342 0%, #1c4738 100%);
-  --gradient-secondary: linear-gradient(135deg, #3f7f68 0%, #225342 100%);
-  --gradient-gold: linear-gradient(135deg, #b07d22 0%, #79531f 100%);
-  --gradient-surface: linear-gradient(180deg, #fffef8 0%, #f6f6ee 100%);
+  --color-forest: #047857;
+  --color-forest-deep: #065f46;
+  --gradient-primary: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  --gradient-success: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  --gradient-secondary: linear-gradient(135deg, #0f6b4e 0%, #065f46 100%);
+  --gradient-gold: linear-gradient(135deg, #b07d22 0%, #7c580f 100%);
+  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #f6f5f0 100%);
   --font-sans: "Cairo", "IBM Plex Sans Arabic", "Segoe UI", "Geeza Pro", Tahoma, sans-serif;
   --font-display: "Cairo", "IBM Plex Sans Arabic", "Segoe UI", "Geeza Pro", Tahoma, sans-serif;
 }
 
 [data-theme='dark'] {
-  --color-ink: #f8fafc;
-  --color-ink-soft: #cbd5cd;
-  --color-mute: #9aa39e;
-  --color-bg: #0a0f0c;
-  --color-surface: #131b16;
-  --color-line: #23322a;
-  --color-primary: #7fb896;
-  --color-primary-hover: #6aaa8a;
-  --color-primary-soft: #1a2e22;
-  --color-secondary: #5e8f6f;
-  --color-secondary-hover: #4a7a5a;
-  --color-secondary-soft: #1a2e22;
-  --color-beige: #1a2e22;
-  --color-beige-soft: #12211a;
-  --color-success: #7fb896;
-  --color-success-soft: #1a2e22;
+  --color-ink: #f3f6f4;
+  --color-ink-soft: #b8ccc2;
+  --color-mute: #9bb3a8;
+  --color-canvas: #081c15;
+  --color-bg: #081c15;
+  --color-surface: #0f261e;
+  --color-line: rgba(127, 184, 150, 0.18);
+  --color-primary: #34d399;
+  --color-primary-hover: #10b981;
+  --color-primary-soft: rgba(52, 211, 153, 0.12);
+  --color-secondary: #34d399;
+  --color-secondary-hover: #10b981;
+  --color-secondary-soft: rgba(52, 211, 153, 0.1);
+  --color-beige: #132f25;
+  --color-beige-soft: #0b2019;
+  --color-success: #34d399;
+  --color-success-soft: rgba(16, 185, 129, 0.16);
   --color-warning: #fca5a5;
   --color-warning-soft: #7f1d1d;
   --color-error: #f87171;
   --color-error-soft: #7f1d1d;
-  --color-gold: #e3c98f;
-  --color-gold-soft: #2a2418;
-  --color-honey: #e3c98f;
-  --color-honey-ink: #f0dcb4;
-  --color-honey-soft: #2a2418;
-  --color-honey-line: #5a4a2b;
-  --color-cream: #0a0f0c;
-  --color-paper: #131b16;
-  --color-on-primary: #f7fbf8;
+  --color-gold: #d4af37;
+  --color-gold-soft: rgba(212, 175, 55, 0.12);
+  --color-honey: #d4af37;
+  --color-honey-ink: #e8cb73;
+  --color-honey-soft: rgba(212, 175, 55, 0.12);
+  --color-honey-line: rgba(212, 175, 55, 0.28);
+  --color-cream: #081c15;
+  --color-paper: #0f261e;
+  --color-on-primary: #ffffff;
   --color-sage: #5e8f6f;
-  --color-sage-soft: #1a2e22;
-  --color-leaf: #93d964;
-  --color-leaf-soft: #17230f;
+  --color-sage-soft: #0b2019;
+  --color-leaf: #34d399;
+  --color-leaf-soft: rgba(52, 211, 153, 0.12);
   /* clay → ROUGE (sémantique faute / erreur / destructif) */
   --color-clay: #f87171;
   --color-clay-soft: #7f1d1d;
-  --color-forest: #7fb896;
-  --color-forest-deep: #12291e;
-  --gradient-primary: linear-gradient(135deg, #2b6f53 0%, #1d513c 100%);
-  --gradient-success: linear-gradient(135deg, #2b6f53 0%, #1d513c 100%);
-  --gradient-secondary: linear-gradient(135deg, #3b745a 0%, #244d3b 100%);
-  --gradient-gold: linear-gradient(135deg, #b07d22 0%, #79531f 100%);
-  --gradient-surface: linear-gradient(180deg, #131b16 0%, #0a0f0c 100%);
+  --color-forest: #34d399;
+  --color-forest-deep: #0b2019;
+  --gradient-primary: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  --gradient-success: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  --gradient-secondary: linear-gradient(135deg, #0f6b4e 0%, #065f46 100%);
+  --gradient-gold: linear-gradient(135deg, #d4af37 0%, #9e7b1b 100%);
+  --gradient-surface: linear-gradient(180deg, #0f261e 0%, #081c15 100%);
 }
 
 /* En mode sombre : le token forest-deep reste sombre (fonds de pages plein écran),
    mais le TEXTE forest-deep doit rester lisible sur les panneaux sombres. */
-[data-theme='dark'] .text-forest-deep { color: #b0d9c2; }
+[data-theme='dark'] .text-forest-deep { color: #a7f3d0; }
 
 /* États « sélectionné / validé » (bg-sage) : en sombre le fond reste vert moyen
    (#5e8f6f) — un texte clair n'y atteint que 2.4:1. On force un texte foncé,
@@ -124,7 +123,7 @@
 [data-theme='dark'] .bg-sage.text-forest,
 [data-theme='dark'] .bg-sage .text-forest-deep,
 [data-theme='dark'] .bg-sage .text-forest,
-[data-theme='dark'] .hover\:bg-sage:hover { color: #0a1a12; }
+[data-theme='dark'] .hover\:bg-sage:hover { color: #081c15; }
 
 /* Illustrations du manuel (WebP) : les schémas sont des recreations à traits noirs
    sur fond blanc. Même en thème sombre, on garde un fond neutre clair AUTOUR de
@@ -144,14 +143,14 @@
   overflow: hidden;
   border-radius: 24px;
   padding: 20px 18px 18px;
-  background: linear-gradient(140deg, #2c6b52 0%, #225342 55%, #1b4636 100%);
-  color: #f2f8ee;
-  box-shadow: 0 18px 38px rgba(22, 53, 42, 0.35);
+  background: linear-gradient(155deg, #0c3527 0%, #09261c 56%, #071e16 100%);
+  color: #f3f6f4;
+  box-shadow: 0 18px 38px rgba(4, 24, 17, 0.45);
 }
 [data-theme='dark'] .ecran-maquette .hero-quest {
-  background: linear-gradient(140deg, #1d4433 0%, #143427 55%, #0f2419 100%);
-  color: #eaf5e9;
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(155deg, #103226 0%, #0c251c 56%, #081a13 100%);
+  color: #f3f6f4;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.55);
 }
 .ecran-maquette .hero-quest .leaf-glow {
   position: absolute;
@@ -281,10 +280,10 @@ html { scroll-behavior: smooth; }
 body {
   font-family: var(--font-sans);
   color: var(--color-ink);
-  background-color: var(--color-bg);
+  background-color: var(--color-canvas);
   background-image:
-    radial-gradient(1200px 700px at 100% -5%, rgba(47, 93, 71, 0.06), transparent 60%),
-    radial-gradient(900px 600px at -10% 110%, rgba(22, 53, 42, 0.06), transparent 55%);
+    radial-gradient(1200px 700px at 100% -5%, rgba(4, 120, 87, 0.05), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(13, 43, 32, 0.04), transparent 55%);
   background-size: auto, auto;
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -292,9 +291,10 @@ body {
   overflow-x: clip;
 }
 [data-theme='dark'] body {
+  background-color: var(--color-canvas);
   background-image:
-    radial-gradient(1200px 700px at 100% -5%, rgba(47, 93, 71, 0.15), transparent 60%),
-    radial-gradient(900px 600px at -10% 110%, rgba(22, 53, 42, 0.15), transparent 55%);
+    radial-gradient(1100px 650px at 100% -5%, rgba(16, 185, 129, 0.09), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(6, 95, 70, 0.1), transparent 55%);
 }
 #root { position: relative; z-index: 1; min-height: 100dvh; }
 h1, h2 { text-wrap: balance; }
@@ -432,31 +432,35 @@ h1, h2 { text-wrap: balance; }
   .btn-primary,
   .btn--primaire,
   .btn-success {
-    background: var(--color-primary);
-    color: var(--color-bg);
-    border: 1.5px solid #173f32;
-    border-bottom-width: 3.5px;
-    border-bottom-color: #102e24;
-    border-radius: 14px;
-    box-shadow: 0 4px 14px -6px rgba(16, 46, 36, 0.45);
+    min-height: 46px;
+    border-radius: 1rem;
+    font-weight: 800;
+    background: linear-gradient(180deg, #047857 0%, #065f46 100%);
+    color: #ffffff;
+    border: 1px solid rgba(167, 243, 208, 0.28);
+    box-shadow:
+      0 8px 20px -10px rgba(4, 120, 87, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   .btn-primary:hover:not(:disabled),
   .btn--primaire:hover:not(:disabled),
   .btn-success:hover:not(:disabled) {
-    background: var(--color-primary-hover);
+    filter: brightness(1.06);
   }
   [data-theme='dark'] .btn-primary,
   [data-theme='dark'] .btn--primaire,
   [data-theme='dark'] .btn-success {
-    border-color: #4f8f72;
-    border-bottom-color: #3a6e56;
-    box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.55);
+    background: linear-gradient(180deg, #047857 0%, #065f46 100%);
+    color: #ffffff;
+    border-color: rgba(167, 243, 208, 0.28);
+    box-shadow:
+      0 10px 24px -10px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   .btn-primary:active:not(:disabled),
   .btn--primaire:active:not(:disabled),
   .btn-success:active:not(:disabled) {
-    transform: translateY(1.5px);
-    border-bottom-width: 2px;
+    transform: scale(0.985);
     box-shadow: none;
   }
   .btn-primary:disabled,
@@ -464,7 +468,6 @@ h1, h2 { text-wrap: balance; }
   .btn-success:disabled {
     background: var(--color-bg);
     border-color: var(--color-line);
-    border-bottom-color: var(--color-line);
     color: var(--color-mute);
     box-shadow: none;
   }
@@ -755,13 +758,17 @@ h1, h2 { text-wrap: balance; }
   /* — Filet — */
   .filet { height: 1px; background: var(--color-line); border: 0; margin: 10px 0; }
 
-  /* — Barre d'onglets (bas de l'écran) — */
+  /* — Barre d'onglets (bas de l'écran) — alignée sur les surfaces مستواي — */
   .onglets {
     display: flex;
     align-items: stretch;
     border-top: 1px solid var(--color-line);
-    background: var(--color-paper);
+    background: rgba(255, 255, 255, 0.96);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  [data-theme='dark'] .onglets {
+    background: rgba(15, 38, 30, 0.96);
+    border-top-color: rgba(127, 184, 150, 0.18);
   }
   .onglet {
     flex: 1;
@@ -1205,9 +1212,9 @@ html[data-taille='l'] main {
 }
 
 .masari-btn-3d-emerald {
-  background: linear-gradient(180deg, #5eb338 0%, #225342 100%);
-  border-bottom: 4px solid #16352a;
-  color: #f7fbf8;
+  background: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  border-bottom: 4px solid #054433;
+  color: #ffffff;
   transition: transform 0.08s ease, border-bottom-width 0.08s ease;
 }
 .masari-btn-3d-emerald:active {
@@ -1285,17 +1292,17 @@ html[data-taille='l'] main {
   --fc-chip-bg: #eaf3e5;
   --fc-ghost1: #fffef8;
   --fc-ghost2: #f1f5ea;
-  --fc-front-hi: #2c6b52;
-  --fc-front-mid: #225342;
-  --fc-front-lo: #183b2d;
-  --fc-front-text: #fbfdf4;
-  --fc-back-1: #fffef8;
-  --fc-back-2: #fbf7ea;
-  --fc-back-ink: #2c3f34;
-  --fc-back-line: #e7dfc8;
-  --fc-primary: #225342;
-  --fc-accent-ink: #79531f;
-  --fc-lesson-link: #225342;
+  --fc-front-hi: #0f6b4e;
+  --fc-front-mid: #047857;
+  --fc-front-lo: #065f46;
+  --fc-front-text: #ffffff;
+  --fc-back-1: #ffffff;
+  --fc-back-2: #f6f5f0;
+  --fc-back-ink: #0d2b20;
+  --fc-back-line: rgba(13, 43, 32, 0.12);
+  --fc-primary: #047857;
+  --fc-accent-ink: #7c580f;
+  --fc-lesson-link: #047857;
   --fc-stage-color: #35701d;
   --fc-shadow: 0 24px 48px -18px rgba(10, 30, 20, 0.48);
   --fc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -2487,7 +2494,12 @@ html[data-taille='l'] main {
   height: 56px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom-color: rgba(13, 43, 32, 0.1);
+}
+[data-theme='dark'] .app-top-header {
+  background: rgba(15, 38, 30, 0.92);
+  border-bottom-color: rgba(127, 184, 150, 0.18);
 }
 
 /* Verrouillage px sur l'en-tête en taille de police « كبير » (data-taille='l') pour éviter toute troncature sur 390px */

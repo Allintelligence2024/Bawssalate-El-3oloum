@@ -3,12 +3,12 @@
 // + 3 أسئلة منهجية باللمس فقط (قراءة الوثيقة ← الاستنتاج العلمي ← فخّ 0.25 ن).
 
 import { useMemo, useState } from 'react';
+import { FlaskConical } from 'lucide-react';
 import {
   DEFIS_DOCUMENTS_BAC,
   choisirDefiDocumentInitial,
 } from '../data/bac/defisDocuments';
 import { figuresDe } from '../data/figuresSujets';
-import { ICONES_STUDIO } from '../data/studioAssets';
 import { nb } from '../utils/dates';
 import { sonFaux, sonJuste } from '../utils/son';
 import { BdiLtr, ScientificText } from './BdiLtr';
@@ -293,15 +293,11 @@ export default function DefiDocumentBac({
             data-testid="defi-doc-summary"
             className="studio-hero space-y-4 p-6 text-center"
           >
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-emerald-300/20 bg-white/[0.06] p-2.5">
-              <img
-                src={ICONES_STUDIO.labFlask}
-                alt=""
-                aria-hidden="true"
-                width={40}
-                height={40}
-                className="h-full w-full object-contain"
-              />
+            <div
+              className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-emerald-300/25 bg-emerald-400/12 text-emerald-200"
+              aria-hidden="true"
+            >
+              <FlaskConical className="h-7 w-7" strokeWidth={1.9} />
             </div>
             <div className="space-y-1.5">
               <span className="studio-brass-tag tnum inline-block px-3 py-0.5 text-xs">

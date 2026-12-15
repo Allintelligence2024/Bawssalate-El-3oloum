@@ -5,9 +5,9 @@
 // صفر SVG في الواجهة، صفر شخصيات متقافزة، صفر أشرطة XP أو شبكات كرات.
 
 import { useEffect, useState } from 'react';
+import { LineChart, ShieldAlert } from 'lucide-react';
 import { dateBacEffective } from '../config/annee';
 import { UNITE_PAR_ID, type ItemChemin } from '../data/programme';
-import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Energie, Etat } from '../types';
 import { resumerUniteCourante } from '../utils/accueilSimplifie';
 import { aujourdhui, differenceJours, nb } from '../utils/dates';
@@ -30,9 +30,14 @@ import {
   bouclierReposDisponibleSemaine,
   jourReposActifAujourdhui,
 } from '../utils/xp';
-import type { RecommandationBoussole } from '../utils/invitationMoustakchif';
+import {
+  ciblerReparationErreur,
+  type CibleBoussole,
+  type RecommandationBoussole,
+} from '../utils/invitationMoustakchif';
 import { BdiLtr } from './BdiLtr';
 import BandeauBoussole from './BandeauBoussole';
+import UnitScienceIcon from './icons/UnitScienceIcon';
 
 interface Props {
   etat: Etat;
@@ -51,9 +56,7 @@ interface Props {
   onOuvrirExamenDemain?: (uniteId?: string) => void;
   onRelancerOnboarding?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
-  onSprint3Min?: (zen?: boolean) => void;
   onActiverJourRepos?: () => void;
-  onFakh?: (uniteId?: string, autoDemarrer?: boolean, limitePieges?: number) => void;
   onBriques?: (uniteId?: string) => void;
   onLancerAudioEtFakh?: (uniteId: string, limitePieges?: number) => void;
   onOuvrirMindmap?: () => void;
@@ -64,6 +67,7 @@ interface Props {
   recommandationBoussole?: RecommandationBoussole | null;
   onLancerRecommandation?: (rec: RecommandationBoussole) => void;
   onIgnorerRecommandation?: () => void;
+  onLancerCibleBoussole?: (cible: CibleBoussole) => void;
 }
 
 const CHOIX_ENERGIE: {
@@ -93,15 +97,14 @@ export default function Principal({
   onOuvrirItem,
   onDemarrerRevision,
   onVoirUnite,
+  onOuvrirLecon,
   onOuvrirUltimes,
   onOuvrirSujetsBac,
   onOuvrirSujetBacCible,
   onOuvrirDefiDocumentBac,
   onOuvrirReadiness,
   onOuvrirExamenDemain,
-  onSprint3Min,
   onActiverJourRepos,
-  onFakh,
   onBriques,
   onLancerAudioEtFakh,
   onOuvrirMindmap,
@@ -112,12 +115,14 @@ export default function Principal({
   recommandationBoussole = null,
   onLancerRecommandation,
   onIgnorerRecommandation,
+  onLancerCibleBoussole,
 }: Props) {
   const [energie, setEnergie] = useState<Energie>('moyen');
   const [reposConfirme, setReposConfirme] = useState(false);
   const [repriseBac, setRepriseBac] = useState<RepriseBacEtat | null>(() => chargerRepriseBac());
   const [errorLog, setErrorLog] = useState<ErrorLogEntry[]>(() => chargerErrorLog());
   const [erreurOuverteId, setErreurOuverteId] = useState<string | null>(null);
+  const [choixReessaiHomeIdx, setChoixReessaiHomeIdx] = useState<number | null>(null);
 
   useEffect(() => {
     const majErreurs = () => setErrorLog(chargerErrorLog());
@@ -213,14 +218,6 @@ export default function Principal({
         onLancerAudioEtFakh(act.uniteId, act.limitePieges);
         return;
       }
-      if (onFakh) {
-        onFakh(act.uniteId, true, act.limitePieges);
-        return;
-      }
-      if (onSprint3Min) {
-        onSprint3Min(true);
-        return;
-      }
     }
     if (act.type === 'briques' && onBriques) {
       onBriques(act.uniteId);
@@ -285,20 +282,21 @@ export default function Principal({
       dir="rtl"
       className="studio-page mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-5 sm:gap-5 sm:pt-7"
     >
-      {/* 1. شريط السياق العلوي المدمج (عدّ تنازلي هادئ للباك بلا مبدّل وحدات) */}
-      <header className="studio-enter relative" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-[var(--studio-ink-muted)] sm:text-[13px]">
-            مكتب المراجعة
-          </span>
-
-          <span
-            data-testid="home-bac-countdown"
-            className="tnum inline-flex shrink-0 items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2 text-xs font-bold text-[var(--studio-ink-muted)]"
-          >
-            باقي <strong className="mx-1 font-black text-[var(--studio-ink)]">{nb(joursRestantsBac)}</strong> يومًا للباك
-          </span>
+      {/* 1. ترويسة «اليوم» المهيكلة (عنوان فرعي + عنوان رئيسي 2xl) مع العدّ التنازلي للباك */}
+      <header className="studio-enter relative flex items-end justify-between gap-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
+        <div className="min-w-0">
+          <p className="oeil">مكتب المراجعة</p>
+          <h1 className="font-naskh mt-1 text-2xl font-black leading-tight text-[var(--studio-ink)]">
+            اليوم
+          </h1>
         </div>
+
+        <span
+          data-testid="home-bac-countdown"
+          className="tnum inline-flex shrink-0 items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2 text-xs font-bold text-[var(--studio-ink-muted)]"
+        >
+          باقي <strong className="mx-1 font-black text-[var(--studio-ink)]">{nb(joursRestantsBac)}</strong> يومًا للباك
+        </span>
       </header>
 
       {/* بطاقة الاستئناف الهادئة: واصل من حيث توقفت (بضغطة واحدة لآخر تمرين باك) */}
@@ -351,14 +349,14 @@ export default function Principal({
             {(() => {
               const [titreAction, titreUniteCible] = sessionJour.titre.split(' · ');
               return (
-                <h1 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
+                <h2 className="font-naskh mt-2.5 text-xl font-black leading-snug text-[#F3F6F4] sm:text-2xl">
                   <span className="block">{titreAction}</span>
                   {titreUniteCible && (
                     <span className="mt-0.5 block text-base font-extrabold text-emerald-200/95 sm:text-lg">
                       {titreUniteCible}
                     </span>
                   )}
-                </h1>
+                </h2>
               );
             })()}
             <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-[#9BB3A8] sm:text-sm">
@@ -366,19 +364,11 @@ export default function Principal({
             </p>
           </div>
 
-          <div
-            className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-emerald-200/12 bg-white/[0.04] p-2 sm:h-16 sm:w-16"
-            aria-hidden="true"
-          >
-            <img
-              src={ICONES_STUDIO.deskStudy}
-              alt=""
-              width={48}
-              height={48}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          </div>
+          <UnitScienceIcon
+            uniteId={uniteCourante.unite.id}
+            size="lg"
+            variant="hero"
+          />
         </div>
 
         {/* مبدّل الطاقة الزجاجي المطفأ: 5 د / 15 د / 30 د */}
@@ -495,30 +485,75 @@ export default function Principal({
                 data-testid="home-error-inline-fix"
                 className="mt-3 space-y-2.5 border-t border-[var(--studio-border)] pt-2.5"
               >
-                <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]">
-                  قاعدة المصحّح: {premiereErreur.piege}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="home-error-confirm-fix"
-                    onClick={() => validerCorrectionErreur(premiereErreur.id)}
-                    className="studio-cta-primary min-h-[38px] flex-1 px-3 text-xs"
-                  >
-                    فهمت القاعدة — أزِل الخطأ ✓
-                  </button>
-                  {premiereErreur.sujetId && premiereErreur.exoNum && (
+                {premiereErreur.piege && (
+                  <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]">
+                    قاعدة المصحّح: {premiereErreur.piege}
+                  </p>
+                )}
+                {premiereErreur.questionReessai && premiereErreur.choixReessai ? (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-extrabold text-[var(--studio-ink)]">
+                      {premiereErreur.questionReessai}
+                    </p>
+                    {premiereErreur.choixReessai.map((ch, idx) => {
+                      const estBon = idx === premiereErreur.bonneReponseIndex;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setChoixReessaiHomeIdx(idx);
+                            if (estBon) {
+                              validerCorrectionErreur(premiereErreur.id);
+                              setChoixReessaiHomeIdx(null);
+                            }
+                          }}
+                          className={`w-full rounded-xl border px-3 py-2 text-right text-xs font-bold transition ${
+                            choixReessaiHomeIdx === idx && !estBon
+                              ? 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]'
+                              : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-emerald)]'
+                          }`}
+                        >
+                          {ch}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() =>
-                        ouvrirBacPrecision(premiereErreur.sujetId!, premiereErreur.exoNum!, 'boussole')
-                      }
-                      className="studio-btn-quiet min-h-[38px] px-3 text-xs font-extrabold"
+                      data-testid="home-error-remediate-btn"
+                      onClick={() => {
+                        const rep = ciblerReparationErreur(premiereErreur, etat);
+                        setErreurOuverteId(null);
+                        if (onLancerCibleBoussole) {
+                          onLancerCibleBoussole(rep.cible);
+                        } else if (rep.cible.kind === 'bac') {
+                          ouvrirBacPrecision(rep.cible.sujetId, rep.cible.exoNum, 'boussole');
+                        } else if (rep.cible.kind === 'lecon' && onOuvrirLecon) {
+                          onOuvrirLecon(rep.cible.lessonId);
+                        } else if (premiereErreur.sujetId && premiereErreur.exoNum) {
+                          ouvrirBacPrecision(premiereErreur.sujetId, premiereErreur.exoNum, 'boussole');
+                        }
+                      }}
+                      className="studio-cta-primary min-h-[38px] flex-1 px-3 text-xs"
                     >
-                      افتح تمرين الباك ←
+                      أصلح هذا الخطأ الآن ←
                     </button>
-                  )}
-                </div>
+                    {premiereErreur.sujetId && premiereErreur.exoNum && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          ouvrirBacPrecision(premiereErreur.sujetId!, premiereErreur.exoNum!, 'boussole')
+                        }
+                        className="studio-btn-quiet min-h-[38px] px-3 text-xs font-extrabold"
+                      >
+                        افتح تمرين الباك ←
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -562,17 +597,10 @@ export default function Principal({
             className="studio-card studio-card-interactive flex min-h-[84px] items-center gap-3.5 p-4 text-right border-[var(--studio-brass-border)]"
           >
             <div
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-2"
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]"
               aria-hidden="true"
             >
-              <img
-                src={ICONES_STUDIO.rescue}
-                alt=""
-                width={36}
-                height={36}
-                decoding="async"
-                className="h-full w-full object-contain"
-              />
+              <ShieldAlert className="h-6 w-6" strokeWidth={2} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
@@ -600,17 +628,10 @@ export default function Principal({
           className="studio-card studio-card-interactive flex min-h-[84px] items-center gap-3.5 p-4 text-right"
         >
           <div
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] p-2"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
             aria-hidden="true"
           >
-            <img
-              src={ICONES_STUDIO.labFlask}
-              alt=""
-              width={36}
-              height={36}
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
+            <LineChart className="h-6 w-6" strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="font-naskh truncate text-[15px] font-black text-[var(--studio-ink)]">

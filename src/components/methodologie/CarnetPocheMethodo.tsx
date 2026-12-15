@@ -3,14 +3,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import { VERBES_ADAIYA_26, filtrerVerbes26 } from '../../data/methodologie/kitfiMethodo';
+import { MOULES_BAC_5 } from '../../data/methodologie/methodeExpress';
 import { sonClic } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
+
+type OngletCarnet = 'regles' | 'verbes' | 'exemples';
 
 interface Props {
   ouvert: boolean;
   onFermer: () => void;
-  ongletInitial?: 'regles' | 'verbes';
+  ongletInitial?: OngletCarnet;
 }
 
 /** الأفعال الأدائية الثمانية الأساسية التي تمثّل 90% من نقطة الباك. */
@@ -67,7 +71,8 @@ export default function CarnetPocheMethodo({
   onFermer,
   ongletInitial = 'verbes',
 }: Props) {
-  const [onglet, setOnglet] = useState<'regles' | 'verbes'>(ongletInitial);
+  useOverlayBackGuard(ouvert, onFermer);
+  const [onglet, setOnglet] = useState<OngletCarnet>(ongletInitial);
   const [recherche, setRecherche] = useState('');
   const [voirTousLesVerbes, setVoirTousLesVerbes] = useState(false);
 
@@ -138,39 +143,103 @@ export default function CarnetPocheMethodo({
           </button>
         </header>
 
-        <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-4 py-2.5 sm:px-5">
+        <div
+          role="tablist"
+          aria-label="أقسام كراس الجيب المنهجي"
+          className="grid shrink-0 grid-cols-3 gap-1.5 border-b border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2.5 sm:gap-2 sm:px-5"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={onglet === 'verbes'}
+            data-testid="carnet-tab-verbes"
             onClick={() => {
               sonClic();
               setOnglet('verbes');
             }}
-            className={`min-h-[40px] rounded-xl text-xs font-extrabold transition ${
+            className={`min-h-[40px] rounded-xl px-1.5 text-[11px] font-extrabold leading-tight transition sm:px-2 sm:text-xs ${
               onglet === 'verbes'
-                ? 'bg-[var(--studio-emerald)] text-[#052218]'
-                : 'bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                ? 'bg-[#0f6b4e] text-[#f3f6f4] shadow-sm'
+                : 'border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             الأفعال الـ 8 الأساسية
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={onglet === 'regles'}
+            data-testid="carnet-tab-regles"
             onClick={() => {
               sonClic();
               setOnglet('regles');
             }}
-            className={`min-h-[40px] rounded-xl text-xs font-extrabold transition ${
+            className={`min-h-[40px] rounded-xl px-1.5 text-[11px] font-extrabold leading-tight transition sm:px-2 sm:text-xs ${
               onglet === 'regles'
-                ? 'bg-[var(--studio-emerald)] text-[#052218]'
-                : 'bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                ? 'bg-[#0f6b4e] text-[#f3f6f4] shadow-sm'
+                : 'border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
             }`}
           >
             4 قواعد ذهبية
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={onglet === 'exemples'}
+            data-testid="carnet-tab-exemples"
+            onClick={() => {
+              sonClic();
+              setOnglet('exemples');
+            }}
+            className={`min-h-[40px] rounded-xl px-1.5 text-[11px] font-extrabold leading-tight transition sm:px-2 sm:text-xs ${
+              onglet === 'exemples'
+                ? 'bg-[#0f6b4e] text-[#f3f6f4] shadow-sm'
+                : 'border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+            }`}
+          >
+            قبل <BdiLtr>0.25</BdiLtr> ← بعد <BdiLtr>1/1</BdiLtr>
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-          {onglet === 'regles' ? (
+          {onglet === 'exemples' ? (
+            <div className="space-y-3" data-testid="carnet-exemples-list">
+              {MOULES_BAC_5.map((m) => (
+                <article
+                  key={m.id}
+                  data-testid={`carnet-exemple-${m.id}`}
+                  className="studio-card space-y-2.5 p-3.5 text-xs leading-relaxed"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+                      {m.titre}
+                    </h3>
+                    <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                      <ScientificText text={m.sourceBac} />
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] px-3 py-2 text-[var(--studio-danger-ink)]">
+                    <p className="text-[11px] font-black">
+                      ✕ قبل (<BdiLtr>0.25/1</BdiLtr>)
+                    </p>
+                    <p className="mt-0.5 font-semibold">
+                      <ScientificText text={m.avant025} />
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-3 py-2 text-[var(--studio-success-ink)]">
+                    <p className="text-[11px] font-black">
+                      ✓ بعد (<BdiLtr>1/1</BdiLtr>)
+                    </p>
+                    <p className="mt-0.5 font-bold">
+                      <ScientificText text={m.apres100} />
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : onglet === 'regles' ? (
             <div className="space-y-3">
               {REGLES_POCHE.map((bloc) => (
                 <section

@@ -177,23 +177,26 @@ export default function ModalPassBac({
       onClick={(e) => {
         if (e.target === e.currentTarget) onFermer();
       }}
-      className="fixed inset-0 z-[98] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="studio-modal-backdrop fixed inset-0 z-[98] flex items-end justify-center sm:items-center sm:p-4"
     >
-      <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-line bg-paper p-5 pb-7 shadow-2xl sm:rounded-3xl sm:p-6">
+      <div className="studio-page max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-5 pb-7 shadow-2xl sm:rounded-3xl sm:p-6">
         {/* مقبض السحب للهاتف */}
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[var(--studio-border-strong)] sm:hidden" aria-hidden="true" />
 
         {/* الترويسة */}
-        <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--studio-border)] pb-4">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-honey-ink">
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <p
+              data-testid="pass-bac-season-badge"
+              className="studio-brass-tag px-2.5 py-1 text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>موسم البكالوريا (ديسمبر ← جوان)</span>
             </p>
-            <h2 className="font-naskh mt-1 text-xl font-black text-ink sm:text-2xl">
+            <h2 className="font-naskh mt-2 text-xl font-black text-[var(--studio-ink)] sm:text-2xl">
               Pass Bac — <BdiLtr className="tnum">{PRIX_PASS_BAC_DA}</BdiLtr> دج فقط
             </h2>
-            <p className="mt-0.5 text-xs font-semibold text-mute">
+            <p className="mt-0.5 text-xs font-semibold text-[var(--studio-ink-muted)]">
               دفعة واحدة صالحة حتى جوان 2027 · بلا اشتراك شهري ولا تجديد تلقائي.
             </p>
           </div>
@@ -202,7 +205,7 @@ export default function ModalPassBac({
             data-testid="btn-fermer-pass-bac"
             onClick={onFermer}
             aria-label="إغلاق نافذة Pass Bac"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-bg text-ink-soft hover:border-forest hover:text-ink"
+            className="studio-btn-quiet flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
           >
             <X className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
@@ -213,20 +216,20 @@ export default function ModalPassBac({
           <div className="mt-4 space-y-4">
             <div
               data-testid="pass-bac-active-banner"
-              className="rounded-2xl border border-forest/35 bg-sage-soft/40 p-4"
+              className="rounded-2xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] p-4"
             >
               <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest text-paper">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#047857] text-white">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-naskh text-base font-black text-forest-deep">
+                  <p className="font-naskh text-base font-black text-[var(--studio-success-ink)]">
                     <BdiLtr>Pass Bac</BdiLtr> مفعّل على جهازك بالكامل
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
                     كل الوحدات الـ 11، <BdiLtr>{NOMBRE_SUJETS_PUBLIES}</BdiLtr> مواضيع باك رسمية كاملة (<BdiLtr>2023–2026</BdiLtr>) وتحديثات مجانية حتى جوان 2027، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
                     غدًا»، والصوتيات الكاملة مفتوحة لك حتى{' '}
-                    <BdiLtr className="tnum font-bold text-ink">{DATE_EXPIRATION_PASS_BAC}</BdiLtr>.
+                    <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{DATE_EXPIRATION_PASS_BAC}</BdiLtr>.
                   </p>
                   {(passEtat.codeSauvegarde || passEtat.codeMasque) && (
                     <div
@@ -295,7 +298,7 @@ export default function ModalPassBac({
 
             <p
               data-testid="pass-bac-backup-warning"
-              className="rounded-xl border border-[#f59e0b]/60 bg-[#fef3c7]/80 px-3.5 py-2.5 text-xs font-bold leading-relaxed text-[#78350f] dark:border-amber-500/45 dark:bg-amber-950/55 dark:text-amber-200"
+              className="rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3.5 py-2.5 text-xs font-bold leading-relaxed text-[var(--studio-ink)]"
             >
               ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال تغيير الهاتف أو مسح بيانات المتصفّح.
             </p>
@@ -304,7 +307,7 @@ export default function ModalPassBac({
               <button
                 type="button"
                 onClick={onFermer}
-                className="btn btn-primary min-h-[44px] flex-1 text-sm font-extrabold"
+                className="studio-cta-primary min-h-[46px] flex-1 px-5 text-sm font-extrabold"
               >
                 واصل المراجعة الآن
               </button>
@@ -312,7 +315,7 @@ export default function ModalPassBac({
                 <button
                   type="button"
                   onClick={() => setConfirmDesactiver(true)}
-                  className="btn btn-ghost min-h-[44px] border border-line px-3 text-xs text-mute"
+                  className="studio-btn-quiet min-h-[46px] px-3.5 text-xs text-[var(--studio-ink-muted)]"
                 >
                   إلغاء التفعيل من هذا الجهاز
                 </button>
@@ -325,7 +328,7 @@ export default function ModalPassBac({
                     setSucces(false);
                     setConfirmDesactiver(false);
                   }}
-                  className="btn btn-ghost min-h-[44px] border border-red-400/50 px-3 text-xs font-bold text-red-700"
+                  className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] px-3.5 text-xs font-extrabold text-[var(--studio-danger-ink)] transition active:scale-[0.98]"
                 >
                   تأكيد الإلغاء
                 </button>
@@ -335,35 +338,35 @@ export default function ModalPassBac({
         ) : (
           <div className="mt-4 space-y-5">
             {/* سبب فتح النافذة (سياقي حسب الزرّ الذي ضغطه التلميذ) */}
-            <div className="rounded-2xl border border-honey-line bg-honey-soft/45 p-3.5">
+            <div className="rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-3.5">
               <div className="flex items-start gap-2.5">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-honey-ink" aria-hidden="true" />
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--studio-brass)]" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="text-xs font-black text-ink sm:text-sm">{ctx.titre}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-soft">{ctx.detail}</p>
+                  <p className="text-xs font-black text-[var(--studio-ink)] sm:text-sm">{ctx.titre}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">{ctx.detail}</p>
                 </div>
               </div>
             </div>
 
             {/* جدول المقارنة الواضح: المجاني مقابل Pass Bac — 500 دج */}
-            <div className="overflow-hidden rounded-2xl border border-line">
-              <div className="grid grid-cols-12 border-b border-line bg-cream px-3 py-2.5 text-[11px] font-black">
-                <span className="col-span-3 text-ink">القسم</span>
-                <span className="col-span-4 text-mute">المجاني (عطلة الشتاء)</span>
-                <span className="col-span-5 text-forest">
+            <div className="overflow-hidden rounded-2xl border border-[var(--studio-border)]">
+              <div className="grid grid-cols-12 border-b border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2.5 text-[11px] font-black">
+                <span className="col-span-3 text-[var(--studio-ink)]">القسم</span>
+                <span className="col-span-4 text-[var(--studio-ink-muted)]">المجاني (عطلة الشتاء)</span>
+                <span className="col-span-5 text-[var(--studio-emerald)]">
                   <BdiLtr>Pass Bac</BdiLtr> · <BdiLtr className="tnum">500</BdiLtr> دج
                 </span>
               </div>
-              <div className="divide-y divide-line/80 bg-paper text-xs">
+              <div className="divide-y divide-[var(--studio-border)] bg-[var(--studio-surface)] text-xs">
                 {COMPARATIF_5_MODULES.map((ligne) => (
                   <div
                     key={ligne.module}
                     className="grid grid-cols-12 items-start gap-2 px-3 py-2.5 leading-snug"
                   >
-                    <span className="col-span-3 font-extrabold text-ink">{ligne.module}</span>
-                    <span className="col-span-4 text-[11px] text-ink-soft">{ligne.gratuit}</span>
-                    <span className="col-span-5 flex items-start gap-1 text-[11px] font-bold text-forest-deep">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-forest" aria-hidden="true" />
+                    <span className="col-span-3 font-extrabold text-[var(--studio-ink)]">{ligne.module}</span>
+                    <span className="col-span-4 text-[11px] text-[var(--studio-ink-muted)]">{ligne.gratuit}</span>
+                    <span className="col-span-5 flex items-start gap-1 text-[11px] font-bold text-[var(--studio-ink)]">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
                       <span>{ligne.passBac}</span>
                     </span>
                   </div>
@@ -372,25 +375,25 @@ export default function ModalPassBac({
             </div>
 
             {/* خطوات الحصول على الكود + حقل التفعيل الفوري */}
-            <section className="rounded-2xl border border-forest/30 bg-sage-soft/25 p-4">
-              <div className="flex items-center gap-2 text-xs font-black text-forest-deep">
-                <KeyRound className="h-4 w-4 shrink-0 text-forest" aria-hidden="true" />
+            <section className="rounded-2xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)]/70 p-4">
+              <div className="flex items-center gap-2 text-xs font-black text-[var(--studio-ink)]">
+                <KeyRound className="h-4 w-4 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
                 <span>تفعيل Pass Bac بكود الموسم (يعمل دون إنترنت بعد التفعيل)</span>
               </div>
-              <ol className="mt-2 list-decimal space-y-1 pr-4 text-xs leading-relaxed text-ink-soft">
+              <ol className="mt-2 list-decimal space-y-1 pr-4 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
                 <li>
-                  ادفع <strong className="tnum text-ink">500 دج</strong> مرّة واحدة عبر{' '}
-                  <strong className="text-ink">BaridiMob</strong> أو{' '}
-                  <strong className="text-ink">CCP</strong> لاستلام كودك الشخصي للموسم.
+                  ادفع <strong className="tnum text-[var(--studio-ink)]">500 دج</strong> مرّة واحدة عبر{' '}
+                  <strong className="text-[var(--studio-ink)]">BaridiMob</strong> أو{' '}
+                  <strong className="text-[var(--studio-ink)]">CCP</strong> لاستلام كودك الشخصي للموسم.
                 </li>
                 <li>
-                  أدخل الكود أدناه بالشكل <BdiLtr className="font-mono font-bold text-ink">BSL26-XXXX-XXXX</BdiLtr>{' '}
-                  لفتح كل شيء فورًا حتى <strong className="text-ink">جوان 2027</strong>.
+                  أدخل الكود أدناه بالشكل <BdiLtr className="font-mono font-bold text-[var(--studio-ink)]">BSL26-XXXX-XXXX</BdiLtr>{' '}
+                  لفتح كل شيء فورًا حتى <strong className="text-[var(--studio-ink)]">جوان 2027</strong>.
                 </li>
               </ol>
 
               <form onSubmit={soumettreCode} className="mt-3.5 space-y-2.5">
-                <label htmlFor="input-code-pass-bac" className="block text-xs font-extrabold text-ink">
+                <label htmlFor="input-code-pass-bac" className="block text-xs font-extrabold text-[var(--studio-ink)]">
                   كود التفعيل
                 </label>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -415,7 +418,7 @@ export default function ModalPassBac({
                     type="submit"
                     data-testid="btn-activer-pass-bac"
                     disabled={code.trim().length < 10}
-                    className="btn btn-primary min-h-[46px] px-5 text-sm font-extrabold disabled:opacity-50"
+                    className="studio-cta-primary min-h-[46px] px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     تفعيل Pass Bac
                   </button>
@@ -424,7 +427,7 @@ export default function ModalPassBac({
                   <p
                     role="alert"
                     data-testid="erreur-code-pass-bac"
-                    className="text-xs font-bold text-red-700"
+                    className="text-xs font-bold text-[var(--studio-danger-ink)]"
                   >
                     {erreur}
                   </p>
@@ -433,7 +436,7 @@ export default function ModalPassBac({
 
               <p
                 data-testid="pass-bac-backup-warning"
-                className="mt-3 rounded-xl border border-[#f59e0b]/60 bg-[#fef3c7]/80 px-3 py-2 text-[11.5px] font-bold leading-relaxed text-[#78350f] dark:border-amber-500/45 dark:bg-amber-950/55 dark:text-amber-200"
+                className="mt-3 rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]"
               >
                 ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال تغيير الهاتف أو مسح بيانات المتصفّح.
               </p>
@@ -444,7 +447,7 @@ export default function ModalPassBac({
               <button
                 type="button"
                 onClick={onFermer}
-                className="min-h-[44px] px-4 text-xs font-bold text-mute hover:text-ink"
+                className="min-h-[44px] px-4 text-xs font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
               >
                 المتابعة بالنسخة المجانية الآن
               </button>

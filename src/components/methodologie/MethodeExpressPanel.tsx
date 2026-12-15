@@ -3,6 +3,7 @@
 // صفر SVG، صفر <textarea>، صفر تميمة، <= 80 كلمة على شاشة الاستقبال.
 
 import { Suspense, lazy, useEffect, useState } from 'react';
+import type { MouleSqueletteId } from '../../data/methodologie/academie8Min';
 import {
   EVENT_METHODO_V3_MAJ,
   calculerProgressionAcademie,
@@ -25,6 +26,7 @@ interface Props {
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
   onTravailEffectue?: () => void;
   moduleInitial?: ModuleAcademieActif;
+  mouleSqueletteInitial?: MouleSqueletteId;
   onModuleInitialConsomme?: () => void;
   onStationActiveChange?: (active: boolean) => void;
   ongletTexteSchemaInitial?: 'texte' | 'schema';
@@ -47,6 +49,7 @@ export default function MethodeExpressPanel({
   onOuvrirSujetBacCible,
   onTravailEffectue,
   moduleInitial = null,
+  mouleSqueletteInitial,
   onModuleInitialConsomme,
   onStationActiveChange,
   ongletTexteSchemaInitial = 'texte',
@@ -54,14 +57,18 @@ export default function MethodeExpressPanel({
 }: Props) {
   const [etatMethodo, setEtatMethodo] = useState<EtatMethodoV3>(() => chargerMethodoV3());
   const [moduleActif, setModuleActif] = useState<ModuleAcademieActif>(moduleInitial);
+  const [mouleSqueletteActif, setMouleSqueletteActif] = useState<MouleSqueletteId | undefined>(
+    mouleSqueletteInitial,
+  );
   const [gpsOuvert, setGpsOuvert] = useState(ouvrirGpsInitial);
 
   useEffect(() => {
     if (moduleInitial) {
       setModuleActif(moduleInitial);
+      setMouleSqueletteActif(mouleSqueletteInitial);
       onModuleInitialConsomme?.();
     }
-  }, [moduleInitial, onModuleInitialConsomme]);
+  }, [moduleInitial, mouleSqueletteInitial, onModuleInitialConsomme]);
 
   useEffect(() => {
     onStationActiveChange?.(moduleActif !== null || gpsOuvert);
@@ -280,6 +287,7 @@ export default function MethodeExpressPanel({
           )}
           {moduleActif === 'squelette' && (
             <ModuleSquelette3Unites
+              mouleInitial={mouleSqueletteActif}
               onQuitter={() => setModuleActif(null)}
               onTerminer={onTravailEffectue}
               onModuleSuivant={() => setModuleActif('stylo')}

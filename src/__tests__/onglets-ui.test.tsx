@@ -62,8 +62,8 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     expect(zone.textContent).not.toContain('واش راك دير درك؟');
     expect(zone.textContent).not.toContain('خطة الـ 30 يومًا');
     expect(zone.textContent).not.toContain('67 بنية');
-    // صفر SVG في بطاقات مكتب المراجعة
-    expect(zone.querySelectorAll('[data-testid="home-study-desk"] svg').length).toBe(0);
+    // أيقونات lucide-react مميّزة لكل بطاقة في مكتب المراجعة (بدل أيقونة البوصلة المكرّرة)
+    expect(zone.querySelectorAll('[data-testid="home-study-desk"] svg').length).toBeGreaterThanOrEqual(3);
 
     await act(async () => { await import('../components/Tadarobati'); });
     await act(async () => { boutons()[2].click(); });
@@ -95,14 +95,16 @@ describe('أبواب البوصلة الأربعة الموحّدة', () => {
     expect(txtSujets).toContain('تحدّي وثيقة باك');
     expect(txtSujets).toContain('قاعة الامتحان');
 
-    // مكتبة الوحدات: التجارب التفاعلية وخرائط الفهم والمجالات الثلاثة
+    // مكتبة الوحدات: شريط بحث/الخريطة المثبّت، شرائح المجالات، وأيقونات الوحدات العلمية (دون زرّ 22 تجربة مخبرية المضلّل)
     await act(async () => { await import('../components/Masari'); });
     await act(async () => { boutons()[1].click(); });
     await vider(60);
-    expect(zone.textContent).toContain('تجارب تفاعلية');
-    expect(zone.textContent).toContain('خرائط الفهم');
+    expect(zone.textContent).not.toContain('22 تجربة مخبرية');
+    expect(zone.querySelector('[data-testid="btn-masari-recherche"]')?.textContent).toContain('بحث');
+    expect(zone.querySelector('[data-testid="btn-masari-mindmap"]')?.textContent).toContain('الخريطة');
+    expect(zone.querySelector('[data-testid="masari-filter-d1"]')?.textContent).toContain('المجال 1');
     expect(zone.textContent).toContain('التخصّص الوظيفي للبروتينات');
-    expect(zone.querySelectorAll('[data-testid="masari-curriculum-library"] svg').length).toBe(0);
+    expect(zone.querySelectorAll('[data-testid="masari-curriculum-library"] svg').length).toBeGreaterThanOrEqual(6);
 
     // النقر على أيقونة التطبيق في الشريط العلوي يُعيد مباشرةً إلى الرئيسية
     const brandBtn = zone.querySelector('[data-testid="brand-home-btn"]') as HTMLButtonElement | null;

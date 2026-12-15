@@ -11,7 +11,13 @@ import {
   CLE_CARNET_BOUSSOLE, CLE_RESTAURATION, lireCarnetBoussole,
   restaurationEnAttente, type CarnetBoussole,
 } from './carnetBoussole';
-import { CLES_V2, exporterDonneesV2, restaurerDonneesV2 } from './clesV2';
+import {
+  CLES_V2,
+  CLES_V2_OBSOLETES,
+  exporterDonneesV2,
+  restaurerDonneesV2,
+  viderDonneesV2,
+} from './clesV2';
 export { surEchecSauvegarde } from './echecsStockage';
 export { surEtatPerime } from './coherenceStockage';
 export { etatDepuisBrut } from './etat';
@@ -348,7 +354,9 @@ export function viderStockage(carnetAvantConfirmation: string | null): boolean {
     'kunz_sync_generations_v1',
     'kunz_theme',
     'kunz_data_saver_4g',
+    'kunz_radar_fuites_v1',
     ...CLES_V2,
+    ...CLES_V2_OBSOLETES,
   ];
   for (const cle of [CLE_CARNET_BOUSSOLE, CLE, ...clesAuxiliaires]) {
     try {
@@ -361,6 +369,7 @@ export function viderStockage(carnetAvantConfirmation: string | null): boolean {
       }
     }
   }
+  viderDonneesV2();
   const statsSupprimees = viderStats();
   // En cas d'échec partiel, empêcher l'état encore affiché d'écraser le disque.
   lectureEnEchec = !supprime || !statsSupprimees;

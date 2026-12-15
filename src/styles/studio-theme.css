@@ -17,7 +17,7 @@
   --studio-emerald: #0f6b4e;
   --studio-emerald-bright: #10b981;
   --studio-emerald-soft: rgba(16, 185, 129, 0.1);
-  --studio-brass: #9e7b1b;
+  --studio-brass: #7c580f;
   --studio-brass-bright: #d4af37;
   --studio-brass-soft: rgba(212, 175, 55, 0.12);
   --studio-brass-border: rgba(180, 140, 32, 0.28);
@@ -38,8 +38,8 @@
   --studio-surface-muted: #0b2019;
   --studio-ink: #f3f6f4;
   --studio-ink-muted: #9bb3a8;
-  --studio-border: rgba(167, 243, 208, 0.08);
-  --studio-border-strong: rgba(167, 243, 208, 0.16);
+  --studio-border: rgba(127, 184, 150, 0.18);
+  --studio-border-strong: rgba(127, 184, 150, 0.28);
   --studio-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 14px 32px -18px rgba(0, 0, 0, 0.55);
   --studio-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.36), 0 16px 36px -16px rgba(0, 0, 0, 0.65);
   --studio-emerald: #10b981;
@@ -65,7 +65,7 @@
   color: var(--studio-ink);
 }
 
-/* بطاقة الأستوديو المرفوعة بهدوء */
+/* بطاقة الأستوديو المرفوعة بهدوء (20px للبطاقات الداخلية والتمارين بلا إلهاء) */
 .studio-card {
   position: relative;
   border-radius: 1.25rem;
@@ -76,7 +76,31 @@
 }
 
 [data-theme='dark'] .studio-card {
-  background-image: linear-gradient(180deg, rgba(167, 243, 208, 0.035) 0%, rgba(15, 38, 30, 0) 42%);
+  background-image: linear-gradient(180deg, rgba(167, 243, 208, 0.03) 0%, rgba(15, 38, 30, 0) 42%);
+  box-shadow: var(--studio-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* توحيد البطاقات الرئيسية في الأبواب الأربعة (اليوم · الوحدات · الباك والمنهجية · مستواي) بـ 24px */
+[data-testid='home-study-desk'] .studio-card,
+[data-testid='masari-curriculum-library'] .studio-card,
+[data-testid='masari-curriculum-library'] .studio-science-plate,
+[data-testid='bac-studio-page'] .studio-card,
+[data-testid='mostaway-unit-panel'],
+[data-testid='ana-card-pass-bac'],
+[data-testid='ana-support-privacy-card'] {
+  border-radius: 1.5rem;
+}
+
+[data-theme='dark'] [data-testid='home-study-desk'] .studio-card,
+[data-theme='dark'] [data-testid='masari-curriculum-library'] .studio-card,
+[data-theme='dark'] [data-testid='masari-curriculum-library'] .studio-science-plate,
+[data-theme='dark'] [data-testid='bac-studio-page'] .studio-card,
+[data-theme='dark'] [data-testid='mostaway-unit-panel'],
+[data-theme='dark'] [data-testid='ana-card-pass-bac'],
+[data-theme='dark'] [data-testid='ana-support-privacy-card'] {
+  box-shadow:
+    0 14px 32px -20px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .studio-card-interactive:hover {
@@ -107,25 +131,26 @@
   background: var(--studio-hero-sheen);
 }
 
-/* زرّ الفعل الرئيسي الوحيد (زمردي مضيء بوقار) */
+/* زرّ الفعل الرئيسي الموحّد (تباين WCAG AA >= 5.4:1 في الوضعين الفاتح والداكن) */
 .studio-cta-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 48px;
-  border-radius: 0.9rem;
-  background: linear-gradient(180deg, #16b881 0%, #0f9768 100%);
-  color: #052218;
+  min-height: 46px;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  color: #ffffff;
   font-weight: 800;
   letter-spacing: -0.005em;
-  box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(167, 243, 208, 0.28);
+  box-shadow: 0 10px 24px -10px rgba(4, 120, 87, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transition: filter 160ms ease, transform 140ms ease, box-shadow 180ms ease;
 }
 
 .studio-cta-primary:hover {
   filter: brightness(1.06);
-  box-shadow: 0 10px 24px -8px rgba(16, 185, 129, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  box-shadow: 0 12px 26px -10px rgba(4, 120, 87, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .studio-cta-primary:active {
