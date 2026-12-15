@@ -10,10 +10,12 @@ import {
 import { useCountUp } from '../../hooks/useCountUp';
 import type { ArbreAnalyseEleve } from '../../utils/arbreAnalyse';
 import { joursNb, nb } from '../../utils/dates';
+import type { EtatEleve } from '../../utils/etatEleve';
 import { BdiLtr } from '../BdiLtr';
 
 interface Props {
   racine: ArbreAnalyseEleve['racine'];
+  etatEleve?: EtatEleve;
   onOuvrirFiche?: () => void;
 }
 
@@ -29,8 +31,18 @@ function prefereReductionMouvement(): boolean {
   }
 }
 
-export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
-  const progRang = calculerProgressionRang(racine.activitesTotal, racine.xp);
+export default function HeroProgression({ racine, etatEleve, onOuvrirFiche }: Props) {
+  const methodoFaits = etatEleve?.methodo.progression.faits ?? 0;
+  const methodoPoints = etatEleve?.methodo.progression.pointsReelsTotal ?? 0;
+  const bacEpisodes = etatEleve?.bacEpisodesEvalues ?? 0;
+  const activitesSync = Math.max(racine.activitesTotal, methodoFaits + bacEpisodes);
+  const xpSync = Math.max(
+    racine.xp,
+    Math.max(methodoFaits * 15, Math.round(methodoPoints * 20)) + bacEpisodes * 35,
+  );
+  const joursSuiteSync = Math.max(racine.joursSuite, etatEleve?.serieQualitative ?? 0);
+
+  const progRang = calculerProgressionRang(activitesSync, xpSync);
   const { rangActuel, rangSuivant, pctVersSuivant, objectifCourt } = progRang;
 
   const sourcesVideo = sourcesVideoRang(rangActuel.id);
@@ -52,8 +64,8 @@ export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
   const utiliserVideo =
     Boolean(sourcesVideo) && !videoErreur && !reduitMouvement && !estModeEconomieData();
 
-  const xpAnime = useCountUp(racine.xp);
-  const actAnime = useCountUp(racine.activitesTotal);
+  const xpAnime = useCountUp(xpSync);
+  const actAnime = useCountUp(activitesSync);
   const pctAnime = useCountUp(pctVersSuivant);
 
   return (
@@ -80,7 +92,7 @@ export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
             onClick={onOuvrirFiche}
             className="min-h-[36px] shrink-0 whitespace-nowrap rounded-xl border border-white/18 bg-white/10 px-3 text-xs font-extrabold text-white backdrop-blur-sm transition-colors hover:bg-white/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/70"
           >
-            ملفّي A4
+            ملفّي <BdiLtr>A4</BdiLtr>
           </button>
         )}
       </div>
@@ -176,7 +188,10 @@ export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
 
           {/* شريط المؤشّرات المصغّر بأيقونات PNG ثلاثية الأبعاد */}
           <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-            <div className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/8 px-3 py-2 backdrop-blur-sm">
+            <div
+              data-testid="hero-streak-chip"
+              className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/8 px-3 py-2 backdrop-blur-sm"
+            >
               <img
                 src={ICONES_PROGRES.flame}
                 alt=""
@@ -187,11 +202,14 @@ export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
                 className="h-5 w-5 shrink-0 object-contain"
               />
               <span className="tnum truncate text-xs font-extrabold text-amber-200">
-                {joursNb(racine.joursSuite)}
+                {joursNb(joursSuiteSync)}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/8 px-3 py-2 backdrop-blur-sm">
+            <div
+              data-testid="hero-xp-chip"
+              className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/8 px-3 py-2 backdrop-blur-sm"
+            >
               <img
                 src={ICONES_PROGRES.trophy}
                 alt=""
@@ -206,7 +224,10 @@ export default function HeroProgression({ racine, onOuvrirFiche }: Props) {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/8 px-3 py-2 backdrop-blur-sm">
+            <div
+              data-testid="hero-activities-chip"
+              className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/8 px-3 py-2 backdrop-blur-sm"
+            >
               <img
                 src={ICONES_PROGRES.compass}
                 alt=""

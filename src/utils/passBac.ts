@@ -40,6 +40,7 @@ export interface PassBacEtat {
   expireLe: string;
   activeLe?: string;
   codeMasque?: string;
+  codeSauvegarde?: string;
 }
 
 interface QuotaJour {
@@ -278,6 +279,7 @@ export function chargerPassBac(dateIso = aujourdhui()): PassBacEtat {
       expireLe,
       activeLe: typeof parsed.activeLe === 'string' ? parsed.activeLe : undefined,
       codeMasque: typeof parsed.codeMasque === 'string' ? parsed.codeMasque : undefined,
+      codeSauvegarde: typeof parsed.codeSauvegarde === 'string' ? parsed.codeSauvegarde : undefined,
     };
   } catch {
     return defaut;
@@ -302,6 +304,7 @@ export function activerPassBacParCode(
     expireLe: DATE_EXPIRATION_PASS_BAC,
     activeLe: dateIso,
     codeMasque: masquerCodePassBac(verif.normalise),
+    codeSauvegarde: verif.normalise,
   };
   try {
     if (typeof localStorage !== 'undefined') {

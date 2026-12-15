@@ -84,24 +84,24 @@ export default function PodsMaitrise({
                 className="h-9 w-9 shrink-0 object-contain"
               />
               <div>
-                <p className="text-[11px] font-extrabold text-forest">جاهزية الباك</p>
-                <h3 className="font-naskh text-sm font-black text-ink">
+                <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">جاهزية الباك</p>
+                <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
                   التقدير <BdiLtr>(/20)</BdiLtr>
                 </h3>
               </div>
             </div>
             {noteReadiness !== null && (
-              <span className="tnum rounded-xl border border-forest/25 bg-sage-soft px-2.5 py-1 text-xs font-black text-forest-deep">
-                <BdiLtr>{noteReadiness.toFixed(1)}/20</BdiLtr>
+              <span className="tnum rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-2.5 py-1 text-xs font-black text-[var(--studio-success-ink)]">
+                <BdiLtr>{`${noteReadiness.toFixed(1)}/20`}</BdiLtr>
               </span>
             )}
           </div>
 
           {noteReadiness !== null ? (
             <div className="mt-3.5">
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-line/70" aria-hidden="true">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--studio-border)]" aria-hidden="true">
                 <div
-                  className="progress-liquid-fill h-full rounded-full bg-gradient-to-l from-emerald-400 to-forest"
+                  className="progress-liquid-fill h-full rounded-full bg-gradient-to-l from-emerald-400 to-emerald-700"
                   style={{ width: `${Math.max(8, notePct)}%` }}
                 />
               </div>
@@ -115,16 +115,16 @@ export default function PodsMaitrise({
                         ? 'bg-emerald-500'
                         : axe.statut === 'en_cours'
                           ? 'bg-amber-500'
-                          : 'bg-clay';
+                          : 'bg-rose-500';
                     return (
                       <div key={axe.code} className="space-y-0.5">
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="truncate font-bold text-ink-soft">{axe.titre}</span>
-                          <span className="tnum shrink-0 font-extrabold text-ink">
+                          <span className="truncate font-bold text-[var(--studio-ink-muted)]">{axe.titre}</span>
+                          <span className="tnum shrink-0 font-extrabold text-[var(--studio-ink)]">
                             <BdiLtr>{`${axe.note.toFixed(1)}/${nb(axe.bareme)}`}</BdiLtr>
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-line/65" aria-hidden="true">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--studio-border)]" aria-hidden="true">
                           <div
                             className={`h-full rounded-full ${barColor}`}
                             style={{ width: `${Math.max(axe.note > 0 ? 10 : 0, pctAxe)}%` }}
@@ -137,23 +137,23 @@ export default function PodsMaitrise({
               )}
             </div>
           ) : (
-            <div className="mt-3.5 rounded-2xl border border-dashed border-forest/30 bg-sage-soft/45 p-3">
-              <p className="text-xs font-extrabold text-ink">جاهز لأول قياس واقعي؟</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                اختبار سريع في 10 د يكشف تقديرك على <BdiLtr>20</BdiLtr> حسب سلّم <BdiLtr>5 / 7 / 8</BdiLtr>.
+            <div className="mt-3.5 rounded-2xl border border-dashed border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] p-3">
+              <p className="text-xs font-extrabold text-[var(--studio-ink)]">جاهز لأول قياس واقعي؟</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--studio-ink-muted)]">
+                اختبار سريع في <BdiLtr>10</BdiLtr> د يكشف تقديرك على <BdiLtr>20</BdiLtr> حسب سلّم <BdiLtr>5 / 7 / 8</BdiLtr>.
               </p>
             </div>
           )}
           {resumeEpisodes.episodesFaits > 0 && (
             <div
               data-testid="pod-bac-episodes-summary"
-              className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-forest/20 bg-sage-soft/45 px-2.5 py-1.5 text-[11px]"
+              className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-2.5 py-1.5 text-[11px]"
             >
-              <span className="font-bold text-ink-soft">
+              <span className="font-bold text-[var(--studio-ink-muted)]">
                 حلقات الباك ({nb(resumeEpisodes.episodesFaits)})
               </span>
               {resumeEpisodes.meilleureNote20 !== null && (
-                <span className="tnum font-black text-forest-deep">
+                <span className="tnum font-black text-[var(--studio-success-ink)]">
                   <BdiLtr>{`${resumeEpisodes.meilleureNote20} / 20`}</BdiLtr>
                 </span>
               )}
@@ -161,12 +161,12 @@ export default function PodsMaitrise({
           )}
         </div>
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-line/70 pt-3">
+        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[var(--studio-border)] pt-3">
           {onOuvrirReadiness && (
             <button
               type="button"
               onClick={onOuvrirReadiness}
-              className="min-h-[38px] flex-1 whitespace-nowrap rounded-xl border border-forest/35 bg-sage-soft px-3 text-xs font-extrabold text-forest-deep transition-all hover:border-forest hover:bg-sage active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              className="min-h-[38px] flex-1 whitespace-nowrap rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-extrabold text-[var(--studio-success-ink)] transition-all hover:border-[var(--studio-emerald)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
             >
               {noteReadiness !== null ? 'أعد القياس ←' : 'قِس مستواك الأول ←'}
             </button>
@@ -175,7 +175,7 @@ export default function PodsMaitrise({
             <button
               type="button"
               onClick={onOuvrirEntraineur}
-              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-line bg-paper px-2.5 text-[11px] font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              className="studio-btn-quiet min-h-[38px] shrink-0 whitespace-nowrap px-2.5 text-[11px] font-extrabold text-[var(--studio-ink-muted)] hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
             >
               مواضيع الباك
             </button>
@@ -197,16 +197,16 @@ export default function PodsMaitrise({
                 decoding="async"
                 className="h-8 w-8 shrink-0 object-contain"
               />
-              <h3 className="font-naskh truncate text-sm font-black text-ink">
+              <h3 className="font-naskh truncate text-sm font-black text-[var(--studio-ink)]">
                 رادار <BdiLtr>ONEC</BdiLtr>
               </h3>
             </div>
-            <span className="tnum shrink-0 whitespace-nowrap rounded-xl bg-cream px-2 py-1 text-[10.5px] font-extrabold text-ink-soft">
+            <span className="tnum shrink-0 whitespace-nowrap rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2 py-1 text-[10.5px] font-extrabold text-[var(--studio-ink-muted)]">
               {nb(totalRepAnime)} محاولة
             </span>
           </div>
-          <p className="mt-1 text-[11px] font-bold text-forest">
-            اضغط أيّ كفاءة لعلاجها في 3 د
+          <p className="mt-1 text-[11px] font-bold text-[var(--studio-emerald)]">
+            اضغط أيّ كفاءة لعلاجها في <BdiLtr>3</BdiLtr> د
           </p>
 
           {/* 4 أشرطة كفاءات ONEC قابلة للنقر تطلق جلسة علاج فورية (3 د) */}
@@ -229,24 +229,24 @@ export default function PodsMaitrise({
                     type="button"
                     data-testid={`onec-radar-bar-${barre.competence}`}
                     onClick={() => onLancerActionRadarONEC?.(barre.actionCible)}
-                    className="group w-full rounded-xl border border-line/80 bg-cream/65 px-2.5 py-2 text-right transition hover:border-forest/55 hover:bg-sage-soft/45 active:scale-[0.99]"
+                    className="group w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-2 text-right transition hover:border-[var(--studio-emerald)] hover:bg-[var(--studio-emerald-soft)] active:scale-[0.99]"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="truncate font-extrabold text-ink group-hover:text-forest">
+                      <span className="truncate font-extrabold text-[var(--studio-ink)] group-hover:text-[var(--studio-emerald)]">
                         {barre.titre}
                       </span>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {barre.erreursActives > 0 && (
-                          <span className="tnum rounded bg-rose-500/15 px-1.5 py-0.5 text-[9.5px] font-black text-rose-600 dark:text-rose-300">
+                          <span className="tnum rounded bg-[var(--studio-danger-bg)] px-1.5 py-0.5 text-[9.5px] font-black text-[var(--studio-danger-ink)]">
                             {nb(barre.erreursActives)} خطأ
                           </span>
                         )}
-                        <span className="tnum font-black text-ink">
-                          <BdiLtr>{nb(barre.scorePct)}%</BdiLtr>
+                        <span className="tnum font-black text-[var(--studio-ink)]">
+                          <BdiLtr>{`${nb(barre.scorePct)}%`}</BdiLtr>
                         </span>
                       </div>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-line/70" aria-hidden="true">
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--studio-border)]" aria-hidden="true">
                       <div
                         className={`h-full rounded-full transition-all ${couleur}`}
                         style={{ width: `${Math.max(12, barre.scorePct)}%` }}
@@ -259,22 +259,22 @@ export default function PodsMaitrise({
           )}
 
           {/* ملخّص الدقّة السريع */}
-          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line/70 bg-cream/60 px-2.5 py-2 text-[11px]">
-            <span className="tnum font-extrabold text-forest">
-              {nb(justesAnime)} ✓ · <span className="text-clay">{nb(faussesAnime)} ✕</span>
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-2 text-[11px]">
+            <span className="tnum font-extrabold text-[var(--studio-emerald)]">
+              {nb(justesAnime)} ✓ · <span className="text-[var(--studio-danger-ink)]">{nb(faussesAnime)} ✕</span>
             </span>
-            <span className="tnum font-black text-ink-soft">
-              الدقّة: <BdiLtr>{nb(ratioJustes)}%</BdiLtr>
+            <span className="tnum font-black text-[var(--studio-ink-muted)]">
+              الدقّة: <BdiLtr>{`${nb(ratioJustes)}%`}</BdiLtr>
             </span>
           </div>
         </div>
 
-        <div className="mt-3 border-t border-line/70 pt-2.5">
+        <div className="mt-3 border-t border-[var(--studio-border)] pt-2.5">
           <button
             type="button"
             onClick={() => setDetailSources((v) => !v)}
             aria-expanded={detailSources}
-            className="flex min-h-[34px] w-full items-center justify-between rounded-lg px-1 text-xs font-extrabold text-forest hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+            className="flex min-h-[34px] w-full items-center justify-between rounded-lg px-1 text-xs font-extrabold text-[var(--studio-emerald)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
           >
             <span>تفصيل حسب المصدر</span>
             <span className="progress-chevron" data-open={detailSources ? 'true' : 'false'} aria-hidden="true" />
@@ -282,15 +282,15 @@ export default function PodsMaitrise({
 
           <div className="progress-accordion-grid" data-open={detailSources ? 'true' : 'false'}>
             <div className="progress-accordion-inner">
-              <ul className="mt-2 space-y-1.5 border-t border-line/60 pt-2">
+              <ul className="mt-2 space-y-1.5 border-t border-[var(--studio-border)] pt-2">
                 {SOURCES.map((src) => {
                   const c = competences.parSourceUnifiee[src.id];
                   return (
                     <li key={src.id} className="flex items-center justify-between text-xs">
-                      <span className="text-ink-soft">{src.label}</span>
-                      <span className="tnum font-bold text-ink">
+                      <span className="text-[var(--studio-ink-muted)]">{src.label}</span>
+                      <span className="tnum font-bold text-[var(--studio-ink)]">
                         <BdiLtr>
-                          {nb(c.justes)} ✓ · {nb(c.fausses)} ✕
+                          {`${nb(c.justes)} ✓ · ${nb(c.fausses)} ✕`}
                         </BdiLtr>
                       </span>
                     </li>
@@ -317,12 +317,12 @@ export default function PodsMaitrise({
                 className="h-9 w-9 shrink-0 object-contain"
               />
               <div>
-                <p className="text-[11px] font-extrabold text-honey-ink">زخم الأسبوع</p>
-                <h3 className="font-naskh text-sm font-black text-ink">آخر 7 أيام</h3>
+                <p className="text-[11px] font-extrabold text-[var(--studio-brass)]">زخم الأسبوع</p>
+                <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">آخر 7 أيام</h3>
               </div>
             </div>
-            <span className="tnum rounded-xl border border-honey-line bg-honey-soft px-2.5 py-1 text-[11px] font-black text-honey-ink">
-              <BdiLtr>{nb(joursActifsSemaine)}/7</BdiLtr>
+            <span className="tnum rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-1 text-[11px] font-black text-[var(--studio-brass)]">
+              <BdiLtr>{`${nb(joursActifsSemaine)}/7`}</BdiLtr>
             </span>
           </div>
 
@@ -368,7 +368,7 @@ export default function PodsMaitrise({
                 </div>
                 <span
                   className={`text-[10px] font-bold ${
-                    jour.estAujourdhui ? 'text-forest font-black' : 'text-mute'
+                    jour.estAujourdhui ? 'text-[var(--studio-emerald)] font-black' : 'text-[var(--studio-ink-muted)]'
                   }`}
                 >
                   {jour.labelCourt}
@@ -378,8 +378,8 @@ export default function PodsMaitrise({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-line/70 pt-3">
-          <p className="text-xs font-bold leading-relaxed text-ink-soft">
+        <div className="mt-4 border-t border-[var(--studio-border)] pt-3">
+          <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink-muted)]">
             {joursActifsSemaine >= 5
               ? 'إيقاع ممتاز هذا الأسبوع — 5 دقائق اليوم تحفظ الزخم.'
               : joursActifsSemaine > 0

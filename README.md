@@ -51,9 +51,9 @@ npx cap sync android
 | Axes de drills | **49** |
 | Items de drills | **700** (4 fichiers) |
 | Jeux de briques | **16** (actifs : 4) |
-| Fichiers de tests | **104** |
-| Coquille hors ligne (téléchargée d'office) | **1.42 Mio** (16 entrées) |
-| Contenu hors ligne (sur demande) | **4.39 Mio** (32 entrées) |
+| Fichiers de tests | **107** |
+| Coquille hors ligne (téléchargée d'office) | **4.50 Mio** (27 entrées) |
+| Contenu hors ligne (sur demande) | **2.09 Mio** (25 entrées) |
 
 <!-- METRICS:END -->
 

@@ -140,7 +140,6 @@ describe('B2 — une seule action principale sur l’accueil', () => {
       <Tadarobati
         etat={etat}
         onDemarrerKouest={() => {}}
-        onDefi60={() => {}}
         onResultatKafaa={() => {}}
         onOuvrirUltimes={() => {}}
         onOuvrirMethodo={() => {}}

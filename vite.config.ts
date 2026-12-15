@@ -29,9 +29,8 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const COQUILLE = [
   'icon.svg',
   'manifest.webmanifest',
+  'privacy.html',
   'mascotte.webp',
-  'guide-clair.webp',
-  'guide-sombre.webp',
   'icons/icon-192.webp',
   'icons/icon-512.webp',
   'assets/brand/logo-mark.webp',
@@ -43,8 +42,20 @@ const COQUILLE = [
   'assets/studio/icons/icon-timer.webp',
   'assets/studio/icons/icon-audio.webp',
   'assets/studio/icons/icon-rescue.webp',
+  'assets/progress/domains/domain-1-proteines.webp',
+  'assets/progress/domains/domain-2-energie.webp',
+  'assets/progress/domains/domain-3-tectonique.webp',
+  'assets/progress/icons/icon-compass.webp',
+  'assets/progress/icons/icon-flame.webp',
+  'assets/progress/icons/icon-shield.webp',
+  'assets/progress/icons/icon-trophy.webp',
+  'assets/progress/ranks/rank-1-debutant.webp',
+  'assets/progress/ranks/rank-2-explorateur.webp',
+  'assets/progress/ranks/rank-3-analyste.webp',
+  'assets/progress/ranks/rank-4-expert.webp',
+  'assets/progress/ranks/rank-5-champion.webp',
 ];
-const CONTENU_FIXE = ['boussole/index.html', 'boussole/cahier-bac-2022.pdf', 'boussole/memo.pdf'];
+const CONTENU_FIXE: string[] = [];
 
 function precacheManifest(): Plugin {
   let identifiant = '';
@@ -52,130 +63,32 @@ function precacheManifest(): Plugin {
     name: 'kunz-precache-manifest',
     apply: 'build',
     generateBundle(_options, bundle) {
-      // N'entrent dans le précache que les chunks réellement nécessaires hors ligne :
-      //  - les assets de démarrage (ceux que le HTML charge) ;
-      //  - les écrans lourds déjà chargés paresseusement, qui doivent s'ouvrir sans réseau.
-      // Les données de sujets de bac (`SujetsOfficiels`) sont volontairement EXCLUES : c'est le
-      // plus gros chunk (≈ 490 ko) et il reste consultable en ligne ; le mettre en cache coûtait
-      // 20 % du poids pour un écran qui n'a pas à fonctionner hors connexion en priorité.
-      //
-      // v0.11 — la couche d'entraînement 1-2-3 suit la même règle (mesuré sur le build 0.11) :
-      //   EcranBriques 14,9 ko · jeux de l'unité 1 5,4 ko · gabarit 2025-1 3,7 ko ·
-      //   Défi 60 s 4,0 ko · Journée de réparation 3,9 ko · carte de leçon 1,9 ko ·
-      //   tiroir de la Boussole 5,0 ko · table des verbes 4,7 ko · sujet complet guidé 14,4 ko.
-      // Sans ces exclusions la coquille passe à 2,53 Mio (plafond 2,5). Rien n'est perdu pour
-      // l'élève : le service worker met en cache `assets/*` au premier chargement (voir
-      // `public/sw.js`, gestionnaire `fetch`), donc un écran ouvert une fois reste hors ligne.
-      // v0.13 — deux exclusions de plus, mesurées sur le build 0.13 :
-      //   NB — `sujetsCorriges` (370 ko) n'est PAS exclu : mesuré sur ce build, il est tiré
-      //     par `entrainement`, donc présent dans les assets de démarrage ; l'exclure faisait
-      //     échouer l'installation du service worker (asset de démarrage hors manifeste).
-      //   supabase (214 ko, nommé `supabase-` par manualChunks) : la synchronisation exige le
-      //     réseau par définition ; la précacher ne protégeait rien.
-      //   Methodologie (139 ko) et ExamBlanc (13 ko) : écrans de consultation ponctuelle
-      //     (lire la méthode, simuler un examen chronométré), hors boucle quotidienne.
-      // Résultat : coquille ≈ 2,18 Mio au lieu de 2,5 Mio, sous le plafond de 2,2 Mio visé.
-      // Aucun écran antérieur à la v0.11 n'entre dans cette liste : la coquille d'origine reste
-      // intégralement précachée.
-      const HORS_PRECACHE = [
-        /^assets\/SujetsOfficiels-/,
-        /^assets\/EcranBriques-/,
-        /^assets\/u1-/,
-        /^assets\/unites-/,
-        /^assets\/sujet-2025-1-/,
-        /^assets\/Defi60-/,
-        /^assets\/Sprint3Min-/,
-        /^assets\/Tadarobati-/,
-        /^assets\/Confidentialite-/,
-        /^assets\/JourneeReparation-/,
-        /^assets\/CarteLecon-/,
-        /^assets\/pointsCarteLecon-/,
-        /^assets\/TiroirBoussole-/,
-        /^assets\/attenduVerbes-/,
-        /^assets\/supabase-/,
-        /^assets\/Methodologie-/,
-        /^assets\/ExamBlanc-/,
-        // v0.14 — les schémas du programme (registre arabe) sont un `import()`
-        // déclenché à l'ouverture d'une leçon : jamais dans la coquille de démarrage.
-        // Ils entrent dans `contenu` (hors-ligne sur demande) et restent mis en cache
-        // à la volée par le Service Worker dès la première ouverture.
-        /^assets\/schemasSvt-/,
-        /^assets\/illustrationsLegacy\.gen-/,
-        /^assets\/illustrationsLegacy-/,
-        // البطاقات البصرية للخريطة الذهنية تُحمّل عند فتح «الخريطة الذهنية» فقط ولا تثقل كاهل التشغيل الأول.
-        /^assets\/Mindmap-/,
-        // التحقّق من المزامنة يتطلّب الشبكة مثل عميل supabase، وبطاقة التلميذ للطباعة العرضية فقط.
-        /^assets\/VerificationSync-/,
-        /^assets\/FicheEleve-/,
-        // Phase 3 — le registre « voix du المرشد » (10 capsules + transcriptions arabes)
-        // et le registre des résumés audio de leçons (`audioLecons-*`) suivent la même
-        // discipline : jamais dans la coquille de démarrage, servis dans `contenu`.
-        /^assets\/audioMourchid-/,
-        /^assets\/audioLecons-/,
-        /^assets\/BacPasAPas-/,
-        /^assets\/BaniTexteScientifique-/,
-        /^assets\/ExamenReadiness-/,
-        /^assets\/ModeYoutubeCompanion-/,
-        /^assets\/ModeExamenDemain-/,
-        /^assets\/OnboardingRapide-/,
-        /^assets\/FigureSujet-/,
-        /^assets\/analyseTexteScientifique-/,
-        /^assets\/readinessEngine-/,
-        /^assets\/textesScientifiques-/,
-        /^assets\/youtubeCompanion-/,
-      ];
-      // On ne précache dans la coquille que les assets de démarrage réellement chargés
-      // par index.html (entrée + imports statiques transitifs + CSS) ; tous les écrans
-      // chargés paresseusement (`React.lazy`) restent mis en cache à la volée par `public/sw.js`
-      // dès la première ouverture, garantissant le budget « Lite » (≤ 2,25 Mio).
-      const startupAssets = new Set<string>();
-      const visiterChunk = (fileName: string) => {
-        if (startupAssets.has(fileName)) return;
-        const item = bundle[fileName];
-        if (!item) return;
-        startupAssets.add(fileName);
-        if (item.type === 'chunk') {
-          for (const imp of item.imports) visiterChunk(imp);
-          const meta = (item as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata;
-          if (meta?.importedCss) {
-            for (const css of meta.importedCss) startupAssets.add(css);
-          }
-        }
-      };
-      for (const [fileName, item] of Object.entries(bundle)) {
-        if (item.type === 'chunk' && item.isEntry) visiterChunk(fileName);
-      }
-      const assets = [...startupAssets]
+      // 100 % des chunks JS et CSS produits dans dist/assets/ sont inclus dans `manifeste.assets`
+      // afin que l'ensemble des 4 onglets (اليوم، الوحدات، الباك والمنهجية، مستواي) et tous leurs
+      // modules/registres React.lazy fonctionnent intégralement hors ligne dès la première visite.
+      // Les gros fichiers MP3 (audio/*.mp3) et illustrations restent servis à la demande hors précache.
+      const assets = Object.keys(bundle)
         .filter((f) => /^assets\/.+\.(js|css)$/.test(f))
-        .filter((f) => !HORS_PRECACHE.some((r) => r.test(f)))
         .sort()
         .map((f) => `/${f}`);
-      const assetsContenu = Object.keys(bundle)
-        .filter((f) => /^assets\/(schemasSvt|illustrationsLegacy(?:\.gen)?|audioMourchid|audioLecons)-[a-zA-Z0-9_.-]+\.js$/.test(f))
-        .sort();
       const statiques = COQUILLE;
       // `public/lecons/img/*.{webp,svg}` reste volontairement hors de `statiques` et de `contenu` :
       // chargement lazy + cache à la volée par le Service Worker (voir public/sw.js).
       const contenuPublic = [...CONTENU_FIXE,
         ...readdirSync('public/lecons').filter(f => f.endsWith('.html')).sort().map(f => `lecons/${f}`)];
-      const contenu = [...contenuPublic, ...assetsContenu];
+      const contenu = [...contenuPublic];
       const octetsDe = (liste: string[]) => liste.reduce((s, f) => s + statSync(join('public', f)).size, 0);
       const octetsDuBundle = (fichiers: Set<string>) => Object.entries(bundle)
         .filter(([f]) => fichiers.has(f)).reduce((s, [, item]) =>
           s + Buffer.byteLength(item.type === 'asset' ? item.source : item.code), 0);
       const inclus = new Set(assets.map((a) => a.replace(/^\//, '')));
       const octetsAssets = octetsDuBundle(inclus);
-      const octetsAssetsContenu = octetsDuBundle(new Set(assetsContenu));
       const octetsCoquille = octetsDe(statiques) + octetsAssets;
-      const octetsContenu = octetsDe(contenuPublic) + octetsAssetsContenu;
+      const octetsContenu = octetsDe(contenuPublic);
 
       const hash = createHash('sha256').update(assets.join('\n'))
         .update(readFileSync('public/sw.js')).update(readFileSync('index.html'));
       for (const f of [...statiques, ...contenuPublic]) hash.update(f).update(readFileSync(join('public', f)));
-      for (const f of assetsContenu) {
-        const item = bundle[f];
-        if (item) hash.update(f).update(item.type === 'asset' ? item.source : item.code);
-      }
       // Phase 2/4 : les visuels (WebP et SVG) ne sont pas précachés, mais leur empreinte
       // participe à la version du cache et leur liste est publiée pour le pack optionnel.
       const images: string[] = [];
@@ -250,6 +163,7 @@ export default defineConfig({
   },
   plugins: [react(), tailwindcss(), precacheManifest()],
   optimizeDeps: {
+    entries: ['index.html'],
     // Pré-bundling en dev de toutes les dépendances utilisées par les écrans lazy
     // afin d'éviter une ré-optimisation en cours de session (504 Outdated Optimize Dep)
     // quand HMR est désactivé dans l'aperçu.
@@ -269,8 +183,19 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 3000,
+    strictPort: true,
     allowedHosts: true,
     hmr: process.env.DISABLE_HMR !== 'true',
+    watch: {
+      ignored: [
+        '**/android/**',
+        '**/dist/**',
+        '**/public/audio/**',
+        '**/public/lecons/**',
+        '**/.playwright-cli/**',
+        '**/plans/**',
+      ],
+    },
   },
   build: {
     target: 'es2022',

@@ -23,17 +23,6 @@ vi.mock('../components/Principal', () => ({
     ),
 }));
 
-// Les six micro-nœuds : le bouton « ابدأ » du nœud courant.
-vi.mock('../components/MicroNoeuds', () => ({
-  default: ({ onOuvrirNoeud }: { onOuvrirNoeud: () => void }) =>
-    createElement(
-      'div',
-      null,
-      createElement('p', null, 'Six nœuds'),
-      createElement('button', { onClick: onOuvrirNoeud }, 'commencer le nœud'),
-    ),
-}));
-
 // Le protocole : il termine la leçon dès qu'on l'ouvre (ce qui nous intéresse est la suite).
 vi.mock('../components/ProtocoleRunner', () => ({
   default: ({ onTerminer }: { onTerminer: (p: unknown) => void }) => {

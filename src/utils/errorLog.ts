@@ -7,6 +7,7 @@
 import { UNITES, UNITE_PAR_ID } from '../data/programme';
 import type { Etat } from '../types';
 import { chargerScoresEpisodesBac } from './bacEpisodes';
+import { trackTelemetryEvent } from './telemetry';
 
 export type CompetenceONEC = 'consigne' | 'documents' | 'demarche' | 'texte';
 
@@ -123,8 +124,10 @@ function emettre(nom: string): void {
   }
 }
 
-export function chargerErrorLog(): ErrorLogEntry[] {
-  const st = storageDisponible();
+export function chargerErrorLog(
+  storage?: Pick<Storage, 'getItem'> | null,
+): ErrorLogEntry[] {
+  const st = storage ?? storageDisponible();
   if (!st) return [];
   try {
     const brut = st.getItem(CLE_ERROR_LOG);
@@ -232,6 +235,11 @@ export function marquerReussiteErreurPure(
 export function enregistrerErreurBoucle(input: NouvelleErreurInput): ErrorLogEntry[] {
   const maj = upsertErrorLogPure(chargerErrorLog(), input);
   sauvegarderErrorLog(maj);
+  trackTelemetryEvent('error_logged', {
+    source: input.sourceType,
+    competence: input.competence,
+    uniteId: input.uniteId || 'u1',
+  });
   return maj;
 }
 

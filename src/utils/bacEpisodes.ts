@@ -3,15 +3,21 @@
 
 import { cleEpisodeBac, type ScoreEpisodeBac } from '../data/bac';
 
-const CLE_SCORES = 'boussole_bac_episodes_scores_v1';
+export const CLE_SCORES_BAC_EPISODES = 'boussole_bac_episodes_scores_v1';
+const CLE_SCORES = CLE_SCORES_BAC_EPISODES;
 const CLE_COCHES = 'boussole_bac_episodes_coches_v1';
 
 export const EVENT_BAC_EPISODES_MAJ = 'boussole:bac-episodes-maj';
 
-function lireJson<T>(cle: string, defaut: T): T {
+function lireJson<T>(
+  cle: string,
+  defaut: T,
+  storage?: Pick<Storage, 'getItem'> | null,
+): T {
   try {
-    if (typeof localStorage === 'undefined') return defaut;
-    const brut = localStorage.getItem(cle);
+    const st = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!st) return defaut;
+    const brut = st.getItem(cle);
     if (!brut) return defaut;
     const parsed = JSON.parse(brut) as T;
     return parsed && typeof parsed === 'object' ? parsed : defaut;
@@ -32,8 +38,10 @@ function ecrireJson(cle: string, valeur: unknown): void {
   }
 }
 
-export function chargerScoresEpisodesBac(): Record<string, ScoreEpisodeBac> {
-  return lireJson<Record<string, ScoreEpisodeBac>>(CLE_SCORES, {});
+export function chargerScoresEpisodesBac(
+  storage?: Pick<Storage, 'getItem'> | null,
+): Record<string, ScoreEpisodeBac> {
+  return lireJson<Record<string, ScoreEpisodeBac>>(CLE_SCORES, {}, storage);
 }
 
 export function chargerCochesRubricBac(): Record<string, boolean> {

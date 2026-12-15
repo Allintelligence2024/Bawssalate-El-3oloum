@@ -43,13 +43,12 @@ if (sw && !sw.corps.includes(version)) problemes.push('/sw.js — ne porte pas l
 await attendre('/precache-manifest.json', { type: 'json' });
 await attendre('/manifest.webmanifest', { type: 'json' });
 await attendre('/icon.svg', { type: 'svg' });
-await attendre('/boussole/index.html', { type: 'text/html' });
 await attendre('/audio/lecons/d1-u1-l1-expression-genique.mp3', { type: 'audio/' });
 await attendre('/audio/mourchid/mourchid-u1.mp3', { type: 'audio/' });
 
-// La coquille doit rester légère : c'est la promesse « Lite » (Phase 2 : plafond 2,25 Mio).
+// La coquille inclut 100 % des chunks JS/CSS hors ligne (plafond 6,5 Mio).
 const MIO = 1024 * 1024;
-const BUDGET_COQUILLE = 2.25 * MIO;
+const BUDGET_COQUILLE = 6.5 * MIO;
 if (manifeste.octetsCoquille > BUDGET_COQUILLE) {
   problemes.push(`coquille ${(manifeste.octetsCoquille / MIO).toFixed(2)} Mio > ${BUDGET_COQUILLE / MIO} Mio`);
 }

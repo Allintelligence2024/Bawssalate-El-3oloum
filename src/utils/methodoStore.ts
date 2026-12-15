@@ -6,6 +6,7 @@ import {
   enregistrerErreurBoucle,
   type CompetenceONEC,
 } from './errorLog';
+import { trackTelemetryEvent } from './telemetry';
 
 export const CLE_METHODO_V3 = 'kunz_methodo_v3';
 export const EVENT_METHODO_V3_MAJ = 'boussole:methodo-v3-maj';
@@ -114,8 +115,10 @@ function emettreMaj(): void {
   }
 }
 
-export function chargerMethodoV3(): EtatMethodoV3 {
-  const st = storageDispo();
+export function chargerMethodoV3(
+  storage?: Pick<Storage, 'getItem'> | null,
+): EtatMethodoV3 {
+  const st = storage ?? storageDispo();
   if (!st) return etatMethodoVierge();
   try {
     const brut = st.getItem(CLE_METHODO_V3);
@@ -229,13 +232,45 @@ export function marquerCartePochePure(
   return { ...etat, pochesReussies, pochesMeilleurScore, pointsReels, updatedAt: Date.now() };
 }
 
+function notifierCompletionStationSiNouvelle(
+  moduleId: 'poches' | 'squelette' | 'styloRouge' | 'texteEtSchema',
+  avant: EtatMethodoV3,
+  apres: EtatMethodoV3,
+): void {
+  const progAvant = calculerProgressionAcademie(avant);
+  const progApres = calculerProgressionAcademie(apres);
+  if (progAvant[moduleId].termine || !progApres[moduleId].termine) return;
+
+  const prefixes: Record<typeof moduleId, { prefix: string; maxPts: number }> = {
+    poches: { prefix: 'poche:', maxPts: TOTAL_POCHES },
+    squelette: { prefix: 'squelette:', maxPts: TOTAL_TOURS_OBJECTIF },
+    styloRouge: { prefix: 'stylo:', maxPts: TOTAL_COPIES_STYLO * 0.75 },
+    texteEtSchema: { prefix: 'ts:', maxPts: TOTAL_TEXTE_SCHEMA },
+  };
+  const meta = prefixes[moduleId];
+  const ptsModule = Object.entries(apres.pointsReels)
+    .filter(([k]) => k.startsWith(meta.prefix))
+    .reduce((acc, [, v]) => acc + v, 0);
+  const scorePct =
+    meta.maxPts > 0
+      ? Math.max(0, Math.min(100, Math.round((ptsModule / meta.maxPts) * 100)))
+      : 100;
+  const durationSec =
+    avant.updatedAt > 0
+      ? Math.max(0, Math.min(3600, Math.round((Date.now() - avant.updatedAt) / 1000)))
+      : 0;
+  trackTelemetryEvent('methodo_complete', { moduleId, scorePct, durationSec });
+}
+
 export function enregistrerCartePoche(
   carteId: string,
   scoreSession?: number,
   pointsReel?: number,
 ): EtatMethodoV3 {
-  const maj = marquerCartePochePure(chargerMethodoV3(), carteId, scoreSession, pointsReel);
+  const avant = chargerMethodoV3();
+  const maj = marquerCartePochePure(avant, carteId, scoreSession, pointsReel);
   sauvegarderMethodoV3(maj);
+  notifierCompletionStationSiNouvelle('poches', avant, maj);
   return maj;
 }
 
@@ -268,8 +303,10 @@ export function enregistrerTourSquelette(
   mouleTermine?: boolean,
   pointsReel?: number,
 ): EtatMethodoV3 {
-  const maj = marquerTourSquelettePure(chargerMethodoV3(), tourId, mouleId, mouleTermine, pointsReel);
+  const avant = chargerMethodoV3();
+  const maj = marquerTourSquelettePure(avant, tourId, mouleId, mouleTermine, pointsReel);
   sauvegarderMethodoV3(maj);
+  notifierCompletionStationSiNouvelle('squelette', avant, maj);
   return maj;
 }
 
@@ -295,8 +332,10 @@ export function marquerCopieStyloPure(
 }
 
 export function enregistrerCopieStylo(copieId: string, pointsAjoutes = 0.75): EtatMethodoV3 {
-  const maj = marquerCopieStyloPure(chargerMethodoV3(), copieId, pointsAjoutes);
+  const avant = chargerMethodoV3();
+  const maj = marquerCopieStyloPure(avant, copieId, pointsAjoutes);
   sauvegarderMethodoV3(maj);
+  notifierCompletionStationSiNouvelle('styloRouge', avant, maj);
   return maj;
 }
 
@@ -317,8 +356,10 @@ export function marquerEtapeTexteSchemaPure(
 }
 
 export function enregistrerEtapeTexteSchema(etapeId: string, pointsReel?: number): EtatMethodoV3 {
-  const maj = marquerEtapeTexteSchemaPure(chargerMethodoV3(), etapeId, pointsReel);
+  const avant = chargerMethodoV3();
+  const maj = marquerEtapeTexteSchemaPure(avant, etapeId, pointsReel);
   sauvegarderMethodoV3(maj);
+  notifierCompletionStationSiNouvelle('texteEtSchema', avant, maj);
   return maj;
 }
 

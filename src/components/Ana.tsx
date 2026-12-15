@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { ArrowRight, Settings, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Copy, LifeBuoy, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Etat, FauteCarnet, Objectif, TailleTexte } from '../types';
 import { EtatIllisible, paquetExportComplet, RestaurationEnAttente } from '../utils/storage';
 import { lireSauvegarde, normaliserSauvegarde, TAILLE_MAX_SAUVEGARDE } from '../utils/backup';
@@ -34,6 +34,18 @@ import {
   type PassBacEtat,
 } from '../utils/passBac';
 import type { BarreRadarONEC } from '../utils/errorLog';
+import type { EtatEleve } from '../utils/etatEleve';
+import type { CibleBoussole, RecommandationBoussole } from '../utils/invitationMoustakchif';
+import {
+  buildSupportReportUrl,
+} from '../config/support';
+import {
+  abonnerConsentement,
+  definirTelemetrieActivee,
+  getSupportCode,
+  hasTelemetryConsent,
+} from '../utils/telemetry';
+import PolitiqueConfidentialiteSheet from './PolitiqueConfidentialiteSheet';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -86,6 +98,9 @@ interface Props {
   onAllerUniteMasari?: (uniteId: string) => void;
   passBac?: PassBacEtat;
   onOuvrirPassBac?: () => void;
+  etatEleve?: EtatEleve;
+  prioriteDirecte?: RecommandationBoussole;
+  onLancerCibleBoussole?: (cible: CibleBoussole) => void;
 }
 
 async function exporterJson(paquet: unknown, nomFichier: string, titre: string): Promise<string> {
@@ -175,9 +190,35 @@ export default function Ana({
   onAllerUniteMasari,
   passBac,
   onOuvrirPassBac,
+  etatEleve,
+  prioriteDirecte,
+  onLancerCibleBoussole,
 }: Props) {
   const passEtat = passBac ?? chargerPassBac();
   const ouvrirPass = onOuvrirPassBac ?? (() => demanderPassBac('general'));
+  const [telemetryEnabled, setTelemetryEnabled] = useState<boolean>(() => hasTelemetryConsent());
+  const [supportCode] = useState<string>(() => getSupportCode());
+  const [codeCopie, setCodeCopie] = useState(false);
+  const [politiqueOuverte, setPolitiqueOuverte] = useState(false);
+
+  useEffect(() => {
+    return abonnerConsentement((c) => {
+      setTelemetryEnabled(Boolean(c?.accepted && c.telemetryEnabled));
+    });
+  }, []);
+
+  function copierCodeSupport() {
+    try {
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(supportCode).catch(() => {});
+      }
+    } catch {
+      // تجاهل
+    }
+    setCodeCopie(true);
+    window.setTimeout(() => setCodeCopie(false), 1800);
+  }
+
   const [voletLocal, setVoletLocal] = useState<'analyse' | 'reglages'>(voletInitial ?? 'analyse');
   const volet = voletInitial ?? voletLocal;
   const setVolet = (v: 'analyse' | 'reglages') => {
@@ -266,7 +307,7 @@ export default function Ana({
           data-testid="btn-toggle-settings"
           aria-label={volet === 'analyse' ? 'إعداداتي' : 'رجوع إلى مستواي'}
           onClick={() => setVolet(volet === 'analyse' ? 'reglages' : 'analyse')}
-          className={`carte-interactive group inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl border border-line bg-paper text-xs font-extrabold text-ink hover:border-forest/55 hover:text-forest ${
+          className={`studio-btn-quiet group inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl text-xs font-extrabold hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] ${
             volet === 'analyse' ? 'w-11 px-0' : 'px-3.5'
           }`}
         >
@@ -388,22 +429,27 @@ export default function Ana({
               .catch(() => setNoteExport({ ou: 'carnet', texte: 'تعذّر التصدير — جرّب من جديد.' }));
           }}
           noteExportCarnet={noteExport?.ou === 'carnet' ? noteExport.texte : null}
+          etatEleve={etatEleve}
+          prioriteDirecte={prioriteDirecte}
+          onLancerCibleBoussole={onLancerCibleBoussole}
         />
 
         {/* 3. بطاقة Pass Bac (500 دج) */}
         <section
           aria-label="حالة Pass Bac"
           data-testid="ana-card-pass-bac"
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+          className={`studio-card flex flex-wrap items-center justify-between gap-3 p-3.5 ${
             passEtat.actif
-              ? 'border-forest/35 bg-sage-soft/35'
-              : 'border-honey-line bg-honey-soft/45'
+              ? 'border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)]'
+              : 'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)]'
           }`}
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className={`icon-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                passEtat.actif ? 'bg-forest text-paper' : 'bg-honey-ink text-paper'
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+                passEtat.actif
+                  ? 'bg-[var(--studio-emerald)] text-white'
+                  : 'bg-[#e8c468] text-[#1b1406]'
               }`}
               aria-hidden="true"
             >
@@ -414,7 +460,7 @@ export default function Ana({
               )}
             </span>
             <div className="min-w-0">
-              <p className="font-naskh text-sm font-black text-ink">
+              <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">
                 {passEtat.actif ? (
                   <>
                     <BdiLtr>Pass Bac</BdiLtr> مفعّل بالكامل ✓
@@ -425,11 +471,11 @@ export default function Ana({
                   </>
                 )}
               </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-ink-soft">
+              <p className="mt-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
                 {passEtat.actif ? (
                   <>
                     مفتوح بالكامل حتى{' '}
-                    <BdiLtr className="tnum font-bold text-ink">{passEtat.expireLe}</BdiLtr>
+                    <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{passEtat.expireLe}</BdiLtr>
                   </>
                 ) : (
                   <>
@@ -443,25 +489,143 @@ export default function Ana({
             type="button"
             data-testid="ana-btn-pass-bac"
             onClick={ouvrirPass}
-            className={`btn min-h-[42px] shrink-0 whitespace-nowrap px-3.5 text-xs font-extrabold ${
+            className={`inline-flex min-h-[42px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 text-xs font-extrabold transition active:scale-[0.98] ${
               passEtat.actif
-                ? 'btn-secondary'
-                : 'border border-honey-line bg-honey text-ink hover:brightness-95'
+                ? 'studio-btn-quiet'
+                : 'border border-[#c89f3d] bg-[#e8c468] text-[#1b1406] shadow-sm hover:brightness-95'
             }`}
           >
             {passEtat.actif ? 'إدارة التفعيل' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}
           </button>
         </section>
+
+        {/* بطاقة الدعم والخصوصية — مستقلة وخفيفة أسفل مستواي */}
+        <section
+          aria-label="الدعم والخصوصية"
+          data-testid="ana-support-privacy-card"
+          className="studio-card space-y-3.5 p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
+              <h2 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+                الدعم والخصوصية
+              </h2>
+            </div>
+            <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
+              تحكّم كامل ببياناتك
+            </span>
+          </div>
+
+          {/* مفتاح تفعيل/إيقاف الإحصاءات المجهولة */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2.5">
+            <label
+              htmlFor="ana-telemetry-toggle"
+              className="cursor-pointer text-xs font-bold leading-snug text-[var(--studio-ink)]"
+            >
+              إرسال إحصاءات مجهولة لتحسين التطبيق
+            </label>
+            <button
+              id="ana-telemetry-toggle"
+              type="button"
+              role="switch"
+              aria-checked={telemetryEnabled}
+              data-testid="ana-telemetry-toggle"
+              onClick={() => {
+                const suivant = !telemetryEnabled;
+                definirTelemetrieActivee(suivant);
+                setTelemetryEnabled(suivant);
+              }}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-emerald)] ${
+                telemetryEnabled
+                  ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald)]'
+                  : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)]'
+              }`}
+            >
+              <span className="sr-only">إرسال إحصاءات مجهولة لتحسين التطبيق</span>
+              <span
+                aria-hidden="true"
+                className={`inline-block h-5 w-5 rounded-full shadow-sm transition-transform ${
+                  telemetryEnabled
+                    ? '-translate-x-6 bg-white'
+                    : '-translate-x-1 bg-[var(--studio-ink-muted)]'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* رمز الدعم المجهول مع زر نسخ بضغطة واحدة */}
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2">
+            <p className="text-xs font-bold text-[var(--studio-ink-muted)]">
+              رمز الدعم:{' '}
+              <BdiLtr className="font-mono text-xs font-black tracking-wider text-[var(--studio-ink)]">
+                {supportCode}
+              </BdiLtr>
+            </p>
+            <button
+              type="button"
+              data-testid="ana-btn-copy-support-code"
+              onClick={copierCodeSupport}
+              className="studio-btn-quiet inline-flex min-h-[34px] items-center gap-1.5 px-2.5 text-[11px] font-extrabold"
+            >
+              {codeCopie ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[var(--studio-emerald)]" aria-hidden="true" />
+                  <span>تمّ النسخ</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>نسخ</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* زرّان مدمجان: سياسة الخصوصية + الإبلاغ عن خطأ / الدعم */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-testid="ana-btn-privacy-policy"
+              onClick={() => setPolitiqueOuverte(true)}
+              className="studio-btn-quiet inline-flex min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
+              <span>سياسة الخصوصية</span>
+            </button>
+            <a
+              href={buildSupportReportUrl({ screen: 'ana', supportCode })}
+              data-testid="ana-btn-support-report"
+              className="studio-btn-quiet inline-flex min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
+            >
+              <LifeBuoy className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
+              <span>الإبلاغ عن خطأ / الدعم</span>
+            </a>
+          </div>
+
+          {/* سطر تذييل مستقلّ وواضح */}
+          <p className="border-t border-[var(--studio-border)] pt-2.5 text-center text-[11px] font-semibold leading-relaxed text-[var(--studio-ink-muted)]">
+            بوصلة العلوم تطبيق مراجعة مستقلّ غير تابع لوزارة التربية الوطنية أو{' '}
+            <span className="whitespace-nowrap">
+              <BdiLtr>ONEC</BdiLtr>.
+            </span>
+          </p>
+        </section>
+
+        <PolitiqueConfidentialiteSheet
+          ouvert={politiqueOuverte}
+          onFermer={() => setPolitiqueOuverte(false)}
+        />
       </div>
 
       {/* ═══ القسم 2: إعداداتي (تبقى في الـ DOM مطويّة بـ hidden لحماية الاستعادة والمزامنة) ═══ */}
       <div hidden={volet !== 'reglages'} className="space-y-4">
         {/* الهوية وتاريخ الباك */}
-        <section className="card p-5">
+        <section className="studio-card p-5">
           <p className="eyebrow">هويتي وتاريخ الباك</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold text-ink-soft" htmlFor="nom">
+              <label className="block text-xs font-bold text-[var(--studio-ink-muted)]" htmlFor="nom">
                 اسمي
               </label>
               <input
@@ -475,7 +639,7 @@ export default function Ana({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-ink-soft" htmlFor="datebac">
+              <label className="block text-xs font-bold text-[var(--studio-ink-muted)]" htmlFor="datebac">
                 تاريخ امتحاني
               </label>
               <input
@@ -490,7 +654,7 @@ export default function Ana({
           {(() => {
             const cible = dateBacEffective(etat.dateBac, aujourdhui());
             return (
-              <p className="mt-2 text-[11px] text-mute tnum">
+              <p className="mt-2 text-[11px] text-[var(--studio-ink-muted)] tnum">
                 {formatJourAr(cible)} · يتبقّى{' '}
                 {nb(Math.max(0, differenceJours(aujourdhui(), cible)))} يومًا على الباك.
               </p>
@@ -514,55 +678,55 @@ export default function Ana({
 
         {/* الحساب والمزامنة */}
         {!etat.compte && onCreerCompte && (
-          <section className="card p-5">
+          <section className="studio-card p-5">
             <p className="eyebrow">حسابي</p>
-            <p className="mt-2 text-sm font-bold">أنت في وضع الزائر</p>
-            <p className="mt-1 text-xs leading-relaxed text-mute">
+            <p className="mt-2 text-sm font-bold text-[var(--studio-ink)]">أنت في وضع الزائر</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
               {syncActive()
                 ? 'تقدّمك محفوظ محليًّا. الحساب اختياري لمزامنة تقدّمك بين أجهزتك.'
                 : 'تقدّمك محفوظ على هذا الجهاز فقط. استعمل «تصدير نسختي» لنقله إلى هاتف آخر.'}
             </p>
-            <button type="button" onClick={onCreerCompte} className="btn btn-primary mt-4 min-h-[44px] w-full text-sm">
+            <button type="button" onClick={onCreerCompte} className="studio-cta-primary mt-4 min-h-[44px] w-full text-sm">
               {syncActive() ? 'أنشئ حسابًا' : 'أنشئ ملفًّا محليًّا (اختياري)'}
             </button>
           </section>
         )}
 
         {etat.compte && (
-          <section className="card p-5">
+          <section className="studio-card p-5">
             <p className="eyebrow">حسابي</p>
             <div className="mt-3 flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-forest text-lg font-black text-paper">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--studio-emerald)] text-lg font-black text-white">
                 {etat.compte.email.charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold" dir="ltr">
+                <p className="truncate text-sm font-bold text-[var(--studio-ink)]" dir="ltr">
                   {etat.compte.email}
                 </p>
-                <p className="mt-1 text-xs text-mute">
+                <p className="mt-1 text-xs text-[var(--studio-ink-muted)]">
                   {wilaya ? `${wilaya.nom} — ${etat.compte.daira}` : 'ولايتك غير محدّدة'}
                 </p>
-                <p className="mt-1 text-[11px] text-mute">
+                <p className="mt-1 text-[11px] text-[var(--studio-ink-muted)]">
                   عضو منذ {formatJourAr(etat.compte.creeLe.slice(0, 10))}
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-ink-soft">
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-[var(--studio-ink-muted)]">
               <span>{niveau.nom}</span>
               <span aria-hidden="true">·</span>
               <span className="tnum"><BdiLtr>{xpTexte(xp)}</BdiLtr></span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-honey-ink tnum">
+              <span className="inline-flex items-center gap-1 text-[var(--studio-brass)] tnum">
                 <span className="h-3.5 w-3.5" aria-hidden="true"><IcoFlamme /></span>
                 {joursNb(jours)}
               </span>
             </div>
             {onDeconnexion && (
               <>
-                <button type="button" onClick={onDeconnexion} className="btn btn-ghost mt-4 min-h-[44px] w-full text-sm">
+                <button type="button" onClick={onDeconnexion} className="studio-btn-quiet mt-4 min-h-[44px] w-full text-sm">
                   تسجيل الخروج
                 </button>
-                <p className="mt-2 text-xs leading-relaxed text-mute">
+                <p className="mt-2 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
                   تسجيل الخروج لا يمسح المسوّدات المحفوظة على هذا المتصفّح.
                 </p>
               </>
@@ -575,16 +739,16 @@ export default function Ana({
         <button
           type="button"
           onClick={onOuvrirConfidentialite}
-          className="card w-full p-5 text-start transition-colors hover:border-forest"
+          className="studio-card studio-card-interactive w-full p-5 text-start"
         >
           <p className="eyebrow">الخصوصية · الأسئلة الشائعة · عن التطبيق</p>
-          <p className="mt-1 text-sm font-bold">بياناتك وحقوقك وحذف السجل ←</p>
+          <p className="mt-1 text-sm font-bold text-[var(--studio-ink)]">بياناتك وحقوقك وحذف السجل ←</p>
         </button>
 
         {/* النسخة الاحتياطية */}
-        <section className="card p-5">
+        <section className="studio-card p-5">
           <p className="eyebrow">النسخة الاحتياطية</p>
-          <p className="mt-2 text-xs leading-relaxed text-mute">
+          <p className="mt-2 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
             صدّر تقدّمك ومسوّداتك في ملف واحد، أو استعدها على جهاز آخر.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -611,7 +775,7 @@ export default function Ana({
                                 : 'تعذّر التصدير — جرّب من جديد.',
                   }));
               }}
-              className="btn btn-primary min-h-[44px] flex-1 text-sm"
+              className="studio-cta-primary min-h-[44px] flex-1 text-sm"
             >
               تصدير نسختي
             </button>
@@ -619,7 +783,7 @@ export default function Ana({
               type="button"
               ref={boutonImport}
               onClick={() => entreeFichier.current?.click()}
-              className="btn btn-ghost min-h-[44px] flex-1 text-sm"
+              className="studio-btn-quiet min-h-[44px] flex-1 text-sm"
             >
               استيراد نسخة
             </button>
@@ -636,24 +800,24 @@ export default function Ana({
               role="group"
               aria-labelledby="confirmation-import-titre"
               aria-describedby="confirmation-import-detail"
-              className="mt-3 rounded-2xl border border-gold-soft bg-gold-soft/40 p-3"
+              className="mt-3 rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-3"
             >
               <h2
                 id="confirmation-import-titre"
                 ref={titreImport}
                 tabIndex={-1}
                 aria-describedby="confirmation-import-detail"
-                className="text-sm font-bold text-forest-deep"
+                className="text-sm font-bold text-[var(--studio-ink)]"
               >
                 تأكيد استيراد النسخة
               </h2>
-              <p id="confirmation-import-detail" className="mt-2 text-sm leading-relaxed text-ink-soft">
+              <p id="confirmation-import-detail" className="mt-2 text-sm leading-relaxed text-[var(--studio-ink-muted)]">
                 ستُستبدل بيانات تقدّمك الحالية. {importEnAttente.avertissementCarnet} {importEnAttente.avertissementStats} سيبقى الحساب والموافقة على هذا الجهاز كما هما. أغلق التبويبات الأخرى قبل الاستيراد حتى لا تعيد كتابة بيانات أقدم.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="btn btn-primary min-h-[44px] flex-1 text-sm"
+                  className="studio-cta-primary min-h-[44px] flex-1 text-sm"
                   onClick={() => {
                     const selection = importEnAttente;
                     setImportEnAttente(null);
@@ -671,7 +835,7 @@ export default function Ana({
                 </button>
                 <button
                   type="button"
-                  className="btn btn-ghost min-h-[44px] flex-1 text-sm"
+                  className="studio-btn-quiet min-h-[44px] flex-1 text-sm"
                   onClick={() => {
                     setImportEnAttente(null);
                     boutonImport.current?.focus();
@@ -685,7 +849,7 @@ export default function Ana({
           {noteExport?.ou === 'sauvegarde' && (
             <p
               role="status"
-              className="mt-3 rounded-xl border border-forest bg-sage px-3 py-2 text-sm font-bold text-forest-deep"
+              className="mt-3 rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-3 py-2 text-sm font-bold text-[var(--studio-success-ink)]"
             >
               {noteExport.texte}
             </p>
@@ -693,7 +857,7 @@ export default function Ana({
           {erreurImport && (
             <p
               role="alert"
-              className="mt-3 rounded-xl border border-clay-soft bg-clay-soft/60 px-3 py-2 text-sm font-bold text-clay"
+              className="mt-3 rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] px-3 py-2 text-sm font-bold text-[var(--studio-danger-ink)]"
             >
               {erreurImport}
             </p>
@@ -701,13 +865,13 @@ export default function Ana({
         </section>
 
         {/* إعادة الضبط */}
-        <section className="card border-clay-soft p-5">
-          <p className="eyebrow text-clay">إعادة الضبط</p>
-          <p className="mt-2 text-xs leading-relaxed text-mute">
+        <section className="studio-card border-[var(--studio-danger-border)] p-5">
+          <p className="eyebrow text-[var(--studio-danger-ink)]">إعادة الضبط</p>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
             تحذف الحساب المحلي والتقدّم والملاحظات والإحصاءات من هذا المتصفّح. لا يمكن التراجع.
           </p>
           {erreurReinitialisation && (
-            <p role="alert" className="mt-3 text-sm font-bold text-clay">
+            <p role="alert" className="mt-3 text-sm font-bold text-[var(--studio-danger-ink)]">
               لم يُؤكّد مسح جميع البيانات؛ ربما مُسح بعضها فقط. تحقّق من التخزين وأعد المحاولة قبل تسليم الجهاز.
             </p>
           )}
@@ -725,16 +889,16 @@ export default function Ana({
                 setErreurReinitialisation(true);
               }
             }}
-            className="btn btn-ghost mt-3 min-h-[44px] w-full text-sm text-clay"
+            className="studio-btn-quiet mt-3 min-h-[44px] w-full text-sm text-[var(--studio-danger-ink)]"
           >
             مسح كل بياناتي
           </button>
           {confirme && (
-            <div role="group" aria-labelledby="confirmation-effacement-titre" className="mt-3 rounded-2xl border border-clay-soft p-3">
-              <h2 id="confirmation-effacement-titre" ref={titreEffacement} tabIndex={-1} className="text-sm font-bold">
+            <div role="group" aria-labelledby="confirmation-effacement-titre" className="mt-3 rounded-2xl border border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] p-3">
+              <h2 id="confirmation-effacement-titre" ref={titreEffacement} tabIndex={-1} className="text-sm font-bold text-[var(--studio-ink)]">
                 تأكيد مسح بيانات هذا المتصفّح
               </h2>
-              <p className="mt-2 text-sm">لا يمكن التراجع. أغلق التبويبات الأخرى واحفظ ما تحتاجه أولًا.</p>
+              <p className="mt-2 text-sm text-[var(--studio-ink-muted)]">لا يمكن التراجع. أغلق التبويبات الأخرى واحفظ ما تحتاجه أولًا.</p>
               <div className="mt-3 flex gap-3">
                 <button
                   type="button"
@@ -743,14 +907,14 @@ export default function Ana({
                     boutonEffacement.current?.focus();
                     setErreurReinitialisation(onReinitialiser(carnetAvantEffacement.current) === false);
                   }}
-                  className="btn min-h-[44px] flex-1 bg-clay text-paper"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-rose-600 px-3 text-sm font-extrabold text-white"
                 >
                   نعم، امسح كل شيء
                 </button>
                 <button
                   type="button"
                   onClick={() => { setConfirme(false); boutonEffacement.current?.focus(); }}
-                  className="btn btn-ghost min-h-[44px] flex-1"
+                  className="studio-btn-quiet min-h-[44px] flex-1 text-sm"
                 >
                   تراجع
                 </button>

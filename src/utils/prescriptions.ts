@@ -1,236 +1,412 @@
 // src/utils/prescriptions.ts
-// حلقة التوجيه القابلة للتتبّع (boussole_prescriptions_v1):
-// en_attente -> acceptee -> suivie | ignoree | expiree (بعد 48 ساعة).
-// إذا فشل السبب نفسه 3 مرّات متتالية، يُحال السبب إلى التقاعد الصامت (motifsRetires)
-// ليتوقّف «المستكشف» عن الإلحاح وينتقل عند الاقتضاء إلى الجسر البشري في المحاولة الرابعة.
+// حلقة التوصيات المغلقة والمضادّة للإزعاج لبوصلة التوجيه (`boussole_prescriptions_v1`).
+// دورة الحياة الصادقة: en_attente (أُصدرت) → acceptee (نيّة فقط) → suivie (عمل فعلي مُقاس) | ignoree | expiree (48 ساعة).
+// قاعدة التصعيد المضادّ للضجيج:
+//   • 0 تجاهلات ← خطوة 1 (توصية كاملة)
+//   • 1..2 تجاهل ← خطوة 2 (صيغة مخفّفة)
+//   • 3 تجاهلات لنفس الدافع ← خطوة 3 (إجراء مصغّر 60 ثانية · بطاقة واحدة)
+//   • إخفاق رابع بعد بطاقة الـ 60 ثانية ← تقاعد نهائي للدافع (`motifsRetires`).
 
 import type { StorageLike } from './profilErreurs';
 
 export const CLE_PRESCRIPTIONS = 'boussole_prescriptions_v1';
-export const CLE_INVITATION_IGNOREE = 'boussole_capitaine_invitation_ignoree';
+export const CLE_INVITATION_IGNOREE = 'boussole_invitation_ignoree_v1';
+export const EVENT_PRESCRIPTIONS_MAJ = 'boussole:prescriptions-maj';
 
-export const EXPIRATION_PRESCRIPTION_MS = 48 * 60 * 60 * 1000; // 48h
-export const SILENCE_APRES_IGNORE_MS = 6 * 60 * 60 * 1000; // 6h
-export const MAX_ECHECS_AVANT_RETRAIT = 3;
+export const EXPIRATION_PRESCRIPTION_MS = 48 * 3600 * 1000;
+export const SILENCE_APRES_IGNORE_MS = 6 * 3600 * 1000;
+export const SEUIL_MICRO_ACTION_ECHECS = 3;
+export const SEUIL_RETRAIT_DEFINITIF_ECHECS = 4;
 
 export type MotifInvitation =
   | 'reprise_2_jours'
-  | 'sprint_bac'
-  | 'serie_soir'
-  | 'erreur_dominante'
-  | 'regle_2_min';
+  | 'fuite_erreur'
+  | 'station_methodo'
+  | 'unite_prioritaire'
+  | 'epreuve_bac';
 
-export type StatutPrescription = 'en_attente' | 'acceptee' | 'suivie' | 'ignoree' | 'expiree';
+export type StatutPrescription =
+  | 'en_attente'
+  | 'acceptee'
+  | 'suivie'
+  | 'ignoree'
+  | 'expiree';
 
 export interface Prescription {
   id: string;
   motif: MotifInvitation;
   etapeEscalade: 1 | 2 | 3;
-  emiseLe: number; // timestamp ms
+  emiseLe: number;
   statut: StatutPrescription;
+  accepteeLe?: number;
   resolueLe?: number;
+  cibleCle?: string;
 }
 
 export interface RegistrePrescriptions {
-  version: 1;
+  version: 2;
   liste: Prescription[];
 }
 
-function getStorage(custom?: StorageLike): StorageLike | null {
-  if (custom) return custom;
-  if (typeof localStorage === 'undefined') return null;
-  return localStorage;
+export interface BilanBoucle {
+  total: number;
+  suivies: number;
+  accepteesEnCours: number;
+  ignorees: number;
+  expirees: number;
+  echecsParMotif: Partial<Record<MotifInvitation, number>>;
+  motifsRetires: MotifInvitation[];
+  aUnMotifRetire: boolean;
 }
 
-function vide(): RegistrePrescriptions {
-  return { version: 1, liste: [] };
+const MAX_HISTORIQUE = 80;
+
+const MOTIFS_VALIDES: readonly MotifInvitation[] = [
+  'reprise_2_jours',
+  'fuite_erreur',
+  'station_methodo',
+  'unite_prioritaire',
+  'epreuve_bac',
+];
+
+function storageDefaut(): StorageLike | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+    if (typeof localStorage !== 'undefined') return localStorage;
+  } catch {
+    // وضع التصفّح الخاص
+  }
+  return null;
 }
 
-/** تحميل السجلّ مع تحديث التوصيات المنتهية صلاحيتها بعد 48 ساعة تلقائيًّا */
+function emettreMaj(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(EVENT_PRESCRIPTIONS_MAJ));
+    }
+  } catch {
+    // بيئة اختبار بدون نافذة
+  }
+}
+
+export function registrePrescriptionsVide(): RegistrePrescriptions {
+  return { version: 2, liste: [] };
+}
+
+function migrerMotif(brut: string): MotifInvitation | null {
+  if ((MOTIFS_VALIDES as readonly string[]).includes(brut)) {
+    return brut as MotifInvitation;
+  }
+  if (brut === 'regle_2_min' || brut === 'deblocage_froid') return 'reprise_2_jours';
+  if (brut === 'erreur_repetee' || brut === 'post_controle') return 'fuite_erreur';
+  if (brut === 'verification_vocabulaire' || brut === 'rappel_du') return 'station_methodo';
+  return null;
+}
+
+function normaliserEtExpirer(
+  reg: RegistrePrescriptions,
+  maintenantMs: number,
+): { registre: RegistrePrescriptions; modifie: boolean } {
+  let modifie = false;
+  const liste = reg.liste.map((p) => {
+    if (
+      (p.statut === 'en_attente' || p.statut === 'acceptee') &&
+      maintenantMs - p.emiseLe >= EXPIRATION_PRESCRIPTION_MS
+    ) {
+      modifie = true;
+      return { ...p, statut: 'expiree' as const, resolueLe: maintenantMs };
+    }
+    return p;
+  });
+  return { registre: { version: 2, liste }, modifie };
+}
+
 export function chargerPrescriptions(
-  maintenantMs: number = Date.now(),
-  storage?: StorageLike,
+  maintenantMs = Date.now(),
+  storage?: StorageLike | null,
 ): RegistrePrescriptions {
-  const s = getStorage(storage);
-  if (!s) return vide();
+  const st = storage ?? storageDefaut();
+  if (!st) return registrePrescriptionsVide();
   try {
-    const brut = s.getItem(CLE_PRESCRIPTIONS);
-    if (!brut) return vide();
-    const parsed = JSON.parse(brut) as RegistrePrescriptions;
-    if (!parsed || !Array.isArray(parsed.liste)) return vide();
-
-    let modifie = false;
-    const liste = parsed.liste.map((p): Prescription => {
-      if (
-        (p.statut === 'en_attente' || p.statut === 'acceptee') &&
-        maintenantMs - p.emiseLe >= EXPIRATION_PRESCRIPTION_MS
-      ) {
-        modifie = true;
-        return { ...p, statut: 'expiree', resolueLe: maintenantMs };
+    const brut = st.getItem(CLE_PRESCRIPTIONS);
+    if (!brut) return registrePrescriptionsVide();
+    const parsed = JSON.parse(brut) as { liste?: Array<Partial<Prescription> & { motif?: string }> };
+    if (!parsed || !Array.isArray(parsed.liste)) return registrePrescriptionsVide();
+    const listePropre: Prescription[] = [];
+    for (const x of parsed.liste) {
+      if (!x || typeof x.id !== 'string' || typeof x.motif !== 'string' || typeof x.emiseLe !== 'number') {
+        continue;
       }
-      return p;
-    });
-
-    const reg: RegistrePrescriptions = { version: 1, liste: liste.slice(-30) };
-    if (modifie) sauverPrescriptions(reg, storage);
-    return reg;
+      const motif = migrerMotif(x.motif);
+      if (!motif) continue;
+      const etape: 1 | 2 | 3 = x.etapeEscalade === 3 ? 3 : x.etapeEscalade === 2 ? 2 : 1;
+      const statut: StatutPrescription =
+        x.statut === 'acceptee' ||
+        x.statut === 'suivie' ||
+        x.statut === 'ignoree' ||
+        x.statut === 'expiree'
+          ? x.statut
+          : 'en_attente';
+      listePropre.push({
+        id: x.id,
+        motif,
+        etapeEscalade: etape,
+        emiseLe: x.emiseLe,
+        statut,
+        accepteeLe: typeof x.accepteeLe === 'number' ? x.accepteeLe : undefined,
+        resolueLe: typeof x.resolueLe === 'number' ? x.resolueLe : undefined,
+        cibleCle: typeof x.cibleCle === 'string' ? x.cibleCle : undefined,
+      });
+    }
+    const { registre, modifie } = normaliserEtExpirer(
+      { version: 2, liste: listePropre },
+      maintenantMs,
+    );
+    if (modifie) sauverPrescriptions(registre, st, false);
+    return registre;
   } catch {
-    return vide();
+    return registrePrescriptionsVide();
   }
 }
 
-export function sauverPrescriptions(reg: RegistrePrescriptions, storage?: StorageLike): void {
-  const s = getStorage(storage);
-  if (!s) return;
+export function sauverPrescriptions(
+  reg: RegistrePrescriptions,
+  storage?: StorageLike | null,
+  notifier = true,
+): void {
+  const st = storage ?? storageDefaut();
+  if (!st) return;
   try {
-    s.setItem(CLE_PRESCRIPTIONS, JSON.stringify({ version: 1, liste: reg.liste.slice(-30) }));
+    const tronque: RegistrePrescriptions = {
+      version: 2,
+      liste: reg.liste.slice(-MAX_HISTORIQUE),
+    };
+    st.setItem(CLE_PRESCRIPTIONS, JSON.stringify(tronque));
+    if (notifier) emettreMaj();
   } catch {
-    // تجاهل بأمان
+    // التخزين ممتلئ
   }
 }
 
+/**
+ * يُصدر توصية جديدة بحالة `en_attente` (أو يُعيد التوصية المفتوحة لنفس الدافع والهدف لتفادي التكرار).
+ */
 export function emettrePrescription(
   motif: MotifInvitation,
   etapeEscalade: 1 | 2 | 3,
-  maintenantMs: number = Date.now(),
-  storage?: StorageLike,
+  maintenantMs = Date.now(),
+  storage?: StorageLike | null,
+  cibleCle?: string,
 ): Prescription {
   const reg = chargerPrescriptions(maintenantMs, storage);
-  // لا ننشئ تكرارًا إذا كانت هناك توصية مفتوحة للسبب نفسه
-  const dejaOuverte = reg.liste.find(
-    (p) => p.motif === motif && (p.statut === 'en_attente' || p.statut === 'acceptee'),
-  );
-  if (dejaOuverte) return dejaOuverte;
+  const ouverte = [...reg.liste]
+    .reverse()
+    .find(
+      (p) =>
+        p.motif === motif &&
+        (p.statut === 'en_attente' || p.statut === 'acceptee') &&
+        (cibleCle === undefined || p.cibleCle === cibleCle),
+    );
+  if (ouverte) return ouverte;
 
   const nouvelle: Prescription = {
-    id: `rx_${maintenantMs}_${motif}`,
+    id: `rx_${maintenantMs}_${Math.random().toString(36).slice(2, 7)}`,
     motif,
     etapeEscalade,
     emiseLe: maintenantMs,
     statut: 'en_attente',
+    cibleCle,
   };
-  sauverPrescriptions({ version: 1, liste: [...reg.liste, nouvelle] }, storage);
+  sauverPrescriptions({ version: 2, liste: [...reg.liste, nouvelle] }, storage);
   return nouvelle;
 }
 
+/**
+ * يسجّل قبول التلميذ (نيّة فقط — لا يحسب عملًا فعليًّا ولا يومًا في السلسلة أبدًا).
+ */
 export function marquerAcceptee(
   id: string,
-  maintenantMs: number = Date.now(),
-  storage?: StorageLike,
-): void {
-  const reg = chargerPrescriptions(maintenantMs, storage);
-  const liste = reg.liste.map((p) =>
-    p.id === id && p.statut === 'en_attente' ? { ...p, statut: 'acceptee' as const } : p,
-  );
-  sauverPrescriptions({ version: 1, liste }, storage);
-}
-
-/** يُستدعى فقط عند إتمام عمل حقيقي (درس، تمرين، إحماء، مراجعة) */
-export function marquerSuivie(
-  maintenantMs: number = Date.now(),
-  storage?: StorageLike,
+  maintenantMs = Date.now(),
+  storage?: StorageLike | null,
 ): boolean {
   const reg = chargerPrescriptions(maintenantMs, storage);
-  let trouvee = false;
+  let change = false;
   const liste = reg.liste.map((p) => {
-    if (p.statut === 'acceptee' || p.statut === 'en_attente') {
-      trouvee = true;
-      return { ...p, statut: 'suivie' as const, resolueLe: maintenantMs };
+    if (p.id === id && p.statut === 'en_attente') {
+      change = true;
+      return { ...p, statut: 'acceptee' as const, accepteeLe: maintenantMs };
     }
     return p;
   });
-  if (trouvee) sauverPrescriptions({ version: 1, liste }, storage);
-  return trouvee;
+  if (change) sauverPrescriptions({ version: 2, liste }, storage);
+  return change;
 }
 
-export function marquerIgnoree(
-  id: string,
-  maintenantMs: number = Date.now(),
-  storage?: StorageLike,
-): void {
+/**
+ * يُغلق التوصية المفتوحة كـ «متّبعة بصدق» فقط عند ثبوت عمل فعلي مُقاس
+ * (إتمام محطّة منهجية، تقييم تمرين باك، أو إنهاء درس بنشاط حقيقي).
+ */
+export function marquerSuivie(
+  maintenantMs = Date.now(),
+  storage?: StorageLike | null,
+): boolean {
   const reg = chargerPrescriptions(maintenantMs, storage);
-  const liste = reg.liste.map((p) =>
-    p.id === id && (p.statut === 'en_attente' || p.statut === 'acceptee')
-      ? { ...p, statut: 'ignoree' as const, resolueLe: maintenantMs }
-      : p,
+  const idx = [...reg.liste]
+    .map((p, i) => ({ p, i }))
+    .reverse()
+    .find(({ p }) => p.statut === 'acceptee' || p.statut === 'en_attente')?.i;
+  if (idx === undefined) return false;
+  const liste = reg.liste.map((p, i) =>
+    i === idx ? { ...p, statut: 'suivie' as const, resolueLe: maintenantMs } : p,
   );
-  sauverPrescriptions({ version: 1, liste }, storage);
-  const s = getStorage(storage);
-  if (s) {
+  sauverPrescriptions({ version: 2, liste }, storage);
+  return true;
+}
+
+/**
+ * يسجّل الضغط على «لاحقًا» أو الإغلاق اليدوي:
+ * يفعّل الصمت لمدة 6 ساعات ويُحسب ضمن تصعيد الـ 3 محاولات.
+ */
+export function marquerIgnoree(
+  id: string | null,
+  maintenantMs = Date.now(),
+  storage?: StorageLike | null,
+): void {
+  const st = storage ?? storageDefaut();
+  if (st) {
     try {
-      s.setItem(CLE_INVITATION_IGNOREE, String(maintenantMs));
+      st.setItem(CLE_INVITATION_IGNOREE, String(maintenantMs));
     } catch {
       // تجاهل
     }
   }
+  const reg = chargerPrescriptions(maintenantMs, st);
+  let cibleIdx = id ? reg.liste.findIndex((p) => p.id === id) : -1;
+  if (cibleIdx === -1) {
+    for (let i = reg.liste.length - 1; i >= 0; i--) {
+      if (reg.liste[i].statut === 'en_attente' || reg.liste[i].statut === 'acceptee') {
+        cibleIdx = i;
+        break;
+      }
+    }
+  }
+  if (cibleIdx !== -1) {
+    const liste = reg.liste.map((p, i) =>
+      i === cibleIdx ? { ...p, statut: 'ignoree' as const, resolueLe: maintenantMs } : p,
+    );
+    sauverPrescriptions({ version: 2, liste }, st);
+  } else {
+    emettreMaj();
+  }
 }
 
+/** هل نحن داخل نافذة الصمت الإجباري (6 ساعات) بعد إغلاق يدوي؟ */
 export function estSousSilenceIgnore(
-  maintenantMs: number = Date.now(),
-  storage?: StorageLike,
+  maintenantMs = Date.now(),
+  storage?: StorageLike | null,
 ): boolean {
-  const s = getStorage(storage);
-  if (!s) return false;
+  const st = storage ?? storageDefaut();
+  if (!st) return false;
   try {
-    const brut = s.getItem(CLE_INVITATION_IGNOREE);
+    const brut = st.getItem(CLE_INVITATION_IGNOREE);
     if (!brut) return false;
     const ts = Number(brut);
-    if (!Number.isFinite(ts)) return false;
+    if (!Number.isFinite(ts) || ts <= 0) return false;
     return maintenantMs - ts < SILENCE_APRES_IGNORE_MS;
   } catch {
     return false;
   }
 }
 
-/** عدد الإخفاقات المتتالية (ignoree/expiree) منذ آخر توصية suivie لكل سبب */
+/**
+ * يحسب عدد الإخفاقات المتتالية (ignoree / expiree) لكل دافع منذ آخر توصية «suivie».
+ */
 export function echecsConsecutifsParMotif(
   reg: RegistrePrescriptions,
-): Record<MotifInvitation, number> {
-  const res: Record<MotifInvitation, number> = {
-    reprise_2_jours: 0,
-    sprint_bac: 0,
-    serie_soir: 0,
-    erreur_dominante: 0,
-    regle_2_min: 0,
-  };
-  for (const motif of Object.keys(res) as MotifInvitation[]) {
-    const pourMotif = reg.liste.filter((p) => p.motif === motif);
-    let echecs = 0;
-    for (let i = pourMotif.length - 1; i >= 0; i--) {
-      const st = pourMotif[i].statut;
-      if (st === 'suivie') break;
-      if (st === 'ignoree' || st === 'expiree') echecs += 1;
+): Partial<Record<MotifInvitation, number>> {
+  const compteurs: Partial<Record<MotifInvitation, number>> = {};
+  for (const p of reg.liste) {
+    if (p.statut === 'suivie') {
+      compteurs[p.motif] = 0;
+    } else if (p.statut === 'ignoree' || p.statut === 'expiree') {
+      compteurs[p.motif] = (compteurs[p.motif] ?? 0) + 1;
     }
-    res[motif] = echecs;
   }
-  return res;
+  return compteurs;
 }
 
-/** الأسباب التي فشلت 3 مرّات متتالية تُحال إلى التقاعد الصامت */
+/**
+ * الدوافع المتقاعدة نهائيًّا: بعد 3 تجاهلات (بطاقة 60 ثانية) ثم إخفاق رابع جديد.
+ */
 export function motifsRetires(reg: RegistrePrescriptions): MotifInvitation[] {
   const echecs = echecsConsecutifsParMotif(reg);
-  return (Object.keys(echecs) as MotifInvitation[]).filter(
-    (m) => echecs[m] >= MAX_ECHECS_AVANT_RETRAIT,
-  );
+  return (Object.entries(echecs) as [MotifInvitation, number][])
+    .filter(([, n]) => n >= SEUIL_RETRAIT_DEFINITIF_ECHECS)
+    .map(([m]) => m);
 }
 
-export interface BilanBoucle {
-  total: number;
-  suivies: number;
-  ignorees: number;
-  expirees: number;
-  motifsRetires: MotifInvitation[];
-  aUnMotifRetire: boolean;
+/**
+ * يحسب خطوة التصعيد (1 | 2 | 3) وهل الدافع متقاعد نهائيًّا.
+ * - 0 إخفاقات ← خطوة 1
+ * - 1..2 إخفاق ← خطوة 2
+ * - 3 إخفاقات ← خطوة 3 (إجراء مصغّر 60 ثانية · بطاقة واحدة)
+ * - ≥ 4 إخفاقات ← متقاعد نهائيًّا (`retire: true`)
+ */
+export function etatEscaladeMotif(
+  reg: RegistrePrescriptions,
+  motif: MotifInvitation,
+): {
+  echecs: number;
+  etapeEscalade: 1 | 2 | 3;
+  microAction60s: boolean;
+  retire: boolean;
+} {
+  const echecs = echecsConsecutifsParMotif(reg)[motif] ?? 0;
+  if (echecs >= SEUIL_RETRAIT_DEFINITIF_ECHECS) {
+    return { echecs, etapeEscalade: 3, microAction60s: true, retire: true };
+  }
+  if (echecs >= SEUIL_MICRO_ACTION_ECHECS) {
+    return { echecs, etapeEscalade: 3, microAction60s: true, retire: false };
+  }
+  if (echecs >= 1) {
+    return { echecs, etapeEscalade: 2, microAction60s: false, retire: false };
+  }
+  return { echecs: 0, etapeEscalade: 1, microAction60s: false, retire: false };
 }
 
 export function bilanBoucle(reg: RegistrePrescriptions): BilanBoucle {
+  let suivies = 0;
+  let accepteesEnCours = 0;
+  let ignorees = 0;
+  let expirees = 0;
+  for (const p of reg.liste) {
+    if (p.statut === 'suivie') suivies++;
+    else if (p.statut === 'acceptee') accepteesEnCours++;
+    else if (p.statut === 'ignoree') ignorees++;
+    else if (p.statut === 'expiree') expirees++;
+  }
+  const echecsParMotif = echecsConsecutifsParMotif(reg);
   const retires = motifsRetires(reg);
   return {
     total: reg.liste.length,
-    suivies: reg.liste.filter((p) => p.statut === 'suivie').length,
-    ignorees: reg.liste.filter((p) => p.statut === 'ignoree').length,
-    expirees: reg.liste.filter((p) => p.statut === 'expiree').length,
+    suivies,
+    accepteesEnCours,
+    ignorees,
+    expirees,
+    echecsParMotif,
     motifsRetires: retires,
     aUnMotifRetire: retires.length > 0,
   };
+}
+
+export function effacerPrescriptions(storage?: StorageLike | null): void {
+  const st = storage ?? storageDefaut();
+  if (!st) return;
+  try {
+    st.removeItem(CLE_PRESCRIPTIONS);
+    st.removeItem(CLE_INVITATION_IGNOREE);
+    emettreMaj();
+  } catch {
+    // تجاهل
+  }
 }

@@ -23,6 +23,10 @@ import {
   enregistrerErreurBoucle,
   type CompetenceONEC,
 } from '../../utils/errorLog';
+import { buildSupportReportUrl } from '../../config/support';
+import { getSupportCode } from '../../utils/telemetry';
+import type { Etat } from '../../types';
+import type { CibleBoussole } from '../../utils/invitationMoustakchif';
 import { sonClic, sonFaux, sonJuste } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import { BAC_UNIVERSEL_8 } from '../../data/bac/universel';
@@ -56,6 +60,8 @@ interface Props {
   nomEpisode?: string;
   onExerciceSuivant?: () => void;
   onTerminerAujourdhui?: () => void;
+  onReparerCibleBoussole?: (cible: CibleBoussole) => void;
+  etat?: Etat;
 }
 
 /** شريحة تلميح بشري مطويّة بلمسة واحدة: تكشف جملة إرشادية واحدة فقط */
@@ -180,6 +186,8 @@ export default function MoteurBoussoleBac(props: Props) {
         nomEpisode={props.nomEpisode}
         onExerciceSuivant={props.onExerciceSuivant}
         onTerminerAujourdhui={props.onTerminerAujourdhui}
+        onReparerCibleBoussole={props.onReparerCibleBoussole}
+        etat={props.etat}
       />
     );
   }
@@ -526,17 +534,33 @@ function MoteurBoussoleBacClassique({
 
       {/* ═══ الخطوة 3 من 3 · صحّح إجابتك بالـ 0.25 ن ═══ */}
       {phase === 3 && (
-        <GrilleCorrection025
-          grille={grille025}
-          pointsCoches={pointsCoches}
-          onBasculerCritere={onBasculerCritere}
-          onCocherQuestionComplete={onCocherQuestionComplete}
-          onEnregistrerManques={onEnregistrerManques}
-          variante="microTache"
-          nomEpisode={nomEpisode}
-          onExerciceSuivant={onExerciceSuivant}
-          onTerminerAujourdhui={onTerminerAujourdhui}
-        />
+        <div className="space-y-3">
+          <GrilleCorrection025
+            grille={grille025}
+            pointsCoches={pointsCoches}
+            onBasculerCritere={onBasculerCritere}
+            onCocherQuestionComplete={onCocherQuestionComplete}
+            onEnregistrerManques={onEnregistrerManques}
+            variante="microTache"
+            nomEpisode={nomEpisode}
+            onExerciceSuivant={onExerciceSuivant}
+            onTerminerAujourdhui={onTerminerAujourdhui}
+          />
+          <div className="pt-1 text-center">
+            <a
+              href={buildSupportReportUrl({
+                screen: 'bac',
+                sujetId: sujet.id,
+                ex: exercice.numero,
+                supportCode: getSupportCode(),
+              })}
+              data-testid="bac-bilan-report-link"
+              className="inline-flex min-h-[36px] items-center justify-center text-[11.5px] font-bold text-[var(--studio-ink-muted)] underline-offset-4 transition hover:text-[var(--studio-emerald)] hover:underline"
+            >
+              هل لاحظت خطأً علميًا؟ أبلغ عنه
+            </a>
+          </div>
+        </div>
       )}
 
       {tiroirCoursModal &&

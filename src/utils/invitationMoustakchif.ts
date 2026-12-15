@@ -1,416 +1,575 @@
 // src/utils/invitationMoustakchif.ts
-// محرّك الدعوات السلوكية الهادئة لـ «المستكشف» (قوانين العادات الذرية الأربعة):
-// بوابات صمت صارمة + أولويات واضحة + تصعيد ثلاثي يُصغّر الطلب بدل الإلحاح
-// + محرّك اختيار «إحماء الأسئلة الثلاثة» مباشرة من بنك QCM_LECONS الحقيقي.
+// محرّك القرار الحتمي الموحّد (« بوصلة التوجيه »).
+// يطبّق القواعد الصارمة الأربع في تمريرة واحدة دون أي ذكاء اصطناعي خارجي أو ضجيج:
+//   1. بوابات الصمت الأربع (`return null`): FocusShell/جلسة نشطة، الليل (22h–07h)، هدنة 6 ساعات بعد «لاحقًا»، أو عمل نوعي مُنجَز اليوم.
+//   2. التصعيد ضدّ الإزعاج: 3 تجاهلات لنفس الدافع → بطاقة إجراء مصغّر 60 ثانية؛ إخفاق رابع → تقاعد نهائي.
+//   3. التوجيه الأولوي من أول خطأ حرج:
+//        الأولوية 1: العودة بعد غياب ≥ يومين → قاعدة الدقيقتين (بطاقة استئناف واحدة).
+//        الأولوية 2: أول خطأ مسجّل في `kunz_error_log_v1` → توجيه آلي نحو محطّة المنهجية (01..04) أو درس الوحدة الدقيق.
+//        الأولوية 3: التقدّم الطبيعي (محطّات المنهجية < 100% ← المحطّة التالية؛ وإلا الوحدة الأعلى استعجالًا ← حلقة الباك المناسبة).
 
-import { ERROR_TAXONOMY } from '../data/moustakchifCoach';
-import { QCM_LECONS, type QcmLecon } from '../data/qcmLecons';
-import { CHEMIN, titreLecon, uniteDeLecon } from '../data/programme';
+import { UNITES, UNITE_PAR_ID, titreLecon } from '../data/programme';
+import { QCM_LECONS } from '../data/qcmLecons';
 import type { Etat } from '../types';
-import { nb } from './dates';
-import type { EtatEleve } from './etatEleve';
 import {
-  MAX_ECHECS_AVANT_RETRAIT,
+  INDEX_EPISODES_BAC,
+  type EtatEleve,
+  type StationMethodoId,
+} from './etatEleve';
+import type { CompetenceONEC, ErrorLogEntry } from './errorLog';
+import {
+  chargerPrescriptions,
   estSousSilenceIgnore,
+  etatEscaladeMotif,
   type MotifInvitation,
 } from './prescriptions';
 import type { StorageLike } from './profilErreurs';
-import {
-  doitDemanderSuiviRelais,
-  peutProposerNouveauRelais,
-} from './relaisMoustakchif';
 
-export type ActionInvitation =
-  | 'rappel_3_questions'
-  | 'mission_jour'
-  | 'tuteur_erreurs'
-  | 'glossaire_rapide';
+export const HEURE_DEBUT_NUIT = 22;
+export const HEURE_FIN_NUIT = 7;
 
-export interface InvitationMoustakchif {
+export const META_STATIONS_METHODO: Record<
+  StationMethodoId,
+  { num: string; titre: string; duree: string; promesseCourte: string }
+> = {
+  poches: {
+    num: '01',
+    titre: 'سرّ الـ 3 جيوب',
+    duree: '2 د',
+    promesseCourte: 'فكّ الأفعال الأدائية وتفادي فخاخ التعليمات.',
+  },
+  squelette: {
+    num: '02',
+    titre: 'نفس القالب · 3 وحدات',
+    duree: '3 د',
+    promesseCourte: 'افصل التحليل عن التفسير ثمّ اربط الوثائق.',
+  },
+  stylo: {
+    num: '03',
+    titre: 'قلم المصحّح الأحمر',
+    duree: '2 د',
+    promesseCourte: 'اصطد الصياغات الممنوعة وارفع علامة الورقة.',
+  },
+  texte_schema: {
+    num: '04',
+    titre: 'سرّ النصّ العلمي والمخطّط',
+    duree: '3 د',
+    promesseCourte: 'ابنِ نصًّا علميًّا ومخطّطًا تحصيليًّا كاملين.',
+  },
+};
+
+export type CibleBoussole =
+  | { kind: 'methodo'; station: StationMethodoId; titreStation: string }
+  | { kind: 'lecon'; lessonId: string; uniteId: string; titreLecon: string }
+  | { kind: 'bac'; sujetId: string; exoNum: 1 | 2 | 3; uniteId: string; labelBac: string }
+  | { kind: 'unite'; uniteId: string; titreUnite: string };
+
+export interface RecommandationBoussole {
   motif: MotifInvitation;
   etapeEscalade: 1 | 2 | 3;
-  titreAr: string;
-  messageAr: string;
-  ctaAr: string;
-  action: ActionInvitation;
+  microAction60s: boolean;
+  /** شارة علوية قصيرة (مثل «الخطوة التالية» أو «بطاقة 60 ثانية»). */
+  eyebrow: string;
+  /** مدّة موجزة (مثل «دقيقتان» أو «60 ثا»). */
+  badgeDuree: string;
+  /** عنوان واضح موجز (≤ 8 كلمات). */
+  titre: string;
+  /** سبب واحد صريح ومقاس (≤ 14 كلمة). */
+  corps: string;
+  /** نصّ زرّ الإجراء الأخضر المباشر (≤ 5 كلمات). */
+  libelleCta: string;
+  /** مفتاح فريد للهدف لمنع تكرار التوصية. */
+  cibleCle: string;
+  /** الهدف الدقيق القابل للفتح بضغطة واحدة. */
+  cible: CibleBoussole;
+  /** خطأ مرتبط عند وجوده (للتتبّع والوضوح). */
+  erreurId?: string;
 }
 
-export type DecisionRelais =
-  | { type: 'suivi'; prenomProche: string }
-  | { type: 'proposer' }
-  | null;
+export type InvitationMoustakchif = RecommandationBoussole;
 
 export interface OptionsInvitation {
+  /** true داخل أي `<FocusShell>` (الباك، المنهجية، درس نشط، اختبار، إلخ) ← صمت تام. */
   enSessionActive: boolean;
+  /** true عند فتح القاموس/نافذة حوارية. */
   glossaireOuvert?: boolean;
   maintenantMs?: number;
-  storage?: StorageLike;
+  storage?: StorageLike | null;
+  /** تجاوز اختياري للتحقّق في الاختبارات (لا يُستخدم لتجاوز صمت الجلسة). */
+  etatBrut?: Etat;
 }
 
-/** هل نحن في ساعات الليل الهادئة (22:00 – 06:59)؟ */
 export function estHeureNuit(heureLocale: number): boolean {
-  return heureLocale >= 22 || heureLocale < 7;
+  return heureLocale >= HEURE_DEBUT_NUIT || heureLocale < HEURE_FIN_NUIT;
 }
 
-/** قرار الجسر البشري (المحاولة الرابعة) — يأخذ الأسبقية على الدعوة التلقائية */
-export function relaisDuMoment(
-  etatEleve: EtatEleve,
-  options: OptionsInvitation,
-): DecisionRelais {
-  if (options.enSessionActive || options.glossaireOuvert) return null;
-  if (estHeureNuit(etatEleve.heureLocale)) return null;
-
-  const maintenantMs = options.maintenantMs ?? Date.now();
-
-  if (doitDemanderSuiviRelais(etatEleve.relais, maintenantMs) && etatEleve.relais?.prenomProche) {
-    return { type: 'suivi', prenomProche: etatEleve.relais.prenomProche };
-  }
-
-  if (peutProposerNouveauRelais(etatEleve.relais, etatEleve.boucle.aUnMotifRetire, maintenantMs)) {
-    return { type: 'proposer' };
-  }
-
-  return null;
-}
-
-function construireInvitation(
-  motif: MotifInvitation,
-  etape: 1 | 2 | 3,
-  etatEleve: EtatEleve,
-): InvitationMoustakchif {
-  switch (motif) {
-    case 'reprise_2_jours':
-      if (etape === 1) {
-        return {
-          motif,
-          etapeEscalade: 1,
-          titreAr: 'عودة هادئة بلا ضغط',
-          messageAr:
-            'قاعدة الاستمرارية البسيطة: لا نُفوّت يومين متتاليين. ثلاث دقائق فقط تكفي لإعادة الإيقاع الآن.',
-          ctaAr: 'ابدأ 3 أسئلة سريعة',
-          action: 'rappel_3_questions',
-        };
-      }
-      if (etape === 2) {
-        return {
-          motif,
-          etapeEscalade: 2,
-          titreAr: 'خطوة أصغر تكفي',
-          messageAr:
-            'إن كان وقتك ضيّقًا اليوم، يكفي أن نفتح مصطلحًا علميًّا واحدًا في دقيقة واحدة للحفاظ على الصلة.',
-          ctaAr: 'افتح المعجم السريع',
-          action: 'glossaire_rapide',
-        };
-      }
-      return {
-        motif,
-        etapeEscalade: 3,
-        titreAr: 'سؤال واحد فقط اليوم',
-        messageAr:
-          'نُقلّص الهدف إلى أدنى حدّ ممكن: نظرة خاطفة واحدة على مهمّة اليوم ثم تتوقّف متى شئت.',
-        ctaAr: 'اعرض مهمّة اليوم',
-        action: 'mission_jour',
-      };
-
-    case 'sprint_bac': {
-      const j = Math.max(0, etatEleve.joursAvantBac ?? 0);
-      if (etape === 1) {
-        return {
-          motif,
-          etapeEscalade: 1,
-          titreAr: `بقي ${nb(j)} يومًا للبكالوريا`,
-          messageAr:
-            'في المرحلة النهائية، الاسترجاع النشط القصير يثبّت النقاط أكثر من إعادة قراءة الدروس الطويلة.',
-          ctaAr: 'إحماء 3 أسئلة (3 د)',
-          action: 'rappel_3_questions',
-        };
-      }
-      if (etape === 2) {
-        return {
-          motif,
-          etapeEscalade: 2,
-          titreAr: 'تثبيت فعل علمي واحد',
-          messageAr:
-            'دقيقة واحدة لمراجعة عقد فعل علمي في البكالوريا (حلّل / فسّر / استنتج) تحمي نقاطًا مضمونة.',
-          ctaAr: 'راجع في المعجم',
-          action: 'glossaire_rapide',
-        };
-      }
-      return {
-        motif,
-        etapeEscalade: 3,
-        titreAr: 'خطوة واحدة مركّزة',
-        messageAr:
-          'لا تشتّت نفسك — افتح مهمّة اليوم المحدّدة لك فقط، وخذ استراحة بعدها.',
-        ctaAr: 'افتح مهمّة اليوم',
-        action: 'mission_jour',
-      };
-    }
-
-    case 'serie_soir':
-      if (etape === 1) {
-        return {
-          motif,
-          etapeEscalade: 1,
-          titreAr: `حافظ على إيقاعك (${nb(etatEleve.serieJours)} أيام)`,
-          messageAr:
-            'قبل أن ينتهي المساء، ثلاث دقائق سريعة من الاسترجاع تحفظ سلسلتك الهادئة دون إرهاق.',
-          ctaAr: 'ابدأ 3 أسئلة سريعة',
-          action: 'rappel_3_questions',
-        };
-      }
-      if (etape === 2) {
-        return {
-          motif,
-          etapeEscalade: 2,
-          titreAr: 'دقيقة واحدة قبل المساء',
-          messageAr:
-            'جرّب استرجاع مصطلح واحد في المعجم السريع — خطوة صغيرة تُبقي الذاكرة نشطة.',
-          ctaAr: 'افتح المعجم السريع',
-          action: 'glossaire_rapide',
-        };
-      }
-      return {
-        motif,
-        etapeEscalade: 3,
-        titreAr: 'خيار خفيف جدًّا',
-        messageAr: 'اطّلع على مهمّة اليوم لدقيقة واحدة فقط، وإن كنت متعبًا فغدًا يوم جديد.',
-        ctaAr: 'اعرض مهمّة اليوم',
-        action: 'mission_jour',
-      };
-
-    case 'erreur_dominante': {
-      const err = etatEleve.erreurDominante;
-      const lib = err ? ERROR_TAXONOMY[err.code].labelAr : 'الخطأ الأكثر تكرارًا';
-      if (etape === 1) {
-        return {
-          motif,
-          etapeEscalade: 1,
-          titreAr: 'فرصة لإغلاق خطأ متكرّر',
-          messageAr: `لاحظت تكرار «${lib}». دقيقتان مع «المستكشف» كافيتان لتجاوزه في التمرين القادم.`,
-          ctaAr: 'ناقشه مع المستكشف',
-          action: 'tuteur_erreurs',
-        };
-      }
-      return {
-        motif,
-        etapeEscalade: etape,
-        titreAr: 'تذكير لطيف بنقطة واحدة',
-        messageAr: `نقطة واحدة فقط تستحقّ الانتباه اليوم: «${lib}». هل نراجعها باختصار؟`,
-        ctaAr: 'افتح التوجيه السريع',
-        action: 'tuteur_erreurs',
-      };
-    }
-
-    case 'regle_2_min':
-      if (etape === 1) {
-        return {
-          motif,
-          etapeEscalade: 1,
-          titreAr: 'قاعدة الدقيقتين',
-          messageAr:
-            'أصعب جزء هو البداية فقط. ابدأ بإحماء اختياري من 3 أسئلة قصيرة — وبعدها لك كامل الحرية.',
-          ctaAr: 'ابدأ 3 أسئلة سريعة',
-          action: 'rappel_3_questions',
-        };
-      }
-      if (etape === 2) {
-        return {
-          motif,
-          etapeEscalade: 2,
-          titreAr: 'مصطلح واحد يكفي للانطلاق',
-          messageAr:
-            'ابدأ بأخفّ خطوة ممكنة: اختبر نفسك في مصطلح علمي واحد عبر القاموس السريع.',
-          ctaAr: 'افتح القاموس السريع',
-          action: 'glossaire_rapide',
-        };
-      }
-      return {
-        motif,
-        etapeEscalade: 3,
-        titreAr: 'خطوة واحدة فقط',
-        messageAr: 'مهمّة واحدة واضحة تنتظرك في الشاشة الرئيسية متى كنت مستعدًّا.',
-        ctaAr: 'افتح مهمّة اليوم',
-        action: 'mission_jour',
-      };
+export function cleCibleBoussole(cible: CibleBoussole): string {
+  switch (cible.kind) {
+    case 'methodo':
+      return `methodo:${cible.station}`;
+    case 'lecon':
+      return `lecon:${cible.lessonId}`;
+    case 'bac':
+      return `bac:${cible.sujetId}:e${cible.exoNum}`;
+    case 'unite':
+      return `unite:${cible.uniteId}`;
   }
 }
 
 /**
- * المحرّك الرئيسي للدعوة التلقائية:
- * يحترم جميع بوابات الصمت (جلسة نشطة، المعجم مفتوح، الليل 22h–7h،
- * أنجز عملًا اليوم، تجاهلها قبل أقل من 6 ساعات، أو سبب متقاعد بعد 3 إخفاقات).
+ * يبحث عن أفضل حلقة باك رسمية تطابق وحدة معيّنة (يفضّل مواضيع 2026 المجانية أولًا).
  */
-export function invitationDuMoment(
-  etatEleve: EtatEleve,
-  options: OptionsInvitation,
-): InvitationMoustakchif | null {
-  if (options.enSessionActive || options.glossaireOuvert) return null;
-  if (estHeureNuit(etatEleve.heureLocale)) return null;
-  if (etatEleve.aTravailleAujourdhui) return null;
-
-  const maintenantMs = options.maintenantMs ?? Date.now();
-  if (estSousSilenceIgnore(maintenantMs, options.storage)) return null;
-
-  // قائمة الأسباب المرشّحة حسب الأولوية الصارمة
-  const candidats: MotifInvitation[] = [];
-
-  // 1) لا تفوّت يومين متتاليين
-  if (
-    etatEleve.leconsTerminees > 0 &&
-    Number.isFinite(etatEleve.joursSansTravail) &&
-    etatEleve.joursSansTravail >= 2
-  ) {
-    candidats.push('reprise_2_jours');
+export function trouverEpisodeBacPourUnite(uniteId: string): {
+  sujetId: string;
+  exoNum: 1 | 2 | 3;
+  uniteId: string;
+  labelBac: string;
+} {
+  const exact = INDEX_EPISODES_BAC.find((e) => e.unites.includes(uniteId));
+  if (exact) {
+    return {
+      sujetId: exact.sujetId,
+      exoNum: exact.exoNum,
+      uniteId,
+      labelBac: exact.label,
+    };
   }
-  // 2) المرحلة النهائية قبل البكالوريا (≤ 30 يومًا)
-  if (etatEleve.joursAvantBac !== null && etatEleve.joursAvantBac >= 0 && etatEleve.joursAvantBac <= 30) {
-    candidats.push('sprint_bac');
-  }
-  // 3) حماية السلسلة في المساء (≥ 17:00)
-  if (etatEleve.serieJours >= 2 && etatEleve.heureLocale >= 17) {
-    candidats.push('serie_soir');
-  }
-  // 4) معالجة الخطأ المتكرّر المعلَن
-  if (etatEleve.erreurDominante && etatEleve.erreurDominante.compte >= 2) {
-    candidats.push('erreur_dominante');
-  }
-  // 5) قاعدة الدقيقتين للانطلاق الهادئ
-  candidats.push('regle_2_min');
-
-  for (const motif of candidats) {
-    const echecs = etatEleve.echecsParMotif[motif] ?? 0;
-    if (echecs >= MAX_ECHECS_AVANT_RETRAIT) {
-      // السبب متقاعد صامتًا بعد 3 إخفاقات متتالية
-      continue;
-    }
-    const etape = Math.min(3, echecs + 1) as 1 | 2 | 3;
-    return construireInvitation(motif, etape, etatEleve);
-  }
-
-  return null;
-}
-
-// ── محرّك «إحماء الأسئلة الثلاثة» (يقرأ مباشرة من QCM_LECONS + الدروس المستحقّة) ──
-
-export interface QuestionRappelRapide {
-  id: string;
-  lessonId: string;
-  titreLeconAr: string;
-  uniteTitreAr: string;
-  question: string;
-  options: string[];
-  /** فهرس الإجابة الصحيحة بعد التوزيع الحتمي للخيارات */
-  indexCorrect: number;
-  explication: string;
-}
-
-function melangerDeterministe(options: string[], seed: number): { options: string[]; indexCorrect: number } {
-  const avecOrigine = options.map((texte, idx) => ({ texte, estCorrect: idx === 0 }));
-  // تدوير بسيط حتمي يعتمد على البذرة كي لا تكون الإجابة الصحيحة دائمًا الأولى
-  const copie = [...avecOrigine];
-  for (let i = copie.length - 1; i > 0; i--) {
-    const j = Math.abs((seed * (i + 7) + 13) % (i + 1));
-    [copie[i], copie[j]] = [copie[j], copie[i]];
-  }
+  const defaut = INDEX_EPISODES_BAC[0];
   return {
-    options: copie.map((c) => c.texte),
-    indexCorrect: copie.findIndex((c) => c.estCorrect),
+    sujetId: defaut.sujetId,
+    exoNum: defaut.exoNum,
+    uniteId: defaut.unites[0] ?? 'u1',
+    labelBac: defaut.label,
   };
 }
 
 /**
- * سحب 3 أسئلة حقيقية من `QCM_LECONS`:
- * الأولوية للدروس المستحقّة في SM-2، ثم الدروس الهشّة، ثم الدروس المنجزة،
- * ثم أوّل دروس البرنامج (للمبتدئ) — بلا أي بنك أسئلة مكرّر.
+ * يختار الدرس الدقيق داخل وحدة معيّنة (يعطي الأولوية للدرس غير المنجز أو الدرس المذكور في sourceId).
  */
+function trouverLeconUnite(
+  uniteId: string,
+  sourceId?: string,
+  etat?: Etat,
+): { lessonId: string; uniteId: string; titreLecon: string } {
+  if (sourceId) {
+    const uniteContenant = UNITES.find((u) => u.lessonIds.includes(sourceId));
+    if (uniteContenant) {
+      return {
+        lessonId: sourceId,
+        uniteId: uniteContenant.id,
+        titreLecon: titreLecon(sourceId),
+      };
+    }
+  }
+  const u = UNITE_PAR_ID[uniteId] ?? UNITE_PAR_ID.u1;
+  const lessonId =
+    (etat
+      ? u.lessonIds.find((lid) => etat.progression[lid]?.statut !== 'terminee')
+      : undefined) ??
+    u.lessonIds[0] ??
+    UNITES[0].lessonIds[0];
+  return {
+    lessonId,
+    uniteId: u.id,
+    titreLecon: titreLecon(lessonId),
+  };
+}
+
+const RE_FORMULATION_INTERDITE =
+  /قلم|ممنوع|صياغة|مصطلح|كلمة\s*ممنوعة|تعبير\s*خاطئ|صياغات|مصحّح/;
+
+/**
+ * يربط أي خطأ واحد في `kunz_error_log_v1` بهدفه الإصلاحي الدقيق:
+ *   • خطأ مفهوم بيولوجي في وحدة (`sourceType === 'unite'`) → الدرس الدقيق للوحدة في «الوحدات».
+ *   • خطأ تعليمة/فعل (`consigne`) → المحطّة 01 (`سرّ الـ 3 جيوب`).
+ *   • خطأ استغلال وثيقة / تحليل مقابل تفسير (`documents`) → المحطّة 02 (`نفس القالب · 3 وحدات`).
+ *   • خطأ صياغة / كلمة ممنوعة / مسعى (`demarche` أو صياغة ممنوعة) → المحطّة 03 (`قلم المصحّح الأحمر`).
+ *   • خطأ نصّ علمي / مخطّط تحصيلي (`texte`) → المحطّة 04 (`سرّ النصّ العلمي والمخطّط`).
+ */
+export function ciblerReparationErreur(
+  err: Pick<ErrorLogEntry, 'uniteId' | 'competence' | 'sourceType' | 'sourceId' | 'titre' | 'detail' | 'piege'>,
+  etat?: Etat,
+): {
+  cible: CibleBoussole;
+  titre: string;
+  corps: string;
+  libelleCta: string;
+  badgeDuree: string;
+} {
+  // 1) خطأ مفهوم بيولوجي مرتبط بوحدة → الدرس الدقيق في «الوحدات»
+  if (err.sourceType === 'unite') {
+    const lecon = trouverLeconUnite(err.uniteId, err.sourceId, etat);
+    const u = UNITE_PAR_ID[lecon.uniteId];
+    return {
+      cible: { kind: 'lecon', ...lecon },
+      titre: `أصلح مفهوم ${u?.titre ?? lecon.titreLecon}`,
+      corps: `ثبّت درس «${lecon.titreLecon}» لتجاوز الخطأ المسجّل.`,
+      libelleCta: 'افتح الدرس الآن',
+      badgeDuree: '5 د',
+    };
+  }
+
+  // 2) خطأ صياغة / كلمة ممنوعة أو مسعى → المحطّة 03 (قلم المصحّح الأحمر)
+  const texteErreur = `${err.titre} ${err.detail} ${err.piege ?? ''}`;
+  let station: StationMethodoId;
+  if (RE_FORMULATION_INTERDITE.test(texteErreur) || err.competence === 'demarche') {
+    station = 'stylo';
+  } else if (err.competence === 'consigne') {
+    station = 'poches';
+  } else if (err.competence === 'documents') {
+    station = 'squelette';
+  } else {
+    station = 'texte_schema';
+  }
+
+  const meta = META_STATIONS_METHODO[station];
+  return {
+    cible: { kind: 'methodo', station, titreStation: meta.titre },
+    titre: `أصلح الخطأ في محطّة ${meta.num}`,
+    corps: `${meta.titre}: ${meta.promesseCourte}`,
+    libelleCta: `افتح محطّة ${meta.num}`,
+    badgeDuree: meta.duree,
+  };
+}
+
+/**
+ * يختار رابط إصلاح واحد ذكي لشاشة حصيلة نهاية حلقة الباك (`sousPhase === 'bilan'`).
+ * يُعيد `null` إن كانت العلامة كاملة بلا أخطاء.
+ */
+export function reparationBilanEpisodeBac(params: {
+  uniteId: string;
+  competenceDominante: CompetenceONEC | 'notion_unite';
+  noteObtenue: number;
+  bareme: number;
+  etat?: Etat;
+}): {
+  cible: CibleBoussole;
+  titre: string;
+  libelleCta: string;
+} | null {
+  const { uniteId, competenceDominante, noteObtenue, bareme, etat } = params;
+  if (bareme > 0 && noteObtenue >= bareme) return null;
+
+  if (competenceDominante === 'notion_unite') {
+    const lecon = trouverLeconUnite(uniteId, undefined, etat);
+    return {
+      cible: { kind: 'lecon', ...lecon },
+      titre: `أكثر نقطة كلّفتك في التمرين: مراجعة «${lecon.titreLecon}»`,
+      libelleCta: 'راجع الدرس الآن',
+    };
+  }
+
+  const mapStation: Record<CompetenceONEC, StationMethodoId> = {
+    consigne: 'poches',
+    documents: 'squelette',
+    demarche: 'stylo',
+    texte: 'texte_schema',
+  };
+  const station = mapStation[competenceDominante];
+  const meta = META_STATIONS_METHODO[station];
+  return {
+    cible: { kind: 'methodo', station, titreStation: meta.titre },
+    titre: `أصلح الخطأ الأكبر في محطّة ${meta.num}: ${meta.titre}`,
+    libelleCta: `تدرّب في محطّة ${meta.num}`,
+  };
+}
+
+function construireRecommandation(
+  etatEleve: EtatEleve,
+  motif: MotifInvitation,
+  etapeEscalade: 1 | 2 | 3,
+  microAction60s: boolean,
+  etatBrut?: Etat,
+): RecommandationBoussole | null {
+  const eyebrow = microAction60s ? 'إجراء 60 ثانية' : 'الخطوة التالية';
+
+  // الأولوية 1 — العودة بعد غياب ≥ يومين: قاعدة الدقيقتين (بطاقة استئناف واحدة فقط)
+  if (motif === 'reprise_2_jours') {
+    const station = etatEleve.methodo.prochaineStation;
+    const cible: CibleBoussole = station
+      ? {
+          kind: 'methodo',
+          station,
+          titreStation: META_STATIONS_METHODO[station].titre,
+        }
+      : {
+          kind: 'lecon',
+          ...trouverLeconUnite(etatEleve.unitePrioritaire.uniteId, undefined, etatBrut),
+        };
+    return {
+      motif,
+      etapeEscalade,
+      microAction60s,
+      eyebrow,
+      badgeDuree: microAction60s ? '60 ثا' : 'دقيقتان',
+      titre: microAction60s ? 'بطاقة واحدة للعودة في 60 ثانية' : 'عودة خفيفة بدقيقتين فقط',
+      corps:
+        cible.kind === 'methodo'
+          ? `افتح محطّة ${META_STATIONS_METHODO[cible.station].num} «${cible.titreStation}» لكسر التوقّف.`
+          : `ابدأ بخطوة قصيرة في درس «${cible.titreLecon}».`,
+      libelleCta: microAction60s ? 'بطاقة 60 ثانية' : 'ابدأ الدقيقتين',
+      cibleCle: cleCibleBoussole(cible),
+      cible,
+    };
+  }
+
+  // الأولوية 2 — أول خطأ حرج مسجّل في `kunz_error_log_v1`
+  if (motif === 'fuite_erreur') {
+    const err = etatEleve.erreursActivesLog[0];
+    if (!err) return null;
+    const rep = ciblerReparationErreur(err, etatBrut);
+    return {
+      motif,
+      etapeEscalade,
+      microAction60s,
+      eyebrow,
+      badgeDuree: microAction60s ? '60 ثا' : rep.badgeDuree,
+      titre: microAction60s ? 'أصلح الخطأ المسجّل في 60 ثانية' : rep.titre,
+      corps: microAction60s
+        ? `خطوة سريعة لإغلاق الخطأ: ${err.titre}.`
+        : rep.corps,
+      libelleCta: microAction60s ? 'أصلحه الآن' : rep.libelleCta,
+      cibleCle: cleCibleBoussole(rep.cible),
+      cible: rep.cible,
+      erreurId: err.id,
+    };
+  }
+
+  // الأولوية 3أ — محطّات المنهجية < 100% ← المحطّة التالية غير المكتملة
+  if (motif === 'station_methodo') {
+    const station = etatEleve.methodo.prochaineStation;
+    if (!station) return null;
+    const meta = META_STATIONS_METHODO[station];
+    const cible: CibleBoussole = {
+      kind: 'methodo',
+      station,
+      titreStation: meta.titre,
+    };
+    return {
+      motif,
+      etapeEscalade,
+      microAction60s,
+      eyebrow,
+      badgeDuree: microAction60s ? '60 ثا' : meta.duree,
+      titre: microAction60s
+        ? `دقيقة واحدة في محطّة ${meta.num}`
+        : `محطّة ${meta.num} · ${meta.titre}`,
+      corps: microAction60s
+        ? `جرّب بطاقة واحدة فقط من «${meta.titre}».`
+        : meta.promesseCourte,
+      libelleCta: `ابدأ محطّة ${meta.num}`,
+      cibleCle: cleCibleBoussole(cible),
+      cible,
+    };
+  }
+
+  // الأولوية 3ب — المنهجية مكتملة ← حلقة الباك الموافقة للوحدة الأعلى استعجالًا
+  if (motif === 'epreuve_bac') {
+    const uPrio = etatEleve.unitePrioritaire;
+    const ep = trouverEpisodeBacPourUnite(uPrio.uniteId);
+    const cible: CibleBoussole = { kind: 'bac', ...ep };
+    return {
+      motif,
+      etapeEscalade,
+      microAction60s,
+      eyebrow,
+      badgeDuree: microAction60s ? '60 ثا' : '5 د',
+      titre: microAction60s
+        ? `تمرين سريع في ${uPrio.titre}`
+        : `تطبيق باك · ${uPrio.titre}`,
+      corps: `الأولوية الآن (${uPrio.libelleStatut}): ${ep.labelBac}.`,
+      libelleCta: 'افتح تمرين الباك',
+      cibleCle: cleCibleBoussole(cible),
+      cible,
+    };
+  }
+
+  // احتياط منظّم — فتح الدرس الأول غير المكتمل للوحدة ذات الأولوية
+  const uPrio = etatEleve.unitePrioritaire;
+  const lecon = trouverLeconUnite(uPrio.uniteId, undefined, etatBrut);
+  const cible: CibleBoussole = { kind: 'lecon', ...lecon };
+  return {
+    motif: 'unite_prioritaire',
+    etapeEscalade,
+    microAction60s,
+    eyebrow,
+    badgeDuree: microAction60s ? '60 ثا' : '5 د',
+    titre: `أولويتك الآن · ${uPrio.titre}`,
+    corps: `ابدأ بدرس «${lecon.titreLecon}» لرفع جاهزية الوحدة.`,
+    libelleCta: 'افتح الدرس الآن',
+    cibleCle: cleCibleBoussole(cible),
+    cible,
+  };
+}
+
+/**
+ * محرّك القرار الحتمي الموحّد لبطاقة «اليوم».
+ * يُعيد `null` فورًا عند تفعيل أي بوابة من بوابات الصمت الأربع.
+ */
+export function invitationDuMoment(
+  etatEleve: EtatEleve,
+  options: OptionsInvitation,
+): RecommandationBoussole | null {
+  const maintenantMs = options.maintenantMs ?? Date.now();
+
+  // ── بوابات الصمت الأربع (صمت مطلق) ──
+  // 1) داخل جلسة `<FocusShell>` أو نافذة نشطة
+  if (options.enSessionActive || options.glossaireOuvert) return null;
+  // 2) ساعات الليل (22h → 07h)
+  if (estHeureNuit(etatEleve.heureLocale)) return null;
+  // 3) هدنة 6 ساعات بعد إغلاق يدوي («لاحقًا»)
+  if (estSousSilenceIgnore(maintenantMs, options.storage)) return null;
+  // 4) عمل نوعي مُقاس أُنجز اليوم فعلًا (`serieux === true`)
+  if (etatEleve.aTravailleAujourdhui || etatEleve.serieux) return null;
+
+  const reg = chargerPrescriptions(maintenantMs, options.storage);
+
+  // ترتيب الأولويات الصارم
+  const candidats: MotifInvitation[] = [];
+
+  // الأولوية 1: عودة بعد غياب ≥ يومين (بشرط وجود نشاط سابق)
+  if (etatEleve.joursSansTravail >= 2) {
+    candidats.push('reprise_2_jours');
+  }
+
+  // الأولوية 2: أول خطأ مسجّل في `kunz_error_log_v1` (من الخطأ رقم 1 دون انتظار تكرار)
+  if (etatEleve.erreursActivesLog.length >= 1) {
+    candidats.push('fuite_erreur');
+  }
+
+  // الأولوية 3: التقدّم الطبيعي
+  if (etatEleve.methodo.pct < 100 && etatEleve.methodo.prochaineStation) {
+    candidats.push('station_methodo');
+  } else {
+    candidats.push('epreuve_bac');
+    candidats.push('unite_prioritaire');
+  }
+
+  for (const motif of candidats) {
+    const esc = etatEscaladeMotif(reg, motif);
+    if (esc.retire) continue; // تقاعد نهائي بعد الإخفاق الرابع
+    const rec = construireRecommandation(
+      etatEleve,
+      motif,
+      esc.etapeEscalade,
+      esc.microAction60s,
+      options.etatBrut,
+    );
+    if (rec) return rec;
+  }
+
+  return null;
+}
+
+/**
+ * يُعيد الأولوية رقم 1 مباشرةً لزرّ «أصلح نقطة الضعف الآن ←» في شاشة «مستواي»
+ * (عندما يضغط التلميذ طوعًا، دون التقيّد ببوابات الصمت التلقائية).
+ */
+export function recommandationPrioritaireDirecte(
+  etatEleve: EtatEleve,
+  etatBrut?: Etat,
+): RecommandationBoussole {
+  if (etatEleve.erreursActivesLog.length >= 1) {
+    const rec = construireRecommandation(etatEleve, 'fuite_erreur', 1, false, etatBrut);
+    if (rec) return rec;
+  }
+  if (etatEleve.methodo.pct < 100 && etatEleve.methodo.prochaineStation) {
+    const rec = construireRecommandation(etatEleve, 'station_methodo', 1, false, etatBrut);
+    if (rec) return rec;
+  }
+  return (
+    construireRecommandation(etatEleve, 'epreuve_bac', 1, false, etatBrut) ??
+    construireRecommandation(etatEleve, 'unite_prioritaire', 1, false, etatBrut)!
+  );
+}
+
+// ───────────── أسئلة التذكّر الثلاثة (تبقى متاحة عند طلبها الصريح في المنهجية) ─────────────
+
+export interface QuestionRappelTrois {
+  lessonId: string;
+  titreLeconAr: string;
+  question: string;
+  options: string[];
+  indexCorrect: number;
+  explication: string;
+}
+
 export function tirerTroisQuestionsRappel(
   etat: Etat,
-  dateJour: string = new Date().toISOString().slice(0, 10),
-  seedOffset = 0,
-): QuestionRappelRapide[] {
-  const idsDisponibles = Object.keys(QCM_LECONS);
-  if (idsDisponibles.length === 0) return [];
+  dateJour = new Date().toISOString().slice(0, 10),
+  seed = 0,
+): QuestionRappelTrois[] {
+  const toutesLeconsIds = UNITES.flatMap((u) => u.lessonIds);
+  const candidats: { lessonId: string; priorite: number }[] = [];
 
-  const dus: string[] = [];
-  const fragiles: string[] = [];
-  const termines: string[] = [];
-  const enCours: string[] = [];
-
-  for (const id of idsDisponibles) {
-    const p = etat.progression?.[id];
-    if (!p) continue;
-    if (p.statut === 'terminee') {
-      if (p.prochaineRevision && p.prochaineRevision <= dateJour) dus.push(id);
-      else if (p.fragile) fragiles.push(id);
-      else termines.push(id);
-    } else if (p.statut === 'en_cours') {
-      enCours.push(id);
+  for (const lid of toutesLeconsIds) {
+    const p = etat.progression[lid];
+    const qcm = QCM_LECONS[lid];
+    if (!qcm?.rappel) continue;
+    if (p?.statut === 'terminee') {
+      const due = Boolean(p.prochaineRevision && p.prochaineRevision <= dateJour);
+      candidats.push({ lessonId: lid, priorite: due ? 0 : 1 });
+    } else if (p) {
+      candidats.push({ lessonId: lid, priorite: 2 });
+    }
+  }
+  if (candidats.length < 3) {
+    for (const lid of toutesLeconsIds) {
+      if (candidats.some((c) => c.lessonId === lid)) continue;
+      if (QCM_LECONS[lid]?.rappel) {
+        candidats.push({ lessonId: lid, priorite: 3 });
+      }
+      if (candidats.length >= 6) break;
     }
   }
 
-  // ترتيب البرنامج الرسمي كاحتياط منظم
-  const ordreProgramme = CHEMIN.filter((i) => i.type === 'lecon')
-    .map((i) => i.id)
-    .filter((id) => Boolean(QCM_LECONS[id]));
+  candidats.sort((a, b) => a.priorite - b.priorite);
+  const baseSeed =
+    dateJour.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) + seed * 17;
+  const resultat: QuestionRappelTrois[] = [];
 
-  const pool = Array.from(new Set([...dus, ...fragiles, ...enCours, ...termines, ...ordreProgramme]));
-  const jourSeed =
-    dateJour.split('-').reduce((acc, part) => acc + Number(part || 0), 0) + seedOffset * 17;
-
-  const selection: QuestionRappelRapide[] = [];
-  for (let idx = 0; idx < pool.length && selection.length < 3; idx++) {
-    const pickIdx = (idx + seedOffset) % pool.length;
-    const lessonId = pool[pickIdx];
-    const pack = QCM_LECONS[lessonId];
-    if (!pack) continue;
-    // نختار سؤال استرجاع أو فخّ تشخيصي إذا وُجد
-    const source: QcmLecon =
-      selection.length === 1 && pack.pieges && pack.pieges.length > 0
-        ? pack.pieges[jourSeed % pack.pieges.length]
-        : selection.length === 2
-          ? pack.synthese
-          : pack.rappel;
-
-    const { options, indexCorrect } = melangerDeterministe(source.options, jourSeed + idx * 31);
-    const unite = uniteDeLecon(lessonId);
-    selection.push({
-      id: `r3q_${lessonId}_${selection.length}`,
-      lessonId,
-      titreLeconAr: titreLecon(lessonId),
-      uniteTitreAr: unite ? `الوحدة ${nb(unite.numero)}: ${unite.titre}` : 'علوم الطبيعة والحياة',
-      question: source.question,
+  for (let i = 0; i < candidats.length && resultat.length < 3; i++) {
+    const c = candidats[(i + seed) % candidats.length];
+    if (resultat.some((r) => r.lessonId === c.lessonId)) continue;
+    const bloc = QCM_LECONS[c.lessonId];
+    if (!bloc?.rappel) continue;
+    const item = (baseSeed + i) % 2 === 0 ? bloc.rappel : bloc.synthese ?? bloc.rappel;
+    const n = item.options.length;
+    if (n === 0) continue;
+    const shift = n > 1 ? ((baseSeed + i) % (n - 1)) + 1 : 0;
+    const options = item.options.map((_, idx) => item.options[(idx + shift) % n]);
+    const indexCorrect = (n - shift) % n;
+    resultat.push({
+      lessonId: c.lessonId,
+      titreLeconAr: titreLecon(c.lessonId),
+      question: item.question,
       options,
       indexCorrect,
-      explication: source.explication,
+      explication: item.explication,
     });
   }
 
-  return selection;
+  return resultat;
 }
 
-export function bilanDuRappelAr(bonnes: number, total: number): { titreAr: string; messageAr: string } {
-  if (total <= 0) {
-    return {
-      titreAr: 'انتهى الإحماء',
-      messageAr: 'أحسنت على هذه الخطوة السريعة — يمكنك الآن متابعة درسك أو تمرينك بهدوء.',
-    };
-  }
+export function bilanDuRappelAr(bonnes: number, total: number): {
+  titreAr: string;
+  messageAr: string;
+} {
   if (bonnes === total) {
     return {
-      titreAr: `إتقان تام (${nb(bonnes)} من ${nb(total)})`,
-      messageAr: 'ذاكرتك جاهزة تمامًا اليوم! استثمر هذا النشاط في التقدّم بدرس جديد أو تمرين بالوثائق.',
+      titreAr: `${bonnes} من ${total} — ذاكرة حاضرة`,
+      messageAr: 'إحماء ناجح، يمكنك الانتقال مباشرة إلى التدريب.',
     };
   }
-  if (bonnes >= Math.ceil(total / 2)) {
+  if (bonnes >= 1) {
     return {
-      titreAr: `انطلاقة جيّدة (${nb(bonnes)} من ${nb(total)})`,
-      messageAr: 'استرجاع موفّق؛ الفكرة التي توقّفت عندها أصبحت الآن أوضح في ذهنك وجاهزة للتثبيت.',
+      titreAr: `${bonnes} من ${total} — نقطة تحتاج تثبيتًا`,
+      messageAr: 'الخطأ في التذكّر يكشف الفجوة قبل يوم الامتحان.',
     };
   }
   return {
-    titreAr: `تنشيط مفيد للذاكرة (${nb(bonnes)} من ${nb(total)})`,
-    messageAr:
-      'الخطأ أثناء الإحماء هو بالضبط ما يوقظ الذاكرة قبل الامتحان. راجع الملخّص الذهبي للدرس الذي أخطأت فيه لدقيقتين.',
+    titreAr: `0 من ${total} — مراجعة سريعة تكفي`,
+    messageAr: 'عودة لدقيقتين إلى الدرس تُعيد المعلومة فورًا.',
   };
 }

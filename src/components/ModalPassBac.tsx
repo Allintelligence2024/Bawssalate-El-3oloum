@@ -4,6 +4,9 @@
 import { useEffect, useState } from 'react';
 import {
   Check,
+  Copy,
+  Eye,
+  EyeOff,
   KeyRound,
   Lock,
   ShieldCheck,
@@ -20,6 +23,7 @@ import {
   type RaisonPassBac,
 } from '../utils/passBac';
 import { NOMBRE_SUJETS_PUBLIES } from '../data/bac/publies';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import { BdiLtr } from './BdiLtr';
 
 interface Props {
@@ -132,6 +136,10 @@ export default function ModalPassBac({
   const [erreur, setErreur] = useState<string | null>(null);
   const [succes, setSucces] = useState(false);
   const [confirmDesactiver, setConfirmDesactiver] = useState(false);
+  const [codeCopie, setCodeCopie] = useState(false);
+  const [afficherCodeComplet, setAfficherCodeComplet] = useState(false);
+
+  useOverlayBackGuard(ouvert, onFermer);
 
   useEffect(() => {
     if (!ouvert) return;
@@ -220,15 +228,77 @@ export default function ModalPassBac({
                     غدًا»، والصوتيات الكاملة مفتوحة لك حتى{' '}
                     <BdiLtr className="tnum font-bold text-ink">{DATE_EXPIRATION_PASS_BAC}</BdiLtr>.
                   </p>
-                  {passEtat.codeMasque && (
-                    <p className="mt-2 text-[11px] font-bold text-mute">
-                      كود التفعيل:{' '}
-                      <BdiLtr className="font-mono text-ink">{passEtat.codeMasque}</BdiLtr>
-                    </p>
+                  {(passEtat.codeSauvegarde || passEtat.codeMasque) && (
+                    <div
+                      data-testid="pass-bac-code-box"
+                      className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2"
+                    >
+                      <p className="text-[11.5px] font-bold text-[var(--studio-ink-muted)]">
+                        كود التفعيل:{' '}
+                        <BdiLtr className="font-mono font-black text-[var(--studio-ink)]">
+                          {afficherCodeComplet && passEtat.codeSauvegarde
+                            ? passEtat.codeSauvegarde
+                            : (passEtat.codeMasque ?? passEtat.codeSauvegarde)}
+                        </BdiLtr>
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {passEtat.codeSauvegarde && (
+                          <button
+                            type="button"
+                            onClick={() => setAfficherCodeComplet((v) => !v)}
+                            aria-label={afficherCodeComplet ? 'إخفاء رمز التفعيل' : 'إظهار رمز التفعيل'}
+                            className="studio-btn-quiet inline-flex min-h-[32px] items-center gap-1 px-2 text-[11px] font-bold"
+                          >
+                            {afficherCodeComplet ? (
+                              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>{afficherCodeComplet ? 'إخفاء' : 'إظهار'}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          data-testid="btn-copy-pass-code"
+                          onClick={() => {
+                            const aCopier = passEtat.codeSauvegarde ?? passEtat.codeMasque ?? '';
+                            try {
+                              if (aCopier && navigator.clipboard?.writeText) {
+                                void navigator.clipboard.writeText(aCopier).catch(() => {});
+                              }
+                            } catch {
+                              // تجاهل
+                            }
+                            setCodeCopie(true);
+                            window.setTimeout(() => setCodeCopie(false), 1800);
+                          }}
+                          className="studio-btn-quiet inline-flex min-h-[32px] items-center gap-1 px-2.5 text-[11px] font-extrabold"
+                        >
+                          {codeCopie ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-[var(--studio-emerald)]" aria-hidden="true" />
+                              <span>تمّ النسخ</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>نسخ</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
             </div>
+
+            <p
+              data-testid="pass-bac-backup-warning"
+              className="rounded-xl border border-[#f59e0b]/60 bg-[#fef3c7]/80 px-3.5 py-2.5 text-xs font-bold leading-relaxed text-[#78350f] dark:border-amber-500/45 dark:bg-amber-950/55 dark:text-amber-200"
+            >
+              ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال تغيير الهاتف أو مسح بيانات المتصفّح.
+            </p>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <button
@@ -360,6 +430,13 @@ export default function ModalPassBac({
                   </p>
                 )}
               </form>
+
+              <p
+                data-testid="pass-bac-backup-warning"
+                className="mt-3 rounded-xl border border-[#f59e0b]/60 bg-[#fef3c7]/80 px-3 py-2 text-[11.5px] font-bold leading-relaxed text-[#78350f] dark:border-amber-500/45 dark:bg-amber-950/55 dark:text-amber-200"
+              >
+                ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال تغيير الهاتف أو مسح بيانات المتصفّح.
+              </p>
             </section>
 
             {/* مواصلة بالنسخة المجانية باحترام وهدوء */}

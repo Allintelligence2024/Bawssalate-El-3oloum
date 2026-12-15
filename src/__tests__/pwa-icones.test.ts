@@ -64,13 +64,11 @@ describe('images de l’application installée', () => {
 });
 
 describe('poids des visuels (le téléphone de l’élève n’a pas de fibre)', () => {
-  it('le portrait de la mascotte reste sous 35 ko et les deux guides sous 100 ko chacun', () => {
+  it('le portrait de la mascotte reste sous 35 ko', () => {
     expect(poids('public/mascotte.webp')).toBeLessThanOrEqual(35_000);
-    expect(poids('public/guide-clair.webp')).toBeLessThanOrEqual(100_000);
-    expect(poids('public/guide-sombre.webp')).toBeLessThanOrEqual(100_000);
   });
 
-  it('aucune vidéo ni ancien visuel pirate ne subsiste dans les fichiers publics', () => {
+  it('aucune vidéo, ancien visuel pirate ni ressource orpheline ne subsiste dans les fichiers publics', () => {
     for (const mort of [
       'public/ouverture.mp4',
       'public/personnage-pirate.webp',
@@ -78,6 +76,13 @@ describe('poids des visuels (le téléphone de l’élève n’a pas de fibre)',
       'public/icons/icon-192.png',
       'public/icons/icon-512.png',
       'public/icons/maskable-512.png',
+      'public/guide-clair.webp',
+      'public/guide-sombre.webp',
+      'public/lecons/schemas/schema_synthese_geologie_U10.webp',
+      'public/lecons/schemas/schema_synthese_immunite_U4.webp',
+      'public/lecons/schemas/schema_synthese_nerf_U5.webp',
+      'public/lecons/schemas/schema_synthese_orogenese_U11.webp',
+      'public/lecons/schemas/schema_synthese_traduction_U1.webp',
     ]) {
       expect(existsSync(racine + mort), `encore présent : ${mort}`).toBe(false);
     }
@@ -88,6 +93,8 @@ describe('poids des visuels (le téléphone de l’élève n’a pas de fibre)',
       const texte = lire(source);
       expect(texte, `${source} référence ouverture.mp4`).not.toContain('ouverture.mp4');
       expect(texte, `${source} référence personnage-pirate`).not.toContain('personnage-pirate');
+      expect(texte, `${source} référence guide-clair.webp`).not.toContain('guide-clair.webp');
+      expect(texte, `${source} référence guide-sombre.webp`).not.toContain('guide-sombre.webp');
     }
   });
 });

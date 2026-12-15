@@ -31,7 +31,7 @@ import type { Qualite } from '../utils/srs';
 import { BdiLtr } from './BdiLtr';
 import RappelTroisQuestions from './RappelTroisQuestions';
 import CarnetPocheMethodo from './methodologie/CarnetPocheMethodo';
-import MethodeExpressPanel from './methodologie/MethodeExpressPanel';
+import MethodeExpressPanel, { type ModuleAcademieActif } from './methodologie/MethodeExpressPanel';
 
 interface Props {
   etat: Etat;
@@ -45,7 +45,6 @@ interface Props {
   onDemarrerRevueCroisee?: () => void;
   onChoisirDefi?: (type: TypeDefi) => void;
   onDemarrerKouest?: (lessonId: string) => void;
-  onDefi60?: () => void;
   onSprint3Min?: () => void;
   onAllerExercices?: () => void;
   onOuvrirUltimes: () => void;
@@ -71,6 +70,9 @@ interface Props {
   onTravailEffectue?: () => void;
   onOuvrirLecon?: (lessonId: string) => void;
   passActif?: boolean;
+  stationMethodoInitiale?: ModuleAcademieActif;
+  onStationMethodoConsommee?: () => void;
+  onStationActiveChange?: (active: boolean) => void;
 }
 
 type OngletStudioBac = 'methodologie' | 'sujets';
@@ -87,11 +89,20 @@ export default function Tadarobati({
   onTravailEffectue,
   onOuvrirLecon,
   passActif: passProp,
+  stationMethodoInitiale = null,
+  onStationMethodoConsommee,
+  onStationActiveChange,
 }: Props) {
   const [ongletActif, setOngletActif] = useState<OngletStudioBac>('methodologie');
   const [carnetPocheOuvert, setCarnetPocheOuvert] = useState(false);
   const [passActif, setPassActif] = useState<boolean>(() => passProp ?? estPassBacActif());
   const [episodesVersion, setEpisodesVersion] = useState(0);
+
+  useEffect(() => {
+    if (stationMethodoInitiale) {
+      setOngletActif('methodologie');
+    }
+  }, [stationMethodoInitiale]);
 
   useEffect(() => {
     if (passProp !== undefined) setPassActif(passProp);
@@ -222,6 +233,9 @@ export default function Tadarobati({
             onOuvrirDictionnaire26={() => setCarnetPocheOuvert(true)}
             onOuvrirSujetBacCible={ouvrirBacCible}
             onTravailEffectue={onTravailEffectue}
+            moduleInitial={stationMethodoInitiale}
+            onModuleInitialConsomme={onStationMethodoConsommee}
+            onStationActiveChange={onStationActiveChange}
           />
         </div>
       )}

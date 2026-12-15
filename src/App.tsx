@@ -2,7 +2,7 @@
 // تصميم حديث، ترفيهي، أصوات تفاعل، تأثيرات تصفيق.
 // كل الحالة في localStorage. لا خادم، لا تحليلات، لا تبعات ثقيلة.
 
-import { Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { lazyAvecReessai } from './utils/lazyRetry';
 import type {
   BilanExamen,
@@ -37,6 +37,12 @@ import { avancementDefi, choisirDefi, consoliderDefi } from './utils/defis';
 import { delaiAvantEnvoi, envoyerSnapshot, syncActive, doitDemanderConsentement, suspendreSync, reprendreSync } from './utils/sync';
 import ErrorBoundary from './components/ErrorBoundary';
 import BandeauMiseAJourPwa from './components/BandeauMiseAJourPwa';
+import ConsentementModal from './components/ConsentementModal';
+import {
+  doitAfficherConsentement,
+  initTelemetryLifecycle,
+  trackTelemetryEvent,
+} from './utils/telemetry';
 import type { ItemChemin } from './data/programme';
 import type { SituationSynthese } from './data/syntheses';
 import type { Qualite } from './utils/srs';
@@ -69,14 +75,9 @@ import { ListeDonneesSync } from './components/CarteSync';
 const SyntheseLibre = lazyAvecReessai(() => import('./components/SyntheseLibre'));
 const Ana = lazyAvecReessai(() => import('./components/Ana'));
 const ProtocoleRunner = lazyAvecReessai(() => import('./components/ProtocoleRunner'));
-// v0.11 — la leçon en six pas, la réparation, et la méthode 1-2-3 : trois écrans paresseux
-// (budget hors-ligne : rien de tout cela n'entre dans le chunk de démarrage).
-const MicroNoeuds = lazyAvecReessai(() => import('./components/MicroNoeuds'));
 // Fin des six nœuds : la fierté (Phase 3) — chargée seulement le jour où un élève termine.
 const EcranFierte = lazyAvecReessai(() => import('./components/EcranFierte'));
-const JourneeReparation = lazyAvecReessai(() => import('./components/JourneeReparation'));
 const EcranBriques = lazyAvecReessai(() => import('./components/EcranBriques'));
-const Defi60 = lazyAvecReessai(() => import('./components/Defi60'));
 const Sprint3Min = lazyAvecReessai(() => import('./components/Sprint3Min'));
 const SessionRevision = lazyAvecReessai(() => import('./components/SessionRevision'));
 const Confidentialite = lazyAvecReessai(() => import('./components/Confidentialite'));
@@ -144,12 +145,14 @@ import {
   IcoRoute,
   IcoCible,
 } from './components/Icones';
-import BulleMoustakchif from './components/BulleMoustakchif';
 import MiniLecteurAudio from './components/MiniLecteurAudio';
 import { AudioGlobalProvider } from './context/AudioGlobalContext';
 import { useInvitationMoustakchif } from './hooks/useInvitationMoustakchif';
 import { abonnerBridgeMoustakchif } from './utils/moustakchifBridge';
-import type { InvitationMoustakchif } from './utils/invitationMoustakchif';
+import type { CibleBoussole, RecommandationBoussole } from './utils/invitationMoustakchif';
+import type { ModuleAcademieActif } from './components/methodologie/MethodeExpressPanel';
+
+const GlossaireMoustakchif = lazyAvecReessai(() => import('./components/GlossaireMoustakchif'));
 
 // خمسة أبواب موحّدة: الرئيسية · مساري · تدريباتي · منهجية البوصلة · أنا.
 // 'exercices' و'methodo' شاشات فرعية بلا تبويب خاصّ بها وتُضيء أباها.
@@ -162,11 +165,8 @@ type Mode =
   | { type: 'atelier'; domaineId: string }
   | { type: 'atelierCarte'; atelierId: string }
   | { type: 'protocole'; lessonId: string }
-  | { type: 'noeuds'; lessonId: string }
   | { type: 'fierte'; lessonId: string }
-  | { type: 'reparation'; lessonId: string }
   | { type: 'briques'; uniteId?: string; sujetId?: string }
-  | { type: 'defi60' }
   | { type: 'sprint3min'; zen?: boolean }
   | { type: 'revision'; lessonIds: string[]; croisee?: boolean }
   | { type: 'confidentialite' }
@@ -402,10 +402,15 @@ function AppInterne() {
       // ignore
     }
   };
+  const [consentementOuvert, setConsentementOuvert] = useState<boolean>(() => doitAfficherConsentement());
   const [passBac, setPassBac] = useState<PassBacEtat>(() => chargerPassBac());
   const [modalPassBac, setModalPassBac] = useState<RaisonPassBac | null>(null);
   const passActif = passBac.actif;
   const ouvrirPassBac = (raison: RaisonPassBac = 'general') => setModalPassBac(raison);
+
+  useEffect(() => {
+    initTelemetryLifecycle();
+  }, []);
 
   useEffect(() => {
     const unsubEtat = abonnerPassBac(setPassBac);
@@ -940,8 +945,16 @@ function AppInterne() {
 
   const [glossaireOuvert, setGlossaireOuvert] = useState(false);
   const [rappel3qOuvert, setRappel3qOuvert] = useState(false);
+  const [stationMethodoActive, setStationMethodoActive] = useState(false);
+  const [stationMethodoCible, setStationMethodoCible] = useState<ModuleAcademieActif>(null);
+  const consommerStationMethodo = useCallback(() => setStationMethodoCible(null), []);
   const enSessionActiveCoach =
-    Boolean(mode) || demandeCompte || afficheConsentement || afficheDiagnostic || onboardingActif;
+    Boolean(mode) ||
+    stationMethodoActive ||
+    demandeCompte ||
+    afficheConsentement ||
+    afficheDiagnostic ||
+    onboardingActif;
   const coach = useInvitationMoustakchif(etat, enSessionActiveCoach, glossaireOuvert);
 
   // الاشتراك في جسر «اسأل المستكشف» لفتح المحادثة بسؤال جاهز من أي درس أو معجم
@@ -957,18 +970,43 @@ function AppInterne() {
     });
   }, []);
 
-  function onAccepterInvitationCoach(inv: InvitationMoustakchif): void {
-    coach.accepterInvitation();
-    if (inv.action === 'rappel_3_questions') {
-      setRappel3qOuvert(true);
+  function ouvrirCibleBoussole(cible: CibleBoussole): void {
+    setGlossaireOuvert(false);
+    setMode(null);
+    if (cible.kind === 'methodo') {
+      setStationMethodoCible(cible.station);
       setOnglet('tadarobati');
-    } else if (inv.action === 'glossaire_rapide') {
-      setGlossaireOuvert(true);
-    } else if (inv.action === 'tuteur_erreurs') {
-      setMode({ type: 'mourchid', questionInitiale: 'راجع أخطائي', ongletInitial: 'chat' });
-    } else {
-      setOnglet('principal');
+      return;
     }
+    if (cible.kind === 'lecon') {
+      ouvrirLeconProtegee(cible.lessonId);
+      return;
+    }
+    if (cible.kind === 'bac') {
+      try {
+        sessionStorage.setItem(
+          'kunz_sujets_nav_v1',
+          JSON.stringify({
+            sujetId: cible.sujetId,
+            exoNum: cible.exoNum,
+            exoActif: cible.exoNum,
+            modeAutonomie: 'boussole',
+          }),
+        );
+      } catch {
+        // تجاهل
+      }
+      ouvrirSujetsBacProtege(false);
+      return;
+    }
+    setUniteFocusMasari(cible.uniteId);
+    setOnglet('masari');
+  }
+
+  function onLancerRecommandationCoach(rec: RecommandationBoussole): void {
+    // القبول يسجّل النيّة فقط (`acceptee`) ولا يُحتسب عملًا ولا سلسلة نوعية
+    coach.accepterRecommandation();
+    ouvrirCibleBoussole(rec.cible);
   }
 
   function ouvrirDepuisMindmap(item: ItemChemin): void {
@@ -1006,6 +1044,14 @@ function AppInterne() {
     // finir les six nœuds mérite de voir ce qu'il a gagné (carte, révision programmée),
     // pas de retomber sur la carte du jour sans explication.
     if (p.statut === 'terminee') {
+      const uniteMatch = /u(?:1[01]|[1-9])/.exec(lessonId);
+      const phasesCount = Array.isArray(p.phases) ? p.phases.length : 6;
+      const scorePct = p.fragile ? 65 : Math.min(100, Math.round((phasesCount / 6) * 100));
+      trackTelemetryEvent('lesson_done', {
+        uniteId: uniteMatch?.[0] ?? 'u1',
+        lessonId,
+        scorePct,
+      });
       // Depuis la carte mentale aussi : la fierté passe devant, et sa sortie ramène à la carte.
       setMode({ type: 'fierte', lessonId });
       return;
@@ -1555,42 +1601,6 @@ function AppInterne() {
         </>
       );
     }
-    // ── v0.11 : la leçon en six micro-nœuds (3–5 min chacun) ──
-    if (mode.type === 'noeuds') {
-      return (
-        <>
-          <MicroNoeuds
-            etat={etat}
-            lessonId={mode.lessonId}
-            onOuvrirNoeud={() => setMode({ type: 'protocole', lessonId: mode.lessonId })}
-            onReparation={() => setMode({ type: 'reparation', lessonId: mode.lessonId })}
-            onLireLecon={() => setOuverteLecon(mode.lessonId)}
-            onFermer={() => setMode(retourMindmap ? { type: 'mindmap' } : null)}
-          />
-          {ouverteLecon && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-cream">
-              <LecteurLecon
-                lessonId={ouverteLecon}
-                onFermer={() => {
-                  setOuverteLecon(null);
-                  setLeconLue(true);
-                }}
-              />
-            </div>
-          )}
-        </>
-      );
-    }
-    // ── v0.11 : جولة التصحيح — jamais d'écran d'échec, une réparation courte ──
-    if (mode.type === 'reparation') {
-      return (
-        <JourneeReparation
-          lessonId={mode.lessonId}
-          onTermine={() => setMode({ type: 'protocole', lessonId: mode.lessonId })}
-          onFermer={() => setMode({ type: 'noeuds', lessonId: mode.lessonId })}
-        />
-      );
-    }
     // ── v0.11 : البوصلة 1-2-3 — l'atelier de construction de réponse ──
     if (mode.type === 'briques') {
       return (
@@ -1618,23 +1628,6 @@ function AppInterne() {
               }),
             );
           }}
-        />
-      );
-    }
-    // ── v0.11 : تحدّي 60 ثانية ──
-    if (mode.type === 'defi60') {
-      return (
-        <Defi60
-          etat={etat}
-          onItemReussi={onItemReussi}
-          onFermer={() => setMode(null)}
-          onTermine={() =>
-            setEtat((prev) => ({
-              ...prev,
-              // On garde la trace des 60 dernières séries : une date, jamais un score.
-              defis60: [...(prev.defis60 ?? []), new Date().toISOString()].slice(-60),
-            }))
-          }
         />
       );
     }
@@ -1735,6 +1728,8 @@ function AppInterne() {
             });
           }}
           onOuvrirRecherche={(q) => setMode({ type: 'recherche', q })}
+          onReparerCibleBoussole={ouvrirCibleBoussole}
+          onTravailEffectue={coach.signalerTravailEffectue}
           onFermer={() => setMode(null)}
         />
       );
@@ -1776,6 +1771,8 @@ function AppInterne() {
             });
           }}
           onOuvrirRecherche={(q) => setMode({ type: 'recherche', q })}
+          onReparerCibleBoussole={ouvrirCibleBoussole}
+          onTravailEffectue={coach.signalerTravailEffectue}
           onFermer={() => setMode({ type: 'sujetsBac' })}
         />
       );
@@ -2137,8 +2134,16 @@ function AppInterne() {
         />
       )}
 
+      {/* نافذة الخصوصية والموافقة عند التشغيل الأوّل فقط (`kunz_consent_v1`) */}
+      {pret && consentementOuvert && (
+        <ConsentementModal
+          ouvert={consentementOuvert}
+          onValider={() => setConsentementOuvert(false)}
+        />
+      )}
+
       {/* إعداد البداية السريع (30 ثانية) لتلاميذ منتصف السنة */}
-      {pret && onboardingActif && !afficheConsentement && !afficheDiagnostic && (
+      {pret && onboardingActif && !consentementOuvert && !afficheConsentement && !afficheDiagnostic && (
         <Suspense fallback={<ChargementEcran />}>
           <OnboardingRapide
             onTerminer={onOnboardingTermine}
@@ -2209,7 +2214,6 @@ function AppInterne() {
           onLancerAudioEtFakh={(uniteId) => lancerAudioEtFakh(uniteId)}
           onRelancerOnboarding={() => setOnboardingActif(true)}
           onChangerUniteDepart={changerUniteDepart}
-          onDefi60={() => setMode({ type: 'defi60' })}
           onSprint3Min={(zen) => ouvrirSession3MinProtegee('sprint3min', zen)}
           onActiverJourRepos={() => setEtat((prev) => activerJourReposEtat(prev))}
           onFakh={(uniteId) => setMode({ type: 'fakh', uniteId })}
@@ -2217,12 +2221,16 @@ function AppInterne() {
           onCreerCompte={demanderCreationCompte}
           onMasquerInvitation={masquerInvitationCompte}
           onAllerExercices={() => ouvrirExercices('principal')}
+          recommandationBoussole={coach.recommandation}
+          onLancerRecommandation={onLancerRecommandationCoach}
+          onIgnorerRecommandation={coach.ignorerRecommandation}
         />
       )}
       {pret && onglet === 'masari' && (
         <Suspense fallback={<ChargementEcran />}>
           <Masari
             etat={etat}
+            etatEleve={coach.etatEleve}
             passActif={passActif}
             uniteFocus={uniteFocusMasari}
             onOuvrirItem={ouvrirItem}
@@ -2262,6 +2270,9 @@ function AppInterne() {
             etat={etat}
             passActif={passActif}
             ouvertRappel3q={rappel3qOuvert}
+            stationMethodoInitiale={stationMethodoCible}
+            onStationMethodoConsommee={consommerStationMethodo}
+            onStationActiveChange={setStationMethodoActive}
             onTravailEffectue={() => {
               setRappel3qOuvert(false);
               coach.signalerTravailEffectue();
@@ -2277,7 +2288,6 @@ function AppInterne() {
               setMode({ type: 'kouest', lessonId });
             }}
             onOuvrirSession3Min={() => ouvrirSession3MinProtegee('session3MinMix')}
-            onDefi60={() => setMode({ type: 'defi60' })}
             onSprint3Min={() => ouvrirSession3MinProtegee('sprint3min')}
             onAllerExercices={() => ouvrirExercices('tadarobati')}
             onDemarrerRevueCroisee={() => {
@@ -2469,6 +2479,9 @@ function AppInterne() {
             setUniteFocusMasari(uniteId);
             setOnglet('masari');
           }}
+          etatEleve={coach.etatEleve}
+          prioriteDirecte={coach.prioriteDirecte}
+          onLancerCibleBoussole={ouvrirCibleBoussole}
         />
         </Suspense>
       )}
@@ -2506,19 +2519,16 @@ function AppInterne() {
               </div>
             </div>
           </nav>}
-      {pret && (
-        <BulleMoustakchif
-          enSessionActive={enSessionActiveCoach}
-          estAccueil={onglet === 'principal'}
-          glossaireOuvert={glossaireOuvert}
-          onBasculerGlossaire={setGlossaireOuvert}
-          invitation={coach.invitation}
-          relais={coach.relais}
-          onAccepterInvitation={onAccepterInvitationCoach}
-          onIgnorerInvitation={coach.ignorerInvitation}
-          onRelaisTermine={coach.rafraichir}
-          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId })}
-        />
+      {pret && !enSessionActiveCoach && glossaireOuvert && (
+        <Suspense fallback={null}>
+          <GlossaireMoustakchif
+            onFermer={() => setGlossaireOuvert(false)}
+            onOuvrirLecon={(lessonId) => {
+              setGlossaireOuvert(false);
+              ouvrirLeconProtegee(lessonId);
+            }}
+          />
+        </Suspense>
       )}
       {pret && <MiniLecteurAudio enModePleinEcran={false} />}
       {pret && <BandeauMiseAJourPwa masque={Boolean(mode)} />}

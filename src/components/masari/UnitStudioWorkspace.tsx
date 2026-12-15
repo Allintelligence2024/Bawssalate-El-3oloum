@@ -19,7 +19,10 @@ import type { Etat } from '../../types';
 import { chargerAudioLecons, lireAudioLeconsCache } from '../../utils/audioLeconsChargeur';
 import { urlAudioLecon } from '../../utils/audioUrl';
 import { nb } from '../../utils/dates';
-import { enregistrerErreurBoucle } from '../../utils/errorLog';
+import {
+  enregistrerErreurBoucle,
+  type ErrorLogEntry,
+} from '../../utils/errorLog';
 import { itemFait, prochaineAction } from '../../utils/moteur';
 import {
   demanderPassBac,
@@ -68,6 +71,8 @@ interface Props {
   onOuvrirAteliersCartes?: () => void;
   onOuvrirExamenDemain?: (uniteId: string) => void;
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
+  estPrioritaire?: boolean;
+  erreursBacUnite?: ErrorLogEntry[];
 }
 
 function formaterDureeAudio(sec?: number): string {
@@ -90,6 +95,8 @@ export default function UnitStudioWorkspace({
   onOuvrirAteliersCartes,
   onOuvrirExamenDemain,
   onOuvrirSujetBacCible,
+  estPrioritaire = false,
+  erreursBacUnite = [],
 }: Props) {
   const unite = UNITE_PAR_ID[uniteId];
   const domaine = DOMAINES.find((d) => d.id === unite?.domaineId);
@@ -371,13 +378,53 @@ export default function UnitStudioWorkspace({
           )}
         </div>
 
-        <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-1 text-xs font-extrabold text-[var(--studio-ink)]">
-          <BdiLtr className="inline-block whitespace-nowrap">
-            {nb(leconsTerminees)}/{nb(unite.lessonIds.length)}
-          </BdiLtr>
-          <span>درس</span>
-        </span>
+        <div className="flex items-center gap-2">
+          {estPrioritaire && (
+            <span className="studio-brass-tag px-2 py-0.5 text-[10px] font-black">
+              الأولوية الآن
+            </span>
+          )}
+          <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-1 text-xs font-extrabold text-[var(--studio-ink)]">
+            <BdiLtr className="inline-block whitespace-nowrap">
+              {`${nb(leconsTerminees)}/${nb(unite.lessonIds.length)}`}
+            </BdiLtr>
+            <span>درس</span>
+          </span>
+        </div>
       </header>
+
+      {/* تذكير سطر واحد عند وجود خطأ من موضوع باك مرتبط بهذه الوحدة */}
+      {erreursBacUnite.length > 0 && (() => {
+        const errBac = erreursBacUnite[0];
+        const leconCibleId =
+          unite.lessonIds.find((lid) => !itemFait(etat, { type: 'lecon', id: lid })) ??
+          unite.lessonIds[0];
+        const titreLeconCible = leconCibleId ? titreLecon(leconCibleId) : unite.titre;
+        return (
+          <div
+            data-testid="unit-bac-error-reminder"
+            className="studio-card flex flex-wrap items-center justify-between gap-2.5 border-rose-500/35 bg-rose-500/5 px-3.5 py-2.5 text-xs"
+          >
+            <p className="min-w-0 flex-1 truncate font-bold text-[var(--studio-ink)]">
+              <span className="font-black text-rose-600 dark:text-rose-300">خطأ باك سابق: </span>
+              <span>{errBac.titre} — راجع «{titreLeconCible}»</span>
+            </p>
+            {leconCibleId && (
+              <button
+                type="button"
+                data-testid="btn-unit-bac-error-lesson"
+                onClick={() => {
+                  sonClic();
+                  onOuvrirItem({ type: 'lecon', id: leconCibleId });
+                }}
+                className="studio-btn-quiet shrink-0 border-rose-500/35 px-3 py-1 text-[11px] font-black text-[var(--studio-ink)]"
+              >
+                افتح الدرس ←
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* الخريطة التفاعلية الخاصة بهذه الوحدة فقط: المجسّم الطافي المستيقظ بالألوان + أزرار ADN/الورقة/الأرض */}
       <UnitReelCard
@@ -763,7 +810,7 @@ export default function UnitStudioWorkspace({
                 role="status"
                 className="rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3 py-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-300"
               >
-                ترتيب دقيق 100% — هذه السلسلة أصبحت ثابتة في ذهنك.
+                ترتيب دقيق <BdiLtr>100%</BdiLtr> — هذه السلسلة أصبحت ثابتة في ذهنك.
               </p>
             )}
           </div>
@@ -843,7 +890,7 @@ export default function UnitStudioWorkspace({
             </span>
             <div>
               <h2 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
-                اختبار جاهزية الفرض (10 د)
+                اختبار جاهزية الفرض (<BdiLtr>10</BdiLtr> د)
               </h2>
               <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">
                 سؤال درس (<BdiLtr>5 ن</BdiLtr>) + سؤال وثيقة (<BdiLtr>5 ن</BdiLtr>) · كل خطأ يُسجَّل تلقائيًا للمراجعة
@@ -856,7 +903,7 @@ export default function UnitStudioWorkspace({
               data-testid="unit-controle10-badge"
               className="studio-brass-tag tnum px-2.5 py-1 text-xs font-black"
             >
-              آخر نتيجة: <BdiLtr>{nb(dernierScore10)}/10</BdiLtr>
+              آخر نتيجة: <BdiLtr>{`${nb(dernierScore10)}/10`}</BdiLtr>
             </span>
           )}
         </div>
@@ -872,7 +919,13 @@ export default function UnitStudioWorkspace({
             }}
             className="studio-cta-primary w-full text-xs sm:text-sm"
           >
-            <span>{dernierScore10 !== null ? 'أعد اختبار جاهزية الفرض (/10)' : 'ابدأ اختبار جاهزية الفرض (/10)'}</span>
+            <span>
+              {dernierScore10 !== null ? (
+                <>أعد اختبار جاهزية الفرض (<BdiLtr>/10</BdiLtr>)</>
+              ) : (
+                <>ابدأ اختبار جاهزية الفرض (<BdiLtr>/10</BdiLtr>)</>
+              )}
+            </span>
             <span aria-hidden="true">←</span>
           </button>
         ) : (
@@ -938,7 +991,7 @@ export default function UnitStudioWorkspace({
                           : 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-200'
                       }`}
                     >
-                      {bon ? 'صحيح (+5 ن): ' : 'سُجّل في سجل الأخطاء — '}
+                      {bon ? <>صحيح (<BdiLtr>+5 ن</BdiLtr>): </> : 'سُجّل في سجل الأخطاء — '}
                       {q.explication}
                     </p>
                   )}
@@ -955,7 +1008,7 @@ export default function UnitStudioWorkspace({
                   <p className="text-xs font-black text-[var(--studio-ink)]">
                     نتيجتك في اختبار الفرض:{' '}
                     <BdiLtr className="text-[var(--studio-emerald)]">
-                      {nb(scoreControleActuel)}/10
+                      {`${nb(scoreControleActuel)}/10`}
                     </BdiLtr>
                   </p>
                   <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">

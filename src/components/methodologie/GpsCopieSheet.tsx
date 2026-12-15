@@ -11,6 +11,7 @@ import {
   type GpsDocId,
   type GpsVerbeId,
 } from '../../data/methodologie/academie8Min';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import { enregistrerUtilisationGps } from '../../utils/methodoStore';
 import { sonClic, sonJuste } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
@@ -29,6 +30,8 @@ export default function GpsCopieSheet({
   const [verbeId, setVerbeId] = useState<GpsVerbeId>('hallil');
   const [docId, setDocId] = useState<GpsDocId>('courbe');
   const [coches, setCoches] = useState<Record<string, boolean>>({});
+
+  useOverlayBackGuard(ouvert, onFermer);
 
   useEffect(() => {
     if (!ouvert) return;

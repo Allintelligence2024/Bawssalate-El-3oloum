@@ -283,14 +283,14 @@ export function repondreTuteurMoustakchif(
     const lignes = [
       `قراءة سريعة لوضعك الحالي — ${libellePhaseAr(etatEleve.phase)}:`,
       `• الدروس المنجزة: ${nb(etatEleve.leconsTerminees)} من أصل ${nb(etatEleve.leconsTotal)} درسًا.`,
-      `• سلسلة الانتظام: ${nb(etatEleve.serieJours)} ${etatEleve.serieJours === 1 ? 'يوم' : 'أيام'}.`,
-      `• مراجعات مستحقّة اليوم: ${nb(etatEleve.rappelsDus.length)}.`,
+      `• محطّات المنهجية: ${nb(etatEleve.methodo.stationsTerminees)} من ${nb(etatEleve.methodo.totalStations)}.`,
+      `• السلسلة النوعية: ${nb(etatEleve.serieQualitative)} ${etatEleve.serieQualitative === 1 ? 'يوم' : 'أيام'}.`,
       etatEleve.joursAvantBac !== null && etatEleve.joursAvantBac >= 0
         ? `• الباقي للبكالوريا: ${nb(etatEleve.joursAvantBac)} يومًا.`
         : '',
-      etatEleve.erreurDominante
-        ? `• الخطأ الأكثر تكرارًا حاليًّا: ${ERROR_TAXONOMY[etatEleve.erreurDominante.code].labelAr}.`
-        : '• لا توجد أخطاء متكرّرة مفتوحة في سجلّك حاليًّا.',
+      etatEleve.erreursActivesLog[0]
+        ? `• أول خطأ مفتوح للإصلاح: ${etatEleve.erreursActivesLog[0].titre}.`
+        : '• لا توجد أخطاء مفتوحة في سجلّك حاليًّا.',
     ].filter(Boolean);
 
     return {

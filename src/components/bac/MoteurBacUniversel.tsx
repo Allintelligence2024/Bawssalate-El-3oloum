@@ -12,7 +12,15 @@ import {
   type ScoreCritereAuto,
 } from '../../utils/scoreAntitricheBac';
 import { sonClic } from '../../utils/son';
+import type { Etat } from '../../types';
+import {
+  reparationBilanEpisodeBac,
+  type CibleBoussole,
+} from '../../utils/invitationMoustakchif';
+import { buildSupportReportUrl } from '../../config/support';
+import { getSupportCode, trackTelemetryEvent } from '../../utils/telemetry';
 import { BdiLtr, ScientificText } from '../BdiLtr';
+import BandeauBoussole from '../BandeauBoussole';
 import GrilleCorrection025 from './GrilleCorrection025';
 import CauseEffectMatrix from './ateliers/CauseEffectMatrix';
 import ClozeBankGlobal from './ateliers/ClozeBankGlobal';
@@ -44,6 +52,8 @@ interface Props {
   nomEpisode?: string;
   onExerciceSuivant?: () => void;
   onTerminerAujourdhui?: () => void;
+  onReparerCibleBoussole?: (cible: CibleBoussole) => void;
+  etat?: Etat;
 }
 
 type SousPhase = 'atelier' | 'pause' | 'bareme' | 'bilan';
@@ -60,6 +70,8 @@ export default function MoteurBacUniversel({
   nomEpisode,
   onExerciceSuivant,
   onTerminerAujourdhui,
+  onReparerCibleBoussole,
+  etat,
 }: Props) {
   const rappel20s = useMemo(() => obtenirRappelCours20s(spec.uniteId), [spec.uniteId]);
 
@@ -178,6 +190,20 @@ export default function MoteurBacUniversel({
       0,
     );
     const plein = Object.values(bilanEx.parQuestion).reduce((acc, item) => acc + item.plein, 0);
+    const maxQuestion = qGrille.criteres.reduce((acc, c) => acc + c.points, 0);
+    const obtenuQuestion = Object.values(bilanQ.criteres).reduce((acc, c) => acc + c.pointsObtenus, 0);
+    const scorePctQuestion = maxQuestion > 0 ? Math.round((obtenuQuestion / maxQuestion) * 100) : 0;
+    const attemptsQuestion = essaisCumules.length > 0 ? Math.max(1, ...essaisCumules) : 1;
+    trackTelemetryEvent('bac_answer', {
+      sujetId: sujet.id,
+      exercice: exercice.numero,
+      questionId: question.id,
+      atelier: question.ateliers[0]?.kind ?? 'atelier',
+      scorePct: scorePctQuestion,
+      attempts: attemptsQuestion,
+      competence: compQuestion,
+    });
+
     onScoreAutoChange?.({
       noteObtenue: bilanEx.noteObtenue,
       bareme: bilanEx.bareme,
@@ -391,19 +417,79 @@ export default function MoteurBacUniversel({
         />
       )}
 
-      {sousPhase === 'bilan' && (
-        <GrilleCorrection025
-          grille={grille025}
-          pointsCoches={{}}
-          onBasculerCritere={() => {}}
-          lectureSeule
-          scoresAuto={scoresAuto}
-          variante="microTache"
-          nomEpisode={nomEpisode}
-          onExerciceSuivant={onExerciceSuivant}
-          onTerminerAujourdhui={onTerminerAujourdhui}
-        />
-      )}
+      {sousPhase === 'bilan' && (() => {
+        // حساب الخطأ الأكثر كلفة في الجلسة لعرض رابط إصلاح واحد ذكي فقط في شاشة الحصيلة النهائية
+        const bilanEx = calculerScoreGrilleAntitriche(grille025, scoresAuto);
+        let pirePerte = -1;
+        let competencePire: CompetenceONEC | 'notion_unite' =
+          exercice.numero === 1 ? 'texte' : exercice.numero === 2 ? 'documents' : 'demarche';
+
+        for (const qSpec of spec.questions) {
+          const sec = grille025.sections.find((s) => s.partieIndex === qSpec.partieIndex);
+          const qG = sec?.questions.find((item) => item.consigneIndex === qSpec.consigneIndex);
+          if (!qG) continue;
+          const qScore = bilanEx.parQuestion[qG.cle];
+          if (!qScore) continue;
+          const perte = qScore.max - qScore.obtenu;
+          if (perte > pirePerte && perte > 0) {
+            pirePerte = perte;
+            const compAtelier = qSpec.ateliers[0]?.competence;
+            competencePire =
+              compAtelier ??
+              (exercice.numero === 1 && qSpec.partieIndex === 0 ? 'notion_unite' : competencePire);
+          }
+        }
+
+        const lienReparation =
+          onReparerCibleBoussole && bilanEx.noteObtenue < bilanEx.bareme
+            ? reparationBilanEpisodeBac({
+                uniteId: spec.uniteId,
+                competenceDominante: competencePire,
+                noteObtenue: bilanEx.noteObtenue,
+                bareme: bilanEx.bareme,
+                etat,
+              })
+            : null;
+
+        return (
+          <div className="space-y-3">
+            <GrilleCorrection025
+              grille={grille025}
+              pointsCoches={{}}
+              onBasculerCritere={() => {}}
+              lectureSeule
+              scoresAuto={scoresAuto}
+              variante="microTache"
+              nomEpisode={nomEpisode}
+              onExerciceSuivant={onExerciceSuivant}
+              onTerminerAujourdhui={onTerminerAujourdhui}
+            />
+            {lienReparation && onReparerCibleBoussole && (
+              <BandeauBoussole
+                variante="bilan"
+                titre={lienReparation.titre}
+                libelleCta={lienReparation.libelleCta}
+                cible={lienReparation.cible}
+                onLancerCible={onReparerCibleBoussole}
+              />
+            )}
+            <div className="pt-1 text-center">
+              <a
+                href={buildSupportReportUrl({
+                  screen: 'bac',
+                  sujetId: sujet.id,
+                  ex: exercice.numero,
+                  supportCode: getSupportCode(),
+                })}
+                data-testid="bac-bilan-report-link"
+                className="inline-flex min-h-[36px] items-center justify-center text-[11.5px] font-bold text-[var(--studio-ink-muted)] underline-offset-4 transition hover:text-[var(--studio-emerald)] hover:underline"
+              >
+                هل لاحظت خطأً علميًا؟ أبلغ عنه
+              </a>
+            </div>
+          </div>
+        );
+      })()}
 
       {tiroirCoursModal &&
         (typeof document !== 'undefined' ? createPortal(tiroirCoursModal, document.body) : tiroirCoursModal)}

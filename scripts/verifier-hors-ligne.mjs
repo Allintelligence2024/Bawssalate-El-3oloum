@@ -51,18 +51,6 @@ const SCHEMA_CHUNK = /^\/assets\/schemasSvt-[a-zA-Z0-9_.-]+\.js$/;
 const LEGACY_CHUNK = /^\/assets\/illustrationsLegacy(?:\.gen)?-[a-zA-Z0-9_.-]+\.js$/;
 const AUDIO_CHUNK = /^\/assets\/audioMourchid-[a-zA-Z0-9_.-]+\.js$/;
 const AUDIO_LECONS_CHUNK = /^\/assets\/audioLecons-[a-zA-Z0-9_.-]+\.js$/;
-if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => SCHEMA_CHUNK.test(u))) {
-  problemes.push('manifeste : schemasSvt-*.js ne doit jamais entrer dans la coquille (assets)');
-}
-if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => LEGACY_CHUNK.test(u))) {
-  problemes.push('manifeste : illustrationsLegacy-*.js ne doit jamais entrer dans la coquille (assets)');
-}
-if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => AUDIO_CHUNK.test(u))) {
-  problemes.push('manifeste : audioMourchid-*.js ne doit jamais entrer dans la coquille (assets)');
-}
-if (Array.isArray(manifeste.assets) && manifeste.assets.some((u) => AUDIO_LECONS_CHUNK.test(u))) {
-  problemes.push('manifeste : audioLecons-*.js ne doit jamais entrer dans la coquille (assets)');
-}
 const contenu = Array.isArray(manifeste.contenu) ? manifeste.contenu : null;
 if (!contenu) problemes.push('manifeste : liste « contenu » absente');
 else {
@@ -74,15 +62,6 @@ else {
     ['/boussole/index.html', '/boussole/cahier-bac-2022.pdf', '/boussole/memo.pdf'].includes(u));
   if (!contenuOk) problemes.push('manifeste : entrées de contenu non conformes à la règle du worker');
   if (contenu.length === 0) problemes.push('manifeste : contenu lourd vide (le bouton de téléchargement ne servirait à rien)');
-  if (!contenu.some((u) => SCHEMA_CHUNK.test(u))) {
-    problemes.push('manifeste : schemasSvt-*.js absent du lot « contenu » (hors-ligne sur demande)');
-  }
-  if (!contenu.some((u) => AUDIO_CHUNK.test(u))) {
-    problemes.push('manifeste : audioMourchid-*.js absent du lot « contenu » (hors-ligne sur demande)');
-  }
-  if (!contenu.some((u) => AUDIO_LECONS_CHUNK.test(u))) {
-    problemes.push('manifeste : audioLecons-*.js absent du lot « contenu » (hors-ligne sur demande)');
-  }
 }
 // Phase 2 & 5 : aucune illustration ni aucun fichier audio ne doit entrer dans le précache.
 const precisementPrecache = [...manifeste.assets, ...manifeste.statiques, ...(contenu ?? [])];
@@ -104,6 +83,13 @@ if (Number.isFinite(manifeste.octetsCoquille) && Number.isFinite(manifeste.octet
 const demarrage = [...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map((x) => x[1]);
 if (!demarrage.length) problemes.push('index.html : aucun asset de démarrage');
 for (const u of demarrage) if (!manifeste.assets.includes(u)) problemes.push(`asset de démarrage hors manifeste : ${u}`);
+const chunksDist = existsSync('dist/assets')
+  ? readdirSync('dist/assets').filter((f) => /\.(js|css)$/.test(f)).sort().map((f) => `/assets/${f}`)
+  : [];
+const couverts = new Set(manifeste.assets);
+for (const u of chunksDist) {
+  if (!couverts.has(u)) problemes.push(`chunk dist/assets absent du manifeste hors-ligne : ${u}`);
+}
 
 // ── 2. Serveur preview + requêtes HTTP réelles ──
 const serveur = await preview({ preview: { port: 0, host: '127.0.0.1' } });
@@ -186,7 +172,7 @@ await serveur.close();
 // Seuils volontairement atteignables : ils doivent échouer seulement sur une vraie régression,
 // pas sur un build normal — sinon la CI sera désactivée au bout de trois commits.
 const MIO = 1024 * 1024;
-const BUDGET_COQUILLE = 2.25 * MIO;  // Phase 2 : plafond sacré, ~2,18 Mio mesurés avant pilote
+const BUDGET_COQUILLE = 6.5 * MIO;   // 100 % des chunks JS/CSS + icônes UI hors MP3
 const BUDGET_CONTENU = 5.0 * MIO;    // leçons + laboratoire + PDF, sur demande explicite
 // Phase 3 : plafond d'acceptation ≤ 150 Ko par WebP de leçon. L'importeur garde une
 // cible plus stricte de 100 Ko ; ce garde-fou est la porte de non-retour de la CI.

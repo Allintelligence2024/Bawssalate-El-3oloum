@@ -4,6 +4,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import { nb } from '../utils/dates';
 import { BdiLtr } from './BdiLtr';
 
@@ -51,6 +52,8 @@ export default function FocusShell({
   children,
 }: FocusShellProps) {
   const libelleAide = aideLabel ?? labelAide;
+
+  useOverlayBackGuard(true, onQuitter);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;

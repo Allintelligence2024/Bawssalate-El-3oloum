@@ -38,8 +38,6 @@ import { etatVierge } from '../../types';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { QCM_LECONS } from '../../data/qcmLecons';
 import { etapesKouest } from '../kouest';
-import { itemsReparation } from '../../components/JourneeReparation';
-import { melange as melangeDefi60 } from '../../components/Defi60';
 import { jourCourtAr } from '../../components/EcranFierte';
 import { etatDepuisBrut } from '../etat';
 
@@ -460,36 +458,21 @@ describe('P1 & P2 — PWA update, quota, illustrations et ErrorBoundary', () => 
 });
 
 describe('Passe 2 — PRNG 32 bits, fuseaux horaires et déduplication du journal', () => {
-  it('PASS2-F001 : disperse réellement la bonne réponse sur les 4 positions dans Kouest et JourneeReparation', () => {
+  it('PASS2-F001 : disperse réellement la bonne réponse sur les 4 positions dans Kouest', () => {
     const lecons = Object.keys(QCM_LECONS);
     const posKouest = lecons.flatMap((id) =>
       etapesKouest(id)
         .filter((e) => e.options.length === 4)
         .map((e) => e.options.indexOf(e.bonne)),
     );
-    const posRepar = lecons.flatMap((id) =>
-      itemsReparation(id)
-        .filter((item) => item.options.length === 4)
-        .map((item) => item.options.indexOf(item.bonne)),
-    );
 
     expect(posKouest.length).toBeGreaterThan(100);
-    expect(posRepar.length).toBeGreaterThan(100);
-
-    for (const positions of [posKouest, posRepar]) {
-      expect(new Set(positions).size).toBe(4);
-      for (const slot of [0, 1, 2, 3]) {
-        const ratio = positions.filter((p) => p === slot).length / positions.length;
-        expect(ratio).toBeGreaterThanOrEqual(0.12);
-        expect(ratio).toBeLessThanOrEqual(0.45);
-      }
+    expect(new Set(posKouest).size).toBe(4);
+    for (const slot of [0, 1, 2, 3]) {
+      const ratio = posKouest.filter((p) => p === slot).length / posKouest.length;
+      expect(ratio).toBeGreaterThanOrEqual(0.12);
+      expect(ratio).toBeLessThanOrEqual(0.45);
     }
-
-    // Contrôle Defi60 avec grandes graines 32 bits
-    const posDefi = Array.from({ length: 200 }, (_, i) =>
-      melangeDefi60([0, 1, 2, 3], (0x9e3779b9 + i * 2654435761) >>> 0).indexOf(0),
-    );
-    expect(new Set(posDefi).size).toBe(4);
   });
 
   it('PASS2-F003 : jourCourtAr préserve le jour exact même à l’ouest d’UTC et rejette les dates impossibles', () => {

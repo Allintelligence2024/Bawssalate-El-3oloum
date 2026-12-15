@@ -54,6 +54,79 @@ function suivreInscription(reg: ServiceWorkerRegistration): void {
   });
 }
 
+function uniteActivePourPrechauffage(): string {
+  try {
+    const brut = window.localStorage.getItem('murajih_svt_v1');
+    if (brut) {
+      const parsed = JSON.parse(brut) as { onboarding?: { uniteDepart?: string } };
+      const cand = parsed?.onboarding?.uniteDepart;
+      if (typeof cand === 'string' && /^u(?:[1-9]|1[01])$/.test(cand)) return cand;
+    }
+  } catch {
+    // تجاهل
+  }
+  return 'u1';
+}
+
+function economieDonneesActive(): boolean {
+  try {
+    if (window.localStorage.getItem('kunz_data_saver') === '1') return true;
+  } catch {
+    // تجاهل
+  }
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return Boolean(nav.connection?.saveData);
+}
+
+function estHorsLigne(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/**
+ * تسخين خفيف في الخلفية لصور الوحدة النشطة (`lecons/img/*`, `lecons/schemas/*`)
+ * بعد حدث `load` لتفادي الصور المكسورة عند فتح أوّل درس في وضع PWA دون إنترنت،
+ * دون إعاقة الإقلاع أو استهلاك باقة التلميذ عند تفعيل وضع توفير البيانات.
+ */
+export function prechaufferImagesUniteActive(uniteForcee?: string): void {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+  if (estHorsLigne() || economieDonneesActive()) return;
+
+  const uniteId = uniteForcee && /^u(?:[1-9]|1[01])$/.test(uniteForcee)
+    ? uniteForcee
+    : uniteActivePourPrechauffage();
+  const motif = new RegExp(`^/lecons/(?:img|schemas)/(?:d\\d+-)?${uniteId}(?:[-_.]|$)`);
+
+  const lancer = () => {
+    void (async () => {
+      try {
+        if (estHorsLigne() || economieDonneesActive()) return;
+        const res = await fetch('/precache-manifest.json', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const manifest = (await res.json()) as { images?: unknown };
+        if (!Array.isArray(manifest.images)) return;
+        const cibles = manifest.images.filter(
+          (u): u is string => typeof u === 'string' && motif.test(u),
+        );
+        for (const url of cibles) {
+          if (estHorsLigne() || economieDonneesActive()) break;
+          await fetch(url, { credentials: 'same-origin' }).catch(() => {});
+        }
+      } catch {
+        // تسخين اختياري في الخلفية — لا يعطّل التطبيق أبدًا
+      }
+    })();
+  };
+
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+  };
+  if (typeof w.requestIdleCallback === 'function') {
+    w.requestIdleCallback(lancer, { timeout: 4000 });
+  } else {
+    window.setTimeout(lancer, 1500);
+  }
+}
+
 export function enregistrerServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return;
   if (import.meta.env.DEV) return; // في التطوير لا يسجّل (Hot Module Replacement)
@@ -64,9 +137,18 @@ export function enregistrerServiceWorker(): void {
   // reste réservée à une mise à jour acceptée (bandeau → SKIP_WAITING → activation).
   let premierePriseDeControle = !navigator.serviceWorker.controller;
 
+  const prechaufferCoquille = () => {
+    void etatHorsLigne(true, 'coquille')
+      .catch(() => {})
+      .finally(() => {
+        prechaufferImagesUniteActive();
+      });
+  };
+
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (premierePriseDeControle) {
       premierePriseDeControle = false;
+      prechaufferCoquille();
       return;
     }
     if (rechargementEnCours) return;
@@ -76,12 +158,23 @@ export function enregistrerServiceWorker(): void {
     window.location.reload();
   });
 
-  window.addEventListener('load', () => {
+  const inscrire = () => {
     navigator.serviceWorker
       .register('/sw.js')
-      .then(suivreInscription)
+      .then((reg) => {
+        suivreInscription(reg);
+        if (navigator.serviceWorker.controller) {
+          prechaufferCoquille();
+        }
+      })
       .catch((erreur) => console.warn('تعذّر تسجيل عامل الخدمة:', erreur));
-  });
+  };
+
+  if (document.readyState === 'complete') {
+    inscrire();
+  } else {
+    window.addEventListener('load', inscrire, { once: true });
+  }
 }
 
 /** فحص استباقي لمساحة التخزين قبل التنزيل الكامل لتجنّب الفشل الصامت على الهواتف المحدودة. */

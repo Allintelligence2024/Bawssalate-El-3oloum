@@ -10,17 +10,24 @@ import { ICONES_PROGRES } from '../data/progressAssets';
 import { UNITE_PAR_ID } from '../data/programme';
 import type { Etat, FauteCarnet, NoteCarnet } from '../types';
 import { construireArbreAnalyse } from '../utils/arbreAnalyse';
+import { EVENT_BAC_EPISODES_MAJ } from '../utils/bacEpisodes';
 import { formatCourteAr, nb } from '../utils/dates';
 import {
   chargerErrorLog,
   COMPETENCES_ONEC_META,
   erreursActives,
-  estimerNotesParUnite,
   EVENT_ERROR_LOG_MAJ,
   marquerReussiteErreur,
   type BarreRadarONEC,
   type ErrorLogEntry,
 } from '../utils/errorLog';
+import { assemblerEtatEleve, type EtatEleve } from '../utils/etatEleve';
+import {
+  recommandationPrioritaireDirecte,
+  type CibleBoussole,
+  type RecommandationBoussole,
+} from '../utils/invitationMoustakchif';
+import { EVENT_METHODO_V3_MAJ } from '../utils/methodoStore';
 import type { EvaluationsParSujet } from '../utils/profil';
 import { useStats } from '../utils/stats';
 import { BdiLtr } from './BdiLtr';
@@ -46,6 +53,9 @@ interface Props {
   onEffacerCarnet: () => void;
   onExporterCarnet: () => void;
   noteExportCarnet?: string | null;
+  etatEleve?: EtatEleve;
+  prioriteDirecte?: RecommandationBoussole;
+  onLancerCibleBoussole?: (cible: CibleBoussole) => void;
 }
 
 export default function ArbreAnalyse({
@@ -65,32 +75,56 @@ export default function ArbreAnalyse({
   onEffacerCarnet,
   onExporterCarnet,
   noteExportCarnet,
+  etatEleve: etatEleveProp,
+  prioriteDirecte: prioriteDirecteProp,
+  onLancerCibleBoussole,
 }: Props) {
   const stats = useStats();
-  const arbre = useMemo(
-    () => construireArbreAnalyse(etat, stats, evaluationsEntraineur),
-    [etat, stats, evaluationsEntraineur],
-  );
-
   const [errorLog, setErrorLog] = useState<ErrorLogEntry[]>(() => chargerErrorLog());
+  const [revStores, setRevStores] = useState(0);
   const [erreurReessaiId, setErreurReessaiId] = useState<string | null>(null);
   const [choixReessaiIdx, setChoixReessaiIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    const maj = () => setErrorLog(chargerErrorLog());
-    window.addEventListener(EVENT_ERROR_LOG_MAJ, maj);
-    window.addEventListener('storage', maj);
+    const majErreurs = () => {
+      setErrorLog(chargerErrorLog());
+      setRevStores((v) => v + 1);
+    };
+    const majStores = () => setRevStores((v) => v + 1);
+    window.addEventListener(EVENT_ERROR_LOG_MAJ, majErreurs);
+    window.addEventListener(EVENT_METHODO_V3_MAJ, majStores);
+    window.addEventListener(EVENT_BAC_EPISODES_MAJ, majStores);
+    window.addEventListener('storage', majErreurs);
     return () => {
-      window.removeEventListener(EVENT_ERROR_LOG_MAJ, maj);
-      window.removeEventListener('storage', maj);
+      window.removeEventListener(EVENT_ERROR_LOG_MAJ, majErreurs);
+      window.removeEventListener(EVENT_METHODO_V3_MAJ, majStores);
+      window.removeEventListener(EVENT_BAC_EPISODES_MAJ, majStores);
+      window.removeEventListener('storage', majErreurs);
     };
   }, []);
 
   const erreursBoucle = useMemo(() => erreursActives(errorLog), [errorLog]);
-  const estimationUnites = useMemo(
-    () => estimerNotesParUnite(etat, errorLog),
-    [etat, errorLog],
+  const etatEleve = useMemo(() => {
+    void errorLog;
+    void revStores;
+    return etatEleveProp ?? assemblerEtatEleve(etat);
+  }, [etatEleveProp, etat, errorLog, revStores]);
+  const arbre = useMemo(() => {
+    void revStores;
+    return construireArbreAnalyse(etat, stats, evaluationsEntraineur, undefined, etatEleve);
+  }, [etat, stats, evaluationsEntraineur, etatEleve, revStores]);
+  const prioriteDirecte = useMemo(
+    () => prioriteDirecteProp ?? recommandationPrioritaireDirecte(etatEleve, etat),
+    [prioriteDirecteProp, etatEleve, etat],
   );
+  const unitePlusForteMesuree = useMemo(() => {
+    const mesurees = etatEleve.diagnosticUnites.filter((u) => u.mesureReelle && u.scoreReelPct !== null);
+    if (mesurees.length === 0) return null;
+    return [...mesurees].sort(
+      (a, b) => (b.scoreReelPct ?? 0) - (a.scoreReelPct ?? 0) || b.leconsTerminees - a.leconsTerminees,
+    )[0];
+  }, [etatEleve.diagnosticUnites]);
+  const unitePrioritaireDiag = etatEleve.unitePrioritaire;
 
   const [detailCarnet, setDetailCarnet] = useState(() => erreursActives(chargerErrorLog()).length > 0);
   const [confirmeCarnet, setConfirmeCarnet] = useState(false);
@@ -105,6 +139,10 @@ export default function ArbreAnalyse({
   );
 
   function lancerActionRecommandee(): void {
+    if (onLancerCibleBoussole) {
+      onLancerCibleBoussole(prioriteDirecte.cible);
+      return;
+    }
     const act = arbre.priorites.actionRecommandee;
     if (act.type === 'revision' && act.lessonIds?.length) {
       onDemarrerRevision(act.lessonIds);
@@ -142,7 +180,11 @@ export default function ArbreAnalyse({
   return (
     <div className="space-y-5" data-testid="arbre-analyse-dashboard">
       {/* ═══ 1. بطاقة بطل المستكشف الحيّة ═══ */}
-      <HeroProgression racine={arbre.racine} onOuvrirFiche={onOuvrirFiche} />
+      <HeroProgression
+        racine={arbre.racine}
+        etatEleve={etatEleve}
+        onOuvrirFiche={onOuvrirFiche}
+      />
 
       {/* ═══ 2. بطاقة الخطوة القادمة + التقدير الواقعي /20 للوحدات + دفتر الأخطاء التفاعلي ═══ */}
       <section
@@ -163,12 +205,12 @@ export default function ArbreAnalyse({
               className="mt-0.5 h-10 w-10 shrink-0 object-contain"
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-extrabold text-forest">خطوتك الأعلى أثرًا الآن</p>
-              <h3 className="font-naskh mt-0.5 text-base font-black text-ink sm:text-lg">
-                {arbre.priorites.actionRecommandee.titre}
+              <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">أولوية بوصلة التوجيه الآن</p>
+              <h3 className="font-naskh mt-0.5 text-base font-black text-[var(--studio-ink)] sm:text-lg">
+                {prioriteDirecte.titre}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                {arbre.priorites.actionRecommandee.detail}
+              <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
+                {prioriteDirecte.corps}
               </p>
             </div>
           </div>
@@ -176,55 +218,74 @@ export default function ArbreAnalyse({
           <button
             type="button"
             onClick={lancerActionRecommandee}
-            data-testid="btn-progress-next-step"
+            data-testid="btn-fix-weakness-now"
             className="progress-cta-emerald inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-5 text-sm font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 sm:w-auto"
           >
             <span className="progress-cta-shine" aria-hidden="true" />
-            <span className="relative z-10">نفّذ الخطوة ←</span>
+            <span className="relative z-10">أصلح نقطة الضعف الآن ←</span>
           </button>
         </div>
 
-        {/* التقدير الواقعي /20 حسب الوحدة: وحدتك الأقوى + أولويتك قبل الفرض */}
+        {/* التشخيص الصادق لكلّ وحدة (دون نسب مخترعة: «لم يبدأ» عند غياب القياس الحقيقي) */}
         <div
           className="mt-4 grid gap-2.5 sm:grid-cols-2"
           data-testid="unit-estimate-20-strip"
         >
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-forest/20 bg-sage-soft/55 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-forest">وحدتك الأقوى</p>
-              <p className="mt-0.5 truncate text-xs font-bold text-ink">
-                الوحدة {nb(estimationUnites.plusForte.numero)} · {estimationUnites.plusForte.titre}
+              <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">وحدتك الأقوى</p>
+              <p className="mt-0.5 truncate text-xs font-bold text-[var(--studio-ink)]">
+                {unitePlusForteMesuree
+                  ? `الوحدة ${nb(unitePlusForteMesuree.numero)} · ${unitePlusForteMesuree.titre}`
+                  : 'لا قياس حقيقي بعد'}
               </p>
             </div>
-            <span className="tnum shrink-0 rounded-xl border border-forest/25 bg-paper px-2.5 py-1 text-xs font-black text-forest">
-              <BdiLtr>{`${estimationUnites.plusForte.noteSur20.toFixed(1)} / 20`}</BdiLtr>
+            <span
+              data-testid="unit-strongest-status"
+              className="tnum shrink-0 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-2.5 py-1 text-xs font-black text-[var(--studio-emerald)]"
+            >
+              {unitePlusForteMesuree && unitePlusForteMesuree.noteReelleSur20 !== null ? (
+                <BdiLtr>{`${unitePlusForteMesuree.noteReelleSur20.toFixed(1)} / 20`}</BdiLtr>
+              ) : (
+                'لم يبدأ'
+              )}
             </span>
           </div>
 
           <button
             type="button"
             data-testid="btn-priority-unit-jump"
-            onClick={() => ouvrirUnite(estimationUnites.priorite.uniteId)}
-            className="flex items-center justify-between gap-2 rounded-2xl border border-honey-line bg-honey-soft/55 px-3.5 py-2.5 text-right transition hover:border-amber-500/70 active:scale-[0.99]"
+            onClick={() => ouvrirUnite(unitePrioritaireDiag.uniteId)}
+            className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3.5 py-2.5 text-right transition hover:border-amber-500/70 active:scale-[0.99]"
           >
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-honey-ink">
-                أولويتك قبل الفرض · افتحها ←
+              <p className="text-[11px] font-extrabold text-[var(--studio-brass)]">
+                أولويتك الآن · افتحها ←
               </p>
-              <p className="mt-0.5 truncate text-xs font-bold text-ink">
-                الوحدة {nb(estimationUnites.priorite.numero)} · {estimationUnites.priorite.titre}
+              <p className="mt-0.5 truncate text-xs font-bold text-[var(--studio-ink)]">
+                الوحدة {nb(unitePrioritaireDiag.numero)} · {unitePrioritaireDiag.titre}
               </p>
             </div>
-            <span className="tnum shrink-0 rounded-xl border border-honey-line bg-paper px-2.5 py-1 text-xs font-black text-honey-ink">
-              <BdiLtr>{`${estimationUnites.priorite.noteSur20.toFixed(1)} / 20`}</BdiLtr>
+            <span
+              data-testid="unit-priority-status"
+              className="tnum shrink-0 rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-surface)] px-2.5 py-1 text-xs font-black text-[var(--studio-brass)]"
+            >
+              {unitePrioritaireDiag.mesureReelle && unitePrioritaireDiag.noteReelleSur20 !== null ? (
+                <span>
+                  {unitePrioritaireDiag.libelleStatut} ·{' '}
+                  <BdiLtr>{`${unitePrioritaireDiag.noteReelleSur20.toFixed(1)}/20`}</BdiLtr>
+                </span>
+              ) : (
+                unitePrioritaireDiag.libelleStatut
+              )}
             </span>
           </button>
         </div>
 
         {/* شريط دفتر الأخطاء القابل لإعادة المحاولة + الملاحظات */}
-        <div className="mt-4 border-t border-line/70 pt-3">
+        <div className="mt-4 border-t border-[var(--studio-border)] pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="tnum text-xs font-bold text-ink-soft">
+            <p className="tnum text-xs font-bold text-[var(--studio-ink-muted)]">
               سجلّ الأخطاء المنهجية ({nb(totalErreursVisibles)}) · ملاحظاتي ({nb(notes.length)})
             </p>
             <div className="flex items-center gap-2">
@@ -232,7 +293,7 @@ export default function ArbreAnalyse({
                 <button
                   type="button"
                   onClick={onOuvrirDiagnostic}
-                  className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-forest transition-colors hover:bg-sage-soft/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                  className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-[var(--studio-emerald)] transition-colors hover:bg-[var(--studio-emerald-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                 >
                   اختبار التموضع
                 </button>
@@ -242,7 +303,7 @@ export default function ArbreAnalyse({
                 data-testid="btn-toggle-error-notebook"
                 onClick={() => setDetailCarnet((v) => !v)}
                 aria-expanded={detailCarnet}
-                className="inline-flex min-h-[36px] items-center gap-2 rounded-xl border border-line bg-paper px-3 text-xs font-extrabold text-ink-soft transition-colors hover:border-forest hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                className="studio-btn-quiet min-h-[36px] px-3 text-xs font-extrabold text-[var(--studio-ink-muted)] hover:text-[var(--studio-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               >
                 <span>{detailCarnet ? 'إخفاء السجلّ' : 'سجلّ الأخطاء والملاحظات'}</span>
                 <span
@@ -260,10 +321,10 @@ export default function ArbreAnalyse({
                 {/* دفتر الأخطاء التفاعلي (errorLog المشترك) مع زر «أعد المحاولة الآن» */}
                 <div
                   data-testid="actionable-error-notebook"
-                  className="rounded-2xl border border-line bg-paper p-3.5"
+                  className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-ink">
+                    <p className="text-xs font-extrabold text-[var(--studio-ink)]">
                       سجلّ الأخطاء المنهجية (تُزال فور إتقانها)
                     </p>
                     {fautes.length > 0 && (
@@ -271,7 +332,7 @@ export default function ArbreAnalyse({
                         <button
                           type="button"
                           onClick={onExporterCarnet}
-                          className="btn-mini min-h-[36px] text-xs"
+                          className="studio-btn-quiet min-h-[36px] px-2.5 text-xs"
                         >
                           تصدير
                         </button>
@@ -279,7 +340,7 @@ export default function ArbreAnalyse({
                           <button
                             type="button"
                             onClick={() => setConfirmeCarnet(true)}
-                            className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-clay hover:bg-clay-soft/40"
+                            className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-[var(--studio-danger-ink)] hover:bg-[var(--studio-danger-bg)]"
                           >
                             مسح
                           </button>
@@ -290,7 +351,7 @@ export default function ArbreAnalyse({
                               setConfirmeCarnet(false);
                               onEffacerCarnet();
                             }}
-                            className="min-h-[36px] rounded-xl bg-clay px-3 text-xs font-bold text-paper"
+                            className="min-h-[36px] rounded-xl bg-rose-600 px-3 text-xs font-bold text-white"
                           >
                             تأكيد المسح
                           </button>
@@ -302,14 +363,14 @@ export default function ArbreAnalyse({
                   {noteExportCarnet && (
                     <p
                       role="status"
-                      className="mt-2 rounded-xl border border-forest bg-sage px-3 py-2 text-xs font-bold text-forest-deep"
+                      className="mt-2 rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-3 py-2 text-xs font-bold text-[var(--studio-success-ink)]"
                     >
                       {noteExportCarnet}
                     </p>
                   )}
 
                   {erreursBoucle.length === 0 && fautes.length === 0 ? (
-                    <p className="mt-2 text-xs text-mute">
+                    <p className="mt-2 text-xs text-[var(--studio-ink-muted)]">
                       لا أخطاء نشطة حاليًا — كل خطأ تقع فيه في الباك أو الوحدات أو المنهجية يُحفظ هنا لتصحيحه وإزالته.
                     </p>
                   ) : (
@@ -321,36 +382,36 @@ export default function ArbreAnalyse({
                           <li
                             key={err.id}
                             data-testid={`error-notebook-item-${err.id}`}
-                            className="rounded-xl border border-rose-500/30 bg-cream/70 p-3"
+                            className="rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-surface-muted)] p-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="rounded-md bg-rose-500/12 px-2 py-0.5 text-[10.5px] font-black text-rose-700 dark:text-rose-300">
+                              <span className="rounded-md bg-[var(--studio-danger-bg)] px-2 py-0.5 text-[10.5px] font-black text-[var(--studio-danger-ink)]">
                                 {COMPETENCES_ONEC_META[err.competence].titre}
                               </span>
                               {UNITE_PAR_ID[err.uniteId] && (
-                                <span className="text-[10.5px] font-bold text-mute">
+                                <span className="text-[10.5px] font-bold text-[var(--studio-ink-muted)]">
                                   الوحدة {nb(UNITE_PAR_ID[err.uniteId].numero)} · {UNITE_PAR_ID[err.uniteId].titre}
                                 </span>
                               )}
                             </div>
 
-                            <p className="mt-1.5 text-xs font-black text-ink">{err.titre}</p>
-                            <p className="mt-1 text-xs leading-relaxed text-ink-soft">{err.detail}</p>
+                            <p className="mt-1.5 text-xs font-black text-[var(--studio-ink)]">{err.titre}</p>
+                            <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">{err.detail}</p>
 
                             {ouvert ? (
                               <div
                                 data-testid={`error-retry-box-${err.id}`}
-                                className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5"
+                                className="mt-2.5 space-y-2 border-t border-[var(--studio-border)] pt-2.5"
                               >
                                 {err.piege && (
-                                  <p className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-ink">
+                                  <p className="rounded-lg border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]">
                                     قاعدة التصحيح: {err.piege}
                                   </p>
                                 )}
 
                                 {aQuestion && err.choixReessai ? (
                                   <div className="space-y-1.5">
-                                    <p className="text-xs font-extrabold text-ink">
+                                    <p className="text-xs font-extrabold text-[var(--studio-ink)]">
                                       {err.questionReessai}
                                     </p>
                                     {err.choixReessai.map((ch, idx) => {
@@ -365,8 +426,8 @@ export default function ArbreAnalyse({
                                           }}
                                           className={`w-full rounded-xl border px-3 py-2 text-right text-xs font-bold transition ${
                                             choixReessaiIdx === idx && !estBon
-                                              ? 'border-rose-500 bg-rose-500/12 text-rose-700'
-                                              : 'border-line bg-paper text-ink hover:border-forest'
+                                              ? 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]'
+                                              : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-emerald)]'
                                           }`}
                                         >
                                           {ch}
@@ -394,7 +455,7 @@ export default function ArbreAnalyse({
                                     setErreurReessaiId(err.id);
                                     setChoixReessaiIdx(null);
                                   }}
-                                  className="min-h-[34px] rounded-xl border border-forest/35 bg-sage-soft px-3 text-xs font-black text-forest-deep transition hover:border-forest"
+                                  className="min-h-[34px] rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-black text-[var(--studio-success-ink)] transition hover:border-[var(--studio-emerald)]"
                                 >
                                   أعد المحاولة الآن ←
                                 </button>
@@ -407,13 +468,13 @@ export default function ArbreAnalyse({
                       {fautes.slice(0, 6).map((f) => (
                         <li
                           key={f.id}
-                          className="rounded-xl border border-line bg-cream/60 p-2.5"
+                          className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] p-2.5"
                         >
-                          <p className="text-[11px] font-bold text-clay">
+                          <p className="text-[11px] font-bold text-[var(--studio-danger-ink)]">
                             {f.contexte} · اخترت: {f.donne}
                           </p>
-                          <p className="mt-1 text-xs leading-relaxed text-ink">{f.diagnostic}</p>
-                          <p className="mt-1 text-[10px] text-mute">
+                          <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink)]">{f.diagnostic}</p>
+                          <p className="mt-1 text-[10px] text-[var(--studio-ink-muted)]">
                             {formatCourteAr(f.ts.slice(0, 10))}
                           </p>
                         </li>
@@ -424,20 +485,20 @@ export default function ArbreAnalyse({
 
                 {/* ملاحظاتي */}
                 {notes.length > 0 && (
-                  <div className="rounded-2xl border border-line bg-paper p-3.5">
-                    <p className="text-xs font-extrabold text-ink">ملاحظاتي المحفوظة</p>
+                  <div className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3.5">
+                    <p className="text-xs font-extrabold text-[var(--studio-ink)]">ملاحظاتي المحفوظة</p>
                     <ul className="mt-2 space-y-2">
                       {notes.map((n: NoteCarnet) => (
                         <li
                           key={n.id}
-                          className="flex items-start justify-between gap-2 rounded-xl border border-line bg-cream/60 p-2.5"
+                          className="flex items-start justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] p-2.5"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-ink">
+                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--studio-ink)]">
                               {n.texte}
                             </p>
                             {n.ts && (
-                              <p className="mt-1 text-[10px] text-mute">
+                              <p className="mt-1 text-[10px] text-[var(--studio-ink-muted)]">
                                 {formatCourteAr(n.ts.slice(0, 10))}
                               </p>
                             )}
@@ -446,7 +507,7 @@ export default function ArbreAnalyse({
                             type="button"
                             onClick={() => onSupprimerNote(n.id)}
                             aria-label="حذف الملاحظة"
-                            className="min-h-[36px] min-w-[36px] shrink-0 text-xs font-bold text-mute hover:text-clay"
+                            className="min-h-[36px] min-w-[36px] shrink-0 text-xs font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-danger-ink)]"
                           >
                             ✕
                           </button>
@@ -474,6 +535,7 @@ export default function ArbreAnalyse({
       {/* ═══ 4. بطاقات المجالات المصوّرة (3 مجالات ← 11 وحدة) ═══ */}
       <CartesDomaines
         domaines={arbre.domaines}
+        diagnosticParUnite={etatEleve.diagnosticParUnite}
         onOuvrirUnite={ouvrirUnite}
         onAllerExercices={onAllerExercices}
         onDemarrerRevision={onDemarrerRevision}

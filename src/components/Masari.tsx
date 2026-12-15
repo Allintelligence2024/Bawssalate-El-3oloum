@@ -15,6 +15,8 @@ import { ICONES_STUDIO } from '../data/studioAssets';
 import type { Etat } from '../types';
 import { resumerUniteCourante } from '../utils/accueilSimplifie';
 import { nb } from '../utils/dates';
+import { assemblerEtatEleve, type EtatEleve } from '../utils/etatEleve';
+import { EVENT_ERROR_LOG_MAJ } from '../utils/errorLog';
 import { itemFait } from '../utils/moteur';
 import { sonClic } from '../utils/son';
 import { BdiLtr } from './BdiLtr';
@@ -34,6 +36,7 @@ interface Props {
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
   uniteFocus?: string | null;
   passActif?: boolean;
+  etatEleve?: EtatEleve;
 }
 
 const TITRES_COURTS_DOMAINES: Record<string, string> = {
@@ -55,7 +58,25 @@ export default function Masari({
   onOuvrirSujetBacCible,
   uniteFocus,
   passActif = false,
+  etatEleve: etatEleveProp,
 }: Props) {
+  const [erreurTick, setErreurTick] = useState(0);
+  useEffect(() => {
+    const onMaj = () => setErreurTick((t) => t + 1);
+    window.addEventListener(EVENT_ERROR_LOG_MAJ, onMaj);
+    window.addEventListener('storage', onMaj);
+    return () => {
+      window.removeEventListener(EVENT_ERROR_LOG_MAJ, onMaj);
+      window.removeEventListener('storage', onMaj);
+    };
+  }, []);
+
+  const etatEleve = useMemo(() => {
+    void erreurTick;
+    return etatEleveProp ?? assemblerEtatEleve(etat);
+  }, [etatEleveProp, etat, erreurTick]);
+
+  const unitePrioritaireId = etatEleve.unitePrioritaire?.uniteId ?? null;
   const uniteLycee = resumerUniteCourante(etat);
   const [uniteOuverte, setUniteOuverte] = useState<string | null>(uniteFocus ?? null);
 
@@ -66,9 +87,12 @@ export default function Masari({
     }
   }
 
-  // نفتح تلقائيًا المجال الذي يحتوي على وحدة الليسي الحالية
+  // نفتح تلقائيًا المجال الذي يحتوي على وحدة الليسي الحالية ومجال الوحدة ذات الأولوية
   const [domainesOuverts, setDomainesOuverts] = useState<Record<string, boolean>>(() => ({
     [uniteLycee.unite.domaineId]: true,
+    ...(etatEleve.unitePrioritaire?.domaineId
+      ? { [etatEleve.unitePrioritaire.domaineId]: true }
+      : {}),
   }));
 
   useEffect(() => {
@@ -127,6 +151,8 @@ export default function Masari({
           uniteId={uniteOuverte}
           etat={etat}
           passActif={passActif}
+          estPrioritaire={uniteOuverte === unitePrioritaireId}
+          erreursBacUnite={etatEleve.diagnosticParUnite[uniteOuverte]?.erreursBacUnite}
           onRetour={() => setUniteOuverte(null)}
           onSelectionnerUnite={ouvrirPageUnite}
           onOuvrirItem={onOuvrirItem}
@@ -361,6 +387,14 @@ export default function Masari({
                                   <span className="font-naskh truncate text-sm font-black text-[var(--studio-ink)] sm:text-[15px]">
                                     الوحدة {nb(unite.numero)} · {unite.titre}
                                   </span>
+                                  {unite.id === unitePrioritaireId && (
+                                    <span
+                                      data-testid="masari-priority-badge"
+                                      className="studio-brass-tag shrink-0 px-2 py-0.5 text-[10px] font-black"
+                                    >
+                                      الأولوية الآن
+                                    </span>
+                                  )}
                                 </div>
                                 <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
                                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -372,6 +406,18 @@ export default function Masari({
                                   <span className="mx-0.5 opacity-50">·</span>
                                   <span>{jalonFait ? 'تمارين الوحدة منجزة' : 'دروس + صوت + تمارين باك'}</span>
                                 </p>
+                                {(() => {
+                                  const errBac = etatEleve.diagnosticParUnite[unite.id]?.erreursBacUnite[0];
+                                  if (!errBac) return null;
+                                  return (
+                                    <p
+                                      data-testid={`masari-bac-error-hint-${unite.id}`}
+                                      className="mt-1 truncate text-[11px] font-bold text-rose-600 dark:text-rose-300"
+                                    >
+                                      تذكير من خطأ باك: {errBac.titre}
+                                    </p>
+                                  );
+                                })()}
                               </div>
                             </div>
 

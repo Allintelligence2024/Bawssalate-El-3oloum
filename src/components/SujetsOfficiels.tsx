@@ -46,6 +46,7 @@ import {
   sauverRepriseBac,
   type CompetenceONEC,
 } from '../utils/errorLog';
+import type { CibleBoussole } from '../utils/invitationMoustakchif';
 import { sonClic } from '../utils/son';
 import { BdiLtr, ScientificText } from './BdiLtr';
 import GrilleCorrection025 from './bac/GrilleCorrection025';
@@ -104,6 +105,8 @@ interface Props {
   onOuvrirGuide?: (sujetId: string) => void;
   travaillees?: Record<string, number>;
   simulationDirecte?: boolean;
+  onReparerCibleBoussole?: (cible: CibleBoussole) => void;
+  onTravailEffectue?: () => void;
 }
 
 export default function SujetsOfficiels({
@@ -123,10 +126,11 @@ export default function SujetsOfficiels({
   onOuvrirGuide,
   travaillees,
   simulationDirecte,
+  onReparerCibleBoussole,
+  onTravailEffectue,
 }: Props) {
   void onOuvrirPasAPas;
   void maitriseSujets;
-  void etat;
   void onPasseOutreSujet;
   void onOuvrirBriques;
   void travaillees;
@@ -291,6 +295,7 @@ export default function SujetsOfficiels({
       toutesCoches: nextCoches,
     });
     setScoresEpisodes(maj);
+    if (score.coches > 0) onTravailEffectue?.();
 
     if (onEvaluerConsigne) {
       for (const sec of grille025.sections) {
@@ -325,6 +330,7 @@ export default function SujetsOfficiels({
       totalIndicateurs: payload.totalCriteres,
     });
     setScoresEpisodes(maj);
+    onTravailEffectue?.();
     if (onEvaluerConsigne) {
       for (const sec of grille025.sections) {
         for (const q of sec.questions) {
@@ -876,6 +882,8 @@ export default function SujetsOfficiels({
                         : undefined
                     }
                     onTerminerAujourdhui={onFermer}
+                    onReparerCibleBoussole={onReparerCibleBoussole}
+                    etat={etat}
                   />
                 </div>
               )

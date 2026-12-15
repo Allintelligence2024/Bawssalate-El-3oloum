@@ -25,6 +25,8 @@ interface Props {
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
   onTravailEffectue?: () => void;
   moduleInitial?: ModuleAcademieActif;
+  onModuleInitialConsomme?: () => void;
+  onStationActiveChange?: (active: boolean) => void;
   ongletTexteSchemaInitial?: 'texte' | 'schema';
   ouvrirGpsInitial?: boolean;
 }
@@ -45,12 +47,28 @@ export default function MethodeExpressPanel({
   onOuvrirSujetBacCible,
   onTravailEffectue,
   moduleInitial = null,
+  onModuleInitialConsomme,
+  onStationActiveChange,
   ongletTexteSchemaInitial = 'texte',
   ouvrirGpsInitial = false,
 }: Props) {
   const [etatMethodo, setEtatMethodo] = useState<EtatMethodoV3>(() => chargerMethodoV3());
   const [moduleActif, setModuleActif] = useState<ModuleAcademieActif>(moduleInitial);
   const [gpsOuvert, setGpsOuvert] = useState(ouvrirGpsInitial);
+
+  useEffect(() => {
+    if (moduleInitial) {
+      setModuleActif(moduleInitial);
+      onModuleInitialConsomme?.();
+    }
+  }, [moduleInitial, onModuleInitialConsomme]);
+
+  useEffect(() => {
+    onStationActiveChange?.(moduleActif !== null || gpsOuvert);
+    return () => {
+      onStationActiveChange?.(false);
+    };
+  }, [moduleActif, gpsOuvert, onStationActiveChange]);
 
   useEffect(() => {
     const rafraichir = () => setEtatMethodo(chargerMethodoV3());

@@ -4,31 +4,47 @@ import { useState } from 'react';
 import { BANNIERES_DOMAINES } from '../../data/progressAssets';
 import type { NoeudDomaineArbre, StatutNoeud } from '../../utils/arbreAnalyse';
 import { nb } from '../../utils/dates';
+import type { DiagnosticUnite, StatutUniteHonnete } from '../../utils/etatEleve';
 import { BdiLtr } from '../BdiLtr';
 
 interface Props {
   domaines: NoeudDomaineArbre[];
+  diagnosticParUnite?: Record<string, DiagnosticUnite>;
   onOuvrirUnite: (uniteId: string) => void;
   onAllerExercices: (uniteId?: string) => void;
   onDemarrerRevision: (lessonIds: string[]) => void;
 }
 
+function classeBadgeHonnete(statut: StatutUniteHonnete): string {
+  if (statut === 'maitrise') {
+    return 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)]';
+  }
+  if (statut === 'moyen') {
+    return 'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]';
+  }
+  if (statut === 'faible') {
+    return 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]';
+  }
+  return 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]';
+}
+
 function pointStatutClass(s: StatutNoeud): string {
   if (s === 'solide') return 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]';
-  if (s === 'fragile') return 'bg-clay';
+  if (s === 'fragile') return 'bg-rose-500';
   if (s === 'en_cours') return 'bg-amber-500';
-  return 'bg-line';
+  return 'bg-[var(--studio-border-strong)]';
 }
 
 function barreUniteClass(s: StatutNoeud): string {
   if (s === 'solide') return 'bg-emerald-500';
-  if (s === 'fragile') return 'bg-clay';
+  if (s === 'fragile') return 'bg-rose-500';
   if (s === 'en_cours') return 'bg-amber-500';
-  return 'bg-forest/35';
+  return 'bg-[var(--studio-emerald)]/35';
 }
 
 export default function CartesDomaines({
   domaines,
+  diagnosticParUnite,
   onOuvrirUnite,
   onAllerExercices,
   onDemarrerRevision,
@@ -45,12 +61,12 @@ export default function CartesDomaines({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
         <div>
-          <p className="text-xs font-extrabold text-forest">مسار البرنامج العلمي</p>
-          <h3 className="font-naskh text-base font-black text-ink">
+          <p className="text-xs font-extrabold text-[var(--studio-emerald)]">مسار البرنامج العلمي</p>
+          <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
             3 مجالات ← 11 وحدة رسمية
           </h3>
         </div>
-        <p className="text-xs font-semibold text-mute">اضغط على أيّ مجال لفتح وحداته</p>
+        <p className="text-xs font-semibold text-[var(--studio-ink-muted)]">اضغط على أيّ مجال لفتح وحداته</p>
       </div>
 
       <div className="space-y-3.5">
@@ -121,7 +137,7 @@ export default function CartesDomaines({
                     </div>
                     <span className="tnum inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-black/25 px-2 py-0.5 text-xs font-extrabold text-emerald-50 backdrop-blur-sm">
                       <BdiLtr className="inline-block whitespace-nowrap">
-                        {nb(dom.terminees)}/{nb(dom.lecons)}
+                        {`${nb(dom.terminees)}/${nb(dom.lecons)}`}
                       </BdiLtr>
                       <span>درس</span>
                     </span>
@@ -147,7 +163,7 @@ export default function CartesDomaines({
                 aria-hidden={!ouvert}
               >
                 <div className="progress-accordion-inner">
-                  <ul className="divide-y divide-line/70 border-t border-line/70 bg-paper px-4 py-1 sm:px-5">
+                  <ul className="divide-y divide-[var(--studio-border)] border-t border-[var(--studio-border)] bg-[var(--studio-surface)] px-4 py-1 sm:px-5">
                     {dom.unites.map((u) => {
                       const pctUnite =
                         u.lecons > 0 ? Math.round((u.terminees / u.lecons) * 100) : 0;
@@ -157,7 +173,7 @@ export default function CartesDomaines({
                           className="flex flex-wrap items-center justify-between gap-3 py-3"
                         >
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span
                                 className={`h-2 w-2 shrink-0 rounded-full ${pointStatutClass(u.statut)}`}
                                 aria-hidden="true"
@@ -167,15 +183,31 @@ export default function CartesDomaines({
                                 tabIndex={ouvert ? 0 : -1}
                                 data-testid={`arbre-unite-${u.uniteId}`}
                                 onClick={() => onOuvrirUnite(u.uniteId)}
-                                className="tnum text-start text-xs font-extrabold text-ink underline-offset-2 transition-colors hover:text-forest hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 rounded-md sm:text-sm"
+                                className="tnum text-start text-xs font-extrabold text-[var(--studio-ink)] underline-offset-2 transition-colors hover:text-[var(--studio-emerald)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 rounded-md sm:text-sm"
                               >
                                 الوحدة {nb(u.numero)} · {u.titre}
                               </button>
+                              {(() => {
+                                const diag = diagnosticParUnite?.[u.uniteId];
+                                const statut: StatutUniteHonnete = diag?.statut ?? 'non_commence';
+                                const libelle = diag?.libelleStatut ?? 'لم يبدأ';
+                                return (
+                                  <span
+                                    data-testid={`unite-statut-honnete-${u.uniteId}`}
+                                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-black ${classeBadgeHonnete(statut)}`}
+                                  >
+                                    <span>{libelle}</span>
+                                    {diag?.mesureReelle && diag.scoreReelPct !== null && (
+                                      <BdiLtr className="tnum">{`${diag.scoreReelPct}%`}</BdiLtr>
+                                    )}
+                                  </span>
+                                );
+                              })()}
                             </div>
 
                             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 ps-4">
                               <div
-                                className="h-1.5 w-20 overflow-hidden rounded-full bg-line/60"
+                                className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--studio-border)]"
                                 aria-hidden="true"
                               >
                                 <div
@@ -185,33 +217,33 @@ export default function CartesDomaines({
                                   }}
                                 />
                               </div>
-                              <div className="tnum flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold text-ink-soft">
+                              <div className="tnum flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
                                 <span className="inline-flex items-center gap-1">
                                   <span>دروس</span>
-                                  <BdiLtr className="font-extrabold text-ink">
-                                    {nb(u.terminees)}/{nb(u.lecons)}
+                                  <BdiLtr className="font-extrabold text-[var(--studio-ink)]">
+                                    {`${nb(u.terminees)}/${nb(u.lecons)}`}
                                   </BdiLtr>
                                 </span>
-                                <span className="text-line" aria-hidden="true">·</span>
+                                <span className="text-[var(--studio-border-strong)]" aria-hidden="true">·</span>
                                 <span className="inline-flex items-center gap-1">
                                   <span>تمارين</span>
-                                  <BdiLtr className="font-extrabold text-ink">
-                                    {nb(u.drillsFaits)}/{nb(u.drillsTotal)}
+                                  <BdiLtr className="font-extrabold text-[var(--studio-ink)]">
+                                    {`${nb(u.drillsFaits)}/${nb(u.drillsTotal)}`}
                                   </BdiLtr>
                                 </span>
                                 {u.derniereNoteReadiness !== null && (
                                   <>
-                                    <span className="text-line" aria-hidden="true">·</span>
+                                    <span className="text-[var(--studio-border-strong)]" aria-hidden="true">·</span>
                                     <span className="inline-flex items-center gap-1">
                                       <span>جاهزية</span>
-                                      <BdiLtr className="font-extrabold text-forest">
-                                        {u.derniereNoteReadiness.toFixed(1)}/20
+                                      <BdiLtr className="font-extrabold text-[var(--studio-emerald)]">
+                                        {`${u.derniereNoteReadiness.toFixed(1)}/20`}
                                       </BdiLtr>
                                     </span>
                                   </>
                                 )}
                                 {u.fragiles.length > 0 && (
-                                  <span className="font-extrabold text-clay">
+                                  <span className="font-extrabold text-[var(--studio-danger-ink)]">
                                     · {nb(u.fragiles.length)} هشّ
                                   </span>
                                 )}
@@ -224,7 +256,7 @@ export default function CartesDomaines({
                               type="button"
                               tabIndex={ouvert ? 0 : -1}
                               onClick={() => onDemarrerRevision(u.fragiles)}
-                              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-clay/35 bg-clay-soft/50 px-3 text-xs font-extrabold text-clay transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] px-3 text-xs font-extrabold text-[var(--studio-danger-ink)] transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                             >
                               ثبّت الآن ←
                             </button>
@@ -233,7 +265,7 @@ export default function CartesDomaines({
                               type="button"
                               tabIndex={ouvert ? 0 : -1}
                               onClick={() => onAllerExercices(u.uniteId)}
-                              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-forest/25 bg-sage-soft/75 px-3 text-xs font-extrabold text-forest-deep transition-all hover:border-forest hover:bg-sage active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                              className="min-h-[38px] shrink-0 whitespace-nowrap rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-extrabold text-[var(--studio-success-ink)] transition-all hover:border-[var(--studio-emerald)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                             >
                               تمارين ←
                             </button>

@@ -10,11 +10,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import SujetsOfficiels from '../components/SujetsOfficiels';
-import MicroNoeuds from '../components/MicroNoeuds';
 import { DUREE_BAC_MIN } from '../utils/simulation';
 import { SUJETS_OFFICIELS } from '../data/sujetsOfficiels';
 import { libelleMission } from '../utils/planDuJour';
-import { migrerEtat } from '../utils/etat';
 
 let root: Root | undefined;
 let zone: HTMLDivElement | undefined;
@@ -70,31 +68,6 @@ describe('durée de l’épreuve — une seule source de vérité', () => {
       }),
     );
     expect(zone!.textContent).not.toContain('بنية الموضوع، لا الموضوع نفسه');
-  });
-});
-
-describe('micro-nœuds — la promesse de 3 minutes est tenue', () => {
-  it('affiche la durée du prochain nœud, pas la séance entière', async () => {
-    const etat = migrerEtat({});
-    const lessonId = 'u1-l1';
-    await monter(
-      createElement(MicroNoeuds, {
-        etat,
-        lessonId,
-        onOuvrirNoeud: () => {},
-        onReparation: () => {},
-        onLireLecon: () => {},
-        onFermer: () => {},
-      }),
-    );
-    const texte = zone!.textContent ?? '';
-    expect(texte).toMatch(/\d+ دقائق الآن/);
-    expect(texte).not.toMatch(/بقيت \d+ دقيقة/);
-    // La séance complète reste annoncée, mais comme information — un seul bouton, une
-    // seule destination (l'ancien doublon ouvrait le même protocole).
-    expect(texte).toContain('الجلسة الكاملة');
-    // …et ce n'est plus un bouton : le libellé n'a pas de destination qui lui soit propre.
-    expect([...zone!.querySelectorAll('button')].some((b) => (b.textContent ?? '').includes('الجلسة الكاملة'))).toBe(false);
   });
 });
 

@@ -12,9 +12,8 @@ const BOUSSOLE = ['/boussole/index.html', '/boussole/cahier-bac-2022.pdf', '/bou
 const COQUILLE = [
   '/icon.svg',
   '/manifest.webmanifest',
+  '/privacy.html',
   '/mascotte.webp',
-  '/guide-clair.webp',
-  '/guide-sombre.webp',
   '/icons/icon-192.webp',
   '/icons/icon-512.webp',
   '/assets/brand/logo-mark.webp',
@@ -26,6 +25,18 @@ const COQUILLE = [
   '/assets/studio/icons/icon-timer.webp',
   '/assets/studio/icons/icon-audio.webp',
   '/assets/studio/icons/icon-rescue.webp',
+  '/assets/progress/domains/domain-1-proteines.webp',
+  '/assets/progress/domains/domain-2-energie.webp',
+  '/assets/progress/domains/domain-3-tectonique.webp',
+  '/assets/progress/icons/icon-compass.webp',
+  '/assets/progress/icons/icon-flame.webp',
+  '/assets/progress/icons/icon-shield.webp',
+  '/assets/progress/icons/icon-trophy.webp',
+  '/assets/progress/ranks/rank-1-debutant.webp',
+  '/assets/progress/ranks/rank-2-explorateur.webp',
+  '/assets/progress/ranks/rank-3-analyste.webp',
+  '/assets/progress/ranks/rank-4-expert.webp',
+  '/assets/progress/ranks/rank-5-champion.webp',
 ];
 const contenuValide = u => typeof u === 'string' &&
   (/^\/lecons\/[a-zA-Z0-9_.-]+\.html$/.test(u) ||
@@ -380,13 +391,30 @@ self.addEventListener('fetch', event => {
   // Ne jamais substituer index.html à une leçon ou à un module absent.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
+    const cached =
+      (await cache.match(request, { ignoreSearch: true, ignoreVary: true })) ||
+      (await cache.match(url.pathname, { ignoreVary: true }));
+    if (cached) {
+      // Illustrations de leçons (/lecons/img/*, /lecons/schemas/*, /mindmap/img/*) :
+      // stratégie stale-while-revalidate (réponse instantanée depuis le cache + mise à jour
+      // silencieuse en arrière-plan hors mode économie 4G).
+      if (illustrationValide(url.pathname) && !economieData4G) {
+        const maj = fetch(request)
+          .then((res) => {
+            if (res && res.status === 200 && typeValide(url.pathname, res)) {
+              return cache.put(url.pathname, res.clone()).catch(() => {});
+            }
+          })
+          .catch(() => {});
+        if (typeof event.waitUntil === 'function') event.waitUntil(maj);
+      }
+      return cached;
+    }
     try {
       const res = await fetch(request);
       const mediaLourd = audioValide(url.pathname) || illustrationValide(url.pathname) || videoProgresValide(url.pathname);
       if (res.status === 200 && typeValide(url.pathname, res) && !request.headers.has('range') && !(economieData4G && mediaLourd)) {
-        await cache.put(request, res.clone()).catch(() => {});
+        await cache.put(url.pathname, res.clone()).catch(() => {});
       }
       return res;
     } catch {

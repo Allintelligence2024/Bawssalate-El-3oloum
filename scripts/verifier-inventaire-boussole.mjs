@@ -47,7 +47,12 @@ export async function verifierInventaire(racine = racineDefaut) {
     }
   }
   await parcourir('modules/boussole/assets');
-  await parcourir('public/boussole');
+  try {
+    await readdir(path.join(racine, 'public/boussole'));
+    await parcourir('public/boussole');
+  } catch {
+    // public/boussole purgé du build (orphelin, 2.10 Mo économisés).
+  }
 
   for (const nom of presents) if (!inscrits.has(nom)) erreurs.push(`Fichier absent de l’inventaire : ${nom}`);
   for (const [nom, empreinte] of inscrits) {

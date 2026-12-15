@@ -97,21 +97,21 @@ export default function LessonCardModal({
 
   const badgeStatut =
     state === 'golden' ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-black text-honey-ink">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-0.5 text-[11px] font-black text-[var(--studio-brass)]">
         <span aria-hidden="true">👑</span>
         <span>باك ذهبي مكتمل</span>
       </span>
     ) : state === 'alive' ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-forest/25 bg-primary-soft px-2.5 py-0.5 text-[11px] font-black text-forest">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-2.5 py-0.5 text-[11px] font-black text-[var(--studio-success-ink)]">
         <span aria-hidden="true">✓</span>
         <span>محطة حيّة ومكتملة</span>
       </span>
     ) : enCours ? (
-      <span className="inline-flex items-center gap-1 rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-black text-honey-ink">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-0.5 text-[11px] font-black text-[var(--studio-brass)]">
         <span>جاري الإنجاز</span>
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-bg px-2.5 py-0.5 text-[11px] font-extrabold text-mute">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
         <span>{estJalon ? 'جسر التتويج' : 'جاهزة للإحياء'}</span>
       </span>
     );
@@ -119,7 +119,7 @@ export default function LessonCardModal({
   const modalContent = (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/60 p-3 backdrop-blur-[2px] sm:items-center"
+      className="studio-modal-backdrop fixed inset-0 z-50 flex items-end justify-center overflow-y-auto p-3 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="masari-card-title"
@@ -127,24 +127,24 @@ export default function LessonCardModal({
         if (e.target === e.currentTarget) onFermer();
       }}
     >
-      <div className="my-auto w-full max-w-[440px] overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl">
+      <div className="my-auto w-full max-w-[440px] overflow-hidden rounded-3xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] shadow-2xl">
         {/* Banner Header */}
         <div
-          className="relative px-4 pb-4 pt-4 text-on-primary"
-          style={{ background: uniteMeta?.bannerBg ?? 'var(--gradient-primary)' }}
+          className="relative px-4 pb-4 pt-4 text-white"
+          style={{ background: uniteMeta?.bannerBg ?? 'var(--studio-hero-bg)' }}
         >
           <button
             type="button"
             onClick={onFermer}
             aria-label="إغلاق بطاقة الدرس"
-            className="absolute left-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-white/18 text-sm font-black text-on-primary transition-colors hover:bg-white/28"
+            className="absolute left-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full bg-white/18 text-sm font-black text-white transition-colors hover:bg-white/28"
           >
             ✕
           </button>
-          <p className="pl-11 text-[11px] font-extrabold text-on-primary/85">
+          <p className="pl-11 text-[11px] font-extrabold text-white/85">
             الوحدة {nb(unite?.numero ?? 1)} · {unite?.titre}
           </p>
-          <h3 id="masari-card-title" className="mt-1 pl-10 text-lg font-black leading-snug text-on-primary">
+          <h3 id="masari-card-title" className="mt-1 pl-10 text-lg font-black leading-snug text-white">
             {titreItem(item)}
           </h3>
         </div>
@@ -157,7 +157,7 @@ export default function LessonCardModal({
               {!estJalon && <RappelBadge progression={progression} />}
             </div>
             {estPrio && (
-              <span className="rounded-full border border-honey-line bg-honey-soft px-2.5 py-0.5 text-[11px] font-extrabold text-honey-ink">
+              <span className="rounded-full border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--studio-brass)]">
                 مهم للباك · أولوية عالية
               </span>
             )}
@@ -167,7 +167,7 @@ export default function LessonCardModal({
             <>
               {state === 'dead' && (
                 <div className="space-y-3">
-                  <p className="text-[13px] font-bold leading-relaxed text-ink-soft">
+                  <p className="text-[13px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
                     {estJalon
                       ? 'اربط كل معارف هذه الوحدة وأجب عن سؤالها المركزي وتجنّب فخاخها الرسمية في جسر الوحدة.'
                       : 'أكمل هذا الدرس التفاعلي لإحياء المحطة وتلوين مجسّم الوحدة ثلاثي الأبعاد.'}
@@ -188,9 +188,9 @@ export default function LessonCardModal({
 
               {state === 'alive' && (
                 <div className="space-y-3">
-                  <p className="text-[13px] font-bold leading-relaxed text-ink-soft">
-                    أحسنت! هذه المحطة <strong className="text-forest">حيّة ومكتملة</strong>. هل أنت مستعد لترقيتها إلى{' '}
-                    <strong className="text-honey-ink">التاج الذهبي للبكالوريا</strong> عبر سؤال تركيبي سريع؟
+                  <p className="text-[13px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
+                    أحسنت! هذه المحطة <strong className="text-[var(--studio-emerald)]">حيّة ومكتملة</strong>. هل أنت مستعد لترقيتها إلى{' '}
+                    <strong className="text-[var(--studio-brass)]">التاج الذهبي للبكالوريا</strong> عبر سؤال تركيبي سريع؟
                   </p>
                   <div className="flex flex-col gap-2">
                     <button
@@ -206,7 +206,7 @@ export default function LessonCardModal({
                     <button
                       type="button"
                       onClick={lancerActionPrincipale}
-                      className="min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-2.5 text-[13px] font-extrabold text-ink transition-colors hover:border-forest/45"
+                      className="studio-btn-quiet min-h-11 w-full rounded-2xl px-4 py-2.5 text-[13px] font-extrabold"
                     >
                       {estJalon ? 'مراجعة جسر الوحدة' : 'مراجعة الدرس الكامل'}
                     </button>
@@ -216,14 +216,14 @@ export default function LessonCardModal({
 
               {state === 'golden' && (
                 <div className="space-y-3">
-                  <div className="rounded-2xl border border-honey-line bg-honey-soft p-3.5 text-center">
+                  <div className="rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-3.5 text-center">
                     <div className="text-2xl" aria-hidden="true">
                       👑
                     </div>
-                    <p className="mt-1 text-[13.5px] font-black text-honey-ink">
+                    <p className="mt-1 text-[13.5px] font-black text-[var(--studio-brass)]">
                       تم إتقان محطة البكالوريا بالذهب!
                     </p>
-                    <p className="mt-0.5 text-[12px] font-bold text-ink-soft">
+                    <p className="mt-0.5 text-[12px] font-bold text-[var(--studio-ink-muted)]">
                       رصيدك في هذا المحور ثابت وجاهز لامتحان علوم الطبيعة والحياة.
                     </p>
                   </div>
@@ -231,7 +231,7 @@ export default function LessonCardModal({
                     <button
                       type="button"
                       onClick={lancerActionPrincipale}
-                      className="min-h-11 w-full rounded-2xl border border-line bg-bg px-4 py-2.5 text-[13px] font-extrabold text-ink transition-colors hover:border-forest/45"
+                      className="studio-btn-quiet min-h-11 w-full rounded-2xl px-4 py-2.5 text-[13px] font-extrabold"
                     >
                       {estJalon ? 'فتح جسر الوحدة للمراجعة' : 'مراجعة الدرس الكامل'}
                     </button>
@@ -241,7 +241,7 @@ export default function LessonCardModal({
                         sonClic();
                         setModeQuiz(true);
                       }}
-                      className="min-h-10 w-full rounded-xl text-[12px] font-bold text-mute hover:text-ink"
+                      className="min-h-10 w-full rounded-xl text-[12px] font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
                     >
                       إعادة اختبار سؤال الباك السريع
                     </button>
@@ -250,7 +250,7 @@ export default function LessonCardModal({
               )}
 
               {!estJalon && (
-                <div className="border-t border-line pt-3">
+                <div className="border-t border-[var(--studio-border)] pt-3">
                   <BoutonMoustakchif
                     question={`اشرح لي درس ${titreItem(item)}`}
                     origine={item.id}
@@ -262,11 +262,11 @@ export default function LessonCardModal({
             </>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-2xl border border-honey-line bg-honey-soft p-3.5">
-                <p className="text-[11px] font-black text-honey-ink">
+              <div className="rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-3.5">
+                <p className="text-[11px] font-black text-[var(--studio-brass)]">
                   تحدي الباك السريع · سؤال تركيبي
                 </p>
-                <p className="mt-1 text-[13.5px] font-extrabold leading-relaxed text-ink">
+                <p className="mt-1 text-[13.5px] font-extrabold leading-relaxed text-[var(--studio-ink)]">
                   {quiz.question}
                 </p>
               </div>
@@ -283,10 +283,10 @@ export default function LessonCardModal({
                       onClick={(e) => choisirOption(idx, e)}
                       className={`w-full rounded-2xl border px-3.5 py-2.5 text-right text-[13px] font-bold leading-snug transition-all ${
                         isCorrectShown
-                          ? 'border-leaf bg-leaf-soft text-forest font-black'
+                          ? 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)] font-black'
                           : isWrongShake
-                            ? 'masari-shake border-error bg-error-soft text-error'
-                            : 'border-line bg-bg text-ink hover:border-forest/50 hover:bg-primary-soft/50'
+                            ? 'masari-shake border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]'
+                            : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink)] hover:border-[var(--studio-emerald)] hover:bg-[var(--studio-emerald-soft)]'
                       }`}
                     >
                       {opt}
@@ -296,13 +296,13 @@ export default function LessonCardModal({
               </div>
 
               {hintVisible && !reussi && (
-                <div className="rounded-xl border border-honey-line bg-honey-soft px-3 py-2 text-[12px] font-bold leading-relaxed text-honey-ink">
+                <div className="rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3 py-2 text-[12px] font-bold leading-relaxed text-[var(--studio-ink)]">
                   تلميح علمي: {quiz.explication}
                 </div>
               )}
 
               {reussi && (
-                <div className="rounded-xl border border-forest/30 bg-primary-soft px-3 py-2 text-[12px] font-black text-forest">
+                <div className="rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-3 py-2 text-[12px] font-black text-[var(--studio-success-ink)]">
                   ✓ إجابة دقيقة! تم تتويج المحطة بالتاج الذهبي للبكالوريا.
                 </div>
               )}
@@ -313,7 +313,7 @@ export default function LessonCardModal({
                   setModeQuiz(false);
                   setHintVisible(false);
                 }}
-                className="w-full py-1.5 text-[12px] font-bold text-mute hover:text-ink"
+                className="w-full py-1.5 text-[12px] font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
               >
                 رجوع إلى تفاصيل المحطة
               </button>

@@ -30,7 +30,9 @@ import {
   bouclierReposDisponibleSemaine,
   jourReposActifAujourdhui,
 } from '../utils/xp';
+import type { RecommandationBoussole } from '../utils/invitationMoustakchif';
 import { BdiLtr } from './BdiLtr';
+import BandeauBoussole from './BandeauBoussole';
 
 interface Props {
   etat: Etat;
@@ -49,7 +51,6 @@ interface Props {
   onOuvrirExamenDemain?: (uniteId?: string) => void;
   onRelancerOnboarding?: () => void;
   onChangerUniteDepart?: (uniteId: string) => void;
-  onDefi60?: () => void;
   onSprint3Min?: (zen?: boolean) => void;
   onActiverJourRepos?: () => void;
   onFakh?: (uniteId?: string, autoDemarrer?: boolean, limitePieges?: number) => void;
@@ -60,6 +61,9 @@ interface Props {
   onMasquerInvitation?: () => void;
   onAllerExercices?: () => void;
   passActif?: boolean;
+  recommandationBoussole?: RecommandationBoussole | null;
+  onLancerRecommandation?: (rec: RecommandationBoussole) => void;
+  onIgnorerRecommandation?: () => void;
 }
 
 const CHOIX_ENERGIE: {
@@ -105,6 +109,9 @@ export default function Principal({
   onMasquerInvitation,
   onAllerExercices,
   passActif = false,
+  recommandationBoussole = null,
+  onLancerRecommandation,
+  onIgnorerRecommandation,
 }: Props) {
   const [energie, setEnergie] = useState<Energie>('moyen');
   const [reposConfirme, setReposConfirme] = useState(false);
@@ -436,8 +443,17 @@ export default function Principal({
         )}
       </section>
 
-      {/* طابور التكرار المتباعد الذكي: أخطاء لازم تتصلّح اليوم */}
-      {premiereErreur && (
+      {/* بوصلة التوجيه الحتمية — صوت واحد فقط («الخطوة التالية») */}
+      {recommandationBoussole && onLancerRecommandation && onIgnorerRecommandation && (
+        <BandeauBoussole
+          recommandation={recommandationBoussole}
+          onLancer={onLancerRecommandation}
+          onReporter={onIgnorerRecommandation}
+        />
+      )}
+
+      {/* طابور التكرار المتباعد يظهر فقط إن لم تكن بوصلة التوجيه نشطة (ضمان صوت واحد وحيد) */}
+      {!recommandationBoussole && !onLancerRecommandation && premiereErreur && (
         <section
           data-testid="home-error-queue-card"
           aria-label="أخطاء لازم تتصلّح اليوم"

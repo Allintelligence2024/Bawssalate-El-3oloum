@@ -24,9 +24,6 @@ const FICHIERS = [
   'src/components/ConstructeurReponse.tsx',
   'src/components/Ecran123.tsx',
   'src/components/EcranBriques.tsx',
-  'src/components/Defi60.tsx',
-  'src/components/MicroNoeuds.tsx',
-  'src/components/JourneeReparation.tsx',
   'src/components/TiroirBoussole.tsx',
   'src/data/audioMourchid.ts',
   'src/data/audioLecons.ts',
@@ -84,7 +81,6 @@ describe('pas de texte latin dans les copies arabes', () => {
     'src/components/TiroirBoussole.tsx',
     'src/components/Ecran123.tsx',
     'src/components/ConstructeurReponse.tsx',
-    'src/components/Defi60.tsx',
     'src/data/audioMourchid.ts',
     'src/data/audioLecons.ts',
     'src/components/LecteurAudioMourchid.tsx',
@@ -104,17 +100,10 @@ describe('l’atelier 1-2-3 ne verrouille rien', () => {
   it.each([
     'src/components/EcranBriques.tsx',
     'src/components/Ecran123.tsx',
-    'src/components/Defi60.tsx',
   ])(
     '%s : aucun état « verrouillé » ni « bloqué »',
     (fichier) => {
       expect(code(fichier)).not.toMatch(/verrouill|bloqué|محظور|مقفل/);
     },
   );
-
-  it('Defi60 n’affiche aucun échec et reste quittable à tout moment', () => {
-    const texte = code('src/components/Defi60.tsx');
-    expect(texte).not.toMatch(/خسرت|فشلت/);
-    expect(texte).toMatch(/onFermer/);
-  });
 });

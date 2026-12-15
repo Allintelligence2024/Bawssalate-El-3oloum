@@ -2,15 +2,19 @@
 // الامتحانات التجريبية، دروع الانتظام، وسجلّ الأخطاء في بنية شجرية واضحة وسهلة الفهم.
 
 import {
+  calculerProgressionAcademie,
   calculerStatsMethodoUnifiees,
+  chargerMethodoV3,
   type StatsMethodoUnifiees,
 } from './methodoStore';
 import { CHEMIN, DOMAINES, UNITES } from '../data/programme';
 import type { Etat } from '../types';
+import { chargerScoresEpisodesBac } from './bacEpisodes';
 import { niveauConfiance } from './bridge';
 import { COMPETENCES } from './bridgeAdapter';
 import { dateBacEffective } from '../config/annee';
 import { ajouterJours, aujourdhui, differenceJours } from './dates';
+import { assemblerEtatEleve, type EtatEleve } from './etatEleve';
 import { itemsFaits } from './moteur';
 import {
   LIBELLE_COMPETENCE,
@@ -172,8 +176,10 @@ function construireJoursSemaine(
   etat: Etat,
   stats: StatsReponses,
   auj: string,
+  joursActifsExtras: Iterable<string> = [],
 ): JourSemaineMomentum[] {
   const journalSet = new Set(etat.journal ?? []);
+  const extrasSet = new Set(joursActifsExtras);
   const reposSet = new Set(etat.rythmeBienveillant?.joursRepos ?? []);
   const resultat: JourSemaineMomentum[] = [];
   for (let offset = 6; offset >= 0; offset--) {
@@ -182,7 +188,7 @@ function construireJoursSemaine(
     const labelCourt = Number.isNaN(d.getTime()) ? '' : (JOURS_COURTS_AR[d.getDay()] ?? '');
     const cJour = stats.parJour[iso];
     const actifParStats = !!cJour && cJour.justes + cJour.fausses > 0;
-    const actif = journalSet.has(iso) || actifParStats;
+    const actif = journalSet.has(iso) || actifParStats || extrasSet.has(iso);
     const repos = !actif && reposSet.has(iso);
     resultat.push({
       iso,
@@ -206,6 +212,7 @@ export function construireArbreAnalyse(
   stats: StatsReponses,
   evaluationsEntraineur?: EvaluationsParSujet,
   auj: string = aujourdhui(),
+  etatEleveExterne?: EtatEleve,
 ): ArbreAnalyseEleve {
   const statsU = statsParUnite(etat);
   const statParId = new Map(statsU.map((s) => [s.uniteId, s]));
@@ -381,17 +388,48 @@ export function construireArbreAnalyse(
             type: 'diagnostic',
           };
 
-  // الجذر
+  // الجذر — مزامنة حيّة مع المخازن الحقيقية الأربعة (الوحدات + المنهجية V3 + حلقات الباك + السلسلة النوعية)
+  const methodoEtat = chargerMethodoV3();
+  const methodoProg = calculerProgressionAcademie(methodoEtat);
+  const scoresBacEpisodes = chargerScoresEpisodesBac();
+  const bacEpisodesListe = Object.values(scoresBacEpisodes).filter(
+    (s) => s && (s.coches > 0 || s.note > 0),
+  );
+  const maintenantRef = new Date(`${auj}T12:00:00`);
+  const etatEleve =
+    etatEleveExterne ??
+    assemblerEtatEleve(etat, {
+      maintenant: Number.isNaN(maintenantRef.getTime()) ? undefined : maintenantRef,
+    });
+
+  const methodoFaitsUnifies = Math.max(
+    methodoV2.faits,
+    etatEleve.methodo.progression.faits,
+  );
+  const bacEpisodesCount = Math.max(
+    bacEpisodesListe.length,
+    etatEleve.bacEpisodesEvalues,
+  );
+  const xpMethodo = Math.max(
+    methodoFaitsUnifies * 15,
+    Math.round(methodoProg.pointsReelsTotal * 20),
+  );
+  const xpBacEpisodes =
+    bacEpisodesListe.length > 0
+      ? bacEpisodesListe.reduce((s, ep) => s + Math.max(25, Math.round(ep.note * 10)), 0)
+      : bacEpisodesCount * 35;
+
   const faits = itemsFaits(etat);
   const totalItems = CHEMIN.length;
   const progressionPct = totalItems > 0 ? Math.round((faits / totalItems) * 100) : 0;
-  const xp = xpDe(etat);
+  const xp = xpDe(etat) + xpMethodo + xpBacEpisodes;
   const niveau = niveauDe(xp);
-  const joursSuite = joursConsecutifsAvecBouclier(
+  const joursSuiteLegacy = joursConsecutifsAvecBouclier(
     etat.journal,
     etat.rythmeBienveillant?.joursRepos,
     auj,
   );
+  const joursSuite = Math.max(joursSuiteLegacy, etatEleve.serieQualitative);
   const dateBacCible = dateBacEffective(etat.dateBac, auj);
   const joursAvantBac = Math.max(0, differenceJours(auj, dateBacCible));
 
@@ -401,7 +439,9 @@ export function construireArbreAnalyse(
     faits > 0 ||
     totalReponses(stats) > 0 ||
     readiness.length > 0 ||
-    methodoV2.faits > 0 ||
+    methodoFaitsUnifies > 0 ||
+    bacEpisodesCount > 0 ||
+    etatEleve.serieux ||
     Object.keys(etat.fakh ?? {}).length > 0 ||
     bacEtapesCount > 0;
 
@@ -436,15 +476,16 @@ export function construireArbreAnalyse(
     Object.keys(etat.drills ?? {}).length +
     Object.keys(etat.bacExercices ?? {}).length +
     bacEtapesCount +
+    bacEpisodesCount +
     (etat.sprints3Min?.length ?? 0) +
-    methodoV2.faits;
+    methodoFaitsUnifies;
 
   // توحيد دقّة الإجابات: دمج محاولات صيّاد الفخاخ وورشات المنهجية V2 المحفوظة سابقًا
   // حتى لا تظهر «0 محاولة» أبدًا لتلميذ أنجز فخاخًا أو ورشات بالفعل.
   const exerciceTotalStats = stats.parSource.exercice.justes + stats.parSource.exercice.fausses;
   const atelierTotalStats = stats.parSource.atelier.justes + stats.parSource.atelier.fausses;
   const extraFakhJustes = Math.max(0, fakhCount - exerciceTotalStats);
-  const extraMethodoJustes = Math.max(0, methodoV2.faits - atelierTotalStats);
+  const extraMethodoJustes = Math.max(0, methodoFaitsUnifies - atelierTotalStats);
 
   const parSourceUnifiee: Record<SourceReponse, Compteurs> = {
     phase: { ...stats.parSource.phase },
@@ -463,7 +504,14 @@ export function construireArbreAnalyse(
   const reponsesJustes = stats.justes + extraFakhJustes + extraMethodoJustes;
   const reponsesFausses = stats.fausses;
   const reponsesTotal = reponsesJustes + reponsesFausses;
-  const joursSemaine = construireJoursSemaine(etat, stats, auj);
+
+  const joursActifsExtras = new Set<string>();
+  if (etatEleve.aTravailleAujourdhui) joursActifsExtras.add(auj);
+  if (etatEleve.dernierJourTravail) joursActifsExtras.add(etatEleve.dernierJourTravail);
+  for (const ep of bacEpisodesListe) {
+    if (ep.majLe && /^\d{4}-\d{2}-\d{2}$/.test(ep.majLe)) joursActifsExtras.add(ep.majLe);
+  }
+  const joursSemaine = construireJoursSemaine(etat, stats, auj, joursActifsExtras);
 
   return {
     racine: {

@@ -1,30 +1,32 @@
 // src/hooks/useInvitationMoustakchif.ts
-// خطاف React يجمع حالة التلميذ الموحّدة، يحسب الدعوة أو الجسر البشري،
-// يُصدر التوصيات القابلة للتتبّع، ويُحدّث تلقائيًّا عند عودة الصفحة للواجهة أو إتمام عمل.
+// خطّاف موحّد يربط «بوصلة التوجيه» بالمخازن الحقيقية الأربعة وبالتبويبات الأربع.
+// يحافظ على الحلقة المغلقة الصادقة: emise → acceptee (نيّة) → suivie (عمل فعلي فقط) | ignoree (هدنة 6 ساعات).
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Etat } from '../types';
+import { EVENT_BAC_EPISODES_MAJ } from '../utils/bacEpisodes';
 import { assemblerEtatEleve, type EtatEleve } from '../utils/etatEleve';
+import { EVENT_ERROR_LOG_MAJ } from '../utils/errorLog';
 import {
   invitationDuMoment,
-  relaisDuMoment,
-  type DecisionRelais,
-  type InvitationMoustakchif,
+  recommandationPrioritaireDirecte,
+  type RecommandationBoussole,
 } from '../utils/invitationMoustakchif';
+import { EVENT_METHODO_V3_MAJ } from '../utils/methodoStore';
 import {
+  EVENT_PRESCRIPTIONS_MAJ,
   emettrePrescription,
   marquerAcceptee,
   marquerIgnoree,
   marquerSuivie,
 } from '../utils/prescriptions';
 
-export interface EtatCoachHook {
+export interface EtatHookCoach {
   etatEleve: EtatEleve;
-  invitation: InvitationMoustakchif | null;
-  relais: DecisionRelais;
-  prescriptionId: string | null;
-  accepterInvitation: () => void;
-  ignorerInvitation: () => void;
+  recommandation: RecommandationBoussole | null;
+  prioriteDirecte: RecommandationBoussole;
+  accepterRecommandation: () => void;
+  ignorerRecommandation: () => void;
   signalerTravailEffectue: () => void;
   rafraichir: () => void;
 }
@@ -33,87 +35,97 @@ export function useInvitationMoustakchif(
   etat: Etat,
   enSessionActive: boolean,
   glossaireOuvert: boolean,
-): EtatCoachHook {
+): EtatHookCoach {
   const [tick, setTick] = useState(0);
-  const [delaiInitialPasse, setDelaiInitialPasse] = useState(false);
-  const rafraichir = useCallback(() => setTick((n) => n + 1), []);
+  const prescriptionActiveId = useRef<string | null>(null);
 
-  // احترام قاعدة عدم الإزعاج عند الفتح: لا تظهر فقاعة الدعوة فور تحميل الصفحة الأولى
-  useEffect(() => {
-    const id = window.setTimeout(() => setDelaiInitialPasse(true), 12000);
-    return () => window.clearTimeout(id);
+  const rafraichir = useCallback(() => {
+    setTick((t) => t + 1);
   }, []);
 
-  // التحديث الهادئ عند عودة التلميذ إلى التطبيق
+  // مزامنة فورية عند تحديث أي مخزن حقيقي من المخازن الأربعة أو التوصيات
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onMaj = () => setTick((t) => t + 1);
     const onVis = () => {
-      if (document.visibilityState === 'visible') rafraichir();
+      if (document.visibilityState === 'visible') setTick((t) => t + 1);
     };
+    window.addEventListener(EVENT_METHODO_V3_MAJ, onMaj);
+    window.addEventListener(EVENT_BAC_EPISODES_MAJ, onMaj);
+    window.addEventListener(EVENT_ERROR_LOG_MAJ, onMaj);
+    window.addEventListener(EVENT_PRESCRIPTIONS_MAJ, onMaj);
+    window.addEventListener('storage', onMaj);
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [rafraichir]);
+    return () => {
+      window.removeEventListener(EVENT_METHODO_V3_MAJ, onMaj);
+      window.removeEventListener(EVENT_BAC_EPISODES_MAJ, onMaj);
+      window.removeEventListener(EVENT_ERROR_LOG_MAJ, onMaj);
+      window.removeEventListener(EVENT_PRESCRIPTIONS_MAJ, onMaj);
+      window.removeEventListener('storage', onMaj);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   const etatEleve = useMemo(() => {
     void tick;
     return assemblerEtatEleve(etat);
   }, [etat, tick]);
 
-  const relais = useMemo(
-    () =>
-      relaisDuMoment(etatEleve, {
-        enSessionActive,
-        glossaireOuvert,
-      }),
-    [etatEleve, enSessionActive, glossaireOuvert],
-  );
-
-  // قاعدة الصوت الواحد: لا تظهر الدعوة التلقائية إذا كان الجسر البشري نشطًا أو قبل انقضاء مهلة الهدوء
-  const invitation = useMemo(() => {
-    if (relais || !delaiInitialPasse) return null;
+  const recommandation = useMemo<RecommandationBoussole | null>(() => {
+    void tick;
     return invitationDuMoment(etatEleve, {
       enSessionActive,
       glossaireOuvert,
+      etatBrut: etat,
     });
-  }, [etatEleve, enSessionActive, glossaireOuvert, relais, delaiInitialPasse]);
+  }, [etatEleve, enSessionActive, glossaireOuvert, etat, tick]);
 
-  const [prescriptionId, setPrescriptionId] = useState<string | null>(null);
+  const prioriteDirecte = useMemo(
+    () => recommandationPrioritaireDirecte(etatEleve, etat),
+    [etatEleve, etat],
+  );
 
+  // إصدار توصية `en_attente` مرّة واحدة لكل دافع/هدف نشط
   useEffect(() => {
-    if (!invitation) {
-      setPrescriptionId(null);
+    if (!recommandation) {
+      prescriptionActiveId.current = null;
       return;
     }
-    const rx = emettrePrescription(invitation.motif, invitation.etapeEscalade);
-    setPrescriptionId(rx.id);
-  }, [invitation]);
+    const rx = emettrePrescription(
+      recommandation.motif,
+      recommandation.etapeEscalade,
+      Date.now(),
+      undefined,
+      recommandation.cibleCle,
+    );
+    prescriptionActiveId.current = rx.id;
+  }, [recommandation?.motif, recommandation?.etapeEscalade, recommandation?.cibleCle]);
 
-  const accepterInvitation = useCallback(() => {
-    if (prescriptionId) {
-      marquerAcceptee(prescriptionId);
-      rafraichir();
+  const accepterRecommandation = useCallback(() => {
+    if (prescriptionActiveId.current) {
+      marquerAcceptee(prescriptionActiveId.current);
     }
-  }, [prescriptionId, rafraichir]);
+    rafraichir();
+  }, [rafraichir]);
 
-  const ignorerInvitation = useCallback(() => {
-    if (prescriptionId) {
-      marquerIgnoree(prescriptionId);
-      setPrescriptionId(null);
-      rafraichir();
-    }
-  }, [prescriptionId, rafraichir]);
+  const ignorerRecommandation = useCallback(() => {
+    marquerIgnoree(prescriptionActiveId.current);
+    prescriptionActiveId.current = null;
+    rafraichir();
+  }, [rafraichir]);
 
   const signalerTravailEffectue = useCallback(() => {
     marquerSuivie();
+    prescriptionActiveId.current = null;
     rafraichir();
   }, [rafraichir]);
 
   return {
     etatEleve,
-    invitation,
-    relais,
-    prescriptionId,
-    accepterInvitation,
-    ignorerInvitation,
+    recommandation,
+    prioriteDirecte,
+    accepterRecommandation,
+    ignorerRecommandation,
     signalerTravailEffectue,
     rafraichir,
   };

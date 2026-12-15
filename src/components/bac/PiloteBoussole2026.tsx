@@ -7,6 +7,8 @@ import { PILOTE_2026_1 } from '../../data/bac/pilote2026s1';
 import type { ExerciceOfficiel, SujetOfficiel } from '../../data/sujetsOfficiels';
 import { nb } from '../../utils/dates';
 import { enregistrerErreurBoucle } from '../../utils/errorLog';
+import { buildSupportReportUrl } from '../../config/support';
+import { getSupportCode } from '../../utils/telemetry';
 import { sonClic } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import GrilleCorrection025 from './GrilleCorrection025';
@@ -373,17 +375,33 @@ export default function PiloteBoussole2026({
 
       {/* ═══ الحصيلة الكاملة للتمرين (سلّم 0.25 ن الكامل: 5 / 7 / 8 ن) ═══ */}
       {sousPhase === 'bilan' && (
-        <GrilleCorrection025
-          grille={grille025}
-          pointsCoches={pointsCoches}
-          onBasculerCritere={onBasculerCritere}
-          onCocherQuestionComplete={onCocherQuestionComplete}
-          onEnregistrerManques={onEnregistrerManques}
-          variante="microTache"
-          nomEpisode={nomEpisode}
-          onExerciceSuivant={onExerciceSuivant ? quitterBilanVersSuivant : undefined}
-          onTerminerAujourdhui={onTerminerAujourdhui ? quitterBilanAujourdhui : undefined}
-        />
+        <div className="space-y-3">
+          <GrilleCorrection025
+            grille={grille025}
+            pointsCoches={pointsCoches}
+            onBasculerCritere={onBasculerCritere}
+            onCocherQuestionComplete={onCocherQuestionComplete}
+            onEnregistrerManques={onEnregistrerManques}
+            variante="microTache"
+            nomEpisode={nomEpisode}
+            onExerciceSuivant={onExerciceSuivant ? quitterBilanVersSuivant : undefined}
+            onTerminerAujourdhui={onTerminerAujourdhui ? quitterBilanAujourdhui : undefined}
+          />
+          <div className="pt-1 text-center">
+            <a
+              href={buildSupportReportUrl({
+                screen: 'bac',
+                sujetId: sujet.id,
+                ex: exercice.numero,
+                supportCode: getSupportCode(),
+              })}
+              data-testid="bac-bilan-report-link"
+              className="inline-flex min-h-[36px] items-center justify-center text-[11.5px] font-bold text-[var(--studio-ink-muted)] underline-offset-4 transition hover:text-[var(--studio-emerald)] hover:underline"
+            >
+              هل لاحظت خطأً علميًا؟ أبلغ عنه
+            </a>
+          </div>
+        </div>
       )}
 
       {tiroirCoursModal &&
