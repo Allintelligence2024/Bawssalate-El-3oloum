@@ -2482,3 +2482,219 @@ export function buildApercuTexte(defi: DefiTexteSchemaV2, choixIdx: readonly (nu
   const titre = defi.type === 'texte' ? '✍️ نصّك العلمي الكامل' : '✍️ مخطّطك التحصيلي';
   return `${titre}: ${parts.join(' ')}`;
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Station 01 refonte verrouillée — اقرأ التعليمة (jetons aveugles + tolérance + barème /2).
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface BlocPlanPoches {
+  id: string;
+  label: string;
+  obligatoire: boolean;
+  feedback?: string;
+}
+
+export interface AmorcePoches {
+  texte: string;
+  correct: boolean;
+  feedback?: string;
+}
+
+export interface DefiPochesV2 {
+  id: string;
+  uniteLabel: string;
+  consigneJetons: readonly string[];
+  requiredTokens: readonly string[];
+  optionalContextTokens: readonly string[];
+  blocs: readonly BlocPlanPoches[];
+  amorces: readonly AmorcePoches[];
+  regleOr: string;
+}
+
+export const DEFIS_POCHES_V2: readonly DefiPochesV2[] = [
+  {
+    id: 'poches-p53a',
+    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 2',
+    consigneJetons: ['حلّل', 'منحنى', 'تغيّر', 'كمية', 'P53A', 'بدلالة', 'الزمن', 'الممثّل', 'في', 'الشكل (أ)', 'من', 'الوثيقة (1).'],
+    requiredTokens: ['حلّل', 'منحنى'],
+    optionalContextTokens: ['الشكل (أ)', 'الوثيقة (1).'],
+    blocs: [
+      { id: 'b1', label: 'تقديم المنحنى + قراءة القيم بالوحدة', obligatoire: true },
+      { id: 'b2', label: 'استنتاج في نهاية التحليل', obligatoire: true },
+      { id: 'b3', label: 'تفسير بالآلية الجزيئية من الدرس', obligatoire: false, feedback: 'التفسير داخل سؤال «حلّل» خارج التعليمة ولا يُنقّط!' },
+      { id: 'b4', label: 'المصادقة على صحّة فرضية', obligatoire: false, feedback: 'التعليمة لم تذكر أيّ فرضية.' },
+    ],
+    amorces: [
+      { texte: 'يمثّل المنحنى تغيّرات كمية P53A (و.إ) بدلالة الزمن، حيث نلاحظ في المجال...', correct: true },
+      {
+        texte: 'يعود انخفاض كمية P53A إلى تنشيط إنزيم SIRT1 بواسطة NAD⁺...',
+        correct: false,
+        feedback: 'بدأتَ بالتفسير («يعود إلى») بدل وصف الأرقام!',
+      },
+      {
+        texte: 'تُعدّ البروتينات جزيئات حيوية هامّة تقوم بعدّة وظائف في الخلية...',
+        correct: false,
+        feedback: 'مقدّمة إنشائية تضيّع وقتك؛ ابدأ مباشرةً بتقديم المنحنى.',
+      },
+    ],
+    regleOr: '«حلّل» = أرقام + وحدة + استنتاج جديد، بلا تفسير.',
+  },
+  {
+    id: 'poches-atrazin',
+    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3',
+    consigneJetons: ['باستغلال', 'معطيات', 'الوثيقة (2)،', 'اشرح', 'كيفية', 'تأثير', 'مبيد', 'الأترازين', 'على', 'نموّ', 'نبات', 'الشوفان.'],
+    requiredTokens: ['باستغلال', 'الوثيقة (2)،', 'اشرح'],
+    optionalContextTokens: ['معطيات'],
+    blocs: [
+      { id: 'b1', label: 'استغلال معطيات الوثيقة بالأرقام + استنتاج', obligatoire: true },
+      { id: 'b2', label: 'الربط والشرح بالآلية الجزيئية', obligatoire: true },
+      {
+        id: 'b3',
+        label: 'الشرح من الدرس مباشرةً دون ذكر أرقام الوثيقة',
+        obligatoire: false,
+        feedback: 'كلمة «باستغلال» تمنع الشرح المباشر من الحفظ؛ إغفال الوثيقة يضيّع نصف العلامة!',
+      },
+      {
+        id: 'b4',
+        label: 'وصف الأرقام فقط دون ذكر الآلية الجزيئية',
+        obligatoire: false,
+        feedback: 'الفعل «اشرح» يتطلّب الانتقال إلى الآلية الجزيئية بعد الاستغلال.',
+      },
+    ],
+    amorces: [
+      { texte: 'من خلال استغلال الوثيقة (2)، نلاحظ أنّ معالجة النبات بالأترازين تؤدّي إلى...', correct: true },
+      {
+        texte: 'يرتبط الأترازين مباشرةً بموقع QB في البروتين D1 فيوقف نقل الإلكترونات...',
+        correct: false,
+        feedback: 'قفزتَ للشرح مباشرةً دون الانطلاق من معطيات الوثيقة (2)!',
+      },
+      {
+        texte: 'يُعتبر الأترازين مبيدًا خطيرًا يؤثّر سلبًا على الأعشاب الضارّة...',
+        correct: false,
+        feedback: 'جملة عامة بلا معطيات؛ ابدأ باستغلال الوثيقة فورًا.',
+      },
+    ],
+    regleOr: '«باستغلال الوثيقة + اشرح» = أرقام الوثيقة أولًا ثمّ ربط بالآلية.',
+  },
+  {
+    id: 'poches-validation',
+    uniteLabel: 'باك 2026 · الموضوع 2 · التمرين 3',
+    consigneJetons: ['باستغلال', 'الشكلين (أ) و(ب)', 'من', 'الوثيقة (2)،', 'صادق', 'على', 'صحّة', 'إحدى', 'الفرضيتين', 'المقترحتين.'],
+    requiredTokens: ['باستغلال', 'الشكلين (أ) و(ب)', 'صادق'],
+    optionalContextTokens: ['الوثيقة (2)،', 'الفرضيتين'],
+    blocs: [
+      { id: 'b1', label: 'استغلال الشكل (أ) + استنتاج جزئي', obligatoire: true },
+      { id: 'b2', label: 'استغلال الشكل (ب) + استنتاج جزئي', obligatoire: true },
+      { id: 'b3', label: 'الربط: تأكيد الفرضية الصحيحة ونفي الأخرى بالدليل', obligatoire: true },
+      {
+        id: 'b4',
+        label: 'دمج الشكلين (أ) و(ب) في فقرة واحدة بلا استنتاج جزئي',
+        obligatoire: false,
+        feedback: 'في شبكة ONEC، يُستغلّ كلّ شكل منفردًا باستنتاج جزئي قبل الربط!',
+      },
+      {
+        id: 'b5',
+        label: 'الاكتفاء بعبارة «إذن الفرضية (ف1) صحيحة» دون نفي الأخرى',
+        obligatoire: false,
+        feedback: 'نسيان نفي الفرضية الأخرى بالدليل يُفقد 0.50 ن في الباك!',
+      },
+    ],
+    amorces: [
+      { texte: 'استغلال الشكل (أ): في الدم يزيل Anti-Aβ صفائح Aβ بنسبة 100%، بينما في المخ...', correct: true },
+      {
+        texte: 'نؤكّد صحّة الفرضية (ف1) لأنّ ATV-Aβ يعبر جدار الوعاء الدموي نحو المخ...',
+        correct: false,
+        feedback: 'بدأتَ بالحكم النهائي قبل استغلال الشكلين (أ) و(ب)!',
+      },
+      {
+        texte: 'يُظهر الشكلان (أ) و(ب) معًا أنّ الأجسام المضادّة فعّالة ضدّ مرض ألزهايمر...',
+        correct: false,
+        feedback: 'دمجتَ الشكلين في جملة عامة دون فصل ولا أرقام.',
+      },
+    ],
+    regleOr: '«صادق على» = كلّ شكل باستنتاج جزئي ← ربط ← تأكيد ونفي بالدليل.',
+  },
+];
+
+export interface ChoixPoches {
+  jetons: readonly string[];
+  blocs: readonly string[];
+  amorceIdx: number | null;
+}
+
+export interface DetailPoches {
+  etape: string;
+  points: number;
+  max: number;
+  ok: boolean;
+  message: string;
+}
+
+export interface ResultatPoches {
+  score: number;
+  ok: boolean;
+  details: DetailPoches[];
+  erreursPrecises: string[];
+  manquants: string[];
+  decoratifs: string[];
+}
+
+export function evaluerJetonsPoches(defi: DefiPochesV2, selection: readonly string[]): { ok: boolean; manquants: string[]; decoratifs: string[] } {
+  const sel = new Set(selection);
+  const manquants = defi.requiredTokens.filter((t) => !sel.has(t));
+  const autorises = new Set([...defi.requiredTokens, ...defi.optionalContextTokens]);
+  const decoratifs = [...sel].filter((t) => !autorises.has(t));
+  return { ok: manquants.length === 0 && decoratifs.length === 0, manquants, decoratifs };
+}
+
+export function evaluerDefiPoches(defi: DefiPochesV2, choix: ChoixPoches): ResultatPoches {
+  const erreursPrecises: string[] = [];
+  const details: DetailPoches[] = [];
+
+  const jet = evaluerJetonsPoches(defi, choix.jetons);
+  let msg1 = 'كلّ الكلمات المفتاحية موجودة بلا زينة.';
+  if (!jet.ok) {
+    const parties: string[] = [];
+    for (const m of jet.manquants) {
+      parties.push(m === 'باستغلال' ? 'نسيتَ كلمة «باستغلال» — هي التي تحوّل «اشرح» إلى مهمّة مركّبة!' : `نسيتَ كلمة «${m}» — هي مفتاح التعليمة!`);
+    }
+    if (jet.decoratifs.length > 0) parties.push(`زدتَ كلمة زينة («${jet.decoratifs.join('، ')}») لا تغيّر طريقة الجواب.`);
+    msg1 = parties.join(' ');
+    erreursPrecises.push(msg1);
+  }
+  details.push({ etape: '① الكلمات المفتاحية', points: jet.ok ? 0.5 : 0, max: 0.5, ok: jet.ok, message: msg1 });
+
+  const coche = new Set(choix.blocs);
+  const requis = defi.blocs.filter((b) => b.obligatoire);
+  const horsConsigne = defi.blocs.filter((b) => !b.obligatoire && coche.has(b.id));
+  const manquantBlocs = requis.filter((b) => !coche.has(b.id));
+  const blocsOk = manquantBlocs.length === 0 && horsConsigne.length === 0;
+  let msg2 = 'هيكل الورقة مضبوط: إلزامي كامل وبلا حشو.';
+  if (!blocsOk) {
+    const parties: string[] = [];
+    for (const b of manquantBlocs) parties.push(`نسيتَ خطوة إلزامية: «${b.label}».`);
+    for (const b of horsConsigne) parties.push(b.feedback ?? `بلوك خارج التعليمة: «${b.label}».`);
+    msg2 = parties.join(' ');
+    erreursPrecises.push(msg2);
+  }
+  details.push({ etape: '② هيكل الورقة', points: blocsOk ? 1.0 : 0, max: 1.0, ok: blocsOk, message: msg2 });
+
+  const amorce = choix.amorceIdx !== null ? defi.amorces[choix.amorceIdx] : undefined;
+  const amorceOk = Boolean(amorce?.correct);
+  const msg3 = amorceOk
+    ? 'جملة البداية صحيحة وتطابق التعليمة.'
+    : amorce?.feedback ?? 'اختر جملة البداية المطابقة للتعليمة.';
+  details.push({ etape: '③ جملة البداية', points: amorceOk ? 0.5 : 0, max: 0.5, ok: amorceOk, message: msg3 });
+  if (!amorceOk && amorce?.feedback) erreursPrecises.push(amorce.feedback);
+
+  const score = Number(details.reduce((s, d) => s + d.points, 0).toFixed(2));
+  return { score, ok: score >= 2, details, erreursPrecises, manquants: jet.manquants, decoratifs: jet.decoratifs };
+}
+
+export function buildApercuPlan(defi: DefiPochesV2, choix: ChoixPoches): string {
+  const blocsCoche = defi.blocs.filter((b) => choix.blocs.includes(b.id));
+  const lignes = blocsCoche.length > 0 ? blocsCoche.map((b, i) => `${i + 1}) ${b.label}`).join(' ') : '[؟]';
+  const amorce = choix.amorceIdx !== null ? defi.amorces[choix.amorceIdx]?.texte ?? '[؟]' : '[؟]';
+  return `✍️ مخطّط ورقتك قبل القلم: هيكل الورقة: ${lignes} — البداية: «${amorce}»`;
+}

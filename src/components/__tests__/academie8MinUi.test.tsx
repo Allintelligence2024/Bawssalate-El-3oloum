@@ -42,44 +42,37 @@ afterEach(async () => {
 });
 
 describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
-  it('Module3Poches deep-simple : écran 0 + jetons aveugles + action + ambre + transfert', () => {
+  it('Module3Poches refonte verrouillée : accordéon jetons→blocs→amorce + X-Ray après تحقّق', () => {
     monter(createElement(Module3Poches, { onQuitter: () => {} }));
+    act(() => {
+      (document.querySelector('[data-testid="poches-ecran-zero-start-btn"]') as HTMLButtonElement).click();
+    });
+    const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
 
-    // Écran 0: bouton ابدأ (3 تحدّيات)
-    expect(document.querySelector('[data-testid="methodo-ecran-zero"]')).toBeTruthy();
-    act(() => {
-      (document.querySelector('[data-testid="methodo-ecran-zero-start-btn"]') as HTMLButtonElement).click();
-    });
+    // ① jetons neutres: aucun bouton X-Ray avant تحقّق, étape 2 masquée
+    expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeNull();
+    expect(document.querySelector('[data-testid="poches-bloc-b1"]')).toBeNull();
+    click('[data-testid="poches-jeton-0"]');
+    click('[data-testid="poches-jeton-1"]');
+    click('[data-testid="poches-confirmer-jetons-btn"]');
+    expect(document.querySelector('[data-testid="poches-etape1-resume"]')).toBeTruthy();
 
-    // Défi 1: jetons neutres avant تحقّق
-    act(() => {
-      (document.querySelector('[data-testid="poches-jeton-0"]') as HTMLButtonElement).click();
-      (document.querySelector('[data-testid="poches-jeton-1"]') as HTMLButtonElement).click();
-    });
-    expect(document.querySelector('[data-testid="poches-feedback-error"]')).toBeNull();
-    act(() => {
-      (document.querySelector('[data-testid="poches-validate-btn"]') as HTMLButtonElement).click();
-    });
-    // Mauvaise action -> ambre + errorLog
-    act(() => {
-      (document.querySelector('[data-testid="poches-action-1"]') as HTMLButtonElement).click();
-    });
-    act(() => {
-      (document.querySelector('[data-testid="poches-validate-plan-btn"]') as HTMLButtonElement).click();
-    });
-    expect(document.querySelector('[data-testid="poches-feedback-error"]')).toBeTruthy();
-    const log = JSON.parse(localStorage.getItem(CLE_ERROR_LOG) ?? '[]');
-    expect(log.length).toBeGreaterThanOrEqual(1);
+    // ② blocs requis (b1, b2), pas de hors-consigne
+    click('[data-testid="poches-bloc-b1"]');
+    click('[data-testid="poches-bloc-b2"]');
+    click('[data-testid="poches-confirmer-blocs-btn"]');
+    expect(document.querySelector('[data-testid="poches-etape2-resume"]')).toBeTruthy();
 
-    act(() => {
-      (document.querySelector('[data-testid="poches-feedback-error-compris-btn"]') as HTMLButtonElement).click();
-      (document.querySelector('[data-testid="poches-action-0"]') as HTMLButtonElement).click();
-    });
-    act(() => {
-      (document.querySelector('[data-testid="poches-validate-plan-btn"]') as HTMLButtonElement).click();
-    });
-    expect(document.querySelector('[data-testid="methodo-transfert-card"]')?.textContent).toContain('+0.25');
-    expect(document.querySelectorAll('textarea').length).toBe(0);
+    // ③ amorce correcte puis aperçu avant تحقّق (toujours pas de X-Ray)
+    click('[data-testid="poches-amorce-0"]');
+    expect(document.querySelector('[data-testid="poches-apercu"]')?.textContent).toContain('مخطّط ورقتك قبل القلم');
+    expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeNull();
+
+    click('[data-testid="poches-validate-btn"]');
+    expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('/ 2.00');
+    // X-Ray visible uniquement APRÈS تحقّق
+    expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeTruthy();
   });
 
   it('ModuleSquelette refonte verrouillée : accordéon ①②③ + phrase live + barème 1.00/1', () => {
