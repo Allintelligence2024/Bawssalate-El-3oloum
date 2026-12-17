@@ -25,19 +25,20 @@ import {
   statutStationHonnnete,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EncartAmbreRevanche, IndiceDefi1 } from './MethodoFeedback';
+import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EncartAmbreRevanche, IndiceDefi1, BoutonsOutilsStation } from './MethodoFeedback';
 
 interface Props {
   onQuitter: () => void;
   onTerminer?: () => void;
   onOuvrirGps?: () => void;
   onOuvrirBac2026?: () => void;
+  onOuvrirCarnet?: () => void;
   ongletInitial?: 'texte' | 'schema';
 }
 
 const mkResultatVide = { score: 0, max: 0, ok: false, details: [] as never[], erreursPrecises: [] as string[] };
 
-export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps, onOuvrirBac2026 }: Props) {
+export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet }: Props) {
   const [intro, setIntro] = useState(true);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
@@ -311,7 +312,8 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
                 <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
                   تحدّي <BdiLtr>{index + 1}</BdiLtr> من <BdiLtr>3</BdiLtr> · خذ وقتك في التفكير
                 </p>
-                <BoutonRappelRegle onClick={() => setIntro(true)} />
+                <BoutonsOutilsStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} />
+              <BoutonRappelRegle onClick={() => setIntro(true)} />
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-[var(--studio-surface-muted)]" aria-hidden="true">
                 <div className="h-full rounded-full bg-[var(--studio-emerald)] transition-all" style={{ width: `${Math.round(((index + 1) / 3) * 100)}%` }} />

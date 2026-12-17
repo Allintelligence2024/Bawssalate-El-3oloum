@@ -125,6 +125,24 @@ export function EcranZeroMethode({
   );
 }
 
+export function BoutonsOutilsStation({ onOuvrirGps, onOuvrirCarnet }: { onOuvrirGps?: () => void; onOuvrirCarnet?: () => void }) {
+  if (!onOuvrirGps && !onOuvrirCarnet) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      {onOuvrirGps && (
+        <button type="button" onClick={onOuvrirGps} data-testid="methodo-outil-gps-btn" className="studio-btn-quiet min-h-[44px] px-2.5 text-[11px]">
+          بوصلة الورقة
+        </button>
+      )}
+      {onOuvrirCarnet && (
+        <button type="button" onClick={onOuvrirCarnet} data-testid="methodo-outil-carnet-btn" className="studio-btn-quiet min-h-[44px] px-2.5 text-[11px]">
+          كراس الجيب (26)
+        </button>
+      )}
+    </span>
+  );
+}
+
 export function BoutonRappelRegle({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} data-testid="methodo-rappel-regle-btn" className="studio-btn-quiet min-h-[44px] px-3 text-[11px]">

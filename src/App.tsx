@@ -2099,6 +2099,7 @@ function AppInterne() {
             onOuvrirSalleExamen={() => setMode({ type: 'salleExamen', preset: 'menu' })}
             onOuvrirBaniTexte={(uniteId) => setMode({ type: 'texteScientifique', uniteId })}
             onOuvrirReadiness={ouvrirReadinessProtege}
+            onLancerAudioEtFakh={(uniteId) => lancerAudioEtFakh(uniteId)}
             onOuvrirYoutubeCheck={(uniteId) => setMode({ type: 'youtubeCheck', uniteId })}
             onOuvrirMethodo={() => {
               setOrigineMethodo('tadarobati');

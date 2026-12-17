@@ -14,6 +14,8 @@ import {
 import { sonApplaudissement, sonClic, sonFaux, sonJuste } from '../../utils/son';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import FocusShell from '../FocusShell';
+import { XRayConsigneSheet, useXRayConsigneSheet } from './XRayConsigneSheet';
+import { segmenterConsigneXRay } from '../../utils/xrayConsigneSegments';
 import {
   ajouterALaRevanche,
   creerEtatRevanche,
@@ -24,13 +26,15 @@ import {
   statutStationHonnnete,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1 } from './MethodoFeedback';
+import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1, BoutonsOutilsStation } from './MethodoFeedback';
 
 interface Props {
   onQuitter: () => void;
   onTerminer?: () => void;
   onModuleSuivant?: () => void;
   onOuvrirBac2026?: () => void;
+  onOuvrirGps?: () => void;
+  onOuvrirCarnet?: () => void;
 }
 
 const POINTS = 0.5;
@@ -65,7 +69,8 @@ function Intro({ onStart }: { onStart: () => void }) {
   );
 }
 
-export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026 }: Props) {
+export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet }: Props) {
+  const { selectionXRay: xraySel, ouvrirXRay, fermerXRay } = useXRayConsigneSheet();
   const [intro, setIntro] = useState(true);
   const [phase, setPhase] = useState<'principal' | 'revanche'>('principal');
   const [index, setIndex] = useState(0); // 0,1 = cartes; 2 = assistant
@@ -285,6 +290,7 @@ export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, 
               <EnTeteStation nbDefis={3} actuel={index + 1} total={3} dureeEstimee="2 د" />
               <BandeauInstruction texte={estAssistant ? '① اقرأ حجّة زميلك ثمّ اختر رأيك واضغط تحقّق' : !vueAction ? '① اضغط على الكلمات المفتاحية في التعليمة' : '② اختر طريقة الإجابة ثم اضغط تحقّق'} />
               <IndiceDefi1 visible={index === 0 && !enRevanche} texte="المس الكلمات التي تغيّر طريقة الجواب فقط، ثمّ اضغط تحقّق." />
+              <BoutonsOutilsStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} />
               <BoutonRappelRegle onClick={() => setIntro(true)} />
             </div>
             {enRevanche && <BandeauRevanche restants={revanche.file.length} />}
@@ -406,19 +412,36 @@ export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, 
             )}
 
             {validee && (
-              <CarteTransfert
-                copie={
-                  estAssistant
-                    ? DEFI_ASSISTANT_STATION01.raisonExacte
-                    : (carte?.copieExacte ?? '')
-                }
-                regleOr={estAssistant ? DEFI_ASSISTANT_STATION01.regleOr : carte?.regleOr}
-                action={
-                  <p className="font-extrabold text-[var(--studio-success-ink)]">
-                    ✓ <BdiLtr>{`+${pointsActuel.toFixed(2)} ن`}</BdiLtr>
-                  </p>
-                }
-              />
+              <>
+                <CarteTransfert
+                  copie={
+                    estAssistant
+                      ? DEFI_ASSISTANT_STATION01.raisonExacte
+                      : (carte?.copieExacte ?? '')
+                  }
+                  regleOr={estAssistant ? DEFI_ASSISTANT_STATION01.regleOr : carte?.regleOr}
+                  action={
+                    <p className="font-extrabold text-[var(--studio-success-ink)]">
+                      ✓ <BdiLtr>{`+${pointsActuel.toFixed(2)} ن`}</BdiLtr>
+                    </p>
+                  }
+                />
+                {/* X-Ray disponible uniquement APRÈS تحقّق réussi (jamais avant: il révélerait les déclencheurs) */}
+                {!estAssistant && carte && (
+                  <button
+                    type="button"
+                    data-testid="poches-xray-btn"
+                    onClick={() => {
+                      sonClic();
+                      const seg = segmenterConsigneXRay(carte.consigne).find((s) => s.estInteractif) ?? segmenterConsigneXRay(carte.consigne)[0];
+                      if (seg) ouvrirXRay({ consigneTexte: carte.consigne, verbeDeclencheur: carte.declencheur, segmentClique: seg });
+                    }}
+                    className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs"
+                  >
+                    راجع التعليمة بالأشعة (X-Ray)
+                  </button>
+                )}
+              </>
             )}
 
             {!validee && enRevanche && (
@@ -428,6 +451,7 @@ export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, 
             )}
           </>
         )}
+        <XRayConsigneSheet selection={xraySel} onFermer={fermerXRay} />
       </div>
     </FocusShell>
   );

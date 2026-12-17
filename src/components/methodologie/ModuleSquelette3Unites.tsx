@@ -27,20 +27,22 @@ import {
   marquerRevancheReussie,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1 } from './MethodoFeedback';
+import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1, BoutonsOutilsStation } from './MethodoFeedback';
 
 interface Props {
   onQuitter: () => void;
   onTerminer?: () => void;
   onModuleSuivant?: () => void;
   onOuvrirBac2026?: () => void;
+  onOuvrirGps?: () => void;
+  onOuvrirCarnet?: () => void;
   mouleInitial?: string;
 }
 
 type EtapeOuverte = 1 | 2 | 3;
 const POINTS = 1.0;
 
-export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026 }: Props) {
+export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet }: Props) {
   const [intro, setIntro] = useState(true);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
@@ -225,6 +227,7 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
           <>
             <div className="flex items-center justify-between gap-2">
               <EnTeteStation nbDefis={3} actuel={index + 1} total={3} dureeEstimee="2–3 د" />
+              <BoutonsOutilsStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} />
               <BoutonRappelRegle onClick={() => setIntro(true)} />
             </div>
             <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">

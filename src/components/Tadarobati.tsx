@@ -54,6 +54,7 @@ interface Props {
   onOuvrirSalleExamen?: () => void;
   onOuvrirBaniTexte?: (uniteId?: string) => void;
   onOuvrirReadiness?: (uniteId?: string) => void;
+  onLancerAudioEtFakh?: (uniteId: string) => void;
   onOuvrirYoutubeCheck?: (uniteId?: string) => void;
   onOuvrirMethodo: () => void;
   onOuvrirAteliersMethodo?: (cible?: { piste?: string; vue?: string }) => void;
@@ -81,6 +82,7 @@ export default function Tadarobati({
   onOuvrirDefiDocumentBac,
   onOuvrirSalleExamen,
   onOuvrirReadiness,
+  onLancerAudioEtFakh,
   onOuvrirSujetBacCible,
   ouvertRappel3q,
   onTravailEffectue,
@@ -370,6 +372,11 @@ export default function Tadarobati({
             </button>
           )}
 
+          {/* صندوق الأدوات — 3 outils complémentaires uniquement (hors doublons des stations) */}
+          <p data-testid="tadarobati-boite-outils-titre" className="px-1 pt-1 text-[11px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]">
+            صندوق الأدوات
+          </p>
+
           {/* 3. قاعة الامتحان — بطاقة واحدة مدمجة بخيارين حقيقيين فقط (بلا تكرار مع عيّان والوحدات) */}
           <section
             aria-label="قاعة الامتحان"
@@ -428,6 +435,19 @@ export default function Tadarobati({
                 </button>
               )}
             </div>
+            {onLancerAudioEtFakh && (
+              <button
+                type="button"
+                data-testid="btn-open-fakh-session23h"
+                onClick={() => {
+                  sonClic();
+                  onLancerAudioEtFakh(uniteActive ?? 'u1');
+                }}
+                className="studio-btn-quiet min-h-[44px] w-full justify-center px-3 text-xs font-extrabold text-[var(--studio-ink)]"
+              >
+                صيّاد الفخاخ · جلسة 23 ساعة
+              </button>
+            )}
           </section>
         </div>
       )}

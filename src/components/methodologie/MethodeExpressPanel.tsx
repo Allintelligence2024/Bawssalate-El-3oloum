@@ -94,9 +94,9 @@ export default function MethodeExpressPanel({
     {
       id: 'poches' as const,
       num: '01',
-      titre: 'سرّ الـ 3 جيوب',
+      titre: 'اقرأ التعليمة',
       duree: '2 د',
-      desc: 'العين والمخّ والمحامي وفخاخ التعليمات.',
+      desc: 'فكّ أفعال التعليمة واختر حركة الكتابة الصحيحة.',
       faits: prog.poches.faits,
       total: prog.poches.total,
       termine: prog.poches.termine,
@@ -104,9 +104,9 @@ export default function MethodeExpressPanel({
     {
       id: 'squelette' as const,
       num: '02',
-      titre: 'نفس القالب · 3 وحدات',
-      duree: '3 د',
-      desc: 'هيكل ثابت على الإنزيمات والمناعة والضوئي.',
+      titre: 'حلّل الوثيقة بيدك',
+      duree: '2 د',
+      desc: 'حدّد نقطة التحوّل واكتب جملة تحليل دقيقة بوحدتها.',
       faits: prog.squelette.faits,
       total: prog.squelette.total,
       termine: prog.squelette.termine,
@@ -114,11 +114,11 @@ export default function MethodeExpressPanel({
     {
       id: 'stylo' as const,
       num: '03',
-      titre: 'قلم المصحّح الأحمر',
-      duree: '2 د',
+      titre: 'اربط واستدلّ',
+      duree: '3 د',
       desc: (
         <>
-          اصطد الأخطاء وارفع النقطة إلى <BdiLtr>1/1</BdiLtr>.
+          اقرأ (أ) ثمّ (ب) ثمّ اربط — علامة على <BdiLtr>2/2</BdiLtr>.
         </>
       ),
       faits: prog.styloRouge.faits,
@@ -128,9 +128,9 @@ export default function MethodeExpressPanel({
     {
       id: 'texte_schema' as const,
       num: '04',
-      titre: 'سرّ النصّ العلمي والمخطّط',
+      titre: 'النصّ العلمي، المخطّط وعين المصحّح',
       duree: '3 د',
-      desc: 'عمود النصّ العلمي ومرآة المخطّط بالأسهم.',
+      desc: 'ابنِ نصًّا علميًّا ومخطّطًا تحصيليًّا، ثمّ دقّق كالمصحّح.',
       faits: prog.texteEtSchema.faits,
       total: prog.texteEtSchema.total,
       termine: prog.texteEtSchema.termine,
@@ -283,6 +283,8 @@ export default function MethodeExpressPanel({
               onTerminer={onTravailEffectue}
               onModuleSuivant={() => setModuleActif('squelette')}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(2) : undefined}
+              onOuvrirGps={() => { setModuleActif(null); setGpsOuvert(true); }}
+              onOuvrirCarnet={onOuvrirDictionnaire26}
             />
           )}
           {moduleActif === 'squelette' && (
@@ -292,6 +294,8 @@ export default function MethodeExpressPanel({
               onTerminer={onTravailEffectue}
               onModuleSuivant={() => setModuleActif('stylo')}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(2) : undefined}
+              onOuvrirGps={() => { setModuleActif(null); setGpsOuvert(true); }}
+              onOuvrirCarnet={onOuvrirDictionnaire26}
             />
           )}
           {moduleActif === 'stylo' && (
@@ -303,6 +307,7 @@ export default function MethodeExpressPanel({
                 setModuleActif(null);
                 setGpsOuvert(true);
               }}
+              onOuvrirCarnet={onOuvrirDictionnaire26}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(3) : undefined}
             />
           )}
@@ -315,6 +320,7 @@ export default function MethodeExpressPanel({
                 setModuleActif(null);
                 setGpsOuvert(true);
               }}
+              onOuvrirCarnet={onOuvrirDictionnaire26}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(1) : undefined}
             />
           )}
