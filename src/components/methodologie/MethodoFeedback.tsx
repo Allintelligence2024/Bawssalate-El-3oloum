@@ -1,0 +1,162 @@
+import type { ReactNode } from 'react';
+import { BdiLtr } from '../BdiLtr';
+import { titreEnTeteStation } from './MethodoSessionEngine';
+
+export function EnTeteStation({ nbDefis, actuel, total, dureeEstimee }: { nbDefis: number; actuel: number; total: number; dureeEstimee?: string }) {
+  const pct = total > 0 ? Math.round((Math.min(actuel, total) / total) * 100) : 0;
+  const duree = dureeEstimee ?? (nbDefis <= 3 ? '3 د' : '3 د');
+  return (
+    <div className="space-y-2" data-testid="methodo-station-header">
+      <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
+        <span>
+          التحدّي <BdiLtr>{actuel}</BdiLtr> من <BdiLtr>{total}</BdiLtr> · ≈ <BdiLtr>{duree}</BdiLtr>
+        </span>
+        <span className="hidden sm:inline">{titreEnTeteStation(nbDefis)}</span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--studio-surface-muted)]" aria-hidden="true">
+        <div className="h-full rounded-full bg-[var(--studio-emerald)] transition-all" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function BandeauInstruction({ texte }: { texte: string }) {
+  return (
+    <p
+      data-testid="methodo-instruction-banner"
+      className="rounded-xl border border-[var(--studio-emerald)]/40 bg-[var(--studio-emerald-soft)] px-3.5 py-2.5 text-xs font-black leading-relaxed text-[var(--studio-ink)]"
+    >
+      المطلوب الآن: {texte}
+    </p>
+  );
+}
+
+export function IndiceDefi1({ visible, texte }: { visible: boolean; texte: string }) {
+  if (!visible) return null;
+  return (
+    <p data-testid="methodo-indice-defi1" className="text-[11px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
+      تلميح الطريقة: {texte}
+    </p>
+  );
+}
+
+export function EncartAmbreRevanche({
+  texte,
+  onCompris,
+  testId = 'methodo-feedback-ambre',
+}: {
+  texte: string;
+  onCompris?: () => void;
+  testId?: string;
+}) {
+  return (
+    <div
+      role="alert"
+      data-testid={testId}
+      className="space-y-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-3 text-xs font-bold leading-relaxed text-[var(--studio-ink)] dark:border-amber-400/30 dark:bg-amber-400/10"
+    >
+      <p className="font-black">قريب! هذا الفخّ يطيّح أغلب التلاميذ في الباك</p>
+      <p>{texte}</p>
+      {onCompris && (
+        <button
+          type="button"
+          onClick={onCompris}
+          data-testid={`${testId}-compris-btn`}
+          className="studio-cta-secondary inline-flex min-h-[44px] items-center gap-1.5 px-4 text-xs"
+        >
+          <span>فهمت — خلّيها لجولة الثأر</span>
+          <span aria-hidden="true">←</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function BandeauRevanche({ restants }: { restants: number }) {
+  return (
+    <div
+      data-testid="methodo-revanche-banner"
+      className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-center text-xs font-extrabold text-[var(--studio-ink)] dark:border-amber-400/30 dark:bg-amber-400/10"
+    >
+      🔥 جولة الثأر — صحّح اللي غلبوك{' '}
+      {restants > 0 && (
+        <span className="opacity-80">
+          (<BdiLtr>{restants}</BdiLtr>)
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function EcranZeroMethode({
+  titre,
+  lignes,
+  exemple,
+  onStart,
+  testId = 'methodo-ecran-zero',
+}: {
+  titre: string;
+  lignes: readonly string[];
+  exemple?: string;
+  onStart: () => void;
+  testId?: string;
+}) {
+  return (
+    <div data-testid={testId} className="studio-card studio-enter space-y-3 p-5">
+      <p className="text-[11px] font-extrabold tracking-[0.16em] text-[var(--studio-ink-muted)]">الطريقة في 10 ثوانٍ</p>
+      <h2 className="font-naskh text-lg font-black text-[var(--studio-ink)]">{titre}</h2>
+      <ul className="space-y-1.5">
+        {lignes.slice(0, 3).map((l, i) => (
+          <li key={i} className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
+            {l}
+          </li>
+        ))}
+      </ul>
+      {exemple && (
+        <p className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-xs font-semibold leading-relaxed text-[var(--studio-ink)]">
+          مثال محلول: {exemple}
+        </p>
+      )}
+      <button type="button" onClick={onStart} data-testid={`${testId}-start-btn`} className="studio-cta-primary min-h-[48px] w-full justify-center px-4 text-sm">
+        <span>ابدأ (3 تحدّيات)</span>
+        <span aria-hidden="true">←</span>
+      </button>
+    </div>
+  );
+}
+
+export function BoutonRappelRegle({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} data-testid="methodo-rappel-regle-btn" className="studio-btn-quiet min-h-[44px] px-3 text-[11px]">
+      تذكير بالقاعدة
+    </button>
+  );
+}
+
+export function CarteTransfert({
+  copie,
+  regleOr,
+  titre = '✍️ هكذا تكتبها في ورقة الباك',
+  action,
+}: {
+  copie: string;
+  regleOr?: string;
+  titre?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <section
+      data-testid="methodo-transfert-card"
+      className="space-y-2 rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-3.5 py-3 text-xs font-bold leading-relaxed text-[var(--studio-ink)]"
+    >
+      <p className="font-black text-[var(--studio-success-ink)]">{titre}</p>
+      <p>{copie}</p>
+      {regleOr && (
+        <p>
+          <span className="font-black text-[var(--studio-success-ink)]">القاعدة الذهبية:</span> {regleOr}
+        </p>
+      )}
+      {action}
+    </section>
+  );
+}
