@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BdiLtr } from '../BdiLtr';
+import CarnetPocheMethodo from './CarnetPocheMethodo';
+import GpsCopieSheet from './GpsCopieSheet';
 import { titreEnTeteStation } from './MethodoSessionEngine';
 
 export function EnTeteStation({ nbDefis, actuel, total, dureeEstimee }: { nbDefis: number; actuel: number; total: number; dureeEstimee?: string }) {
@@ -144,10 +146,67 @@ export function BoutonsOutilsStation({ onOuvrirGps, onOuvrirCarnet }: { onOuvrir
 }
 
 export function BoutonRappelRegle({ onClick }: { onClick: () => void }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [gpsOuvert, setGpsOuvert] = useState(false);
+  const [carnetOuvert, setCarnetOuvert] = useState(false);
   return (
-    <button type="button" onClick={onClick} data-testid="methodo-rappel-regle-btn" className="studio-btn-quiet min-h-[44px] px-3 text-[11px]">
-      تذكير بالقاعدة
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        data-testid="methodo-rappel-regle-btn"
+        className="studio-btn-quiet min-h-[44px] px-3 text-[11px]"
+      >
+        تذكير بالقاعدة
+      </button>
+      {ouvert && (
+        <div
+          className="studio-modal-backdrop fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="تذكير بالقاعدة"
+          dir="rtl"
+          data-testid="methodo-rappel-modal"
+          onClick={(e) => { if (e.target === e.currentTarget) setOuvert(false); }}
+        >
+          <div className="studio-card w-full max-w-md space-y-3 rounded-b-none rounded-t-3xl p-4 sm:rounded-3xl">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-2.5">
+              <p className="text-sm font-black text-[var(--studio-ink)]">تذكير بالقاعدة</p>
+              <button type="button" onClick={() => setOuvert(false)} aria-label="إغلاق" className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-ink-muted)]">×</button>
+            </div>
+            <button
+              type="button"
+              data-testid="methodo-rappel-regle-go-btn"
+              onClick={() => { setOuvert(false); onClick(); }}
+              className="studio-btn-quiet min-h-[44px] w-full justify-between px-3 text-xs"
+            >
+              <span>عرض بطاقة الطريقة من جديد</span>
+              <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
+            </button>
+            <div className="grid grid-cols-2 gap-2" data-testid="methodo-rappel-outils-row">
+              <button
+                type="button"
+                data-testid="methodo-rappel-gps-btn"
+                onClick={() => { setOuvert(false); setGpsOuvert(true); }}
+                className="studio-btn-quiet min-h-[44px] justify-center px-2 text-[11px] font-extrabold"
+              >
+                بوصلة الورقة · 35
+              </button>
+              <button
+                type="button"
+                data-testid="methodo-rappel-carnet-btn"
+                onClick={() => { setOuvert(false); setCarnetOuvert(true); }}
+                className="studio-btn-quiet min-h-[44px] justify-center px-2 text-[11px] font-extrabold"
+              >
+                قاموس الأفعال · 26
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <GpsCopieSheet ouvert={gpsOuvert} onFermer={() => setGpsOuvert(false)} />
+      <CarnetPocheMethodo ouvert={carnetOuvert} onFermer={() => setCarnetOuvert(false)} />
+    </>
   );
 }
 

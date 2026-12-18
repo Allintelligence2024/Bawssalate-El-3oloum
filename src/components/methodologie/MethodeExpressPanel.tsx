@@ -96,7 +96,7 @@ export default function MethodeExpressPanel({
       num: '01',
       titre: 'اقرأ التعليمة',
       duree: '2 د',
-      desc: 'فكّ أفعال التعليمة واختر حركة الكتابة الصحيحة.',
+      desc: 'الكلمات المفتاحية وهيكل ورقتك وجملة البداية',
       faits: prog.poches.faits,
       total: prog.poches.total,
       termine: prog.poches.termine,
@@ -106,7 +106,7 @@ export default function MethodeExpressPanel({
       num: '02',
       titre: 'حلّل الوثيقة بيدك',
       duree: '2 د',
-      desc: 'حدّد نقطة التحوّل واكتب جملة تحليل دقيقة بوحدتها.',
+      desc: 'منحنى، أعمدة مقارنة بالشاهد، ومنحنى مزدوج + استنتاج',
       faits: prog.squelette.faits,
       total: prog.squelette.total,
       termine: prog.squelette.termine,
@@ -116,11 +116,7 @@ export default function MethodeExpressPanel({
       num: '03',
       titre: 'اربط واستدلّ',
       duree: '3 د',
-      desc: (
-        <>
-          اقرأ (أ) ثمّ (ب) ثمّ اربط — علامة على <BdiLtr>2/2</BdiLtr>.
-        </>
-      ),
+      desc: 'استغلال (أ) ← استغلال (ب) ← الربط والمصادقة',
       faits: prog.styloRouge.faits,
       total: prog.styloRouge.total,
       termine: prog.styloRouge.termine,
@@ -130,7 +126,7 @@ export default function MethodeExpressPanel({
       num: '04',
       titre: 'النصّ العلمي، المخطّط وعين المصحّح',
       duree: '3 د',
-      desc: 'ابنِ نصًّا علميًّا ومخطّطًا تحصيليًّا، ثمّ دقّق كالمصحّح.',
+      desc: 'مقدّمة بمشكل، مخطّط مقارن، وتنقيط /2',
       faits: prog.texteEtSchema.faits,
       total: prog.texteEtSchema.total,
       termine: prog.texteEtSchema.termine,
@@ -251,8 +247,20 @@ export default function MethodeExpressPanel({
         </div>
       </section>
 
-      {/* 3. تذييل هادئ: زرّ واحد محايد لقاموس الأفعال الأدائية (26) */}
-      <div className="studio-enter pt-1" style={{ '--studio-stagger': 3 } as React.CSSProperties}>
+      {/* 3. مرجعان جيبيّان (سطر واحد مضغوط) */}
+      <div className="studio-enter grid grid-cols-2 gap-2 pt-1" style={{ '--studio-stagger': 3 } as React.CSSProperties} data-testid="methodo-hub-ref-row">
+        <button
+          type="button"
+          data-testid="btn-open-gps-copie"
+          onClick={() => {
+            sonClic();
+            setGpsOuvert(true);
+          }}
+          className="studio-btn-quiet min-h-[44px] justify-between px-3 text-[11px]"
+        >
+          <span className="truncate">بوصلة الورقة (35 بطاقة)</span>
+          <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
         <button
           type="button"
           data-testid="btn-open-dictionnaire-26"
@@ -260,9 +268,9 @@ export default function MethodeExpressPanel({
             sonClic();
             onOuvrirDictionnaire26();
           }}
-          className="studio-btn-quiet w-full min-h-[44px] justify-between px-4 text-xs"
+          className="studio-btn-quiet min-h-[44px] justify-between px-3 text-[11px]"
         >
-          <span>قاموس الأفعال الأدائية (26)</span>
+          <span className="truncate">قاموس الأفعال (26 فعلًا)</span>
           <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
         </button>
       </div>
