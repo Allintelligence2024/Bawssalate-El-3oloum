@@ -10,6 +10,7 @@ const BAD = [
   { name: 'BOM (U+FEFF)', re: /\uFEFF/g },
   { name: 'Mojibake Ã/Ø/Ù/Â/Ð', re: /[ÃØÙÂÐ][\u0080-\u00BF\u00C0-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013\u2014\u2018\u2019\u201A\u201C\u201D\u201E\u2020\u2021\u2022\u2026\u2030\u2039\u203A\u20AC\u2122]/g },
   { name: 'Mojibake â€ (smart quotes/dashes)', re: /â[€™€œ�\u009d€“—€¢¦„¡¬°¹º»¼½¾¿˜™š›œžŸ]/g },
+  { name: 'Mojibake CP437/CP850 (Arabic/arrows/symbols)', re: /┘[\u00E0-\u00FFêèäé]|Ï[\u00BA-\u00FF]|Ô[åïÇ]|[┌┐└┘├┤┬┴┼]/g },
 ];
 
 function walk(dir) {

@@ -7,9 +7,9 @@ import { FIGURES_SUJETS_ARCHIVES } from './figuresSujetsArchives';
 export type { Figure, SerieFigure, TypeFigure } from './figuresSujetsPublies';
 
 export const FIGURES_SUJETS: Record<string, Figure[]> = {
-  ...FIGURES_SUJETS_PUBLIES,
-  ...FIGURES_SUJETS_2019_2023,
   ...FIGURES_SUJETS_ARCHIVES,
+  ...FIGURES_SUJETS_2019_2023,
+  ...FIGURES_SUJETS_PUBLIES,
 };
 
 export function figuresDe(sujetId: string): Figure[] {

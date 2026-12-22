@@ -1,7 +1,7 @@
-// ┘à┘êÏºÏÂ┘èÏ╣ Ïº┘äÏ¿┘âÏº┘ä┘êÏ▒┘èÏº Ïº┘äÏ▒Ï│┘à┘èÏ® ÔÇö Ï¬Ï»┘ü┘æ┘é ┘çÏºÏ»Ïª Ï¿Ï«ÏÀ┘êÏ® ┘êÏºÏ¡Ï»Ï® ┘ü┘è ┘â┘ä┘æ Ï┤ÏºÏ┤Ï®:
-//   ÔÇó Ï┤Ï▒┘èÏÀ Ï╣┘ä┘ê┘è ┘çÏºÏ»Ïª: [ ÔåÆ ] ┬À Ï╣┘å┘êÏº┘å Ïº┘äÏ¬┘àÏ▒┘è┘å ┬À [ Ôï« Ï«┘èÏºÏ▒ÏºÏ¬ ] + Ï┤Ï▒┘èÏÀ Ï¬┘éÏ»┘æ┘à Ï▒┘é┘è┘é
-//   ÔÇó Ïº┘äÏ«ÏÀ┘êÏ® 0 (Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº): ┘à┘äÏ«┘æÏÁ ┘à┘å Ï│ÏÀÏ▒┘è┘å + Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘äÏ╣┘ä┘à┘èÏ® Ïº┘ä┘êÏºÏÏ¡Ï® + Ï▓Ï▒┘æ ÏúÏ«ÏÏ▒ ┘êÏ¡┘èÏ» ┬½┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å ÔåÉ┬╗
-//   ÔÇó Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3: Ï¿ÏÀÏº┘éÏ® ┘êÏºÏ¡Ï»Ï® ┘åÏ┤ÏÀÏ® ┘ü┘éÏÀ + Ï┤ÏºÏ▒Ï® ┬½­ƒôä Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ (Ï¬┘üÏ¬Ï¡ ┘åÏº┘üÏ░Ï® Ï¬┘âÏ¿┘èÏ▒ ┘âÏº┘à┘äÏ®) + Ï¬┘ä┘à┘èÏ¡ ┬½­ƒÆí ┘à┘å Ïú┘è┘å ÏúÏ¿Ï»ÏúÏƒ┬╗
+// مواضيع البكالوريا الرسمية — تدفّق هادئ بخطوة واحدة في كلّ شاشة:
+//   • شريط علوي هادئ: [ → ] · عنوان التمرين · [ ⋮ خيارات ] + شريط تقدّم رقيق
+//   • الخطوة 0 (الوثيقة أوّلًا): ملخّص من سطرين + الوثيقة العلمية الواضحة + زرّ أخضر وحيد «فهمت الوثيقة · ابدأ التمرين ←»
+//   • الخطوات 1..3: بطاقة واحدة نشطة فقط + شارة «📄 عرض الوثيقة» (تفتح نافذة تكبير كاملة) + تلميح «💡 من أين أبدأ؟»
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -89,7 +89,7 @@ function sauverNavSession(nav: EtatNavSujets) {
   try {
     sessionStorage.setItem(CLE_NAV_SESSION, JSON.stringify(nav));
   } catch {
-    // Ïº┘äÏ¬Ï«Ï▓┘è┘å Ïº┘ä┘àÏñ┘éÏ¬ Ï║┘èÏ▒ ┘àÏ¬ÏºÏ¡
+    // التخزين المؤقت غير متاح
   }
 }
 
@@ -193,7 +193,7 @@ export default function SujetsOfficiels({
   const [modeAutonomie, setModeAutonomie] = useState<'boussole' | 'papier'>(
     initialNav.modeAutonomie === 'papier' ? 'papier' : 'boussole',
   );
-  // Ïº┘äÏ«ÏÀ┘êÏ® 0 = Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº (Ï¿Ï»┘ê┘å ÏúÏ│Ïª┘äÏ®)Ïî Ï½┘à┘æ 1 ÔåÆ 2 ÔåÆ 3 Ï»ÏºÏ«┘ä Ïº┘ä┘àÏ¡Ï▒┘æ┘â Ïº┘ä┘à┘êÏ¼┘æ┘ç
+  // الخطوة 0 = عرض الوثيقة أوّلًا (بدون أسئلة)، ثمّ 1 → 2 → 3 داخل المحرّك الموجّه
   const [etapeGuide, setEtapeGuide] = useState<number>(0);
   const [exoActif, setExoActif] = useState<number>(() => {
     if (typeof exerciceInitial === 'number' && [1, 2, 3].includes(exerciceInitial)) {
@@ -248,7 +248,7 @@ export default function SujetsOfficiels({
     });
   }, [anneeActive, sujet?.id, filtreFigures, modeAutonomie, exoActif]);
 
-  // ÏÑÏ╣ÏºÏ»Ï® Ïº┘äÏ¬┘ç┘èÏªÏ® ÏÑ┘ä┘ë Ïº┘äÏ«ÏÀ┘êÏ® 0 (Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº) Ï╣┘åÏ» Ï¬Ï║┘è┘èÏ▒ Ïº┘äÏ¬┘àÏ▒┘è┘å Ïú┘ê Ïº┘ä┘à┘êÏÂ┘êÏ╣
+  // إعادة التهيئة إلى الخطوة 0 (الوثيقة أوّلًا) عند تغيير التمرين أو الموضوع
   useEffect(() => {
     setAideQuestionOuverte(null);
     setMontrerCorrectionPapier(false);
@@ -263,7 +263,7 @@ export default function SujetsOfficiels({
     }
   }, [sujet?.id, exoActif]);
 
-  // Ïº┘äÏ╣┘êÏ»Ï® ┘ä┘äÏúÏ╣┘ä┘ë Ï¿┘äÏÀ┘ü Ï╣┘åÏ» Ïº┘äÏº┘åÏ¬┘éÏº┘ä ┘à┘å Ïº┘äÏ«ÏÀ┘êÏ® 0 ÏÑ┘ä┘ë Ïº┘äÏ«ÏÀ┘êÏ® 1..3
+  // العودة للأعلى بلطف عند الانتقال من الخطوة 0 إلى الخطوة 1..3
   useEffect(() => {
     if (typeof mainScrollRef.current?.scrollTo === 'function') {
       mainScrollRef.current.scrollTo({ top: 0, behavior: 'auto' });
@@ -304,7 +304,7 @@ export default function SujetsOfficiels({
     [sujet, exerciceCourant],
   );
 
-  // Ï¡┘üÏ© ┘å┘éÏÀÏ® Ïº┘äÏºÏ│Ï¬Ïª┘åÏº┘ü Ïº┘äÏ»┘é┘è┘éÏ® ┘äÏ¿ÏÀÏº┘éÏ® ┬½┘êÏºÏÁ┘ä ┘à┘å Ï¡┘èÏ½ Ï¬┘ê┘é┘üÏ¬┬╗ ┘ü┘è Ï┤ÏºÏ┤Ï® ┬½Ïº┘ä┘è┘ê┘à┬╗
+  // حفظ نقطة الاستئناف الدقيقة لبطاقة «واصل من حيث توقفت» في شاشة «اليوم»
   useEffect(() => {
     if (!sujet || !exerciceCourant) return;
     sauverRepriseBac({
@@ -428,9 +428,9 @@ export default function SujetsOfficiels({
           sourceId: `${sujet.id}:e${exerciceCourant.numero}:p${question.partieIndex}:c${question.consigneIndex}`,
           sujetId: sujet.id,
           exoNum: exerciceCourant.numero,
-          titre: `┘å┘éÏÀÏ® ${formaterNoteQuart(crit.points)} ┘å ÏÏºÏªÏ╣Ï® ┬À Ï¿Ïº┘â ${nb(sujet.annee)} Ï¬${nb(exerciceCourant.numero)}`,
+          titre: `نقطة ${formaterNoteQuart(crit.points)} ن ضائعة · باك ${nb(sujet.annee)} ت${nb(exerciceCourant.numero)}`,
           detail: crit.texte,
-          piege: `Ï¬Ï½Ï¿┘èÏ¬ ┘çÏ░Ïº Ïº┘ä┘àÏñÏ┤┘æÏ▒ ┘ü┘è ┘êÏ▒┘éÏ® Ïº┘äÏ¿Ïº┘â ┘èÏÂ┘à┘å ┘ä┘â +${formaterNoteQuart(crit.points)} ┘å ÏÑÏÏº┘ü┘èÏ®.`,
+          piege: `تثبيت هذا المؤشّر في ورقة الباك يضمن لك +${formaterNoteQuart(crit.points)} ن إضافية.`,
         });
       }
     });
@@ -475,7 +475,7 @@ export default function SujetsOfficiels({
 
   const nomExercice = exerciceCourant
     ? EPISODES_BAC_META[exerciceCourant.numero].nom
-    : 'Ïº┘äÏ¬┘àÏ▒┘è┘å Ïº┘äÏú┘ê┘ä';
+    : 'التمرين الأول';
 
   const progressionPct =
     modeAutonomie === 'papier'
@@ -492,13 +492,13 @@ export default function SujetsOfficiels({
 
   const estEtape0Document = modeAutonomie === 'boussole' && etapeGuide === 0;
 
-  // ┘åÏº┘üÏ░Ï® ┬½Ôï« Ï«┘èÏºÏ▒ÏºÏ¬┬╗ Ïº┘ä┘à┘åÏ¿Ï½┘éÏ® Ï╣Ï¿Ï▒ Ï¿┘êÏºÏ¿Ï® Ï«ÏºÏ▒Ï¼ Ïº┘äÏ│┘èÏº┘é (Ï¬Ï¼┘àÏ╣ ┘â┘ä┘æ Ïº┘äÏúÏ»┘êÏºÏ¬ Ïº┘äÏ½Ïº┘å┘ê┘èÏ® Ï¿┘çÏ»┘êÏí)
+  // نافذة «⋮ خيارات» المنبثقة عبر بوابة خارج السياق (تجمع كلّ الأدوات الثانوية بهدوء)
   const optionsSheet = menuOptionsOuvert && sujet && (
     <div
       className="studio-modal-backdrop fixed inset-0 z-[105] flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Ï«┘èÏºÏ▒ÏºÏ¬ Ïº┘äÏ¬┘àÏ▒┘è┘å"
+      aria-label="خيارات التمرين"
       dir="rtl"
       onClick={(e) => {
         if (e.target === e.currentTarget) setMenuOptionsOuvert(false);
@@ -511,28 +511,28 @@ export default function SujetsOfficiels({
         <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-3">
           <div>
             <h2 className="font-naskh text-base font-black text-[var(--studio-ink)]">
-              Ï«┘èÏºÏ▒ÏºÏ¬ Ïº┘äÏ¬┘àÏ▒┘è┘å
+              خيارات التمرين
             </h2>
             <p className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-              Ï¿Ïº┘â {nb(anneeActive)} ┬À ┘à{nb(sujet.numero)}
+              باك {nb(anneeActive)} · م{nb(sujet.numero)}
               {bilanEpisodes
-                ? ` ┬À ┘àÏ¼┘à┘êÏ╣┘â ${formaterNoteQuart(bilanEpisodes.totalNote)}/${nb(bilanEpisodes.totalBareme)}`
+                ? ` · مجموعك ${formaterNoteQuart(bilanEpisodes.totalNote)}/${nb(bilanEpisodes.totalBareme)}`
                 : ''}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setMenuOptionsOuvert(false)}
-            aria-label="ÏÑÏ║┘äÏº┘é Ïº┘äÏ«┘èÏºÏ▒ÏºÏ¬"
+            aria-label="إغلاق الخيارات"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-ink-muted)]"
           >
-            ├ù
+            ×
           </button>
         </div>
 
-        {/* Ïº┘äÏ¬Ï¿Ï»┘è┘ä Ï¿┘è┘å Ïº┘äÏ¬┘àÏºÏ▒┘è┘å Ïº┘äÏ½┘äÏºÏ½Ï® (5 ┘å ┬À 7 ┘å ┬À 8 ┘å) */}
+        {/* التبديل بين التمارين الثلاثة (5 ن · 7 ن · 8 ن) */}
         <div className="space-y-1.5">
-          <p className="text-[11px] font-black text-[var(--studio-emerald)]">ÏºÏ«Ï¬Ï▒ Ïº┘äÏ¬┘àÏ▒┘è┘å</p>
+          <p className="text-[11px] font-black text-[var(--studio-emerald)]">اختر التمرين</p>
           <div
             data-testid="sujets-exo-pills"
             className="grid grid-cols-3 gap-1.5"
@@ -566,11 +566,11 @@ export default function SujetsOfficiels({
                   <span className="text-[11px] font-black">{meta.nom}</span>
                   {scoreEp ? (
                     <span className="tnum text-[10px] font-black text-[var(--studio-emerald)]">
-                      <BdiLtr>{`${formaterNoteQuart(scoreEp.note)}/${nb(ex.bareme)}`}</BdiLtr> ┘å
+                      <BdiLtr>{`${formaterNoteQuart(scoreEp.note)}/${nb(ex.bareme)}`}</BdiLtr> ن
                     </span>
                   ) : (
                     <span className="tnum text-[10px] font-bold opacity-80">
-                      {nb(ex.bareme)} ┘å ┬À {nb(meta.dureeMin)} د
+                      {nb(ex.bareme)} ن · {nb(meta.dureeMin)} د
                     </span>
                   )}
                 </button>
@@ -579,7 +579,7 @@ export default function SujetsOfficiels({
           </div>
         </div>
 
-        {/* ┘éÏºÏª┘àÏ® Ïº┘äÏÑÏ¼Ï▒ÏºÏíÏºÏ¬ Ïº┘äÏ½Ïº┘å┘ê┘èÏ® Ïº┘ä┘à┘åÏ©┘æ┘àÏ® */}
+        {/* قائمة الإجراءات الثانوية المنظّمة */}
         <div className="divide-y divide-[var(--studio-border)] overflow-hidden rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/35">
           <button
             type="button"
@@ -591,9 +591,9 @@ export default function SujetsOfficiels({
             }}
             className="flex min-h-[46px] w-full items-center justify-between px-3.5 text-right text-xs font-extrabold text-[var(--studio-ink)] hover:bg-[var(--studio-surface-muted)]"
           >
-            <span>Ï¬Ï║┘è┘èÏ▒ Ïº┘äÏ»┘êÏ▒Ï® ┘êÏº┘ä┘à┘êÏÂ┘êÏ╣</span>
+            <span>تغيير الدورة والموضوع</span>
             <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-              Ï¿Ïº┘â {nb(anneeActive)} ┬À ┘à{nb(sujet.numero)}
+              باك {nb(anneeActive)} · م{nb(sujet.numero)}
             </span>
           </button>
 
@@ -603,8 +603,8 @@ export default function SujetsOfficiels({
             onClick={ouvrirRappelCours}
             className="flex min-h-[46px] w-full items-center justify-between px-3.5 text-right text-xs font-extrabold text-[var(--studio-ink)] hover:bg-[var(--studio-surface-muted)]"
           >
-            <span>Ï¬Ï░┘â┘èÏ▒ Ï¿Ïº┘äÏ»Ï▒Ï│</span>
-            <span className="text-[11px] font-bold text-[var(--studio-emerald)]">20 Ï½Ïº</span>
+            <span>تذكير بالدرس</span>
+            <span className="text-[11px] font-bold text-[var(--studio-emerald)]">20 ثا</span>
           </button>
 
           <button
@@ -617,9 +617,9 @@ export default function SujetsOfficiels({
             }}
             className="flex min-h-[46px] w-full items-center justify-between px-3.5 text-right text-xs font-extrabold text-[var(--studio-ink)] hover:bg-[var(--studio-surface-muted)]"
           >
-            <span>{modeAutonomie === 'boussole' ? 'Ïº┘äÏ¬Ï¿Ï»┘è┘ä ÏÑ┘ä┘ë ┘êÏÏ╣ ┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à' : 'Ïº┘äÏ╣┘êÏ»Ï® ┘ä┘ä┘êÏÏ╣ Ïº┘ä┘à┘êÏ¼┘æ┘ç'}</span>
+            <span>{modeAutonomie === 'boussole' ? 'التبديل إلى وضع ورقة وقلم' : 'العودة للوضع الموجّه'}</span>
             <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
-              {modeAutonomie === 'boussole' ? '┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à' : '┘à┘êÏ¼┘æ┘ç'}
+              {modeAutonomie === 'boussole' ? 'ورقة وقلم' : 'موجّه'}
             </span>
           </button>
 
@@ -630,8 +630,8 @@ export default function SujetsOfficiels({
               onClick={sauterVersCorrection}
               className="flex min-h-[46px] w-full items-center justify-between px-3.5 text-right text-xs font-extrabold text-[var(--studio-ink)] hover:bg-[var(--studio-surface-muted)]"
             >
-              <span>Ï¬Ï«ÏÀ┘æ ÏÑ┘ä┘ë Ïº┘äÏ¬ÏÁÏ¡┘èÏ¡</span>
-              <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">0.25 ┘å</span>
+              <span>تخطّ إلى التصحيح</span>
+              <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">0.25 ن</span>
             </button>
           )}
 
@@ -660,7 +660,7 @@ export default function SujetsOfficiels({
               }}
               className="flex min-h-[44px] w-full items-center justify-between px-3.5 text-right text-xs font-bold text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-muted)] hover:text-[var(--studio-ink)]"
             >
-              <span>Ïº┘äÏ¬Ï▒┘â┘èÏ¿ Ïº┘äÏ¡Ï▒┘æ ┘ä┘çÏ░┘ç Ïº┘ä┘êÏ¡Ï»Ï®</span>
+              <span>التركيب الحرّ لهذه الوحدة</span>
               <span className="studio-chevron-inline" aria-hidden="true" />
             </button>
           )}
@@ -670,11 +670,11 @@ export default function SujetsOfficiels({
               type="button"
               onClick={() => {
                 setMenuOptionsOuvert(false);
-                onOuvrirRecherche(exerciceCourant.theme.split(/[:ÔÇö(Ïî]/)[0].trim());
+                onOuvrirRecherche(exerciceCourant.theme.split(/[:—(،]/)[0].trim());
               }}
               className="flex min-h-[44px] w-full items-center justify-between px-3.5 text-right text-xs font-bold text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-muted)] hover:text-[var(--studio-ink)]"
             >
-              <span>┘àÏ▒ÏºÏ¼Ï╣Ï® Ïº┘äÏ»Ï▒Ï│ Ïº┘ä┘àÏ▒Ï¬Ï¿ÏÀ</span>
+              <span>مراجعة الدرس المرتبط</span>
               <span className="studio-chevron-inline" aria-hidden="true" />
             </button>
           )}
@@ -683,7 +683,7 @@ export default function SujetsOfficiels({
     </div>
   );
 
-  // ┘åÏº┘üÏ░Ï® Ï¬┘âÏ¿┘èÏ▒ Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘ä┘âÏº┘à┘äÏ® Ï╣┘åÏ» Ïº┘äÏÏ║ÏÀ Ï╣┘ä┘ë ┬½­ƒôä Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ ┘ü┘è Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3
+  // نافذة تكبير الوثيقة الكاملة عند الضغط على «📄 عرض الوثيقة» في الخطوات 1..3
   const outilsMethodoSheet = outilsMethodoOuverts && (
     <div className="studio-modal-backdrop fixed inset-0 z-[106] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="أدوات المنهجية" dir="rtl" data-testid="sujets-outils-methodo-sheet" onClick={(e) => { if (e.target === e.currentTarget) setOutilsMethodoOuverts(false); }}>
       <div className="studio-card w-full max-w-md space-y-3 rounded-b-none rounded-t-3xl p-4 sm:rounded-3xl">
@@ -704,13 +704,13 @@ export default function SujetsOfficiels({
       className="studio-modal-backdrop fixed inset-0 z-[110] flex flex-col bg-[var(--studio-canvas)]"
       role="dialog"
       aria-modal="true"
-      aria-label="Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘äÏ╣┘ä┘à┘èÏ® ┘ä┘äÏ¬┘àÏ▒┘è┘å"
+      aria-label="الوثيقة العلمية للتمرين"
       dir="rtl"
       data-testid="sujets-doc-zoom-sheet"
     >
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5">
         <h2 className="font-naskh truncate text-sm font-black text-[var(--studio-ink)]">
-          ┘êÏ½┘è┘éÏ® {nomExercice}
+          وثيقة {nomExercice}
         </h2>
         <button
           type="button"
@@ -721,8 +721,8 @@ export default function SujetsOfficiels({
           }}
           className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 text-xs font-extrabold text-[var(--studio-ink)]"
         >
-          <span>Ï▒Ï¼┘êÏ╣ ┘ä┘äÏ│ÏñÏº┘ä</span>
-          <span aria-hidden="true">├ù</span>
+          <span>رجوع للسؤال</span>
+          <span aria-hidden="true">×</span>
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-4">
@@ -740,7 +740,7 @@ export default function SujetsOfficiels({
             </div>
           ) : (
             <p className="py-6 text-center text-xs font-semibold text-[var(--studio-ink-muted)]">
-              Ïº┘äÏ│┘åÏ» Ïº┘ä┘åÏÁ┘æ┘è Ïº┘ä┘âÏº┘à┘ä ┘àÏ╣Ï▒┘êÏ ÏúÏ╣┘äÏº┘ç.
+              السند النصّي الكامل معروض أعلاه.
             </p>
           )}
         </div>
@@ -755,7 +755,7 @@ export default function SujetsOfficiels({
       data-testid="sujets-officiels-shell"
       className="studio-page fixed inset-0 z-[90] flex h-dvh w-screen flex-col bg-[var(--studio-canvas)] text-[var(--studio-ink)]"
     >
-      {/* 1. Ïº┘äÏ┤Ï▒┘èÏÀ Ïº┘äÏ╣┘ä┘ê┘è Ïº┘ä┘çÏºÏ»Ïª: [ ÔåÆ ] ┬À Ï╣┘å┘êÏº┘å Ïº┘äÏ¬┘àÏ▒┘è┘å ┬À [ Ôï« Ï«┘èÏºÏ▒ÏºÏ¬ ] + Ï┤Ï▒┘èÏÀ Ï¬┘éÏ»┘æ┘à Ï▒┘é┘è┘é */}
+      {/* 1. الشريط العلوي الهادئ: [ → ] · عنوان التمرين · [ ⋮ خيارات ] + شريط تقدّم رقيق */}
       <header
         data-testid="sujets-topbar"
         className="shrink-0 border-b border-[var(--studio-border)] bg-[var(--studio-surface)]/95 backdrop-blur-md"
@@ -765,10 +765,10 @@ export default function SujetsOfficiels({
             type="button"
             onClick={onFermer}
             data-testid="sujets-exit"
-            aria-label="Ï▒Ï¼┘êÏ╣"
+            aria-label="رجوع"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-base font-black text-[var(--studio-ink-muted)] transition hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)] active:scale-[0.96]"
           >
-            <span aria-hidden="true">ÔåÆ</span>
+            <span aria-hidden="true">→</span>
           </button>
 
           <div className="min-w-0 flex-1 text-center">
@@ -777,7 +777,7 @@ export default function SujetsOfficiels({
             </p>
             <p className="tnum flex items-center justify-center gap-1.5 truncate text-[10.5px] font-bold text-[var(--studio-ink-muted)]">
               <span>
-                Ï¿Ïº┘â {nb(anneeActive)} ┬À ┘à{sujet ? nb(sujet.numero) : '1'}
+                باك {nb(anneeActive)} · م{sujet ? nb(sujet.numero) : '1'}
                 {sujet && plusieursSessions ? ` (${sujet.session})` : ''}
               </span>
               {sujet && sujet.annee === 2023 && (
@@ -785,7 +785,7 @@ export default function SujetsOfficiels({
                   data-testid="sujets-badge-entrainement"
                   className="rounded-md border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[var(--studio-ink)]"
                 >
-                  ┘å┘à┘êÏ░Ï¼ Ï¬Ï»Ï▒┘èÏ¿┘è Ï¿┘å┘àÏÀ Ïº┘äÏ¿Ïº┘â
+                  نموذج تدريبي بنمط الباك
                 </span>
               )}
             </p>
@@ -806,20 +806,20 @@ export default function SujetsOfficiels({
             type="button"
             data-testid="btn-sujets-options"
             aria-expanded={menuOptionsOuvert}
-            aria-label="Ï«┘èÏºÏ▒ÏºÏ¬ Ïº┘äÏ¬┘àÏ▒┘è┘å"
+            aria-label="خيارات التمرين"
             onClick={() => {
               sonClic();
               setMenuOptionsOuvert(true);
             }}
             className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 text-xs font-extrabold text-[var(--studio-ink)] whitespace-nowrap transition hover:border-[var(--studio-border-strong)] active:scale-[0.96]"
           >
-            <span aria-hidden="true">Ôï«</span>
-            <span>Ï«┘èÏºÏ▒ÏºÏ¬</span>
+            <span aria-hidden="true">⋮</span>
+            <span>خيارات</span>
           </button>
         </div>
         </div>
 
-        {/* Ï┤Ï▒┘èÏÀ Ï¬┘éÏ»┘æ┘à Ï▒┘é┘è┘é ┘àÏ¿ÏºÏ┤Ï▒ Ï¬Ï¡Ï¬ Ïº┘äÏ┤Ï▒┘èÏÀ Ïº┘äÏ╣┘ä┘ê┘è */}
+        {/* شريط تقدّم رقيق مباشر تحت الشريط العلوي */}
         <div
           data-testid="sujets-progress-bar"
           role="progressbar"
@@ -835,7 +835,7 @@ export default function SujetsOfficiels({
         </div>
       </header>
 
-      {/* Ï┤Ï▒┘èÏÀ Ï½ÏºÏ¿Ï¬ Ï«ÏºÏ▒Ï¼ Ïº┘äÏ¬┘àÏ▒┘èÏ▒ ┘äÏ▓Ï▒┘æ ┬½­ƒôä Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ ┘è┘à┘åÏ╣ Ïú┘è┘æ Ï¬Ï»ÏºÏ«┘ä ┘àÏ╣ Ï▒ÏúÏ│ Ï│┘ä┘æ┘à 0.25 ┘å */}
+      {/* شريط ثابت خارج التمرير لزرّ «📄 عرض الوثيقة» يمنع أيّ تداخل مع رأس سلّم 0.25 ن */}
       {sujet && exerciceCourant && grille025 && modeAutonomie === 'boussole' && !estEtape0Document && (
         <div className="shrink-0 border-b border-[var(--studio-border)]/70 bg-[var(--studio-canvas)]/95 px-3 py-2 backdrop-blur-md sm:px-4">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
@@ -849,17 +849,17 @@ export default function SujetsOfficiels({
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[var(--studio-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] shadow-sm transition hover:border-emerald-500 active:scale-[0.98]"
             >
               <span aria-hidden="true">­ƒôä</span>
-              <span>Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®</span>
+              <span>عرض الوثيقة</span>
             </button>
 
             <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-              {nb(exerciceCourant.bareme)} ┘å
+              {nb(exerciceCourant.bareme)} ن
             </span>
           </div>
         </div>
       )}
 
-      {/* 2. ┘àÏ│ÏºÏ¡Ï® Ïº┘äÏ¬┘àÏ▒┘è┘å Ïº┘ä┘çÏºÏ»ÏªÏ®: Ï«ÏÀ┘êÏ® ┘êÏºÏ¡Ï»Ï® ┘ü┘éÏÀ ┘ü┘è ┘â┘ä┘æ Ï┤ÏºÏ┤Ï® */}
+      {/* 2. مساحة التمرين الهادئة: خطوة واحدة فقط في كلّ شاشة */}
       <main ref={mainScrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-8 pt-3 sm:px-4">
         <div className="mx-auto max-w-2xl space-y-3">
           {sujetVerrouilleDemande && !passActif && (
@@ -870,10 +870,10 @@ export default function SujetsOfficiels({
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="font-extrabold text-[var(--studio-ink)]">
-                  Ïº┘ä┘à┘êÏÂ┘êÏ╣ <BdiLtr>{sujetVerrouilleDemande}</BdiLtr> ┘èÏ¬ÏÀ┘ä┘æÏ¿ Pass Bac
+                  الموضوع <BdiLtr>{sujetVerrouilleDemande}</BdiLtr> يتطلّب Pass Bac
                 </p>
                 <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">
-                  Ïº┘ä┘à┘êÏºÏÂ┘èÏ╣ Ïº┘ä┘àÏ¼┘æÏº┘å┘èÏ® Ïº┘ä┘à┘üÏ¬┘êÏ¡Ï® ┘ç┘è Ï»┘êÏ▒Ï¬Ïº 2026 ÔÇö Ï╣Ï▒ÏÂ┘åÏº ┘ä┘â ┘à┘êÏÂ┘êÏ╣ 2026-1 Ï▒┘èÏ½┘àÏº Ï¬┘üÏ╣┘æ┘ä Pass Bac.
+                  المواضيع المجّانية المفتوحة هي دورتا 2026 — عرضنا لك موضوع 2026-1 ريثما تفعّل Pass Bac.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -886,48 +886,48 @@ export default function SujetsOfficiels({
                   }}
                   className="rounded-xl bg-[var(--studio-emerald)] px-3 py-1.5 text-[11px] font-extrabold text-white transition active:scale-[0.97]"
                 >
-                  Ï¬┘üÏ╣┘è┘ä Pass Bac
+                  تفعيل Pass Bac
                 </button>
                 <button
                   type="button"
-                  aria-label="ÏÑÏ«┘üÏºÏí Ïº┘äÏ¬┘åÏ¿┘è┘ç"
+                  aria-label="إخفاء التنبيه"
                   onClick={() => setSujetVerrouilleDemande(null)}
                   className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--studio-border)] text-xs font-black text-[var(--studio-ink-muted)]"
                 >
-                  ├ù
+                  ×
                 </button>
               </div>
             </div>
           )}
           {!sujet ? (
             <p className="py-8 text-center text-sm text-[var(--studio-ink-muted)]">
-              ┘äÏº ┘è┘êÏ¼Ï» ┘à┘êÏÂ┘êÏ╣ ┘àÏÀÏºÏ¿┘é ┘ä┘çÏ░Ïº Ïº┘äÏ¬ÏÁ┘ü┘èÏ®.
+              لا يوجد موضوع مطابق لهذا التصفية.
             </p>
           ) : exerciceCourant && grille025 ? (
             modeAutonomie === 'boussole' ? (
               estEtape0Document ? (
-                /* ÔòÉÔòÉÔòÉ Ïº┘äÏ«ÏÀ┘êÏ® 0 ÔÇö Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº (ÏÁ┘üÏ▒ ÏúÏ│Ïª┘äÏ® ┘à┘âÏ»┘æÏ│Ï®) ÔòÉÔòÉÔòÉ */
+                /* ═══ الخطوة 0 — الوثيقة أوّلًا (صفر أسئلة مكدّسة) ═══ */
                 (() => {
                   const estPiloteEx3 = sujet.id === '2026-1' && exerciceCourant.numero === 3;
                   const titreEtape0 = estPiloteEx3
-                    ? '┘àÏ¿┘èÏ» Ïº┘äÏúÏ¬Ï▒ÏºÏ▓┘è┘å (Atz) ┘êÏº┘äÏ¬Ï▒┘â┘èÏ¿ Ïº┘äÏÂ┘êÏª┘è ÔÇö ┘à┘éÏº┘ê┘àÏ® Ïº┘äÏ░Ï▒Ï® ┘êÏº┘äÏ▓┘åÏ¼Ï¿┘è┘ä Ïº┘äÏúÏ▒┘éÏÀ┘è'
+                    ? 'مبيد الأترازين (Atz) والتركيب الضوئي — مقاومة الذرة والزنجبيل الأرقطي'
                     : exerciceCourant.theme;
                   const contexteEtape0 = estPiloteEx3
-                    ? 'Ï│┘åÏ»: ┘àÏ«ÏÀ┘æÏÀ Ï│┘äÏ│┘äÏ® ┘å┘é┘ä Ïº┘äÏÑ┘ä┘âÏ¬Ï▒┘ê┘åÏºÏ¬ ┘ü┘è Ïº┘äÏ¬Ï▒┘â┘èÏ¿ Ïº┘äÏÂ┘êÏª┘è (Ïº┘ä┘àÏ╣Ïº┘ä┘à 1 ÔåÉ 4) ┘ê┘å┘àÏ░Ï¼Ï® Ïº┘äÏ¿Ï▒┘êÏ¬┘è┘å D1. Ïº┘ä┘êÏ½┘è┘éÏ® 1: (Ïú) Ï¼Ï»┘ê┘ä Ï¬Ïú┘ä┘æ┘é Ïº┘ä┘â┘ä┘êÏ▒┘ê┘ü┘è┘ä ┘êÏº┘àÏ¬ÏÁÏºÏÁ COÔéé Ï╣┘åÏ» ┘åÏ¿ÏºÏ¬ Ï┤Ïº┘çÏ» ┘ê┘àÏ╣Ïº┘ä┘ÄÏ¼Ïø (Ï¿) Ïº┘àÏ¬ÏÁÏºÏÁ COÔéé Ï¿Ï╣Ï» Ïº┘äÏúÏ¬Ï▒ÏºÏ▓┘è┘å Ï╣┘åÏ» Ï«┘àÏ│Ï® ┘åÏ¿ÏºÏ¬ÏºÏ¬.'
+                    ? 'سند: مخطّط سلسلة نقل الإلكترونات في التركيب الضوئي (المعالم 1 ← 4) ونمذجة البروتين D1. الوثيقة 1: (أ) جدول تألّق الكلوروفيل وامتصاص CO₂ عند نبات شاهد ومعالَج؛ (ب) امتصاص CO₂ بعد الأترازين عند خمسة نباتات.'
                     : contextePrincipal;
                   return (
                     <section
                       data-testid="sujets-step0-document"
-                      aria-label="Ï¬Ïú┘à┘æ┘ä Ïº┘ä┘êÏ½┘è┘éÏ® ┘éÏ¿┘ä Ïº┘äÏ¿Ï»Ïí"
+                      aria-label="تأمّل الوثيقة قبل البدء"
                       className="space-y-3"
                     >
                       <div className="studio-card space-y-2 p-3.5 sm:p-4">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-black text-[var(--studio-emerald)]">
-                            Ïº┘éÏ▒Ïú Ïº┘ä┘êÏ½┘è┘éÏ® Ï¿┘çÏ»┘êÏí Ïú┘ê┘æ┘ä┘ïÏº
+                            اقرأ الوثيقة بهدوء أوّلًا
                           </span>
                           <span className="studio-brass-tag tnum px-2 py-0.5 text-[10.5px]">
-                            {nb(exerciceCourant.bareme)} ┘å
+                            {nb(exerciceCourant.bareme)} ن
                           </span>
                         </div>
 
@@ -950,7 +950,7 @@ export default function SujetsOfficiels({
                                 onClick={() => setContexteEtendu((v) => !v)}
                                 className="mt-1 text-[11px] font-extrabold text-[var(--studio-emerald)]"
                               >
-                                {contexteEtendu ? 'Ï╣Ï▒Ï Ïú┘é┘ä' : 'Ïº┘éÏ▒Ïú ┘âÏº┘à┘ä Ïº┘äÏ│┘åÏ»'}
+                                {contexteEtendu ? 'عرض أقل' : 'اقرأ كامل السند'}
                               </button>
                             )}
                           </div>
@@ -978,7 +978,7 @@ export default function SujetsOfficiels({
                   );
                 })()
               ) : (
-                /* ÔòÉÔòÉÔòÉ Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3 ÔÇö Ï¿ÏÀÏº┘éÏ® Ï«ÏÀ┘êÏ® ┘êÏºÏ¡Ï»Ï® ┘ü┘éÏÀ (Ï▓Ï▒┘æ Ïº┘ä┘êÏ½┘è┘éÏ® Ï½ÏºÏ¿Ï¬ ÏúÏ╣┘ä┘ë Ïº┘äÏ¬┘àÏ▒┘èÏ▒) ÔòÉÔòÉÔòÉ */
+                /* ═══ الخطوات 1..3 — بطاقة خطوة واحدة فقط (زرّ الوثيقة ثابت أعلى التمرير) ═══ */
                 <div className="space-y-3">
                   <MoteurBoussoleBac
                     sujet={sujet}
@@ -1011,7 +1011,7 @@ export default function SujetsOfficiels({
                 </div>
               )
             ) : (
-              /* ÔòÉÔòÉÔòÉ ┘êÏÏ╣ ┬½┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à┬╗ (Ï¡Ï▒┘æ + Ï┤Ï¿┘âÏ® 0.25 ┘å) ÔòÉÔòÉÔòÉ */
+              /* ═══ وضع «ورقة وقلم» (حرّ + شبكة 0.25 ن) ═══ */
               <div className="space-y-4">
                 <section
                   data-testid="sujets-sanad-documents"
@@ -1022,7 +1022,7 @@ export default function SujetsOfficiels({
                       <ScientificText text={exerciceCourant.theme} />
                     </h1>
                     <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-[10.5px]">
-                      {nb(exerciceCourant.bareme)} ┘å
+                      {nb(exerciceCourant.bareme)} ن
                     </span>
                   </div>
                   {contextePrincipal && (
@@ -1101,7 +1101,7 @@ export default function SujetsOfficiels({
                                     : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)] hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
                                 }`}
                               >
-                                <span>┘â┘è┘üÏºÏ┤ ┘åÏ¼Ïº┘êÏ¿Ïƒ</span>
+                                <span>كيفاش نجاوب؟</span>
                                 <span
                                   className="studio-chevron scale-75"
                                   data-open={guideOuvert ? 'true' : 'false'}
@@ -1123,19 +1123,19 @@ export default function SujetsOfficiels({
                                 {(() => {
                                   const sourceConsigne = `${c.verbe ?? ''} ${c.texte ?? ''}`;
                                   const aVerbeSpecifique =
-                                    /┘åÏÁ[┘æ┘ï┘ÄÏº]*\s*Ï╣┘ä┘à┘è|Ïº┘ä┘àÏ┤┘â┘ä\s*Ïº┘äÏ╣┘ä┘à┘è|┘üÏ▒ÏÂ┘è|ÏÁÏºÏ»┘é|Ïº┘ä┘àÏ│Ï╣┘ë|┘àÏ«ÏÀ┘æÏÀ|┘àÏ«ÏÀÏÀ\s*Ï¬Ï¡ÏÁ┘è┘ä┘è|Ï¬Ï▒┘â┘èÏ¿|Ï¿┘è┘æ┘å|Ï¿┘è┘å\b|ÏºÏ┤Ï▒Ï¡|┘åÏº┘éÏ┤|┘êÏÂ┘æÏ¡|┘êÏÏ¡|ÏúÏ½Ï¿Ï¬|Ï¿Ï▒┘ç┘å|Ï¿ÏºÏ│Ï¬Ï║┘äÏº┘ä|┘üÏ│┘æÏ▒|┘üÏ│Ï▒|Ï╣┘ä┘æ┘ä|Ï╣┘ä┘ä|Ï¿Ï▒┘æÏ▒|Ï¡┘ä┘æ┘ä|Ï¡┘ä┘ä|┘éÏºÏ▒┘å|ÏÁ┘ü\b|ÏºÏ│Ï¬Ï«Ï▒Ï¼/.test(
+                                    /نص[ًَّا]*\s*علمي|المشكل\s*العلمي|فرضي|صادق|المسعى|مخطّط|مخطط\s*تحصيلي|تركيب|بيّن|بين\b|اشرح|ناقش|وضّح|وضح|أثبت|برهن|باستغلال|فسّر|فسر|علّل|علل|برّر|حلّل|حلل|قارن|صف\b|استخرج/.test(
                                       sourceConsigne,
                                     );
                                   const mouleRapide =
                                     guide.typeTache === 'simple' && !aVerbeSpecifique
                                       ? {
-                                          titre: 'ÏÑÏ¼ÏºÏ¿Ï® ┘àÏ¿ÏºÏ┤Ï▒Ï®',
-                                          badge: '┘àÏ¿ÏºÏ┤Ï▒Ï®',
+                                          titre: 'إجابة مباشرة',
+                                          badge: 'مباشرة',
                                           etapes: [
-                                            'ÏúÏ¼Ï¿ ┘àÏ¿ÏºÏ┤Ï▒Ï® Ï¿Ïº┘ä┘àÏÁÏÀ┘äÏ¡ Ïú┘ê Ïº┘äÏÁ┘èÏ║Ï® Ïº┘äÏ╣┘ä┘à┘èÏ® Ï»┘ê┘å ┘à┘éÏ»┘æ┘àÏ®.',
-                                            'Ï¬Ï¡┘é┘æ┘é ┘à┘å Ïº┘äÏ▒┘à┘êÏ▓ ┘êÏº┘ä┘êÏ¡Ï»ÏºÏ¬ ┘â┘àÏº ┘ü┘è Ïº┘äÏ»Ï▒Ï│.',
+                                            'أجب مباشرة بالمصطلح أو الصيغة العلمية دون مقدّمة.',
+                                            'تحقّق من الرموز والوحدات كما في الدرس.',
                                           ] as const,
-                                          piegeRouge: '┘äÏº Ï¬┘âÏ¬Ï¿ ┘ü┘éÏ▒Ï® ÏÀ┘ê┘è┘äÏ® ┘ü┘è Ï│ÏñÏº┘ä ┘àÏ¿ÏºÏ┤Ï▒.',
+                                          piegeRouge: 'لا تكتب فقرة طويلة في سؤال مباشر.',
                                         }
                                       : trouverMoulePourVerbe(c.verbe, c.texte);
                                   return (
@@ -1144,13 +1144,13 @@ export default function SujetsOfficiels({
                                       className="mt-3 space-y-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/70 p-3 text-xs"
                                     >
                                       <p className="font-extrabold text-[var(--studio-emerald)]">
-                                        Ô£ô Ïº┘ä┘àÏÀ┘ä┘êÏ¿ ({mouleRapide.titre}):
+                                        ✓ المطلوب ({mouleRapide.titre}):
                                       </p>
                                       <p className="leading-relaxed text-[var(--studio-ink)]">
-                                        {mouleRapide.etapes.join(' ┬À ')}
+                                        {mouleRapide.etapes.join(' · ')}
                                       </p>
                                       <p className="border-t border-[var(--studio-border)] pt-2 text-[11px] font-bold text-rose-500 dark:text-rose-300">
-                                        ÔÜá´©Å Ï¬Ï¼┘å┘æÏ¿: {mouleRapide.piegeRouge}
+                                        ⚠️ تجنّب: {mouleRapide.piegeRouge}
                                       </p>
                                     </div>
                                   );
@@ -1189,7 +1189,7 @@ export default function SujetsOfficiels({
         </div>
       </main>
 
-      {/* 3. Ï▓Ï▒┘æ Ï│┘ü┘ä┘è ÏúÏ«ÏÏ▒ ┘êÏ¡┘èÏ» ┘ä┘äÏ«ÏÀ┘êÏ® 0: ┬½┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å ÔåÉ┬╗ */}
+      {/* 3. زرّ سفلي أخضر وحيد للخطوة 0: «فهمت الوثيقة · ابدأ التمرين ←» */}
       {sujet && estEtape0Document && (
         <div
           data-testid="sujets-step0-footer"
@@ -1205,14 +1205,14 @@ export default function SujetsOfficiels({
               }}
               className="studio-cta-primary w-full px-5 text-sm"
             >
-              <span>┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å</span>
-              <span aria-hidden="true">ÔåÉ</span>
+              <span>فهمت الوثيقة · ابدأ التمرين</span>
+              <span aria-hidden="true">←</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Ï▓Ï▒┘æ Ï│┘ü┘ä┘è ┘àÏ½Ï¿┘æÏ¬ ┘ä┘êÏÏ╣ ┬½┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à┬╗ ┘ü┘éÏÀ */}
+      {/* زرّ سفلي مثبّت لوضع «ورقة وقلم» فقط */}
       {sujet && modeAutonomie === 'papier' && corrige && (
         <div
           data-testid="sujets-sticky-footer"
@@ -1241,8 +1241,8 @@ export default function SujetsOfficiels({
               className="studio-cta-primary w-full px-5 text-sm"
             >
               {montrerCorrectionPapier
-                ? 'ÏÑÏ«┘üÏºÏí Ïº┘äÏ¬ÏÁÏ¡┘èÏ¡ Ïº┘äÏ▒Ï│┘à┘è'
-                : 'ÏºÏ╣Ï▒Ï Ïº┘äÏ¬ÏÁÏ¡┘èÏ¡ Ïº┘äÏ▒Ï│┘à┘è (Ï│┘ä┘æ┘à 0.25 ┘å)'}
+                ? 'إخفاء التصحيح الرسمي'
+                : 'اعرض التصحيح الرسمي (سلّم 0.25 ن)'}
             </button>
           </div>
         </div>
@@ -1260,13 +1260,13 @@ export default function SujetsOfficiels({
           ? createPortal(docZoomSheet, document.body)
           : docZoomSheet)}
 
-      {/* ┘åÏº┘üÏ░Ï® ÏºÏ«Ï¬┘èÏºÏ▒ Ïº┘äÏ»┘êÏ▒Ï® ┘êÏº┘ä┘à┘êÏÂ┘êÏ╣ */}
+      {/* نافذة اختيار الدورة والموضوع */}
       {selecteurOuvert && (
         <div
           className="studio-modal-backdrop fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="ÏºÏ«Ï¬Ï▒ Ï»┘êÏ▒Ï® Ïº┘äÏ¿┘âÏº┘ä┘êÏ▒┘èÏº ┘êÏº┘ä┘à┘êÏÂ┘êÏ╣"
+          aria-label="اختر دورة البكالوريا والموضوع"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelecteurOuvert(false);
           }}
@@ -1275,28 +1275,28 @@ export default function SujetsOfficiels({
             <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-3">
               <div>
                 <h2 className="font-naskh text-base font-black text-[var(--studio-ink)]">
-                  ÏºÏ«Ï¬Ï▒ Ïº┘äÏ»┘êÏ▒Ï® ┘êÏº┘ä┘à┘êÏÂ┘êÏ╣
+                  اختر الدورة والموضوع
                 </h2>
                 <p className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
-                  {nb(SUJETS_OFFICIELS.length)} ┘à┘êÏÂ┘êÏ╣ Ï¿┘âÏº┘ä┘êÏ▒┘èÏº (
-                  {nb(ANNEES_STRUCTUREES[ANNEES_STRUCTUREES.length - 1])}ÔÇô
+                  {nb(SUJETS_OFFICIELS.length)} موضوع بكالوريا (
+                  {nb(ANNEES_STRUCTUREES[ANNEES_STRUCTUREES.length - 1])}–
                   {nb(ANNEES_STRUCTUREES[0])})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelecteurOuvert(false)}
-                aria-label="ÏÑÏ║┘äÏº┘é"
+                aria-label="إغلاق"
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
               >
-                ├ù
+                ×
               </button>
             </div>
 
             <div className="mt-3 space-y-4">
               <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2">
                 <span className="text-xs font-extrabold text-[var(--studio-ink)]">
-                  Ïº┘ä┘à┘êÏºÏÂ┘èÏ╣ Ï¿┘êÏ½ÏºÏª┘é ┘àÏ▒Ï│┘ê┘àÏ® ┘ü┘éÏÀ
+                  المواضيع بوثائق مرسومة فقط
                 </span>
                 <button
                   type="button"
@@ -1311,12 +1311,12 @@ export default function SujetsOfficiels({
                       : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)]'
                   }`}
                 >
-                  {filtreFigures ? '┘à┘Å┘üÏ╣┘æ┘ä Ô£ô' : 'Ïº┘ä┘â┘ä'}
+                  {filtreFigures ? 'مُفعّل ✓' : 'الكل'}
                 </button>
               </div>
 
               <div>
-                <p className="text-xs font-extrabold text-[var(--studio-emerald)]">Ïº┘äÏ»┘êÏ▒Ï®</p>
+                <p className="text-xs font-extrabold text-[var(--studio-emerald)]">الدورة</p>
                 <div className="mt-2 grid grid-cols-4 gap-1.5">
                   {anneesAffichees.map((a) => {
                     const aFig = SUJETS_OFFICIELS.some(
@@ -1362,7 +1362,7 @@ export default function SujetsOfficiels({
                         </span>
                         {aFig && !verrouillee && (
                           <span className="text-[9.5px] font-bold text-[var(--studio-emerald)]">
-                            ┘êÏ½ÏºÏª┘é
+                            وثائق
                           </span>
                         )}
                       </button>
@@ -1373,7 +1373,7 @@ export default function SujetsOfficiels({
 
               <div>
                 <p className="text-xs font-extrabold text-[var(--studio-emerald)]">
-                  Ïº┘ä┘à┘êÏºÏÂ┘èÏ╣ Ïº┘ä┘àÏ¬ÏºÏ¡Ï® ┘ü┘è Ï»┘êÏ▒Ï® {nb(anneeActive)}
+                  المواضيع المتاحة في دورة {nb(anneeActive)}
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {deAnnee.map((s) => {
@@ -1410,18 +1410,18 @@ export default function SujetsOfficiels({
                             />
                           )}
                           <span>
-                            Ïº┘ä┘à┘êÏÂ┘êÏ╣ {nb(s.numero)}
-                            {plusieursSessions ? ` ┬À ${s.session}` : ''}
+                            الموضوع {nb(s.numero)}
+                            {plusieursSessions ? ` · ${s.session}` : ''}
                           </span>
                         </span>
                         {s.annee === 2023 ? (
                           <span className="mt-0.5 text-[10px] font-bold text-[var(--studio-brass)]">
-                            ┘å┘à┘êÏ░Ï¼ Ï¬Ï»Ï▒┘èÏ¿┘è Ï¿┘å┘àÏÀ Ïº┘äÏ¿Ïº┘â
+                            نموذج تدريبي بنمط الباك
                           </span>
                         ) : (
                           aDesFigures(s.id) && !verrouille && (
                             <span className="mt-0.5 text-[10px] font-bold text-[var(--studio-emerald)]">
-                              Ï¿┘êÏ½ÏºÏª┘é Ï╣┘ä┘à┘èÏ®
+                              بوثائق علمية
                             </span>
                           )
                         )}

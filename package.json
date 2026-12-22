@@ -17,7 +17,8 @@
     "verifier:bac-antitriche": "node scripts/verifier-bac-antitriche.mjs",
     "verifier:bac-figures": "node scripts/verifier-bac-figures.mjs",
     "verifier:mojibake": "node scripts/verifier-mojibake.mjs",
-    "verifier:banque-defis": "node scripts/verifier-banque-defis.mjs"
+    "verifier:banque-defis": "node scripts/verifier-banque-defis.mjs",
+    "bac:studio": "bun tools/bac-studio/server.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
@@ -46,6 +47,7 @@
     "axe-core": "^4.14.1",
     "eslint": "^9.39.5",
     "jsdom": "^24.0.0",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.65.1",
     "postgres": "^4.1.1",
     "tailwindcss": "^4.3.3",

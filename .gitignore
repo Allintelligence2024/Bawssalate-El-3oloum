@@ -78,6 +78,8 @@ qa-board.html
 
 
 # BAC figures pipeline (raw PDFs local only)
+SN/
+M/
 raw-bac-pdfs/
 tools/bac-studio/.cache/
 

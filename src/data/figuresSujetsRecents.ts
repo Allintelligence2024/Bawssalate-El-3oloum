@@ -2,7 +2,6 @@
 // كلّ شكل رسم SVG أصلي يُبرز الاتّجاه التجريبي والرتبة المعتمدة في الموضوع الرسمي دون أي مسح ضوئي.
 
 import type { Figure } from './figuresSujets';
-import { FIGURES_2023_2 } from './figures/f2023_2';
 
 const FIGURES_2022_1: Figure[] = [
   {
@@ -394,7 +393,6 @@ const FIGURES_2019_2: Figure[] = [
 ];
 
 export const FIGURES_SUJETS_2019_2023: Record<string, Figure[]> = {
-  '2023-2': FIGURES_2023_2,
   '2022-1': FIGURES_2022_1,
   '2022-2': FIGURES_2022_2,
   '2021-1': FIGURES_2021_1,
