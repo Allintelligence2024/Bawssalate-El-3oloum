@@ -244,7 +244,7 @@ function LabelAxe({ nom, unite }: { nom: string; unite?: string }) {
   );
 }
 
-function FigureCourbe({ figure }: { figure: Figure }) {
+function FigureCourbe({ figure, interactiveTargets, selectedTargetIds, lockedTargetIds, onSelectTarget, onMissTarget }: { figure: Figure; interactiveTargets?: readonly FigureInteractiveTarget[]; selectedTargetIds?: readonly string[]; lockedTargetIds?: readonly string[]; onSelectTarget?: (targetId: string, info: { serieNom: string; x: number; y: number }) => void; onMissTarget?: (info: { serieNom: string; x: number; y: number }) => void; }) {
   const ax = figure.axeX!;
   const ay = figure.axeY!;
   const px = (v: number) => echelle(v, ax.min, ax.max, BX0, BX1);
@@ -306,9 +306,24 @@ function FigureCourbe({ figure }: { figure: Figure }) {
             {s.points.map(([x, y], i) => {
               const cx = px(x);
               const cy = py(y);
-              if (s.marque === 'carre') return <rect key={i} x={cx - 3} y={cy - 3} width="6" height="6" fill="#fff" stroke={col} strokeWidth="1.8" />;
-              if (s.marque === 'triangle') return <path key={i} d={`M${cx} ${cy - 4} L${cx + 4} ${cy + 3} L${cx - 4} ${cy + 3} Z`} fill="#fff" stroke={col} strokeWidth="1.8" />;
-              return <circle key={i} cx={cx} cy={cy} r="3.2" fill="#fff" stroke={col} strokeWidth="1.8" />;
+              const target = interactiveTargets?.find((t) => t.serieNom === s.nom && t.x === x && t.y === y);
+              const locked = target ? (lockedTargetIds ?? []).includes(target.id) : false;
+              const selected = target ? (selectedTargetIds ?? []).includes(target.id) : false;
+              const testId = interactiveTargets?.length ? { 'data-testid': target ? `figure-target-${target.id}` : `figure-point-${s.nom}-${x}-${y}` } : {};
+              const common = target ? {
+                onClick: (e: React.MouseEvent) => { e.stopPropagation(); if (locked) return; onSelectTarget?.(target.id, { serieNom: s.nom, x, y }); },
+                style: { cursor: 'pointer' } as React.CSSProperties,
+                ...testId,
+              } : (interactiveTargets?.length ? {
+                onClick: (e: React.MouseEvent) => { e.stopPropagation(); onMissTarget?.({ serieNom: s.nom, x, y }); },
+                style: { cursor: 'pointer' } as React.CSSProperties,
+                ...testId,
+              } : {});
+              const hit = interactiveTargets?.length ? <circle cx={cx} cy={cy} r="14" fill="transparent" /> : null;
+              const ring = (selected || locked) ? <circle cx={cx} cy={cy} r="7" fill="none" stroke={locked ? '#10b981' : '#0ea5e9'} strokeWidth="2" /> : null;
+              if (s.marque === 'carre') return <g key={i} {...common}><rect x={cx - 3} y={cy - 3} width="6" height="6" fill={locked ? '#10b981' : '#fff'} stroke={locked ? '#059669' : col} strokeWidth="1.8" />{hit}{ring}</g>;
+              if (s.marque === 'triangle') return <g key={i} {...common}><path d={`M${cx} ${cy - 4} L${cx + 4} ${cy + 3} L${cx - 4} ${cy + 3} Z`} fill={locked ? '#10b981' : '#fff'} stroke={locked ? '#059669' : col} strokeWidth="1.8" />{hit}{ring}</g>;
+              return <g key={i} {...common}><circle cx={cx} cy={cy} r="3.2" fill={locked ? '#10b981' : '#fff'} stroke={locked ? '#059669' : col} strokeWidth="1.8" />{hit}{ring}</g>;
             })}
           </g>
         );
@@ -317,7 +332,7 @@ function FigureCourbe({ figure }: { figure: Figure }) {
   );
 }
 
-function FigureColonnes({ figure }: { figure: Figure }) {
+function FigureColonnes({ figure, interactiveTargets, selectedTargetIds, lockedTargetIds, onSelectTarget, onMissTarget }: { figure: Figure; interactiveTargets?: readonly FigureInteractiveTarget[]; selectedTargetIds?: readonly string[]; lockedTargetIds?: readonly string[]; onSelectTarget?: (targetId: string, info: { serieNom: string; x: number; y: number }) => void; onMissTarget?: (info: { serieNom: string; x: number; y: number }) => void; }) {
   const ax = figure.axeX!;
   const ay = figure.axeY!;
   const px = (v: number) => echelle(v, ax.min, ax.max, BX0, BX1);
@@ -366,17 +381,15 @@ function FigureColonnes({ figure }: { figure: Figure }) {
           {s.points.map(([x, y], i) => {
             const cx = px(x) - largeurTotale / 2 + si * largeur;
             const h = Math.max(0, BY0 - py(y));
+            const target = interactiveTargets?.find((t) => t.serieNom === s.nom && t.x === x && t.y === y);
+            const locked = target ? (lockedTargetIds ?? []).includes(target.id) : false;
+            const selected = target ? (selectedTargetIds ?? []).includes(target.id) : false;
+            const interactive = !!(target || interactiveTargets?.length);
             return (
-              <rect
-                key={i}
-                x={cx}
-                y={py(y)}
-                width={largeur - 1.5}
-                height={h}
-                fill={COULEURS[s.couleur]}
-                opacity="0.85"
-                rx="1"
-              />
+              <g key={i} onClick={interactive ? (e) => { e.stopPropagation(); if (locked) return; if (target) onSelectTarget?.(target.id, { serieNom: s.nom, x, y }); else onMissTarget?.({ serieNom: s.nom, x, y }); } : undefined} style={interactive ? { cursor: 'pointer' } : undefined}>
+                <rect x={cx} y={py(y)} width={largeur - 1.5} height={h} fill={COULEURS[s.couleur]} opacity={locked ? 1 : selected ? 0.95 : 0.85} rx="1" stroke={locked ? '#10b981' : selected ? '#0ea5e9' : 'none'} strokeWidth={locked || selected ? 2 : 0} />
+                {interactive && <rect x={cx - 4} y={py(y) - 4} width={largeur + 6.5} height={h + 8} fill="transparent" />}
+              </g>
             );
           })}
         </g>
@@ -385,7 +398,7 @@ function FigureColonnes({ figure }: { figure: Figure }) {
   );
 }
 
-function FigureTableau({ figure }: { figure: Figure }) {
+function FigureTableau({ figure, interactiveTargets, selectedTargetIds, lockedTargetIds, onSelectTarget }: { figure: Figure; interactiveTargets?: readonly FigureInteractiveTarget[]; selectedTargetIds?: readonly string[]; lockedTargetIds?: readonly string[]; onSelectTarget?: (targetId: string, info: { serieNom: string; x: number; y: number }) => void; }) {
   const colonnes = figure.colonnes ?? [];
   const lignes = figure.lignes ?? [];
   return (
@@ -451,12 +464,32 @@ export function Legende({ figure }: { figure: Figure }) {
 }
 
 /** بطاقة الوثيقة: عنوان + معاينة مدمجة (≤165px) وزرّ واحد «تكبير الوثيقة» لملء الشاشة. */
+export interface FigureInteractiveTarget {
+  id: string;
+  serieNom?: string;
+  x?: number;
+  y?: number;
+  cellKey?: string;
+  labelAr: string;
+  valeurAr: string;
+}
+
 export default function FigureSujet({
   figure,
   compact = false,
+  interactiveTargets,
+  selectedTargetIds,
+  lockedTargetIds,
+  onSelectTarget,
+  onMissTarget,
 }: {
   figure: Figure;
   compact?: boolean;
+  interactiveTargets?: readonly FigureInteractiveTarget[];
+  selectedTargetIds?: readonly string[];
+  lockedTargetIds?: readonly string[];
+  onSelectTarget?: (targetId: string, info: { serieNom: string; x: number; y: number }) => void;
+  onMissTarget?: (info: { serieNom: string; x: number; y: number }) => void;
 }) {
   const [zoomOuvert, setZoomOuvert] = useState(false);
 
@@ -480,13 +513,13 @@ export default function FigureSujet({
 
   const dessin =
     figure.type === 'tableau' ? (
-      <FigureTableau figure={figure} />
+      <FigureTableau figure={figure} interactiveTargets={interactiveTargets} selectedTargetIds={selectedTargetIds} lockedTargetIds={lockedTargetIds} onSelectTarget={onSelectTarget} />
     ) : figure.type === 'schema' ? (
       schemaEl
     ) : figure.type === 'colonnes' ? (
-      <FigureColonnes figure={figure} />
+      <FigureColonnes figure={figure} interactiveTargets={interactiveTargets} selectedTargetIds={selectedTargetIds} lockedTargetIds={lockedTargetIds} onSelectTarget={onSelectTarget} onMissTarget={onMissTarget} />
     ) : (
-      <FigureCourbe figure={figure} />
+      <FigureCourbe figure={figure} interactiveTargets={interactiveTargets} selectedTargetIds={selectedTargetIds} lockedTargetIds={lockedTargetIds} onSelectTarget={onSelectTarget} onMissTarget={onMissTarget} />
     );
 
   return (
@@ -498,16 +531,22 @@ export default function FigureSujet({
         <ScientificText text={figure.titre} />
       </figcaption>
 
-      <button
-        type="button"
-        onClick={() => setZoomOuvert(true)}
-        aria-label={`تكبير الوثيقة: ${figure.titre}`}
-        className={`fond-schema-clair mt-1.5 block w-full overflow-hidden rounded-lg bg-cream/60 p-1 text-start transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-forest ${
-          compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''
-        }`}
-      >
-        {dessin}
-      </button>
+      {interactiveTargets?.length ? (
+        <div className={`fond-schema-clair mt-1.5 block w-full overflow-hidden rounded-lg bg-white p-1 ${compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''}`}>
+          {dessin}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setZoomOuvert(true)}
+          aria-label={`تكبير الوثيقة: ${figure.titre}`}
+          className={`fond-schema-clair mt-1.5 block w-full overflow-hidden rounded-lg bg-cream/60 p-1 text-start transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-forest ${
+            compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''
+          }`}
+        >
+          {dessin}
+        </button>
+      )}
 
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">

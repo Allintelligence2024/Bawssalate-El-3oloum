@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cartesErreursOuvertes, idCarteErreur } from '../errorToSrs';
 import { appliquerRevueSrs, appliquerClotureErreurSrs, construireSessionSrs } from '../srsBridge';
 import type { ErrorLogEntry } from '../errorLog';

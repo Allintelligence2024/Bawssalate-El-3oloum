@@ -5,8 +5,12 @@ import {
   CARTES_3_POCHES,
   COPIES_STYLO_ROUGE,
   DATA_TEXTE_ET_SCHEMA,
+  DEFIS_POCHES_V2,
+  DEFIS_TEXTE_SCHEMA_V2,
+  ENQUETE_DEFIS,
   GPS_DOCUMENTS,
   GPS_VERBES,
+  GRAPH_DEFIS,
   MOULES_SQUELETTE_3_UNITES,
   POCHES_META,
   QCM_PIEGES_CONSIGNES,
@@ -237,5 +241,83 @@ describe('methodoStore — barème anti-mitraillage & progression unifiée kunz_
     expect(prog.faits).toBe(TOTAL_ACADEMIE);
     expect(prog.pct).toBe(100);
     expect(prog.pointsReelsTotal).toBe(15);
+  });
+});
+
+describe('Phase B — zéro répétition sur le parcours rapide (12 cas distincts)', () => {
+  const parcoursRapide = [
+    ...DEFIS_POCHES_V2.map((d) => ({ id: d.id, texte: JSON.stringify(d) })),
+    ...GRAPH_DEFIS.map((d) => ({ id: d.id, texte: JSON.stringify(d) })),
+    ...ENQUETE_DEFIS.map((d) => ({ id: d.id, texte: JSON.stringify(d) })),
+    ...DEFIS_TEXTE_SCHEMA_V2.map((d) => ({ id: d.id, texte: JSON.stringify(d) })),
+  ];
+
+  it('12 défis, ids uniques', () => {
+    expect(parcoursRapide.length).toBe(12);
+    expect(new Set(parcoursRapide.map((d) => d.id)).size).toBe(12);
+  });
+
+  it('les doublons ciblés ont disparu : الأترازين hors S02-D2/S03-D1/D2, RSV/P53A hors S03-D2', () => {
+    expect(JSON.stringify(GRAPH_DEFIS[1])).not.toContain('الأترازين');
+    expect(JSON.stringify(ENQUETE_DEFIS[0])).not.toContain('الأترازين');
+    expect(JSON.stringify(ENQUETE_DEFIS[1])).not.toContain('الأترازين');
+    expect(JSON.stringify(ENQUETE_DEFIS[0])).not.toContain('P53A');
+    expect(JSON.stringify(ENQUETE_DEFIS[1])).not.toContain('P53A');
+    expect(JSON.stringify(ENQUETE_DEFIS[1])).not.toContain('RSV');
+  });
+
+  it('chaque sujet biologique principal n apparaît que dans un seul défi du parcours', () => {
+    const sujetsUniques = ['α-أمانيتين', 'البوتوكس', 'P53A', 'الكورار', 'التتراسيكلين', 'AChE', 'ATV-Aβ', 'الألبومين'];
+    for (const sujet of sujetsUniques) {
+      const occurrences = parcoursRapide.filter((d) => d.texte.includes(sujet));
+      expect(occurrences.length, `${sujet} doit être unique`).toBe(1);
+    }
+  });
+
+  it('Station 02 Défi 2 = الكورار / PPSE : 25 vs 3 mV, barres propres', () => {
+    const defi = GRAPH_DEFIS[1];
+    expect(defi.uniteLabel).toContain('الوحدة 5');
+    expect(defi.type).toBe('barres');
+    expect(defi.axeYLabel).toContain('PPSE');
+    expect(defi.uniteAttendue).toBe('mV');
+    expect(defi.valeurDepartAttendue).toBe('25');
+    expect(defi.valeurArriveeAttendue).toBe('3');
+    expect(defi.domaines[0].labelCourt).toBe('مشبك عادي (25)');
+    expect(defi.domaines[1].labelCourt).toBe('مشبك + كورار (3)');
+    expect(defi.choixUnites).toEqual(['mV', 'µmol', 'و.إ']);
+    expect(defi.conclusions?.filter((c) => c.correct)).toHaveLength(1);
+    expect(defi.conclusions?.[0].texte).toContain('PPSE');
+    expect(defi.tendancesChoix?.find((t) => t.id === 'temps')?.label).toContain('يتناقص تدريجيًا مع الزمن');
+  });
+
+  it('Station 03 Défi 1 = التتراسيكلين والريبوزوم (أ: ARNm 100% / تركيب 5% → ب: موقع A)', () => {
+    const defi = ENQUETE_DEFIS[0];
+    expect(defi.probleme).toContain('التتراسيكلين');
+    expect(defi.docA).toContain('100%');
+    expect(defi.docA).toContain('5%');
+    expect(defi.docB).toContain('الموقع A');
+    for (const etape of defi.etapes) {
+      expect(etape.choix.filter((c) => c.correct)).toHaveLength(1);
+      expect(etape.choix).toHaveLength(3);
+    }
+    expect(defi.etapes[0].choix[0].correct).toBe(true);
+  });
+
+  it('Station 03 Défi 2 = مبيد يثبّط AChE والتشنّج العضلي', () => {
+    const defi = ENQUETE_DEFIS[1];
+    expect(defi.probleme).toContain('تشنّج');
+    expect(defi.docA).toContain('تشنّج عضلي دائم');
+    expect(defi.docB).toContain('AChE');
+    for (const etape of defi.etapes) {
+      expect(etape.choix.filter((c) => c.correct)).toHaveLength(1);
+    }
+    expect(defi.etapes[2].choix[0].texte).toContain('AChE');
+  });
+
+  it('conformité ONEC des 3 remplacements : zéro ربّما / هذا يدلّ على, zéro لأنّ dans le Défi 2 Station 02 (حلّل)', () => {
+    const textes = [JSON.stringify(GRAPH_DEFIS[1]), JSON.stringify(ENQUETE_DEFIS[0]), JSON.stringify(ENQUETE_DEFIS[1])].join('\n');
+    expect(textes).not.toContain('ربّما');
+    expect(textes).not.toContain('هذا يدلّ على');
+    expect(JSON.stringify(GRAPH_DEFIS[1])).not.toContain('لأنّ');
   });
 });

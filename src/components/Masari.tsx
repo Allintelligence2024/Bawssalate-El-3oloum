@@ -134,7 +134,7 @@ function BanniereDomaineWebp({
       <h2 className="font-naskh relative z-10 min-w-0 flex-1 truncate text-[15px] font-black leading-tight text-[#f4fbf7] sm:text-base">
         {titre}
       </h2>
-      <span className="tnum relative z-10 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-white/15 bg-black/35 px-2.5 py-1 text-xs font-extrabold text-[#f4fbf7] backdrop-blur-sm">
+      <span className="tnum relative z-10 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-white/15 bg-black/60 px-2.5 py-1 text-xs font-extrabold text-[#f4fbf7]">
         <BdiLtr>{`${nb(terminees)}/${nb(total)}`}</BdiLtr>
         <span>دروس</span>
       </span>

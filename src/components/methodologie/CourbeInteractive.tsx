@@ -74,24 +74,52 @@ export default function CourbeInteractive({
               </text>
             </g>
           ))}
-          {/* tracé */}
+          {/* tracé — barres 100 % pilotées par courbeValeurs, étiquettes centrées */}
           {defi.type === 'barres' ? (
             <>
-              <rect x={X(8)} y={Y(25)} width="64" height={Math.max(3, Y(0) - Y(25))} rx="4" fill="var(--studio-emerald)" opacity="0.85" />
-              <rect x={X(66)} y={Y(2)} width="64" height={Math.max(3, Y(0) - Y(2))} rx="4" fill="var(--studio-danger-ink)" opacity="0.75" />
+              {valeurs.map((p, i) => {
+                const barW = 64;
+                const barX = X(p.x) - barW / 2;
+                const barY = Y(p.val);
+                const baseY = Y(Math.max(0, yMin));
+                return (
+                  <g key={`${p.x}-${i}`}>
+                    <rect
+                      x={barX}
+                      y={barY}
+                      width={barW}
+                      height={Math.max(3, baseY - barY)}
+                      rx="4"
+                      fill={i === 0 ? 'var(--studio-emerald)' : 'var(--studio-danger-ink)'}
+                      opacity="0.85"
+                    />
+                    <text
+                      x={barX + barW / 2}
+                      y={barY - 8}
+                      fontSize="16"
+                      fontWeight="800"
+                      fill="var(--studio-emerald)"
+                      textAnchor="middle"
+                    >
+                      <tspan direction="ltr" unicodeBidi="isolate">{p.etiquette ?? p.val}</tspan>
+                    </text>
+                  </g>
+                );
+              })}
             </>
           ) : (
             <polyline points={pts} fill="none" stroke="var(--studio-emerald)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />
           )}
-          {/* valeurs clés décalées anti-collision */}
-          {etiquettes.map((p, i) => {
-            const { dx, dy } = decalage(p, i);
-            return (
-              <text key={i} x={X(p.x) + dx} y={Y(p.val) + dy} fontSize="16" fontWeight="800" fill="var(--studio-emerald)">
-                {p.etiquette}
-              </text>
-            );
-          })}
+          {/* valeurs clés décalées anti-collision (courbes uniquement) */}
+          {defi.type !== 'barres' &&
+            etiquettes.map((p, i) => {
+              const { dx, dy } = decalage(p, i);
+              return (
+                <text key={i} x={X(p.x) + dx} y={Y(p.val) + dy} fontSize="16" fontWeight="800" fill="var(--studio-emerald)">
+                  {p.etiquette}
+                </text>
+              );
+            })}
           {/* repères X — formules latines isolées en tspan LTR */}
           {(defi.etiquettesX ?? []).map((e, i) =>
             i === 1 && defi.id === 'g-p53a' ? (

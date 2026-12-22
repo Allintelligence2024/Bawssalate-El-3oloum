@@ -2,7 +2,7 @@
 // 3 كتل هادئة فقط: 1) بطاقة Hero GPS  2) مسار 10 دقائق (01 ← 04)  3) زرّ قاموس الأفعال (26).
 // صفر SVG، صفر <textarea>، صفر تميمة، <= 80 كلمة على شاشة الاستقبال.
 
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { MouleSqueletteId } from '../../data/methodologie/academie8Min';
 import {
   EVENT_METHODO_V3_MAJ,
@@ -13,6 +13,51 @@ import {
 import { sonClic } from '../../utils/son';
 import { BdiLtr } from '../BdiLtr';
 import GpsCopieSheet from './GpsCopieSheet';
+import BanqueUnitesPanel from './BanqueUnitesPanel';
+import DefiChaineMecanismes from './DefiChaineMecanismes';
+import BacEntrainementCritere, { EXERCICES_CRITERES_BAC } from './BacEntrainementCritere';
+import ProgressUnitsPicker from './ProgressUnitsPicker';
+import {
+  DEFIS_POCHES_V2,
+  GRAPH_DEFIS,
+  ENQUETE_DEFIS,
+  DEFIS_TEXTE_SCHEMA_V2,
+  type DefiPochesV2,
+  type DefiGraphe,
+  type DefiEnquete,
+  type DefiTexteSchemaV2,
+} from '../../data/methodologie/academie8Min';
+import { BANQUE_UNITES } from '../../data/methodologie/banqueUnitesMethodo';
+import { getEffectiveLearnedUnits } from '../../utils/learnedUnits';
+import {
+  appliquerRotationResult,
+  chargerRotation,
+  pickRotatedChallenges,
+  type RotatedDefi,
+} from '../../utils/methodoRotation';
+
+type StationId = 'poches' | 'squelette' | 'stylo' | 'texte_schema';
+
+function banqueDefis(engine: string): Array<Record<string, unknown> & { id: string; unitId?: string }> {
+  return BANQUE_UNITES.flatMap((u) =>
+    u.defis
+      .filter((d) => d.engine === engine)
+      .map((d) => ({ ...(d.defi as unknown as Record<string, unknown>), id: d.id, unitId: u.id })),
+  );
+}
+
+function poolForStation(station: StationId): Array<{ id: string; unitId?: string }> {
+  switch (station) {
+    case 'poches':
+      return [...DEFIS_POCHES_V2, ...banqueDefis('poches')];
+    case 'squelette':
+      return [...GRAPH_DEFIS, ...banqueDefis('squelette')];
+    case 'stylo':
+      return [...ENQUETE_DEFIS, ...banqueDefis('stylo')];
+    case 'texte_schema':
+      return [...DEFIS_TEXTE_SCHEMA_V2, ...banqueDefis('texte_schema')];
+  }
+}
 
 const Module3Poches = lazy(() => import('./Module3Poches'));
 const ModuleSquelette3Unites = lazy(() => import('./ModuleSquelette3Unites'));
@@ -61,6 +106,47 @@ export default function MethodeExpressPanel({
     mouleSqueletteInitial,
   );
   const [gpsOuvert, setGpsOuvert] = useState(ouvrirGpsInitial);
+  const [banqueOuverte, setBanqueOuverte] = useState(false);
+  const [chaineOuverte, setChaineOuverte] = useState(false);
+  const [critereActifId, setCritereActifId] = useState<string | null>(null);
+  const [learnedIds, setLearnedIds] = useState<string[]>(() => getEffectiveLearnedUnits());
+  const [batchTick, setBatchTick] = useState(0);
+  const batchCacheRef = useRef<Record<string, { tick: number; items: RotatedDefi<{ id: string; unitId?: string }>[] }>>({});
+  const rotationClosedRef = useRef(false);
+
+  function getBatch(station: StationId) {
+    const cached = batchCacheRef.current[station];
+    if (cached && cached.tick === batchTick) return cached.items;
+    const picked = pickRotatedChallenges({
+      pool: poolForStation(station),
+      learnedUnitIds: learnedIds,
+      count: 3,
+      history: chargerRotation()[station] ?? null,
+    });
+    batchCacheRef.current[station] = { tick: batchTick, items: picked };
+    return picked;
+  }
+
+  function ouvrirStation(station: StationId) {
+    rotationClosedRef.current = false;
+    batchCacheRef.current[station] = { tick: -1, items: [] };
+    setBatchTick((n) => n + 1);
+    setModuleActif(station);
+  }
+
+  function noterRotationVue(station: StationId) {
+    if (rotationClosedRef.current) return;
+    rotationClosedRef.current = true;
+    const items = batchCacheRef.current[station]?.items ?? [];
+    if (items.length > 0) {
+      appliquerRotationResult(chargerRotation(), station, items.map((d) => d.id), []);
+    }
+  }
+
+  function cloreStation(station: StationId) {
+    noterRotationVue(station);
+    setModuleActif(null);
+  }
 
   useEffect(() => {
     if (moduleInitial) {
@@ -71,11 +157,11 @@ export default function MethodeExpressPanel({
   }, [moduleInitial, mouleSqueletteInitial, onModuleInitialConsomme]);
 
   useEffect(() => {
-    onStationActiveChange?.(moduleActif !== null || gpsOuvert);
+    onStationActiveChange?.(moduleActif !== null || gpsOuvert || banqueOuverte || chaineOuverte || critereActifId !== null);
     return () => {
       onStationActiveChange?.(false);
     };
-  }, [moduleActif, gpsOuvert, onStationActiveChange]);
+  }, [moduleActif, gpsOuvert, banqueOuverte, chaineOuverte, critereActifId, onStationActiveChange]);
 
   useEffect(() => {
     const rafraichir = () => setEtatMethodo(chargerMethodoV3());
@@ -84,6 +170,25 @@ export default function MethodeExpressPanel({
   }, []);
 
   const prog = calculerProgressionAcademie(etatMethodo);
+
+  if (banqueOuverte) {
+    return <BanqueUnitesPanel onFermer={() => setBanqueOuverte(false)} />;
+  }
+
+  if (chaineOuverte) {
+    return (
+      <DefiChaineMecanismes
+        onFermer={() => setChaineOuverte(false)}
+      />
+    );
+  }
+
+  if (critereActifId) {
+    const ex = EXERCICES_CRITERES_BAC.find((e) => e.id === critereActifId);
+    if (ex) {
+      return <BacEntrainementCritere exercice={ex} onFermer={() => setCritereActifId(null)} />;
+    }
+  }
 
   const ouvrirBac2026 = (exoNum: 1 | 2 | 3) => {
     setModuleActif(null);
@@ -135,6 +240,15 @@ export default function MethodeExpressPanel({
 
   return (
     <div data-testid="methode-express-panel" className="space-y-4">
+      <div className="flex justify-start px-1">
+        <ProgressUnitsPicker
+          onApplique={(ids) => {
+            setLearnedIds(ids);
+            setBatchTick((n) => n + 1);
+          }}
+        />
+      </div>
+
       {/* 1. بطاقة Hero العليا — GPS الورقة */}
       <section
         data-testid="card-methodo-gps-hero"
@@ -209,7 +323,7 @@ export default function MethodeExpressPanel({
               data-testid={`btn-module-${m.id}`}
               onClick={() => {
                 sonClic();
-                setModuleActif(m.id);
+                ouvrirStation(m.id as StationId);
               }}
               className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3.5 text-right"
             >
@@ -236,6 +350,9 @@ export default function MethodeExpressPanel({
                 <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
                   {m.desc}
                 </p>
+                <p className="mt-0.5 text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                  متاح من وحداتك: {poolForStation(m.id as StationId).filter((d) => d.unitId !== undefined && learnedIds.includes(d.unitId)).length} تحدّيات
+                </p>
               </div>
 
               <span
@@ -245,6 +362,93 @@ export default function MethodeExpressPanel({
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          data-testid="btn-nouvelle-jolee"
+          onClick={() => { sonClic(); setBatchTick((n) => n + 1); }}
+          className="studio-btn-quiet min-h-[40px] w-full px-4 text-xs"
+        >
+          <span>جولة جديدة (تحدّيات أخرى من وحداتك) ←</span>
+        </button>
+      </section>
+
+      {/* C2 — آلية / فهم وثيقة (تدريب سريع) */}
+      <section className="studio-enter space-y-2.5" style={{ '--studio-stagger': 2.4 } as React.CSSProperties}>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
+            C2 · رتّب الآلية
+          </h3>
+          <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">60 ث</span>
+        </div>
+        <button
+          type="button"
+          data-testid="btn-open-chaine-mecanismes"
+          onClick={() => {
+            sonClic();
+            setChaineOuverte(true);
+          }}
+          className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3.5 text-right"
+        >
+          <div aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-ink)]">
+            C2
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-naskh text-sm font-black text-[var(--studio-ink)]">سلسلة آلية (4 خطوات + دخيل)</span>
+              <span className="tnum shrink-0 text-[11px] font-bold text-[var(--studio-ink-muted)]">2-3 د</span>
+            </div>
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+              رتّب خطوات آلية بيولوجية أو جيولوجية، واكتشف العنصر الدخيل. تصحيح فوري.
+            </p>
+          </div>
+          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
+      </section>
+
+      {/* تدريب معايير الباك (C1–C6) */}
+      <section className="studio-enter space-y-2.5" style={{ '--studio-stagger': 2.45 } as React.CSSProperties}>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
+            تدريب معايير الباك (C1–C6)
+          </h3>
+          <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">4 تمارين</span>
+        </div>
+        <div className="grid gap-2">
+          {EXERCICES_CRITERES_BAC.map((ex) => (
+            <button
+              key={ex.id}
+              type="button"
+              data-testid={`btn-critere-${ex.id}`}
+              onClick={() => { sonClic(); setCritereActifId(ex.id); }}
+              className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3 text-right"
+            >
+              <div aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[11px] font-black text-[var(--studio-ink)]">
+                {ex.critere}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black text-[var(--studio-ink)]">{ex.titre}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--studio-ink-muted)]">{ex.consigne}</p>
+              </div>
+              <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="studio-enter" style={{ '--studio-stagger': 2.5 } as React.CSSProperties}>
+        <button
+          type="button"
+          data-testid="btn-open-banque-unites"
+          onClick={() => { sonClic(); setBanqueOuverte(true); }}
+          className="studio-card studio-card-interactive flex w-full items-center justify-between gap-3 p-3.5 text-right"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-black text-[var(--studio-ink-muted)]">مسار إضافي هادئ</p>
+            <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">تدرّب أكثر حسب وحدتك (11 وحدة)</p>
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">تحدّيان قصيران لكل وحدة — بنفس محرّكات المحطّات.</p>
+          </div>
+          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
       </section>
 
       {/* 3. مرجعان جيبيّان (سطر واحد مضغوط) */}
@@ -287,9 +491,11 @@ export default function MethodeExpressPanel({
         <Suspense fallback={<ChargementModule />}>
           {moduleActif === 'poches' && (
             <Module3Poches
-              onQuitter={() => setModuleActif(null)}
-              onTerminer={onTravailEffectue}
-              onModuleSuivant={() => setModuleActif('squelette')}
+              customDefis={getBatch('poches') as unknown as DefiPochesV2[]}
+              onExitCustom={() => cloreStation('poches')}
+              onQuitter={() => cloreStation('poches')}
+              onTerminer={() => { noterRotationVue('poches'); onTravailEffectue?.(); }}
+              onModuleSuivant={() => { cloreStation('poches'); ouvrirStation('squelette'); }}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(2) : undefined}
               onOuvrirGps={() => { setModuleActif(null); setGpsOuvert(true); }}
               onOuvrirCarnet={onOuvrirDictionnaire26}
@@ -297,10 +503,12 @@ export default function MethodeExpressPanel({
           )}
           {moduleActif === 'squelette' && (
             <ModuleSquelette3Unites
+              customDefis={getBatch('squelette') as unknown as DefiGraphe[]}
+              onExitCustom={() => cloreStation('squelette')}
               mouleInitial={mouleSqueletteActif}
-              onQuitter={() => setModuleActif(null)}
-              onTerminer={onTravailEffectue}
-              onModuleSuivant={() => setModuleActif('stylo')}
+              onQuitter={() => cloreStation('squelette')}
+              onTerminer={() => { noterRotationVue('squelette'); onTravailEffectue?.(); }}
+              onModuleSuivant={() => { cloreStation('squelette'); ouvrirStation('stylo'); }}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(2) : undefined}
               onOuvrirGps={() => { setModuleActif(null); setGpsOuvert(true); }}
               onOuvrirCarnet={onOuvrirDictionnaire26}
@@ -308,9 +516,11 @@ export default function MethodeExpressPanel({
           )}
           {moduleActif === 'stylo' && (
             <ModuleStyloRouge
-              onQuitter={() => setModuleActif(null)}
-              onTerminer={onTravailEffectue}
-              onModuleSuivant={() => setModuleActif('texte_schema')}
+              customDefis={getBatch('stylo') as unknown as DefiEnquete[]}
+              onExitCustom={() => cloreStation('stylo')}
+              onQuitter={() => cloreStation('stylo')}
+              onTerminer={() => { noterRotationVue('stylo'); onTravailEffectue?.(); }}
+              onModuleSuivant={() => { cloreStation('stylo'); ouvrirStation('texte_schema'); }}
               onOuvrirGps={() => {
                 setModuleActif(null);
                 setGpsOuvert(true);
@@ -321,8 +531,10 @@ export default function MethodeExpressPanel({
           )}
           {moduleActif === 'texte_schema' && (
             <ModuleTexteEtSchema
-              onQuitter={() => setModuleActif(null)}
-              onTerminer={onTravailEffectue}
+              customDefis={getBatch('texte_schema') as unknown as DefiTexteSchemaV2[]}
+              onExitCustom={() => cloreStation('texte_schema')}
+              onQuitter={() => cloreStation('texte_schema')}
+              onTerminer={() => { noterRotationVue('texte_schema'); onTravailEffectue?.(); }}
               ongletInitial={ongletTexteSchemaInitial}
               onOuvrirGps={() => {
                 setModuleActif(null);

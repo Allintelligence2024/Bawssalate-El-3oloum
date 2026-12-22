@@ -24,16 +24,17 @@ describe('mode ثبات = 1 seule valeur', () => {
   });
 });
 
-describe('Défi 2 barres — piège « أعمدة ≠ زمن »', () => {
+describe('Défi 2 barres — piège « أعمدة ≠ زمن » (g-curare-ppse)', () => {
   it('sélectionner يتناقص مع الزمن échoue avec le message spécifique', () => {
     const defi = GRAPH_DEFIS[1];
+    expect(defi.id).toBe('g-curare-ppse');
     const res = validerStation02(defi, {
       ...CHOIX_VIDE_S02,
       domaineId: 'temoin',
       tendanceId: 'temps',
       valeurDepart: '25',
-      valeurArrivee: '2',
-      unite: 'µmol·m⁻²·s⁻¹',
+      valeurArrivee: '3',
+      unite: 'mV',
       conclusionIdx: 0,
     });
     expect(res.ok).toBe(false);
@@ -41,15 +42,15 @@ describe('Défi 2 barres — piège « أعمدة ≠ زمن »', () => {
     expect(res.details.find((d) => d.piece.startsWith('②'))?.points).toBe(0);
   });
 
-  it('chaîne correcte barres = 1.00/1', () => {
+  it('chaîne correcte barres = 1.00/1 (25 / 3 / mV)', () => {
     const defi = GRAPH_DEFIS[1];
     const res = validerStation02(defi, {
       ...CHOIX_VIDE_S02,
       domaineId: 'temoin',
       tendanceId: 'moins',
       valeurDepart: '25',
-      valeurArrivee: '2',
-      unite: 'µmol·m⁻²·s⁻¹',
+      valeurArrivee: '3',
+      unite: 'mV',
       conclusionIdx: 0,
     });
     expect(res.score).toBe(1);
@@ -106,5 +107,78 @@ describe('Barème ONEC 0.25 + 0.50 + 0.25 et pièges d’استنتاج', () => 
     });
     expect(res.score).toBe(1);
     expect(res.ok).toBe(true);
+  });
+});
+
+describe('Zéro hardcoding — défi barres synthétique arbitraire', () => {
+  it('valide une barre arbitraire avec décimaux (0.60 vs 0.02, unité غ) sans hardcoding', () => {
+    const defi: any = {
+      id: 'g-synth',
+      uniteLabel: 'test',
+      consigne: 'قارن.',
+      type: 'barres',
+      courbe: [],
+      points: [],
+      ruptureAttendueId: 'p-temoin',
+      tendanceAttendue: 'baisse',
+      valeurDepartAttendue: '0.60',
+      valeurArriveeAttendue: '0.02',
+      uniteAttendue: 'غ',
+      choixValeurs: ['0.60', '0.02'],
+      choixUnites: ['غ', 'mg'],
+      regleOr: 'r',
+      sujetLabel: 'كتلة',
+      domaines: [
+        { id: 'temoin', label: 'شاهد اصطناعي', labelCourt: 'شاهد (0.60)', tendanceAttendue: 'stable', valeurAttendue: '0.60', valeurDepartAttendue: '0.60', valeurArriveeAttendue: '0.60' },
+        { id: 'apres', label: 'معالجة اصطناعية', labelCourt: 'معالجة (0.02)', tendanceAttendue: 'baisse', valeurAttendue: '0.02', valeurDepartAttendue: '0.60', valeurArriveeAttendue: '0.02' },
+      ],
+      axeXLabel: 'الحالة',
+      axeYLabel: 'كتلة (غ)',
+      yMin: 0,
+      yMax: 1,
+      graduationsY: [0, 0.5, 1],
+      courbeValeurs: [
+        { x: 18, val: 0.6, etiquette: '0.60' },
+        { x: 82, val: 0.02, etiquette: '0.02' },
+      ],
+      etiquettesX: [
+        { x: 18, label: 'الشاهد' },
+        { x: 82, label: 'المعالجة' },
+      ],
+      tendancesChoix: [
+        { id: 'moins', label: 'أقلّ بكثير من الشاهد' },
+        { id: 'temps', label: 'يتناقص تدريجيًا مع الزمن ↘' },
+        { id: 'plus', label: 'أكبر من الشاهد' },
+      ],
+      conclusions: [
+        { texte: 'المعالجة تخفض الكتلة.', correct: true },
+        { texte: 'الكتلة 0.02 بدل 0.60.', correct: false, feedback: 'تكرار.' },
+        { texte: 'لأنّ الإنزيم توقّف.', correct: false, feedback: 'تفسير.' },
+      ],
+    };
+
+    const res = validerStation02(defi, {
+      ...CHOIX_VIDE_S02,
+      domaineId: 'temoin',
+      tendanceId: 'moins',
+      valeurDepart: '0.6',
+      valeurArrivee: '0.02',
+      unite: 'غ',
+      conclusionIdx: 0,
+    });
+    expect(res.score).toBe(1);
+    expect(res.ok).toBe(true);
+
+    const piege = validerStation02(defi, {
+      ...CHOIX_VIDE_S02,
+      domaineId: 'temoin',
+      tendanceId: 'temps',
+      valeurDepart: '0.6',
+      valeurArrivee: '0.02',
+      unite: 'غ',
+      conclusionIdx: 0,
+    });
+    expect(piege.ok).toBe(false);
+    expect(piege.erreursPrecises.join(' ')).toContain('أعمدة وليست زمنًا');
   });
 });

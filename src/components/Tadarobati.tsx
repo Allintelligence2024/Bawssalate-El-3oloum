@@ -1,11 +1,11 @@
-﻿// Ø§Ù„Ø¨Ø§Ùƒ ÙˆØ§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ© â€” Ø£Ø³ØªÙˆØ¯ÙŠÙˆ Ø§Ù„Ø§Ù…ØªØ­Ø§Ù† Ø§Ù„Ø±Ø³Ù…ÙŠ ÙˆØ§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ© (Official Exam & ONEC Studio):
-//   â€¢ Ø´Ø±ÙŠØ· ØªØ¨ÙˆÙŠØ¨ Ù…Ù†Ø²Ù„Ù‚ Ù†Ø¸ÙŠÙ Ø¨ØªØ¨ÙˆÙŠØ¨ÙŠÙ† ÙÙ‚Ø·: Â«Ø§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ©Â» | Â«Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨Ø§ÙƒÂ» (Ø¨Ù„Ø§ Ø³Ø·Ø± ÙˆØµÙÙŠ Ø²Ø§Ø¦Ø¯)
-//   â€¢ Ø§Ù„ØªØ¨ÙˆÙŠØ¨ Ø£ â€” Ø§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ©: Ø´Ø±ÙŠØ· Ø£Ø¯ÙˆØ§Øª Ù…Ø¶ØºÙˆØ· (ÙƒØ±Ø§Ø³ Ø§Ù„Ø¬ÙŠØ¨ 26 ÙØ¹Ù„Ù‹Ø§ + Ù…Ø­Ù„Ù‘Ù„ X-Ray)ØŒ
-//     Ø¨Ø·Ø§Ù‚Ø© ØªØ´Ø®ÙŠØµ ÙˆØ­ÙŠØ¯Ø© (icon-method-compass.png + ÙˆØ³Ù… Ù†Ø­Ø§Ø³ÙŠ Ù„Ù„Ø®Ù„Ù„ + Ø²Ø±Ù‘ Ø£Ø®Ø¶Ø± ÙˆØ­ÙŠØ¯)ØŒ
-//     ÙˆÙ…Ø±Ø§Ø­Ù„ ÙˆØ±Ù‚Ø© Ø§Ù„Ø§Ù…ØªØ­Ø§Ù† Ø§Ù„Ø£Ø±Ø¨Ø¹ Ø§Ù„Ù…Ø±Ù‚Ù‘Ù…Ø© (01â€“04) Ø¨ØµÙÙˆÙ ÙˆØ±Ø´Ø§Øª Ø£Ø­Ø§Ø¯ÙŠØ© Ø§Ù„Ø¹Ù…ÙˆØ¯.
-//   â€¢ Ø§Ù„ØªØ¨ÙˆÙŠØ¨ Ø¨ â€” Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨Ø§Ùƒ: Ø¨Ø·Ø§Ù‚Ø© Ø§Ù„Ø¨Ø·Ù„ Ù„Ù„Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø±Ø³Ù…ÙŠØ© (2023â€“2026) Ù…Ø¹ Ù‚ÙØ² Ø³Ø±ÙŠØ¹ Ù„Ù„Ø¯ÙˆØ±Ø§ØªØŒ
-//     ÙˆØ¨Ø·Ø§Ù‚ØªØ§Ù† Ø¬Ø§Ø¯Ù‘ØªØ§Ù† Ø£Ø³ÙÙ„Ù‡Ø§: Â«Ù…Ø®ØªØ¨Ø± Ø§Ù„ØªØ­Ø±ÙŠØ± Ø§Ù„Ø¹Ù„Ù…ÙŠÂ» ÙˆÂ«Ù‚Ø§Ø¹Ø© Ø§Ù„Ø§Ù…ØªØ­Ø§Ù†Â».
-// ØµÙØ± SVG ÙÙŠ Ø§Ù„ÙˆØ§Ø¬Ù‡Ø©ØŒ ØµÙØ± Ø¹Ø¨Ø§Ø±Ø§Øª ØªØ­ÙÙŠØ²ÙŠØ©ØŒ ØµÙØ± Ø£Ù‚ÙØ§Ù„ Ù…Ø²Ø¯ÙˆØ¬Ø©.
+// الباك والمنهجية - أستوديو الامتحان الرسمي والمنهجية (Official Exam & ONEC Studio):
+//   • شريط تبويب منزلق نظيف بتبويبين فقط: «المنهجية» | «مواضيع الباك» (بلا سطر وصفي زائد)
+//   • التبويب أ - المنهجية: شريط أدوات مضغوط (كراس الجيب 26 فعلًا + محلّل X-Ray)،
+//     بطاقة تشخيص وحيدة (icon-method-compass.png + وسم نحاسي للخلل + زرّ أخضر وحيد)،
+//     ومراحل ورقة الامتحان الأربع المرقّمة (01-04) بصفوف ورشات أحادية العمود.
+//   • التبويب ب - مواضيع الباك: بطاقة البطل للمواضيع الرسمية (2023-2026) مع قفز سريع للدورات،
+//     وبطاقتان جادّتان أسفلها: «مختبر التحرير العلمي» و«قاعة الامتحان».
+// صفر SVG في الواجهة، صفر عبارات تحفيزية، صفر أقفال مزدوجة.
 
 import { useEffect, useMemo, useState } from 'react';
 import { FileText, LineChart, Timer } from 'lucide-react';
@@ -130,7 +130,7 @@ export default function Tadarobati({
         JSON.stringify({ annee, sujetId, exoNum, exoActif: exoNum, modeAutonomie: 'boussole' }),
       );
     } catch {
-      // ØªØ¬Ø§Ù‡Ù„
+      // تجاهل
     }
     if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
     else onOuvrirUltimes();
@@ -144,7 +144,7 @@ export default function Tadarobati({
         JSON.stringify({ annee, sujetId, exoActif: 1, mode: 'lecture', filtreFigures: false }),
       );
     } catch {
-      // ØªØ¬Ø§Ù‡Ù„
+      // تجاهل
     }
     if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
     else onOuvrirUltimes();
@@ -164,15 +164,15 @@ export default function Tadarobati({
       data-testid="bac-studio-page"
       className="studio-page mx-auto max-w-3xl space-y-5 px-4 pt-5 sm:px-5 sm:pt-6"
     >
-      {/* ØªØ±ÙˆÙŠØ³Ø© Ù†Ø¸ÙŠÙØ© + Ø´Ø±ÙŠØ· Ø§Ù„ØªØ¨ÙˆÙŠØ¨ Ø§Ù„Ù…Ø²Ø¯ÙˆØ¬ Ø§Ù„Ù…Ù†Ø²Ù„Ù‚ (Ø¨Ù„Ø§ Ø³Ø·Ø± ÙˆØµÙÙŠ Ù…ØªØ¹Ø¯Ø¯ Ø§Ù„Ø£Ø³Ø·Ø±) */}
+      {/* ترويسة نظيفة + شريط التبويب المزدوج المنزلق (بلا سطر وصفي متعدد الأسطر) */}
       <header className="studio-enter space-y-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
         <h1 className="font-naskh text-xl font-black text-[var(--studio-ink)] sm:text-2xl">
-          Ø§Ù„Ø¨Ø§Ùƒ ÙˆØ§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ©
+          الباك والمنهجية
         </h1>
 
         <div
           role="tablist"
-          aria-label="Ø£Ù‚Ø³Ø§Ù… Ø§Ù„Ø¨Ø§Ùƒ ÙˆØ§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ©"
+          aria-label="أقسام الباك والمنهجية"
           data-testid="bac-studio-tabs"
           className="studio-tabs-bar"
         >
@@ -192,7 +192,7 @@ export default function Tadarobati({
             }}
             className="studio-tab-btn"
           >
-            Ø§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ©
+            المنهجية
           </button>
           <button
             type="button"
@@ -205,12 +205,12 @@ export default function Tadarobati({
             }}
             className="studio-tab-btn"
           >
-            Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨Ø§Ùƒ
+            مواضيع الباك
           </button>
         </div>
       </header>
 
-      {/* Ø¥Ø­Ù…Ø§Ø¡ Ø§Ù„Ø£Ø³Ø¦Ù„Ø© Ø§Ù„Ø«Ù„Ø§Ø«Ø© Ø¹Ù†Ø¯ Ø·Ù„Ø¨Ù‡ ØµØ±Ø§Ø­Ø©Ù‹ */}
+      {/* إحماء الأسئلة الثلاثة عند طلبه صراحةً */}
       {ouvertRappel3q && (
         <RappelTroisQuestions
           etat={etat}
@@ -221,12 +221,12 @@ export default function Tadarobati({
       )}
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          Ø§Ù„ØªØ¨ÙˆÙŠØ¨ Ø£ â€” Ø£ÙƒØ§Ø¯ÙŠÙ…ÙŠØ© Ø§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ© ÙÙŠ 8 Ø¯Ù‚Ø§Ø¦Ù‚ + Ø¨ÙˆØµÙ„Ø© Ø§Ù„ØªÙ…Ø±ÙŠÙ† (GPS)
+          التبويب أ - أكاديمية المنهجية في 8 دقائق + بوصلة التمرين (GPS)
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {ongletActif === 'methodologie' && (
         <div
           role="tabpanel"
-          aria-label="Ø£Ø³ØªÙˆØ¯ÙŠÙˆ Ø§Ù„Ù…Ù†Ù‡Ø¬ÙŠØ©"
+          aria-label="أستوديو المنهجية"
           data-testid="panel-bac-methodologie"
         >
           <MethodeExpressPanel
@@ -242,19 +242,19 @@ export default function Tadarobati({
       )}
 
       {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          Ø§Ù„ØªØ¨ÙˆÙŠØ¨ Ø¨ â€” Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨Ø§Ùƒ (3 ÙƒØªÙ„ ØµØ§ÙÙŠØ© ÙÙ‚Ø·: Ø§Ù„Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø±Ø³Ù…ÙŠØ© + ØªØ­Ø¯Ù‘ÙŠ 5 Ø¯ + Ù‚Ø§Ø¹Ø© Ø§Ù„Ø§Ù…ØªØ­Ø§Ù†)
+          التبويب ب - مواضيع الباك (3 كتل صافية فقط: المواضيع الرسمية + تحدّي 5 د + قاعة الامتحان)
          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {ongletActif === 'sujets' && (
         <div
           role="tabpanel"
-          aria-label="Ø£Ø±Ø´ÙŠÙ Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨ÙƒØ§Ù„ÙˆØ±ÙŠØ§"
+          aria-label="أرشيف مواضيع البكالوريا"
           data-testid="panel-bac-sujets"
           className="space-y-3.5"
         >
-          {/* 1. Ø¨Ø·Ø§Ù‚Ø© Ø§Ù„Ø¨Ø·Ù„ â€” 6 Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø¨Ø§Ùƒ Ø±Ø³Ù…ÙŠØ© (2024â€“2026) + Ù…ÙˆØ¶ÙˆØ¹Ø§Ù† ØªØ¯Ø±ÙŠØ¨ÙŠØ§Ù† Ø¨Ù†Ù…Ø· Ø§Ù„Ø¨Ø§Ùƒ Ù…Ø¹ Ø´Ø¨ÙƒØ© 2Ã—2 Ù…ØªÙ†Ø§Ø¸Ø±Ø© */}
+          {/* 1. بطاقة البطل - 6 مواضيع باك رسمية (2024-2026) + موضوعان تدريبيان بنمط الباك مع شبكة 2×2 متناظرة */}
           <section
             data-testid="card-sujets-bac-hero"
-            aria-label="Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨ÙƒØ§Ù„ÙˆØ±ÙŠØ§"
+            aria-label="مواضيع البكالوريا"
             className="studio-hero studio-enter p-4 sm:p-6"
             style={{ '--studio-stagger': 1 } as React.CSSProperties}
           >
@@ -262,18 +262,18 @@ export default function Tadarobati({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="studio-brass-tag tnum px-2 py-0.5 text-[10.5px]">
-                    5 Ù† Â· 7 Ù† Â· 8 Ù†
+                    5 ن · 7 ن · 8 ن
                   </span>
                   <span className="tnum text-[11px] font-bold text-emerald-300/90">
-                    {nb(Math.max(0, NOMBRE_SUJETS_PUBLIES - 2))} Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø¨Ø§Ùƒ Ø±Ø³Ù…ÙŠØ© (<BdiLtr>2024â€“2026</BdiLtr>) + Ù…ÙˆØ¶ÙˆØ¹Ø§Ù† ØªØ¯Ø±ÙŠØ¨ÙŠØ§Ù† Ø¨Ù†Ù…Ø· Ø§Ù„Ø¨Ø§Ùƒ
+                    {nb(Math.max(0, NOMBRE_SUJETS_PUBLIES - 2))} مواضيع باك رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان بنمط الباك
                   </span>
                 </div>
 
                 <h2 className="font-naskh mt-2 text-lg font-black leading-snug text-[#F3F6F4] sm:text-2xl">
-                  Ù…ÙˆØ§Ø¶ÙŠØ¹ Ø§Ù„Ø¨Ø§Ùƒ (<BdiLtr>2023â€“2026</BdiLtr>)
+                  مواضيع الباك (<BdiLtr>2023-2026</BdiLtr>)
                 </h2>
                 <p className="mt-1 text-xs font-medium leading-relaxed text-[#9BB3A8]">
-                  Ø¨Ù†Ø¸Ø§Ù… Ø§Ù„Ø­Ù„Ù‚Ø§Øª (<BdiLtr>Øª1 Â· Øª2 Â· Øª3</BdiLtr>) ÙˆØªØµØ­ÙŠØ­ <BdiLtr>0.25</BdiLtr> Ù† ÙŠÙØ¬Ù…Ø¹ ØªÙ„Ù‚Ø§Ø¦ÙŠÙ‹Ø§ Ø¹Ù„Ù‰ <BdiLtr>20</BdiLtr>.
+                  بنظام الحلقات (<BdiLtr>ت1 · ت2 · ت3</BdiLtr>) وتصحيح <BdiLtr>0.25</BdiLtr> ن يُجمع تلقائيًا على <BdiLtr>20</BdiLtr>.
                 </p>
               </div>
 
@@ -285,10 +285,10 @@ export default function Tadarobati({
               </div>
             </div>
 
-            {/* Ø´Ø±Ø§Ø¦Ø­ Ù‚ÙØ² Ø³Ø±ÙŠØ¹ Ù„Ø£Ø­Ø¯Ø« 4 Ù…ÙˆØ§Ø¶ÙŠØ¹ ÙÙŠ Ø´Ø¨ÙƒØ© 2Ã—2 Ù…ØªÙ†Ø§Ø¸Ø±Ø© */}
+            {/* شرائح قفز سريع لأحدث 4 مواضيع في شبكة 2×2 متناظرة */}
             <div
               className="relative z-10 mt-3.5 grid grid-cols-2 gap-1.5"
-              aria-label="ÙˆØµÙˆÙ„ Ø³Ø±ÙŠØ¹ Ù„Ø£Ø­Ø¯Ø« Ø§Ù„Ø¯ÙˆØ±Ø§Øª"
+              aria-label="وصول سريع لأحدث الدورات"
             >
               {sujetsAccesRapide.map((s) => {
                 const verrouille = !peutOuvrirSujetBac(s.id, passActif);
@@ -301,7 +301,7 @@ export default function Tadarobati({
                     className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#E6F1EC] transition hover:bg-white/[0.12] active:scale-[0.97]"
                   >
                     <span className="tnum whitespace-nowrap">
-                      Ø¨Ø§Ùƒ {nb(s.annee)} Â· Ù…{nb(s.numero)}
+                      باك {nb(s.annee)} · م{nb(s.numero)}
                     </span>
                     {bilan.episodesFaits > 0 && (
                       <span className="tnum rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
@@ -329,12 +329,12 @@ export default function Tadarobati({
               }}
               className="studio-cta-primary relative z-10 mt-3.5 w-full px-5 text-sm"
             >
-              <span>Ø§Ø¨Ø¯Ø£ Ø­Ù„Ù‘ Ù…ÙˆØ¶ÙˆØ¹</span>
+              <span>ابدأ حلّ موضوع</span>
               <span aria-hidden="true">â†</span>
             </button>
           </section>
 
-          {/* 2. ØªØ­Ø¯Ù‘ÙŠ ÙˆØ«ÙŠÙ‚Ø© Ø¨Ø§Ùƒ (5 Ø¯) â€” Ø¨Ø¯ÙˆÙ† Ø°ÙƒØ± 4 Ø³Ø§ 30 Ø¯ */}
+          {/* 2. تحدّي وثيقة باك (5 د) - بدون ذكر 4 سا 30 د */}
           {onOuvrirDefiDocumentBac && (
             <button
               type="button"
@@ -355,14 +355,14 @@ export default function Tadarobati({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
-                    ØªØ­Ø¯Ù‘ÙŠ ÙˆØ«ÙŠÙ‚Ø© Ø¨Ø§Ùƒ (5 Ø¯)
+                    تحدّي وثيقة باك (5 د)
                   </h3>
                   <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
-                    ÙˆØ«ÙŠÙ‚Ø© Ø±Ø³Ù…ÙŠØ© Â· 0.25 Ù†
+                    وثيقة رسمية · 0.25 ن
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
-                  Ù…Ù†Ø­Ù†Ù‰ Ø£Ùˆ Ø¬Ø¯ÙˆÙ„ Ù…Ù† Ø¯ÙˆØ±Ø§Øª <BdiLtr>2023â€“2026</BdiLtr> Ø¨Ù€ 3 Ø£Ø³Ø¦Ù„Ø© Ø¨Ø§Ù„Ù„Ù…Ø³.
+                  منحنى أو جدول من دورات <BdiLtr>2023-2026</BdiLtr> بـ 3 أسئلة باللمس.
                 </p>
               </div>
               <span
@@ -372,9 +372,9 @@ export default function Tadarobati({
             </button>
           )}
 
-          {/* ØµÙ†Ø¯ÙˆÙ‚ Ø§Ù„Ø£Ø¯ÙˆØ§Øª â€” 3 outils complÃ©mentaires uniquement */}
+          {/* صندوق الأدوات - 3 outils complémentaires uniquement */}
           <p data-testid="tadarobati-boite-outils-titre" className="px-1 pt-1 text-[11px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]">
-            ØµÙ†Ø¯ÙˆÙ‚ Ø§Ù„Ø£Ø¯ÙˆØ§Øª Â· ØªØ¯Ø±ÙŠØ¨Ø§Øª Ø¥Ø¶Ø§ÙÙŠØ©
+            صندوق الأدوات · تدريبات إضافية
           </p>
 
           <div className="space-y-2.5" data-testid="tadarobati-boite-outils">
@@ -389,8 +389,8 @@ export default function Tadarobati({
                 <Timer className="h-5 w-5" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">Ù‚Ø§Ø¹Ø© Ø§Ù„Ø§Ù…ØªØ­Ø§Ù†</h3>
-                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">Ù…Ø­Ø§ÙƒØ§Ø© Ø§Ù…ØªØ­Ø§Ù† Ø­Ù‚ÙŠÙ‚ÙŠ ÙˆØªÙˆÙ‚ÙŠØª Ù…Ù†Ø¸Ù‘Ù…</p>
+                <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">قاعة الامتحان</h3>
+                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">محاكاة امتحان حقيقي وتوقيت منظّم</p>
               </div>
               <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
@@ -407,10 +407,10 @@ export default function Tadarobati({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">Ø§Ø®ØªØ¨Ø§Ø± Ø§Ù„Ø¬Ø§Ù‡Ø²ÙŠØ© (<BdiLtr>/20</BdiLtr>)</h3>
+                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">اختبار الجاهزية (<BdiLtr>/20</BdiLtr>)</h3>
                   {dernierReadiness && <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-[10px]"><BdiLtr>{`${dernierReadiness.noteSur20.toFixed(1)}/20`}</BdiLtr></span>}
                 </div>
-                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">Ù‚ÙŠÙ‘Ø³ Ù…Ø³ØªÙˆØ§Ùƒ Ø§Ù„Ø­Ø§Ù„ÙŠ ÙˆØ§ÙƒØªØ´Ù Ù†Ù‚Ø§Ø· Ø§Ù„Ø¶Ø¹Ù</p>
+                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">قيّس مستواك الحالي واكتشف نقاط الضعف</p>
               </div>
               <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
@@ -427,8 +427,8 @@ export default function Tadarobati({
                   <span className="text-base font-black">!</span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">ØµÙŠÙ‘Ø§Ø¯ Ø§Ù„ÙØ®Ø§Ø® Â· Ø¬Ù„Ø³Ø© Ø³Ø±ÙŠØ¹Ø©</h3>
-                  <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">Ø§ÙƒØªØ´Ù ÙØ®Ø§Ø® Ø§Ù„Ø¨Ø§Ùƒ Ø§Ù„Ø´Ø§Ø¦Ø¹Ø© ÙÙŠ Ø¨Ø¶Ø¹ Ø¯Ù‚Ø§Ø¦Ù‚</p>
+                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">صيّاد الفخاخ · جلسة سريعة</h3>
+                  <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">اكتشف فخاخ الباك الشائعة في بضع دقائق</p>
                 </div>
                 <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
               </button>
@@ -437,7 +437,7 @@ export default function Tadarobati({
         </div>
       )}
 
-      {/* ÙƒØ±Ø§Ø³ Ø§Ù„Ø¬ÙŠØ¨ Ø§Ù„ÙÙˆØ±ÙŠ Ù„Ù€ 26 ÙØ¹Ù„Ù‹Ø§ Ø£Ø¯Ø§Ø¦ÙŠÙ‹Ø§ */}
+      {/* كراس الجيب الفوري لـ 26 فعلًا أدائيًا */}
       <CarnetPocheMethodo
         ouvert={carnetPocheOuvert}
         onFermer={() => setCarnetPocheOuvert(false)}

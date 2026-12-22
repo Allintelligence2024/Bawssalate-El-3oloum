@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mettreAJourSrsFlashcard, SRS_FLASHCARD_EF_INIT, SRS_FLASHCARD_EF_MIN } from '../srs';
 
 describe('srs flashcard SM-2', () => {

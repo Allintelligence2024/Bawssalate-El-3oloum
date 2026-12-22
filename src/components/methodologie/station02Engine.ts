@@ -38,18 +38,30 @@ export interface ResultatStation02 {
   phrase: string;
 }
 
+function domaineTemoin(defi: DefiGraphe) {
+  return defi.domaines.find((d) => d.id === 'temoin') ?? defi.domaines[0];
+}
+
+function domaineCompare(defi: DefiGraphe) {
+  return defi.domaines.find((d) => d.id !== domaineTemoin(defi)?.id) ?? defi.domaines[1] ?? defi.domaines[0];
+}
+
+function domaineInflexion(defi: DefiGraphe) {
+  return defi.domaines[1] ?? defi.domaines[0];
+}
+
 export function domaineAttendu(defi: DefiGraphe): string {
-  if (defi.id === 'g-p53a') return 'apres';
-  if (defi.id === 'g-co2') return 'temoin';
-  if (defi.id === 'g-mais') return 'p20';
-  return defi.domaines[0]?.id ?? '';
+  if (defi.type === 'barres') return domaineTemoin(defi)?.id ?? '';
+  if (defi.type === 'double') return domaineInflexion(defi)?.id ?? defi.domaines[0]?.id ?? '';
+  const changeant = defi.domaines.find((d) => d.tendanceAttendue !== 'stable');
+  return changeant?.id ?? defi.domaines[defi.domaines.length - 1]?.id ?? '';
 }
 
 export function tendanceAttendue(defi: DefiGraphe, domaineId: string | null): string {
-  if (defi.type === 'barres') return 'moins';
-  if (defi.type === 'double') return 'v';
+  if (defi.type === 'barres') return defi.tendancesChoix?.find((t) => t.id === 'moins')?.id ?? defi.tendancesChoix?.[0]?.id ?? 'moins';
+  if (defi.type === 'double') return defi.tendancesChoix?.find((t) => ['v','pic','montee_descente','hausse_baisse'].includes(t.id))?.id ?? defi.tendancesChoix?.[0]?.id ?? 'v';
   const d = defi.domaines.find((x) => x.id === domaineId);
-  return d?.tendanceAttendue ?? 'baisse';
+  return d?.tendanceAttendue ?? defi.domaines[0]?.tendanceAttendue ?? 'baisse';
 }
 
 export function libelleTendance(defi: DefiGraphe, tendanceId: string | null): string {
@@ -61,15 +73,30 @@ export function libelleTendance(defi: DefiGraphe, tendanceId: string | null): st
   return tendanceId;
 }
 
+function normaliserNombre(v: string): string {
+  const t = v.trim().replace(',', '.');
+  const n = Number(t);
+  if (!Number.isFinite(n) || t === '') return t;
+  return String(n);
+}
+
+function memeNombre(a: string, b: string): boolean {
+  return normaliserNombre(a) === normaliserNombre(b);
+}
+
 export function buildPhraseS02(defi: DefiGraphe, choix: ChoixStation02): string {
   const d = defi.domaines.find((x) => x.id === choix.domaineId);
   const domaineTxt = d?.labelCourt ?? d?.label ?? '[؟]';
   const un = choix.unite || '[؟]';
   if (defi.type === 'barres') {
-    return `✍️ جملتك الحالية (حلّل): مقارنة بالشاهد — النبات المعالَج ${libelleTendance(defi, choix.tendanceId)} (الشاهد [${choix.valeurDepart || '؟'}] والمعالَج [${choix.valeurArrivee || '؟'}] ${un}).`;
+    const ref = domaineTemoin(defi);
+    const cmp = domaineCompare(defi);
+    const refLabel = ref?.label ?? 'الشاهد';
+    const cmpLabel = cmp?.label ?? 'المقارن';
+    return `✍️ جملتك الحالية (حلّل): مقارنة بـ${refLabel} — ${cmpLabel} ${libelleTendance(defi, choix.tendanceId)} (${refLabel} [${choix.valeurDepart || '؟'}] و${cmpLabel} [${choix.valeurArrivee || '؟'}] ${un}).`;
   }
   if (defi.type === 'double') {
-    return `✍️ جملتك الحالية (حلّل): ${libelleTendance(defi, choix.tendanceId)} — البداية [${choix.valeurDepart || '؟'}] أدنى قيمة [${choix.valeurMin || '؟'}] النهاية [${choix.valeurArrivee || '؟'}] ${un} (نقطة التحول: ${domaineTxt}).`;
+    return `✍️ جملتك الحالية (حلّل): ${libelleTendance(defi, choix.tendanceId)} — البداية [${choix.valeurDepart || '؟'}] عند التحوّل [${choix.valeurMin || '؟'}] النهاية [${choix.valeurArrivee || '؟'}] ${un} (نقطة التحول: ${domaineTxt}).`;
   }
   if (choix.tendanceId === 'stable') {
     return `✍️ جملتك الحالية (حلّل): في المجال [${domaineTxt}] تبقى ${defi.sujetLabel} ثابتة عند [${choix.valeurStable || '؟'}] [${un}].`;
@@ -98,12 +125,16 @@ export function validerStation02(defi: DefiGraphe, choix: ChoixStation02): Resul
   let msg1 = `المجال المطلوب: ${labelDomaineAttendu}.`;
   if (!choix.domaineId) msg1 = 'اختر المجال أولًا (①).';
   else if (!domaineOk) {
-    msg1 =
-      defi.type === 'barres'
-        ? 'الشاهد المرجعي هو النبات غير المعالَج (25) — قارن به الحالة المعالَجة.'
-        : defi.type === 'double'
-          ? 'نقطة التحوّل هي 20 سا (أدنى قيمة 7.5)، لا البداية ولا النهاية.'
-          : 'المجال المطلوب في التعليمة: من ز1 إلى ز2 (بعد إضافة NAD⁺).';
+    if (defi.type === 'barres') {
+      const ref = domaineTemoin(defi);
+      const refVal = ref?.valeurAttendue ?? ref?.valeurDepartAttendue ?? '';
+      msg1 = `الشاهد المرجعي هو ${ref?.label ?? 'الشاهد'} (${refVal}) — قارن به الحالة الأخرى.`;
+    } else if (defi.type === 'double') {
+      const inf = domaineInflexion(defi);
+      msg1 = `نقطة التحوّل هي ${inf?.label ?? labelDomaineAttendu} (${inf?.valeurArriveeAttendue ?? inf?.valeurAttendue ?? ''})، لا البداية ولا النهاية.`;
+    } else {
+      msg1 = `المجال المطلوب في التعليمة: ${labelDomaineAttendu}.`;
+    }
   }
   details.push({ piece: '① التحديد / الشاهد', points: domaineOk ? 0.25 : 0, max: 0.25, ok: domaineOk, message: msg1 });
   if (!domaineOk) erreursPrecises.push(msg1);
@@ -115,22 +146,32 @@ export function validerStation02(defi: DefiGraphe, choix: ChoixStation02): Resul
   let valeursOk = false;
   let msgValeurs = '';
   if (defi.type === 'barres') {
-    valeursOk = choix.valeurDepart === '25' && choix.valeurArrivee === '2';
-    msgValeurs = valeursOk ? 'القيمتان صحيحتان.' : 'القيمتان المطلوبتان: الشاهد 25 والمعالَج 2.';
+    const ref = domaineTemoin(defi);
+    const cmp = domaineCompare(defi);
+    const depAtt = ref?.valeurAttendue ?? ref?.valeurDepartAttendue ?? defi.valeurDepartAttendue;
+    const arrAtt = cmp?.valeurAttendue ?? cmp?.valeurArriveeAttendue ?? defi.valeurArriveeAttendue;
+    valeursOk = memeNombre(choix.valeurDepart, depAtt) && memeNombre(choix.valeurArrivee, arrAtt);
+    msgValeurs = valeursOk ? 'القيمتان صحيحتان.' : `القيمتان المطلوبتان: ${ref?.label ?? 'الشاهد'} ${depAtt} و${cmp?.label ?? 'المقارن'} ${arrAtt}.`;
   } else if (defi.type === 'double') {
-    valeursOk = choix.valeurDepart === '15' && choix.valeurMin === '7.5' && choix.valeurArrivee === '15';
-    msgValeurs = valeursOk ? 'القيم الثلاث صحيحة.' : 'القيم المطلوبة: البداية 15، أدنى قيمة 7.5، النهاية 15.';
+    const d0 = defi.domaines[0];
+    const d1 = defi.domaines[1] ?? defi.domaines[0];
+    const d2 = defi.domaines[2] ?? defi.domaines[defi.domaines.length - 1] ?? defi.domaines[0];
+    const depAtt = d0?.valeurDepartAttendue ?? d0?.valeurAttendue ?? defi.valeurDepartAttendue;
+    const minAtt = d1?.valeurArriveeAttendue ?? d1?.valeurAttendue ?? defi.valeurArriveeAttendue;
+    const arrAtt = d2?.valeurArriveeAttendue ?? d2?.valeurAttendue ?? defi.valeurDepartAttendue;
+    valeursOk = memeNombre(choix.valeurDepart, depAtt) && memeNombre(choix.valeurMin, minAtt) && memeNombre(choix.valeurArrivee, arrAtt);
+    msgValeurs = valeursOk ? 'القيم الثلاث صحيحة.' : `القيم المطلوبة: البداية ${depAtt}، عند التحوّل ${minAtt}، النهاية ${arrAtt}.`;
   } else {
     const d = defi.domaines.find((x) => x.id === choix.domaineId) ?? defi.domaines.find((x) => x.id === attenduDomaine);
     const depAtt = d?.valeurDepartAttendue ?? d?.valeurAttendue ?? '';
     const arrAtt = d?.valeurArriveeAttendue ?? d?.valeurAttendue ?? '';
     valeursOk = choix.tendanceId === 'stable'
-      ? choix.valeurStable === depAtt
-      : choix.valeurDepart === depAtt && choix.valeurArrivee === arrAtt;
+      ? memeNombre(choix.valeurStable, depAtt)
+      : memeNombre(choix.valeurDepart, depAtt) && memeNombre(choix.valeurArrivee, arrAtt);
     msgValeurs = valeursOk
       ? 'القيم صحيحة.'
       : choix.tendanceId === 'stable'
-        ? `عند ثبات، القيمة الوحيدة المطلوبة هنا: ${depAtt} ${defi.uniteAttendue}.`
+        ? `عند الثبات، القيمة الوحيدة المطلوبة هنا: ${depAtt} ${defi.uniteAttendue}.`
         : `القيمتان المطلوبتان هنا: من ${depAtt} إلى ${arrAtt} ${defi.uniteAttendue}.`;
   }
 
@@ -140,9 +181,9 @@ export function validerStation02(defi: DefiGraphe, choix: ChoixStation02): Resul
     if (defi.type === 'barres' && choix.tendanceId === 'temps') {
       msgsPiege.push('هذه أعمدة وليست زمنًا! قارن بالشاهد فقط — ممنوع «يتناقص تدريجيًا مع الزمن» مع الأعمدة.');
     } else if (defi.type === 'double' && choix.tendanceId === 'stable') {
-      msgsPiege.push('المنحنى ليس ثابتًا: انخفض إلى 7.5 ثمّ عاد إلى 15 (تناقص ثمّ عودة).');
+      msgsPiege.push('المنحنى ليس ثابتًا: هناك تغيّر ثمّ عودة، فليس ثباتًا.');
     } else if (defi.type === 'double' && choix.tendanceId === 'baisseContinue') {
-      msgsPiege.push('الانخفاض ليس مستمرًا حتى الانعدام: المنحنى يعود إلى 15 في النهاية.');
+      msgsPiege.push('الانخفاض ليس مستمرًا حتى النهاية: المنحنى يعود للارتفاع في النهاية.');
     } else {
       msgsPiege.push(`اتّجاه التغيّر غير صحيح: المطلوب «${libelleTendance(defi, tendAtt)}».`);
     }

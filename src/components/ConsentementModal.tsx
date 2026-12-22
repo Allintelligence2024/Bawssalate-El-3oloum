@@ -6,6 +6,7 @@ import { ShieldCheck } from 'lucide-react';
 import { BdiLtr } from './BdiLtr';
 import PolitiqueConfidentialiteSheet from './PolitiqueConfidentialiteSheet';
 import { enregistrerConsentement, type EtatConsentement } from '../utils/telemetry';
+import { betaModeEnabled, chargerProfilBeta } from '../utils/betaTelemetry';
 
 interface Props {
   ouvert: boolean;
@@ -92,6 +93,7 @@ export default function ConsentementModal({ ouvert, onValider }: Props) {
               موافق وابدأ
             </button>
 
+            {!betaModeEnabled() && (
             <button
               type="button"
               data-testid="btn-consent-decline-telemetry"
@@ -100,6 +102,12 @@ export default function ConsentementModal({ ouvert, onValider }: Props) {
             >
               متابعة دون إرسال الإحصاءات
             </button>
+            )}
+            {betaModeEnabled() && chargerProfilBeta() && (
+              <p data-testid="beta-badge-consent" className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                وضع النسخة التجريبية مفعّل · الحساب: {chargerProfilBeta()?.testerLabel}
+              </p>
+            )}
           </div>
         </div>
       </div>

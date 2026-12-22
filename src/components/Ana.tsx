@@ -45,6 +45,7 @@ import {
   getSupportCode,
   hasTelemetryConsent,
 } from '../utils/telemetry';
+import { betaModeEnabled, chargerProfilBeta } from '../utils/betaTelemetry';
 import PolitiqueConfidentialiteSheet from './PolitiqueConfidentialiteSheet';
 
 interface ImportEnAttente {
@@ -534,6 +535,11 @@ export default function Ana({
           </div>
 
           {/* مفتاح تفعيل/إيقاف الإحصاءات المجهولة */}
+          {betaModeEnabled() ? (
+            <p data-testid="beta-badge-ana" className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2.5 text-xs font-bold text-[var(--studio-ink-muted)]">
+              وضع النسخة التجريبية مفعّل · الحساب: {chargerProfilBeta()?.testerLabel ?? '—'}
+            </p>
+          ) : (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2.5">
             <label
               htmlFor="ana-telemetry-toggle"
@@ -570,6 +576,7 @@ export default function Ana({
             </button>
           </div>
 
+          )}
           {/* رمز الدعم المجهول مع زر نسخ بضغطة واحدة */}
           <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2">
             <p className="text-xs font-bold text-[var(--studio-ink-muted)]">

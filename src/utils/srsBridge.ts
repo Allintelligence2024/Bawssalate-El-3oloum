@@ -1,4 +1,4 @@
-﻿import type { Etat } from '../types';
+import type { Etat } from '../types';
 import { ajouterJours, aujourdhui, differenceJours } from './dates';
 import { mettreAJourSrsFlashcard, type Qualite, SRS_FLASHCARD_EF_INIT, SRS_FLASHCARD_EF_MIN } from './srs';
 import { cartesErreursOuvertes, errorIdDepuisCarte, estCarteErreur, fusionnerCartesAvecErreurs, SRS_MAX_DAILY } from './errorToSrs';

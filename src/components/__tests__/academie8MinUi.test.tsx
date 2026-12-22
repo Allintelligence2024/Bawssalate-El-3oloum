@@ -42,37 +42,88 @@ afterEach(async () => {
 });
 
 describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
-  it('Module3Poches refonte verrouillée : accordéon jetons→blocs→amorce + X-Ray après تحقّق', () => {
+  it('Module3Poches refonte : القلم الفسفوري → فخّ ورقة التلميذ + X-Ray après تحقّق فقط', () => {
     monter(createElement(Module3Poches, { onQuitter: () => {} }));
     act(() => {
       (document.querySelector('[data-testid="poches-ecran-zero-start-btn"]') as HTMLButtonElement).click();
     });
     const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
 
-    // ① jetons neutres: aucun bouton X-Ray avant تحقّق, étape 2 masquée
+    // En-tête unifié : 1 seule barre (FocusShell), 1 seul bouton مساعدة, 0 pilule permanente
+    expect(document.querySelectorAll('[role="progressbar"]').length).toBe(1);
+    expect(document.querySelectorAll('[data-testid="methodo-aide-btn"]').length).toBe(1);
+    expect(document.querySelector('[data-testid="methodo-outil-gps-btn"]')).toBeNull();
+    expect(document.querySelector('[data-testid="methodo-outil-carnet-btn"]')).toBeNull();
+    expect(document.querySelector('[data-testid="methodo-rappel-regle-btn"]')).toBeNull();
+    // 1 seule ligne calme de guidage (défi 1 uniquement), pas de double consigne
+    expect(document.querySelector('[data-testid="poches-ligne-guidage"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="methodo-instruction-banner"]')).toBeNull();
+    expect(document.querySelector('[data-testid="methodo-indice-defi1"]')).toBeNull();
+
+    // ① phrase continue mot-à-mot : 100 % cliquable, aucun X-Ray/plan avant تحقّق, étape ② masquée
     expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeNull();
-    expect(document.querySelector('[data-testid="poches-bloc-b1"]')).toBeNull();
-    click('[data-testid="poches-jeton-0"]');
-    click('[data-testid="poches-jeton-1"]');
-    click('[data-testid="poches-confirmer-jetons-btn"]');
-    expect(document.querySelector('[data-testid="poches-etape1-resume"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="poches-etape2"]')).toBeNull();
+    const consigne = document.querySelector('[data-testid="poches-consigne-continue"]')?.textContent ?? '';
+    expect(consigne).toContain('حلّل');
+    expect(consigne).toContain('α-أمانيتين');
+    const tok0 = document.querySelector('[data-testid="poches-token-0"]') as HTMLButtonElement;
+    expect(tok0.className).toContain('cursor-pointer');
+    expect(tok0.className).not.toContain('border-amber');
+    click('[data-testid="poches-token-0"]');
+    expect(tok0.className).toContain('bg-amber-200/85');
+    expect(document.querySelector('[data-testid="poches-plan-live"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('خطّة ورقتك في الباك');
+    expect(document.querySelector('[data-testid="poches-compteur"]')?.textContent).toContain('سطّرتَ 1 كلمة');
+    click('[data-testid="poches-token-0"]');
+    expect(tok0.className).not.toContain('bg-amber-200/85');
+    click('[data-testid="poches-token-0"]');
+    click('[data-testid="poches-token-10"]'); // استنتج
+    expect(document.querySelector('[data-testid="poches-compteur"]')?.textContent).toContain('سطّرتَ 2 كلمة');
 
-    // ② blocs requis (b1, b2), pas de hors-consigne
-    click('[data-testid="poches-bloc-b1"]');
-    click('[data-testid="poches-bloc-b2"]');
-    click('[data-testid="poches-confirmer-blocs-btn"]');
-    expect(document.querySelector('[data-testid="poches-etape2-resume"]')).toBeTruthy();
+    click('[data-testid="poches-confirmer-surlignage-btn"]');
+    expect(document.querySelector('[data-testid="poches-etape1-resume"]')?.textContent).toContain('سطّرتَ 2 كلمة');
+    expect(document.querySelector('[data-testid="poches-etape2"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="poches-copie-piegee"]')?.textContent).toContain('α-أمانيتين');
 
-    // ③ amorce correcte puis aperçu avant تحقّق (toujours pas de X-Ray)
-    click('[data-testid="poches-amorce-0"]');
-    expect(document.querySelector('[data-testid="poches-apercu"]')?.textContent).toContain('مخطّط ورقتك قبل القلم');
+    // ② mauvais choix d'abord : feedback ambre + pas de X-Ray avant تحقّق
     expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeNull();
-
+    expect((document.querySelector('[data-testid="poches-validate-btn"]') as HTMLButtonElement).disabled).toBe(true);
+    click('[data-testid="poches-piege-c2"]');
+    expect((document.querySelector('[data-testid="poches-validate-btn"]') as HTMLButtonElement).disabled).toBe(false);
     click('[data-testid="poches-validate-btn"]');
-    expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('/ 2.00');
-    // X-Ray visible uniquement APRÈS تحقّق
+    expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('/ 0.75');
+    expect(document.querySelector('[data-testid="poches-feedback-ambre"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="poches-feedback-ambre"]')?.textContent).toContain('جولة الثأر');
+    // X-Ray + plan visibles uniquement APRÈS تحقّق
     expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="poches-plan-post"]')?.textContent).toContain('قراءة القيم بالوحدة دون تفسير');
+
+    // Corriger le choix → 0.75/0.75 strict + carte transfert
+    click('[data-testid="poches-piege-c1"]');
+    click('[data-testid="poches-validate-btn"]');
+    expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('0.75');
     expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeTruthy();
+
+    // Défi 2 : aucune ligne de guidage calme
+    click('[data-testid="poches-continue-btn"]');
+    expect(document.querySelector('[data-testid="poches-ligne-guidage"]')).toBeNull();
+    expect(document.querySelector('[data-testid="poches-consigne-continue"]')?.textContent).toContain('البوتوكس');
+  });
+
+  it('Module3Poches : tiroir مساعدة unique, sans perdre l état du défi', () => {
+    monter(createElement(Module3Poches, { onQuitter: () => {} }));
+    act(() => {
+      (document.querySelector('[data-testid="poches-ecran-zero-start-btn"]') as HTMLButtonElement).click();
+    });
+    const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
+    click('[data-testid="poches-token-0"]');
+    click('[data-testid="methodo-aide-btn"]');
+    expect(document.querySelector('[data-testid="methodo-aide-sheet"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="methodo-aide-gps-btn"]')).toBeTruthy();
+    click('[data-testid="methodo-aide-sheet"] button[aria-label="إغلاق"]');
+    expect(document.querySelector('[data-testid="methodo-aide-sheet"]')).toBeNull();
+    // État préservé après fermeture du tiroir
+    expect((document.querySelector('[data-testid="poches-token-0"]') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('ModuleSquelette refonte verrouillée : accordéon ①②③ + phrase live + barème 1.00/1', () => {

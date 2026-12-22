@@ -1,4 +1,4 @@
-﻿import { chargerErrorLog, type ErrorLogEntry } from './errorLog';
+import { chargerErrorLog, type ErrorLogEntry } from './errorLog';
 import type { CarteBanque } from './flashcardsBank';
 import type { CompetenceONEC } from './errorLog';
 import { UNITE_PAR_ID } from '../data/programme';

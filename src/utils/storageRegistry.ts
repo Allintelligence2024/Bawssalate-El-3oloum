@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Registre central des cles de stockage.
  * - CLES_V2 : donnees de progression exportables/restaurables (inclut V3 actif).
  * - CLES_DONNEES_EXPORTABLES : donnees personnelles supplementaires exportables (chat, etc.).

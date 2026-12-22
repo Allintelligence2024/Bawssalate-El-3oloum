@@ -1,10 +1,12 @@
 // Station 03 — اربط واستدلّ: enquête progressive (doc أ seul → doc ب dévoilé → ربط), pause relecture, barème /2.
 import { useMemo, useState } from 'react';
+import { trackBetaEvent } from '../../utils/betaTelemetry';
 import {
   ENQUETE_DEFIS,
   buildReasoningPreview,
   evaluateReasoningChallenge,
   type ResultatEnquete,
+  type DefiEnquete,
 } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
@@ -23,7 +25,8 @@ import {
   statutStationHonnnete,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauRevanche, BoutonRappelRegle, CarteTransfert, EncartAmbreRevanche, BoutonsOutilsStation } from './MethodoFeedback';
+import { BandeauRevanche, BoutonAideStation, CarteTransfert, EncartAmbreRevanche } from './MethodoFeedback';
+import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
@@ -32,11 +35,14 @@ interface Props {
   onOuvrirGps?: () => void;
   onOuvrirBac2026?: () => void;
   onOuvrirCarnet?: () => void;
+  customDefis?: readonly DefiEnquete[];
+  onExitCustom?: () => void;
+  onCustomDefiComplete?: (defiId: string) => void;
 }
 
 const POINTS_MAX = 2.0;
 
-export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivant, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet }: Props) {
+export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivant, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
   const [intro, setIntro] = useState(true);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
@@ -52,7 +58,9 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
   const [aideUtilisee, setAideUtilisee] = useState(false);
   const [termine, setTermine] = useState(false);
 
-  const defi = ENQUETE_DEFIS[index] ?? ENQUETE_DEFIS[0];
+  const defis = customDefis?.length ? customDefis : ENQUETE_DEFIS;
+  const modeBanque = Boolean(customDefis?.length);
+  const defi = defis[index] ?? defis[0];
   const preview = useMemo(() => buildReasoningPreview(defi, choix), [defi, choix]);
   const toutChoisi = choix.every((c) => c !== null);
   const statut = statutStationHonnnete(!aideUtilisee, aideUtilisee);
@@ -87,6 +95,8 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
       setValidee(true);
       setFeedbackErr(null);
       enregistrerCopieStylo(defi.id, pts);
+      onCustomDefiComplete?.(defi.id);
+      trackBetaEvent('station_step_result', { stationId: 'stylo', challengeId: defi.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'stylo');
       if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
       return;
     }
@@ -103,6 +113,16 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
       titre: `استدلال ناقص (${defi.uniteLabel})`,
       detail: res.erreursPrecises.join(' '),
     });
+    try {
+      recordMistake({
+        id: `station:stylo:${defi.id}`, source: 'station', unitId: 'u6',
+        titleAr: `استدلال ناقص (${defi.uniteLabel})`,
+        mistakeSummaryAr: (res.erreursPrecises[0] ?? 'سلسلة الاستدلال ناقصة.').slice(0, 120),
+        correctRuleAr: 'اربط بسندٍ من الوثيقتين ثم استنتج بسلسلة منطقية كاملة.',
+        questionPromptAr: 'ما أساس الاستدلال الصحيح في تحدي القلم الأحمر؟',
+        options: ['سند من الوثيقتين ← ربط ← استنتاج', 'رأي عام دون سند من الوثائق'], correctIndex: 0,
+      });
+    } catch { /* SRS best-effort */ }
   }
 
   function forcerModele() {
@@ -121,26 +141,28 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
     if (enRevanche) {
       const restants = revancheEtat.file;
       if (restants.length > 0) {
-        const ni = ENQUETE_DEFIS.findIndex((d) => d.id === restants[0]);
+        const ni = defis.findIndex((d) => d.id === restants[0]);
         if (ni >= 0) setIndex(ni);
         setEssaisRates(0);
         resetDefi();
         return;
       }
       sonApplaudissement();
-      cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (ENQUETE_DEFIS.length * POINTS_MAX)) * 100));
+      if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
+      cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (defis.length * POINTS_MAX)) * 100));
       setTermine(true);
       onTerminer?.();
       return;
     }
-    if (index < ENQUETE_DEFIS.length - 1) {
+    if (index < defis.length - 1) {
       setIndex((i) => i + 1);
       setEssaisRates(0);
       resetDefi();
       return;
     }
+    if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
     if (revancheEtat.file.length > 0) {
-      const ni = ENQUETE_DEFIS.findIndex((d) => d.id === revancheEtat.file[0]);
+      const ni = defis.findIndex((d) => d.id === revancheEtat.file[0]);
       if (ni >= 0) setIndex(ni);
       setEnRevanche(true);
       setEssaisRates(0);
@@ -148,14 +170,15 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
       return;
     }
     sonApplaudissement();
-    cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (ENQUETE_DEFIS.length * POINTS_MAX)) * 100));
+    if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
+    cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (defis.length * POINTS_MAX)) * 100));
     setTermine(true);
     onTerminer?.();
   }
 
   if (termine) {
     return (
-      <FocusShell titre="اربط واستدلّ" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={onQuitter} testId="module-stylo-rouge-done">
+      <FocusShell titre="اربط واستدلّ" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={modeBanque ? (onExitCustom ?? onQuitter) : onQuitter} testId="module-stylo-rouge-done">
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
           <p className="text-sm font-black text-[var(--studio-emerald)]">{aideUtilisee ? 'أُكملت بعد جولة الثأر' : statut}</p>
           <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
@@ -184,7 +207,7 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
 
   const footer = validee ? (
     <button type="button" data-testid="stylo-next-copy-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
-      <span>{enRevanche ? 'التالي في جولة الثأر' : index < ENQUETE_DEFIS.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
+      <span>{enRevanche ? 'التالي في جولة الثأر' : index < defis.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
     </button>
   ) : (
     <button type="button" data-testid="stylo-validate-fix-btn" disabled={!toutChoisi} onClick={tester} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
@@ -198,7 +221,7 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
   };
 
   return (
-    <FocusShell titre="اربط واستدلّ" progression={{ actuel: index + 1, total: 3 }} onQuitter={onQuitter} footerAction={intro ? null : footer} testId="module-stylo-rouge">
+    <FocusShell titre="اربط واستدلّ" progression={{ actuel: index + 1, total: defis.length }} onQuitter={onQuitter} footerAction={intro ? null : footer} testId="module-stylo-rouge">
       <div className="space-y-3.5 pt-1">
         {intro ? (
           <section data-testid="stylo-ecran-zero" className="studio-card studio-enter space-y-3 p-5">
@@ -219,16 +242,15 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
                 <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
                   تحدّي <BdiLtr>{index + 1}</BdiLtr> من <BdiLtr>3</BdiLtr> · خذ وقتك في التفكير
                 </p>
-                <BoutonsOutilsStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} />
-              <BoutonRappelRegle onClick={() => setIntro(true)} />
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--studio-surface-muted)]" aria-hidden="true">
-                <div className="h-full rounded-full bg-[var(--studio-emerald)] transition-all" style={{ width: `${Math.round(((index + 1) / 3) * 100)}%` }} />
+                <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
               </div>
             </div>
             <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
               {defi.uniteLabel}
             </span>
+            {(defi as { isMethodOnlyFallback?: boolean }).isMethodOnlyFallback && (
+              <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">تطبيق منهجي فقط — لا يتطلّب حفظ هذه الوحدة</p>
+            )}
             {index === 0 && !enRevanche && (
               <p data-testid="methodo-indice-defi1" className="text-[11px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
                 تلميح الطريقة: اقرأ الشكل (أ) أولًا، ولن يظهر الشكل (ب) حتى تختار فكرة (أ) — خذ وقتك في كلّ خطوة.

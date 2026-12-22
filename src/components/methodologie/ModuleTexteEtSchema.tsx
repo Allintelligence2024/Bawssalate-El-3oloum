@@ -1,5 +1,6 @@
 // Station 04 — النصّ العلمي، المخطّط وعين المصحّح: accordéon ①②③ + schéma 2 colonnes + correcteur /2 + bonus papier.
 import { useMemo, useState } from 'react';
+import { trackBetaEvent } from '../../utils/betaTelemetry';
 import {
   DEFIS_TEXTE_SCHEMA_V2,
   buildApercuTexte,
@@ -7,6 +8,7 @@ import {
   evaluerDefiTexte,
   type ResultatCorrecteur,
   type ResultatDefiTexte,
+  type DefiTexteSchemaV2,
 } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
@@ -25,7 +27,8 @@ import {
   statutStationHonnnete,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EncartAmbreRevanche, IndiceDefi1, BoutonsOutilsStation } from './MethodoFeedback';
+import { BandeauInstruction, BandeauRevanche, BoutonAideStation, CarteTransfert, EncartAmbreRevanche, IndiceDefi1 } from './MethodoFeedback';
+import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
@@ -34,11 +37,14 @@ interface Props {
   onOuvrirBac2026?: () => void;
   onOuvrirCarnet?: () => void;
   ongletInitial?: 'texte' | 'schema';
+  customDefis?: readonly DefiTexteSchemaV2[];
+  onExitCustom?: () => void;
+  onCustomDefiComplete?: (defiId: string) => void;
 }
 
 const mkResultatVide = { score: 0, max: 0, ok: false, details: [] as never[], erreursPrecises: [] as string[] };
 
-export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet }: Props) {
+export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
   const [intro, setIntro] = useState(true);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
@@ -61,7 +67,9 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
   const [bonusRevele, setBonusRevele] = useState(false);
   const [termine, setTermine] = useState(false);
 
-  const defi = DEFIS_TEXTE_SCHEMA_V2[index] ?? DEFIS_TEXTE_SCHEMA_V2[0];
+  const defis = customDefis?.length ? customDefis : DEFIS_TEXTE_SCHEMA_V2;
+  const modeBanque = Boolean(customDefis?.length);
+  const defi = defis[index] ?? defis[0];
   const estCorrecteur = defi.type === 'correcteur';
   const apercu = useMemo(() => buildApercuTexte(defi, choix), [defi, choix]);
   const toutChoisi = estCorrecteur ? noteChoisie !== null && (declareParfaite || segmentsChoisis.length > 0 || true) && noteChoisie !== null : choix.every((c) => c !== null);
@@ -104,6 +112,8 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
         setValidee(true);
         setFeedbackErr(null);
         enregistrerEtapeTexteSchema(defi.id, pts);
+        onCustomDefiComplete?.(defi.id);
+      trackBetaEvent('station_step_result', { stationId: 'texte_schema', challengeId: defi.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'texte_schema');
         if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
         return;
       }
@@ -125,6 +135,16 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
         titre: `عين المصحّح (${defi.uniteLabel})`,
         detail: res.explications.join(' '),
       });
+      try {
+        recordMistake({
+          id: `station:texte_schema:${defi.id}`, source: 'station', unitId: 'u6',
+          titleAr: `عين المصحّح (${defi.uniteLabel})`,
+          mistakeSummaryAr: (res.explications[0] ?? msg).slice(0, 120),
+          correctRuleAr: 'عيّن المصحّح يقرأ مقطعًا مقطعًا: خطأ محدّد فقط، بلا اختراع أخطاء.',
+          questionPromptAr: 'كيف يتصرّف عين المصحّح مع مقطع سليم؟',
+          options: ['لا يخترع خطأً غير موجود', 'يضيف خطأً لينقّص العلامة'], correctIndex: 0,
+        });
+      } catch { /* SRS best-effort */ }
       return;
     }
 
@@ -154,6 +174,16 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
       titre: `نصّ علمي/مخطّط ناقص (${defi.uniteLabel})`,
       detail: res.erreursPrecises.join(' '),
     });
+    try {
+      recordMistake({
+        id: `station:texte_schema:${defi.id}`, source: 'station', unitId: 'u2',
+        titleAr: `نصّ علمي/مخطّط ناقص (${defi.uniteLabel})`,
+        mistakeSummaryAr: (res.erreursPrecises[0] ?? 'بنية النص العلمي ناقصة.').slice(0, 120),
+        correctRuleAr: 'النص العلمي: مقدمة بمشكل ← عرض منظّم ← خاتمة تجيب عن المشكل.',
+        questionPromptAr: 'ما ترتيب بنية النص العلمي الصحيح؟',
+        options: ['مقدمة ← عرض ← خاتمة', 'خاتمة ← مقدمة ← عرض'], correctIndex: 0,
+      });
+    } catch { /* SRS best-effort */ }
   }
 
   function forcerModele() {
@@ -179,7 +209,7 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
     if (enRevanche) {
       const restants = revancheEtat.file;
       if (restants.length > 0) {
-        const ni = DEFIS_TEXTE_SCHEMA_V2.findIndex((d) => d.id === restants[0]);
+        const ni = defis.findIndex((d) => d.id === restants[0]);
         if (ni >= 0) setIndex(ni);
         setEssaisRates(0);
         resetDefi();
@@ -189,14 +219,14 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
       resetDefi();
       return;
     }
-    if (index < DEFIS_TEXTE_SCHEMA_V2.length - 1) {
+    if (index < defis.length - 1) {
       setIndex((i) => i + 1);
       setEssaisRates(0);
       resetDefi();
       return;
     }
     if (revancheEtat.file.length > 0) {
-      const ni = DEFIS_TEXTE_SCHEMA_V2.findIndex((d) => d.id === revancheEtat.file[0]);
+      const ni = defis.findIndex((d) => d.id === revancheEtat.file[0]);
       if (ni >= 0) setIndex(ni);
       setEnRevanche(true);
       setEssaisRates(0);
@@ -209,7 +239,7 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
 
   if (termine) {
     return (
-      <FocusShell titre="النصّ العلمي، المخطّط وعين المصحّح" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={onQuitter} testId="module-texte-schema-done">
+      <FocusShell titre="النصّ العلمي، المخطّط وعين المصحّح" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={modeBanque ? (onExitCustom ?? onQuitter) : onQuitter} testId="module-texte-schema-done">
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
           <p className="text-sm font-black text-[var(--studio-emerald)]">{aideUtilisee ? 'أُكملت بعد جولة الثأر' : statut}</p>
           <p className="text-xs font-bold text-[var(--studio-ink-muted)]"><BdiLtr>{`${pointsSession.toFixed(2)} ن`}</BdiLtr></p>
@@ -240,7 +270,7 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
     )
   ) : validee ? (
     <button type="button" data-testid="ts-next-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
-      <span>{enRevanche ? 'التالي في جولة الثأر' : index < DEFIS_TEXTE_SCHEMA_V2.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إلى تمرين الورقة والقلم'}</span><span aria-hidden="true">←</span>
+      <span>{enRevanche ? 'التالي في جولة الثأر' : index < defis.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إلى تمرين الورقة والقلم'}</span><span aria-hidden="true">←</span>
     </button>
   ) : (
     <button type="button" data-testid="ts-compare-btn" disabled={!peutValider} onClick={valider} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
@@ -312,16 +342,15 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
                 <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
                   تحدّي <BdiLtr>{index + 1}</BdiLtr> من <BdiLtr>3</BdiLtr> · خذ وقتك في التفكير
                 </p>
-                <BoutonsOutilsStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} />
-              <BoutonRappelRegle onClick={() => setIntro(true)} />
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--studio-surface-muted)]" aria-hidden="true">
-                <div className="h-full rounded-full bg-[var(--studio-emerald)] transition-all" style={{ width: `${Math.round(((index + 1) / 3) * 100)}%` }} />
+                <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
               </div>
             </div>
             <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
               {defi.uniteLabel}
             </span>
+            {(defi as { isMethodOnlyFallback?: boolean }).isMethodOnlyFallback && (
+              <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">تطبيق منهجي فقط — لا يتطلّب حفظ هذه الوحدة</p>
+            )}
             <BandeauInstruction texte={instruction} />
             <IndiceDefi1
               visible={index === 0 && !enRevanche}

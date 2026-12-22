@@ -1,7 +1,7 @@
 // ┘à┘êÏºÏÂ┘èÏ╣ Ïº┘äÏ¿┘âÏº┘ä┘êÏ▒┘èÏº Ïº┘äÏ▒Ï│┘à┘èÏ® ÔÇö Ï¬Ï»┘ü┘æ┘é ┘çÏºÏ»Ïª Ï¿Ï«ÏÀ┘êÏ® ┘êÏºÏ¡Ï»Ï® ┘ü┘è ┘â┘ä┘æ Ï┤ÏºÏ┤Ï®:
 //   ÔÇó Ï┤Ï▒┘èÏÀ Ï╣┘ä┘ê┘è ┘çÏºÏ»Ïª: [ ÔåÆ ] ┬À Ï╣┘å┘êÏº┘å Ïº┘äÏ¬┘àÏ▒┘è┘å ┬À [ Ôï« Ï«┘èÏºÏ▒ÏºÏ¬ ] + Ï┤Ï▒┘èÏÀ Ï¬┘éÏ»┘æ┘à Ï▒┘é┘è┘é
-//   ÔÇó Ïº┘äÏ«ÏÀ┘êÏ® 0 (Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº): ┘à┘äÏ«┘æÏÁ ┘à┘å Ï│ÏÀÏ▒┘è┘å + Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘äÏ╣┘ä┘à┘èÏ® Ïº┘ä┘êÏºÏÂÏ¡Ï® + Ï▓Ï▒┘æ ÏúÏ«ÏÂÏ▒ ┘êÏ¡┘èÏ» ┬½┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å ÔåÉ┬╗
-//   ÔÇó Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3: Ï¿ÏÀÏº┘éÏ® ┘êÏºÏ¡Ï»Ï® ┘åÏ┤ÏÀÏ® ┘ü┘éÏÀ + Ï┤ÏºÏ▒Ï® ┬½­ƒôä Ï╣Ï▒ÏÂ Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ (Ï¬┘üÏ¬Ï¡ ┘åÏº┘üÏ░Ï® Ï¬┘âÏ¿┘èÏ▒ ┘âÏº┘à┘äÏ®) + Ï¬┘ä┘à┘èÏ¡ ┬½­ƒÆí ┘à┘å Ïú┘è┘å ÏúÏ¿Ï»ÏúÏƒ┬╗
+//   ÔÇó Ïº┘äÏ«ÏÀ┘êÏ® 0 (Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº): ┘à┘äÏ«┘æÏÁ ┘à┘å Ï│ÏÀÏ▒┘è┘å + Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘äÏ╣┘ä┘à┘èÏ® Ïº┘ä┘êÏºÏÏ¡Ï® + Ï▓Ï▒┘æ ÏúÏ«ÏÏ▒ ┘êÏ¡┘èÏ» ┬½┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å ÔåÉ┬╗
+//   ÔÇó Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3: Ï¿ÏÀÏº┘éÏ® ┘êÏºÏ¡Ï»Ï® ┘åÏ┤ÏÀÏ® ┘ü┘éÏÀ + Ï┤ÏºÏ▒Ï® ┬½­ƒôä Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ (Ï¬┘üÏ¬Ï¡ ┘åÏº┘üÏ░Ï® Ï¬┘âÏ¿┘èÏ▒ ┘âÏº┘à┘äÏ®) + Ï¬┘ä┘à┘èÏ¡ ┬½­ƒÆí ┘à┘å Ïú┘è┘å ÏúÏ¿Ï»ÏúÏƒ┬╗
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -53,6 +53,8 @@ import { BdiLtr, ScientificText } from './BdiLtr';
 import GrilleCorrection025 from './bac/GrilleCorrection025';
 import MoteurBoussoleBac from './bac/MoteurBoussoleBac';
 import FigureSujet from './FigureSujet';
+import FigureBac from './bac/FigureBac';
+import { getFiguresForExercice } from '../utils/bacFigures';
 import {
   ConsigneCliquableXRay,
   XRayConsigneSheet,
@@ -191,7 +193,7 @@ export default function SujetsOfficiels({
   const [modeAutonomie, setModeAutonomie] = useState<'boussole' | 'papier'>(
     initialNav.modeAutonomie === 'papier' ? 'papier' : 'boussole',
   );
-  // Ïº┘äÏ«ÏÀ┘êÏ® 0 = Ï╣Ï▒ÏÂ Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº (Ï¿Ï»┘ê┘å ÏúÏ│Ïª┘äÏ®)Ïî Ï½┘à┘æ 1 ÔåÆ 2 ÔåÆ 3 Ï»ÏºÏ«┘ä Ïº┘ä┘àÏ¡Ï▒┘æ┘â Ïº┘ä┘à┘êÏ¼┘æ┘ç
+  // Ïº┘äÏ«ÏÀ┘êÏ® 0 = Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ® Ïú┘ê┘æ┘ä┘ïÏº (Ï¿Ï»┘ê┘å ÏúÏ│Ïª┘äÏ®)Ïî Ï½┘à┘æ 1 ÔåÆ 2 ÔåÆ 3 Ï»ÏºÏ«┘ä Ïº┘ä┘àÏ¡Ï▒┘æ┘â Ïº┘ä┘à┘êÏ¼┘æ┘ç
   const [etapeGuide, setEtapeGuide] = useState<number>(0);
   const [exoActif, setExoActif] = useState<number>(() => {
     if (typeof exerciceInitial === 'number' && [1, 2, 3].includes(exerciceInitial)) {
@@ -275,6 +277,20 @@ export default function SujetsOfficiels({
   const figsExerciceCourant = exerciceCourant
     ? figures.filter((f) => f.cle.includes(`-e${exerciceCourant.numero}-`))
     : [];
+  const figuresBacExo = (() => {
+    if (!sujet || !exerciceCourant) return [];
+    try {
+      const filiere = (typeof localStorage !== 'undefined' && localStorage.getItem('bac_filiere_v1') === 'm') ? 'm' : 'se';
+      return getFiguresForExercice(
+        filiere as 'se' | 'm',
+        sujet.annee,
+        sujet.numero as 1 | 2,
+        exerciceCourant.numero as 1 | 2 | 3,
+      );
+    } catch {
+      return [];
+    }
+  })();
 
   const contextePrincipal = exerciceCourant?.parties.find(
     (p) => p.contexte && p.contexte.trim().length > 0,
@@ -412,9 +428,9 @@ export default function SujetsOfficiels({
           sourceId: `${sujet.id}:e${exerciceCourant.numero}:p${question.partieIndex}:c${question.consigneIndex}`,
           sujetId: sujet.id,
           exoNum: exerciceCourant.numero,
-          titre: `┘å┘éÏÀÏ® ${formaterNoteQuart(crit.points)} ┘å ÏÂÏºÏªÏ╣Ï® ┬À Ï¿Ïº┘â ${nb(sujet.annee)} Ï¬${nb(exerciceCourant.numero)}`,
+          titre: `┘å┘éÏÀÏ® ${formaterNoteQuart(crit.points)} ┘å ÏÏºÏªÏ╣Ï® ┬À Ï¿Ïº┘â ${nb(sujet.annee)} Ï¬${nb(exerciceCourant.numero)}`,
           detail: crit.texte,
-          piege: `Ï¬Ï½Ï¿┘èÏ¬ ┘çÏ░Ïº Ïº┘ä┘àÏñÏ┤┘æÏ▒ ┘ü┘è ┘êÏ▒┘éÏ® Ïº┘äÏ¿Ïº┘â ┘èÏÂ┘à┘å ┘ä┘â +${formaterNoteQuart(crit.points)} ┘å ÏÑÏÂÏº┘ü┘èÏ®.`,
+          piege: `Ï¬Ï½Ï¿┘èÏ¬ ┘çÏ░Ïº Ïº┘ä┘àÏñÏ┤┘æÏ▒ ┘ü┘è ┘êÏ▒┘éÏ® Ïº┘äÏ¿Ïº┘â ┘èÏÂ┘à┘å ┘ä┘â +${formaterNoteQuart(crit.points)} ┘å ÏÑÏÏº┘ü┘èÏ®.`,
         });
       }
     });
@@ -554,7 +570,7 @@ export default function SujetsOfficiels({
                     </span>
                   ) : (
                     <span className="tnum text-[10px] font-bold opacity-80">
-                      {nb(ex.bareme)} ┘å ┬À {nb(meta.dureeMin)} Ï»
+                      {nb(ex.bareme)} ┘å ┬À {nb(meta.dureeMin)} د
                     </span>
                   )}
                 </button>
@@ -601,7 +617,7 @@ export default function SujetsOfficiels({
             }}
             className="flex min-h-[46px] w-full items-center justify-between px-3.5 text-right text-xs font-extrabold text-[var(--studio-ink)] hover:bg-[var(--studio-surface-muted)]"
           >
-            <span>{modeAutonomie === 'boussole' ? 'Ïº┘äÏ¬Ï¿Ï»┘è┘ä ÏÑ┘ä┘ë ┘êÏÂÏ╣ ┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à' : 'Ïº┘äÏ╣┘êÏ»Ï® ┘ä┘ä┘êÏÂÏ╣ Ïº┘ä┘à┘êÏ¼┘æ┘ç'}</span>
+            <span>{modeAutonomie === 'boussole' ? 'Ïº┘äÏ¬Ï¿Ï»┘è┘ä ÏÑ┘ä┘ë ┘êÏÏ╣ ┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à' : 'Ïº┘äÏ╣┘êÏ»Ï® ┘ä┘ä┘êÏÏ╣ Ïº┘ä┘à┘êÏ¼┘æ┘ç'}</span>
             <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
               {modeAutonomie === 'boussole' ? '┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à' : '┘à┘êÏ¼┘æ┘ç'}
             </span>
@@ -630,7 +646,7 @@ export default function SujetsOfficiels({
               }}
               className="flex min-h-[46px] w-full items-center justify-between px-3.5 text-right text-xs font-extrabold text-[var(--studio-ink)] hover:bg-[var(--studio-surface-muted)]"
             >
-              <span>Ïº┘ä┘à┘êÏÂ┘êÏ╣ ┘âÏº┘à┘ä┘ïÏº</span>
+              <span>الموضوع كاملًا</span>
               <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
           )}
@@ -667,7 +683,7 @@ export default function SujetsOfficiels({
     </div>
   );
 
-  // ┘åÏº┘üÏ░Ï® Ï¬┘âÏ¿┘èÏ▒ Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘ä┘âÏº┘à┘äÏ® Ï╣┘åÏ» Ïº┘äÏÂÏ║ÏÀ Ï╣┘ä┘ë ┬½­ƒôä Ï╣Ï▒ÏÂ Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ ┘ü┘è Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3
+  // ┘åÏº┘üÏ░Ï® Ï¬┘âÏ¿┘èÏ▒ Ïº┘ä┘êÏ½┘è┘éÏ® Ïº┘ä┘âÏº┘à┘äÏ® Ï╣┘åÏ» Ïº┘äÏÏ║ÏÀ Ï╣┘ä┘ë ┬½­ƒôä Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ ┘ü┘è Ïº┘äÏ«ÏÀ┘êÏºÏ¬ 1..3
   const outilsMethodoSheet = outilsMethodoOuverts && (
     <div className="studio-modal-backdrop fixed inset-0 z-[106] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="أدوات المنهجية" dir="rtl" data-testid="sujets-outils-methodo-sheet" onClick={(e) => { if (e.target === e.currentTarget) setOutilsMethodoOuverts(false); }}>
       <div className="studio-card w-full max-w-md space-y-3 rounded-b-none rounded-t-3xl p-4 sm:rounded-3xl">
@@ -724,7 +740,7 @@ export default function SujetsOfficiels({
             </div>
           ) : (
             <p className="py-6 text-center text-xs font-semibold text-[var(--studio-ink-muted)]">
-              Ïº┘äÏ│┘åÏ» Ïº┘ä┘åÏÁ┘æ┘è Ïº┘ä┘âÏº┘à┘ä ┘àÏ╣Ï▒┘êÏÂ ÏúÏ╣┘äÏº┘ç.
+              Ïº┘äÏ│┘åÏ» Ïº┘ä┘åÏÁ┘æ┘è Ïº┘ä┘âÏº┘à┘ä ┘àÏ╣Ï▒┘êÏ ÏúÏ╣┘äÏº┘ç.
             </p>
           )}
         </div>
@@ -819,7 +835,7 @@ export default function SujetsOfficiels({
         </div>
       </header>
 
-      {/* Ï┤Ï▒┘èÏÀ Ï½ÏºÏ¿Ï¬ Ï«ÏºÏ▒Ï¼ Ïº┘äÏ¬┘àÏ▒┘èÏ▒ ┘äÏ▓Ï▒┘æ ┬½­ƒôä Ï╣Ï▒ÏÂ Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ ┘è┘à┘åÏ╣ Ïú┘è┘æ Ï¬Ï»ÏºÏ«┘ä ┘àÏ╣ Ï▒ÏúÏ│ Ï│┘ä┘æ┘à 0.25 ┘å */}
+      {/* Ï┤Ï▒┘èÏÀ Ï½ÏºÏ¿Ï¬ Ï«ÏºÏ▒Ï¼ Ïº┘äÏ¬┘àÏ▒┘èÏ▒ ┘äÏ▓Ï▒┘æ ┬½­ƒôä Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®┬╗ ┘è┘à┘åÏ╣ Ïú┘è┘æ Ï¬Ï»ÏºÏ«┘ä ┘àÏ╣ Ï▒ÏúÏ│ Ï│┘ä┘æ┘à 0.25 ┘å */}
       {sujet && exerciceCourant && grille025 && modeAutonomie === 'boussole' && !estEtape0Document && (
         <div className="shrink-0 border-b border-[var(--studio-border)]/70 bg-[var(--studio-canvas)]/95 px-3 py-2 backdrop-blur-md sm:px-4">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
@@ -833,7 +849,7 @@ export default function SujetsOfficiels({
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[var(--studio-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] shadow-sm transition hover:border-emerald-500 active:scale-[0.98]"
             >
               <span aria-hidden="true">­ƒôä</span>
-              <span>Ï╣Ï▒ÏÂ Ïº┘ä┘êÏ½┘è┘éÏ®</span>
+              <span>Ï╣Ï▒Ï Ïº┘ä┘êÏ½┘è┘éÏ®</span>
             </button>
 
             <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
@@ -934,7 +950,7 @@ export default function SujetsOfficiels({
                                 onClick={() => setContexteEtendu((v) => !v)}
                                 className="mt-1 text-[11px] font-extrabold text-[var(--studio-emerald)]"
                               >
-                                {contexteEtendu ? 'Ï╣Ï▒ÏÂ Ïú┘é┘ä' : 'Ïº┘éÏ▒Ïú ┘âÏº┘à┘ä Ïº┘äÏ│┘åÏ»'}
+                                {contexteEtendu ? 'Ï╣Ï▒Ï Ïú┘é┘ä' : 'Ïº┘éÏ▒Ïú ┘âÏº┘à┘ä Ïº┘äÏ│┘åÏ»'}
                               </button>
                             )}
                           </div>
@@ -945,6 +961,16 @@ export default function SujetsOfficiels({
                         <div data-testid="sujets-sanad-documents" className="space-y-2.5">
                           {figsExerciceCourant.map((f) => (
                             <FigureSujet key={f.cle} figure={f} compact />
+                          ))}
+                          {figuresBacExo.map((f) => (
+                            <FigureBac key={f.id} figure={f} />
+                          ))}
+                        </div>
+                      )}
+                      {figsExerciceCourant.length === 0 && figuresBacExo.length > 0 && (
+                        <div data-testid="sujets-sanad-documents" className="space-y-2.5">
+                          {figuresBacExo.map((f) => (
+                            <FigureBac key={f.id} figure={f} />
                           ))}
                         </div>
                       )}
@@ -985,7 +1011,7 @@ export default function SujetsOfficiels({
                 </div>
               )
             ) : (
-              /* ÔòÉÔòÉÔòÉ ┘êÏÂÏ╣ ┬½┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à┬╗ (Ï¡Ï▒┘æ + Ï┤Ï¿┘âÏ® 0.25 ┘å) ÔòÉÔòÉÔòÉ */
+              /* ÔòÉÔòÉÔòÉ ┘êÏÏ╣ ┬½┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à┬╗ (Ï¡Ï▒┘æ + Ï┤Ï¿┘âÏ® 0.25 ┘å) ÔòÉÔòÉÔòÉ */
               <div className="space-y-4">
                 <section
                   data-testid="sujets-sanad-documents"
@@ -1008,6 +1034,16 @@ export default function SujetsOfficiels({
                     <div className="space-y-2">
                       {figsExerciceCourant.map((f) => (
                         <FigureSujet key={f.cle} figure={f} compact />
+                      ))}
+                      {figuresBacExo.map((f) => (
+                        <FigureBac key={f.id} figure={f} />
+                      ))}
+                    </div>
+                  )}
+                  {figsExerciceCourant.length === 0 && figuresBacExo.length > 0 && (
+                    <div className="space-y-2">
+                      {figuresBacExo.map((f) => (
+                        <FigureBac key={f.id} figure={f} />
                       ))}
                     </div>
                   )}
@@ -1087,7 +1123,7 @@ export default function SujetsOfficiels({
                                 {(() => {
                                   const sourceConsigne = `${c.verbe ?? ''} ${c.texte ?? ''}`;
                                   const aVerbeSpecifique =
-                                    /┘åÏÁ[┘æ┘ï┘ÄÏº]*\s*Ï╣┘ä┘à┘è|Ïº┘ä┘àÏ┤┘â┘ä\s*Ïº┘äÏ╣┘ä┘à┘è|┘üÏ▒ÏÂ┘è|ÏÁÏºÏ»┘é|Ïº┘ä┘àÏ│Ï╣┘ë|┘àÏ«ÏÀ┘æÏÀ|┘àÏ«ÏÀÏÀ\s*Ï¬Ï¡ÏÁ┘è┘ä┘è|Ï¬Ï▒┘â┘èÏ¿|Ï¿┘è┘æ┘å|Ï¿┘è┘å\b|ÏºÏ┤Ï▒Ï¡|┘åÏº┘éÏ┤|┘êÏÂ┘æÏ¡|┘êÏÂÏ¡|ÏúÏ½Ï¿Ï¬|Ï¿Ï▒┘ç┘å|Ï¿ÏºÏ│Ï¬Ï║┘äÏº┘ä|┘üÏ│┘æÏ▒|┘üÏ│Ï▒|Ï╣┘ä┘æ┘ä|Ï╣┘ä┘ä|Ï¿Ï▒┘æÏ▒|Ï¡┘ä┘æ┘ä|Ï¡┘ä┘ä|┘éÏºÏ▒┘å|ÏÁ┘ü\b|ÏºÏ│Ï¬Ï«Ï▒Ï¼/.test(
+                                    /┘åÏÁ[┘æ┘ï┘ÄÏº]*\s*Ï╣┘ä┘à┘è|Ïº┘ä┘àÏ┤┘â┘ä\s*Ïº┘äÏ╣┘ä┘à┘è|┘üÏ▒ÏÂ┘è|ÏÁÏºÏ»┘é|Ïº┘ä┘àÏ│Ï╣┘ë|┘àÏ«ÏÀ┘æÏÀ|┘àÏ«ÏÀÏÀ\s*Ï¬Ï¡ÏÁ┘è┘ä┘è|Ï¬Ï▒┘â┘èÏ¿|Ï¿┘è┘æ┘å|Ï¿┘è┘å\b|ÏºÏ┤Ï▒Ï¡|┘åÏº┘éÏ┤|┘êÏÂ┘æÏ¡|┘êÏÏ¡|ÏúÏ½Ï¿Ï¬|Ï¿Ï▒┘ç┘å|Ï¿ÏºÏ│Ï¬Ï║┘äÏº┘ä|┘üÏ│┘æÏ▒|┘üÏ│Ï▒|Ï╣┘ä┘æ┘ä|Ï╣┘ä┘ä|Ï¿Ï▒┘æÏ▒|Ï¡┘ä┘æ┘ä|Ï¡┘ä┘ä|┘éÏºÏ▒┘å|ÏÁ┘ü\b|ÏºÏ│Ï¬Ï«Ï▒Ï¼/.test(
                                       sourceConsigne,
                                     );
                                   const mouleRapide =
@@ -1153,7 +1189,7 @@ export default function SujetsOfficiels({
         </div>
       </main>
 
-      {/* 3. Ï▓Ï▒┘æ Ï│┘ü┘ä┘è ÏúÏ«ÏÂÏ▒ ┘êÏ¡┘èÏ» ┘ä┘äÏ«ÏÀ┘êÏ® 0: ┬½┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å ÔåÉ┬╗ */}
+      {/* 3. Ï▓Ï▒┘æ Ï│┘ü┘ä┘è ÏúÏ«ÏÏ▒ ┘êÏ¡┘èÏ» ┘ä┘äÏ«ÏÀ┘êÏ® 0: ┬½┘ü┘ç┘àÏ¬ Ïº┘ä┘êÏ½┘è┘éÏ® ┬À ÏºÏ¿Ï»Ïú Ïº┘äÏ¬┘àÏ▒┘è┘å ÔåÉ┬╗ */}
       {sujet && estEtape0Document && (
         <div
           data-testid="sujets-step0-footer"
@@ -1176,7 +1212,7 @@ export default function SujetsOfficiels({
         </div>
       )}
 
-      {/* Ï▓Ï▒┘æ Ï│┘ü┘ä┘è ┘àÏ½Ï¿┘æÏ¬ ┘ä┘êÏÂÏ╣ ┬½┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à┬╗ ┘ü┘éÏÀ */}
+      {/* Ï▓Ï▒┘æ Ï│┘ü┘ä┘è ┘àÏ½Ï¿┘æÏ¬ ┘ä┘êÏÏ╣ ┬½┘êÏ▒┘éÏ® ┘ê┘é┘ä┘à┬╗ ┘ü┘éÏÀ */}
       {sujet && modeAutonomie === 'papier' && corrige && (
         <div
           data-testid="sujets-sticky-footer"
@@ -1206,7 +1242,7 @@ export default function SujetsOfficiels({
             >
               {montrerCorrectionPapier
                 ? 'ÏÑÏ«┘üÏºÏí Ïº┘äÏ¬ÏÁÏ¡┘èÏ¡ Ïº┘äÏ▒Ï│┘à┘è'
-                : 'ÏºÏ╣Ï▒ÏÂ Ïº┘äÏ¬ÏÁÏ¡┘èÏ¡ Ïº┘äÏ▒Ï│┘à┘è (Ï│┘ä┘æ┘à 0.25 ┘å)'}
+                : 'ÏºÏ╣Ï▒Ï Ïº┘äÏ¬ÏÁÏ¡┘èÏ¡ Ïº┘äÏ▒Ï│┘à┘è (Ï│┘ä┘æ┘à 0.25 ┘å)'}
             </button>
           </div>
         </div>

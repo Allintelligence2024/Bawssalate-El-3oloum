@@ -7,6 +7,8 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { preview } from 'vite';
 
+const norm = (p) => p.replace(/\\/g, '/');
+
 
 if (!existsSync('dist/precache-manifest.json')) {
   console.error('ABSENT : dist/precache-manifest.json — lancer « npm run build » d\'abord.');
@@ -240,11 +242,12 @@ if (contenu) {
   const audiosInterdits = [];
   const parcourir = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
-      const chemin = join(dir, e.name);
-      if (e.isDirectory()) { parcourir(chemin); continue; }
+      const cheminBrut = join(dir, e.name);
+      const chemin = norm(cheminBrut);
+      if (e.isDirectory()) { parcourir(cheminBrut); continue; }
       const estAudio = /\.(mp3|wav|ogg|opus|m4a)$/i.test(e.name);
       if (estAudio) {
-        const taille = statSync(chemin).size;
+        const taille = statSync(cheminBrut).size;
         if (chemin.startsWith(`${DOSSIER_AUDIO_LECONS}/`) && e.name.endsWith('.mp3')) {
           if (taille > BUDGET_AUDIO_LECON) {
             problemes.push(`audio : ${chemin} pèse ${(taille / 1024).toFixed(1)} ko > 500 ko`);
@@ -262,7 +265,7 @@ if (contenu) {
       }
       if (/\.(pdf|mp4|webm)$/i.test(e.name)) {
         if (chemin.startsWith(`${DOSSIER_PROGRESS}/ranks/`) && /\.(mp4|webm)$/i.test(e.name)) {
-          const tailleVid = statSync(chemin).size;
+          const tailleVid = statSync(cheminBrut).size;
           if (tailleVid > 350 * 1024) {
             problemes.push(`vidéo progrès : ${chemin} pèse ${Math.round(tailleVid / 1024)} ko > 350 ko`);
           }
@@ -270,7 +273,7 @@ if (contenu) {
         continue; // vidéo et PDF : exclus du plafond image 150 ko
       }
       if (chemin.includes('/boussole/') || chemin.includes('/aistudio/')) continue;
-      const taille = statSync(chemin).size;
+      const taille = statSync(cheminBrut).size;
       if (
         (chemin.startsWith(`${DOSSIER_PROGRESS}/icons/`) || chemin.startsWith('public/assets/studio/icons/')) &&
         taille > 25 * 1024

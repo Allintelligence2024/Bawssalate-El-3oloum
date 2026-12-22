@@ -1,6 +1,7 @@
 // Station 02 — حلّل الوثيقة بيدك: accordéon intelligent ①②③ + phrase live + barème ONEC 1.00/1.
 import { useMemo, useState } from 'react';
-import { GRAPH_DEFIS } from '../../data/methodologie/academie8Min';
+import { trackBetaEvent } from '../../utils/betaTelemetry';
+import { GRAPH_DEFIS, type DefiGraphe } from '../../data/methodologie/academie8Min';
 import {
   calculerPointsEssai,
   cloreErreursSiStationReussie,
@@ -27,7 +28,8 @@ import {
   marquerRevancheReussie,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauInstruction, BandeauRevanche, BoutonRappelRegle, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1, BoutonsOutilsStation } from './MethodoFeedback';
+import { BandeauInstruction, BandeauRevanche, BoutonAideStation, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1 } from './MethodoFeedback';
+import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
@@ -37,12 +39,15 @@ interface Props {
   onOuvrirGps?: () => void;
   onOuvrirCarnet?: () => void;
   mouleInitial?: string;
+  customDefis?: readonly DefiGraphe[];
+  onExitCustom?: () => void;
+  onCustomDefiComplete?: (defiId: string) => void;
 }
 
 type EtapeOuverte = 1 | 2 | 3;
 const POINTS = 1.0;
 
-export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet }: Props) {
+export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
   const [intro, setIntro] = useState(true);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
@@ -58,14 +63,21 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
   const [aideUtilisee, setAideUtilisee] = useState(false);
   const [termine, setTermine] = useState(false);
 
-  const defi = GRAPH_DEFIS[index] ?? GRAPH_DEFIS[0];
+  const defis = customDefis?.length ? customDefis : GRAPH_DEFIS;
+  const modeBanque = Boolean(customDefis?.length);
+  const defi = defis[index] ?? defis[0];
   const phraseLive = useMemo(() => buildPhraseS02(defi, choix), [defi, choix]);
   const etape1Ok = choix.domaineId !== null;
   const etape2Ok = etape2Complete(defi, choix);
   const etape3Ok = choix.conclusionIdx !== null;
   const toutRempli = etape1Ok && etape2Ok && etape3Ok;
+  const instructionEtape1 = defi.type === 'barres'
+    ? '① حدّد العمود المرجعي (الشاهد) للمقارنة، ثمّ أكمل القراءة أدناه'
+    : defi.type === 'double'
+      ? '① حدّد نقطة التحوّل (الذروة أو الانكسار) على المنحنى'
+      : '① اختر المجال الزمني المطلوب على المنحنى';
   const instructionActuelle = !etape1Ok
-    ? '① اختر المجال على المنحنى'
+    ? instructionEtape1
     : !etape2Ok
       ? '② حدّد اتّجاه التغيّر والقيم والوحدة'
       : !etape3Ok
@@ -98,7 +110,9 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
       if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
       setValidee(true);
       setFeedbackErr(null);
-      enregistrerTourSquelette(defi.id, defi.id, index === GRAPH_DEFIS.length - 1, pts);
+      enregistrerTourSquelette(defi.id, defi.id, index === defis.length - 1, pts);
+      onCustomDefiComplete?.(defi.id);
+      trackBetaEvent('station_step_result', { stationId: 'squelette', challengeId: defi.id, score: pts, maxScore: POINTS, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'squelette');
       if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
       return;
     }
@@ -115,6 +129,16 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
       titre: `قراءة منحنى ناقصة (${defi.uniteLabel})`,
       detail: res.erreursPrecises.join(' '),
     });
+    try {
+      recordMistake({
+        id: `station:squelette:${defi.id}`, source: 'station', unitId: 'u3',
+        titleAr: `قراءة منحنى ناقصة (${defi.uniteLabel})`,
+        mistakeSummaryAr: (res.erreursPrecises[0] ?? 'قراءة الوثيقة ناقصة.').slice(0, 120),
+        correctRuleAr: 'حلّل الوثيقة: شاهد من الوثيقة ← تحليل ← استنتاج مرتبط بالسؤال.',
+        questionPromptAr: 'ما الترتيب الصحيح لاستغلال الوثيقة؟',
+        options: ['شاهد ← تحليل ← استنتاج', 'استنتاج مباشر دون شاهد من الوثيقة'], correctIndex: 0,
+      });
+    } catch { /* SRS best-effort */ }
   }
 
   function forcerModele() {
@@ -122,7 +146,35 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
     setAideUtilisee(true);
     setPointsActuel(0);
     setValidee(true);
-    setResultat(validerStation02(defi, { ...choix, domaineId: defi.id === 'g-mais' ? 'p20' : defi.id === 'g-co2' ? 'temoin' : 'apres', tendanceId: defi.type === 'barres' ? 'moins' : defi.type === 'double' ? 'v' : 'baisse', valeurStable: '100', valeurDepart: defi.type === 'barres' ? '25' : '100', valeurArrivee: defi.type === 'barres' ? '2' : '0', valeurMin: '7.5', unite: defi.uniteAttendue, conclusionIdx: 0 }));
+    const domaineId = defi.type === 'barres'
+      ? (defi.domaines.find((d) => d.id === 'temoin') ?? defi.domaines[0])?.id ?? null
+      : defi.type === 'double'
+        ? (defi.domaines[1] ?? defi.domaines[0])?.id ?? null
+        : (defi.domaines.find((d) => d.tendanceAttendue !== 'stable') ?? defi.domaines[defi.domaines.length - 1])?.id ?? null;
+    const tendanceId = defi.type === 'barres'
+      ? (defi.tendancesChoix?.find((t) => t.id === 'moins')?.id ?? 'moins')
+      : defi.type === 'double'
+        ? (defi.tendancesChoix?.find((t) => ['v','pic','montee_descente','hausse_baisse'].includes(t.id))?.id ?? defi.tendancesChoix?.[0]?.id ?? 'v')
+        : (defi.domaines.find((d) => d.id === domaineId)?.tendanceAttendue ?? 'baisse');
+    const ref = defi.domaines.find((d) => d.id === 'temoin') ?? defi.domaines[0];
+    const cmp = defi.domaines.find((d) => d.id !== ref?.id) ?? defi.domaines[1] ?? defi.domaines[0];
+    const d0 = defi.domaines[0];
+    const d1 = defi.domaines[1] ?? defi.domaines[0];
+    const d2 = defi.domaines[2] ?? defi.domaines[defi.domaines.length - 1] ?? defi.domaines[0];
+    const valeurDepart = defi.type === 'barres'
+      ? (ref?.valeurAttendue ?? ref?.valeurDepartAttendue ?? defi.valeurDepartAttendue)
+      : defi.type === 'double'
+        ? (d0?.valeurDepartAttendue ?? d0?.valeurAttendue ?? defi.valeurDepartAttendue)
+        : (defi.domaines.find((d) => d.id === domaineId)?.valeurDepartAttendue ?? defi.domaines.find((d) => d.id === domaineId)?.valeurAttendue ?? '');
+    const valeurArrivee = defi.type === 'barres'
+      ? (cmp?.valeurAttendue ?? cmp?.valeurArriveeAttendue ?? defi.valeurArriveeAttendue)
+      : defi.type === 'double'
+        ? (d2?.valeurArriveeAttendue ?? d2?.valeurAttendue ?? defi.valeurDepartAttendue)
+        : (defi.domaines.find((d) => d.id === domaineId)?.valeurArriveeAttendue ?? defi.domaines.find((d) => d.id === domaineId)?.valeurAttendue ?? '');
+    const valeurStable = defi.domaines.find((d) => d.id === domaineId)?.valeurAttendue ?? defi.domaines.find((d) => d.id === domaineId)?.valeurDepartAttendue ?? '';
+    const valeurMin = defi.type === 'double' ? (d1?.valeurArriveeAttendue ?? d1?.valeurAttendue ?? '') : '';
+    const conclusionIdx = defi.conclusions?.findIndex((c) => c.correct) ?? 0;
+    setResultat(validerStation02(defi, { ...choix, domaineId, tendanceId, valeurStable, valeurDepart, valeurArrivee, valeurMin, unite: defi.uniteAttendue, conclusionIdx }));
     if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
   }
 
@@ -131,26 +183,27 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
     if (enRevanche) {
       const restants = revancheEtat.file;
       if (restants.length > 0) {
-        const ni = GRAPH_DEFIS.findIndex((d) => d.id === restants[0]);
+        const ni = defis.findIndex((d) => d.id === restants[0]);
         if (ni >= 0) setIndex(ni);
         setEssaisRates(0);
         resetDefi();
         return;
       }
       sonApplaudissement();
-      cloreErreursSiStationReussie('squelette', Math.round((pointsSession / (GRAPH_DEFIS.length * POINTS)) * 100));
+      cloreErreursSiStationReussie('squelette', Math.round((pointsSession / (defis.length * POINTS)) * 100));
       setTermine(true);
       onTerminer?.();
       return;
     }
-    if (index < GRAPH_DEFIS.length - 1) {
+    if (index < defis.length - 1) {
       setIndex((i) => i + 1);
       setEssaisRates(0);
       resetDefi();
       return;
     }
+    if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
     if (revancheEtat.file.length > 0) {
-      const ni = GRAPH_DEFIS.findIndex((d) => d.id === revancheEtat.file[0]);
+      const ni = defis.findIndex((d) => d.id === revancheEtat.file[0]);
       if (ni >= 0) setIndex(ni);
       setEnRevanche(true);
       setEssaisRates(0);
@@ -158,7 +211,8 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
       return;
     }
     sonApplaudissement();
-    cloreErreursSiStationReussie('squelette', Math.round((pointsSession / (GRAPH_DEFIS.length * POINTS)) * 100));
+    if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
+    cloreErreursSiStationReussie('squelette', Math.round((pointsSession / (defis.length * POINTS)) * 100));
     setTermine(true);
     onTerminer?.();
   }
@@ -176,12 +230,12 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
           <p className="text-sm font-black text-[var(--studio-emerald)]">{statut}</p>
           <p className="text-xs font-bold text-[var(--studio-ink-muted)]"><BdiLtr>{`${pointsSession.toFixed(2)} / 3.00`}</BdiLtr> ن</p>
-          {onOuvrirBac2026 && (
+          {!modeBanque && onOuvrirBac2026 && (
             <button type="button" data-testid="squelette-bac2026-btn" onClick={() => { sonClic(); onOuvrirBac2026(); }} className="studio-cta-primary w-full px-4 text-sm">
               <span>طبّق الآن على باك 2026</span><span aria-hidden="true">←</span>
             </button>
           )}
-          {onModuleSuivant && (
+          {!modeBanque && onModuleSuivant && (
             <button type="button" data-testid="squelette-next-module-btn" onClick={() => { sonClic(); onModuleSuivant(); }} className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs">
               <span>المحطّة التالية</span><span aria-hidden="true">←</span>
             </button>
@@ -193,7 +247,7 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
 
   const footer = validee ? (
     <button type="button" data-testid="squelette-next-tour-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
-      <span>{enRevanche ? 'التالي في جولة الثأر' : index < GRAPH_DEFIS.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
+      <span>{enRevanche ? 'التالي في جولة الثأر' : index < defis.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
     </button>
   ) : (
     <button type="button" data-testid="squelette-validate-btn" disabled={!toutRempli} onClick={valider} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
@@ -227,12 +281,14 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
           <>
             <div className="flex items-center justify-between gap-2">
               <EnTeteStation nbDefis={3} actuel={index + 1} total={3} dureeEstimee="2–3 د" />
-              <BoutonsOutilsStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} />
-              <BoutonRappelRegle onClick={() => setIntro(true)} />
+              <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
             </div>
             <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
               {defi.uniteLabel}
             </span>
+            {(defi as { isMethodOnlyFallback?: boolean }).isMethodOnlyFallback && (
+              <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">تطبيق منهجي فقط — لا يتطلّب حفظ هذه الوحدة</p>
+            )}
             <BandeauInstruction texte={instructionActuelle} />
             <IndiceDefi1 visible={index === 0 && !enRevanche} texte="اختر المجال أولًا، ثمّ الأرقام والوحدة، ثمّ الاستنتاج — وستُبنى جملتك تلقائيًا." />
             {enRevanche && <BandeauRevanche restants={revancheEtat.file.length} />}
@@ -250,7 +306,7 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
               <LigneEtape testId="squelette-etape1-resume" texte={`① المجال: ${defi.domaines.find((d) => d.id === choix.domaineId)?.labelCourt ?? choix.domaineId}`} onEdit={() => { sonClic(); setOuverte(1); }} />
             ) : (
               <section data-testid="squelette-etape1">
-                <p className="mb-1.5 text-xs font-black text-[var(--studio-ink)]">{defi.type === 'double' ? '① اضغط على نقطة التحوّل التي تغيّر فيها المنحنى اتّجاهه' : defi.type === 'barres' ? '① حدّد الشاهد المرجعي على الأعمدة' : '① اختر المجال على المنحنى'}</p>
+                <p className="mb-1.5 text-xs font-black text-[var(--studio-ink)]">{instructionEtape1}</p>
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="المجال">
                   {defi.domaines.map((d) => (
                     <Pilule key={d.id} testId={`squelette-domaine-${d.id}`} actif={choix.domaineId === d.id} disabled={validee} onClick={() => { sonClic(); majChoix({ domaineId: d.id }); setOuverte(2); }}>
@@ -283,7 +339,7 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
                 {choix.tendanceId && defi.type === 'double' && (
                   <div className="mt-2 space-y-2">
                     <RangeeValeurs label="البداية:" valeurs={defi.choixValeurs} actuel={choix.valeurDepart} prefix="squelette-valeur-depart" disabled={validee} onPick={(v) => { sonClic(); majChoix({ valeurDepart: v }); }} />
-                    <RangeeValeurs label="أدنى قيمة:" valeurs={defi.choixValeurs} actuel={choix.valeurMin} prefix="squelette-valeur-min" disabled={validee} onPick={(v) => { sonClic(); majChoix({ valeurMin: v }); }} />
+                    <RangeeValeurs label="عند التحوّل:" valeurs={defi.choixValeurs} actuel={choix.valeurMin} prefix="squelette-valeur-min" disabled={validee} onPick={(v) => { sonClic(); majChoix({ valeurMin: v }); }} />
                     <RangeeValeurs label="النهاية:" valeurs={defi.choixValeurs} actuel={choix.valeurArrivee} prefix="squelette-valeur-arrivee" disabled={validee} onPick={(v) => { sonClic(); majChoix({ valeurArrivee: v }); }} />
                   </div>
                 )}

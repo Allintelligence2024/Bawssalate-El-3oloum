@@ -104,11 +104,19 @@ describe('Registre canonique Bac (src/data/bac/)', () => {
         figs.some((f) => f.cle === defi.figureCle),
         `Figure « ${defi.figureCle} » introuvable dans figuresDe('${defi.sujetId}')`,
       );
-      assert.equal(defi.questions.length, 3, `${defi.id} doit comporter 3 questions`);
-      for (const q of defi.questions) {
-        assert.ok(q.options.length === 3);
-        assert.ok(q.bonneIndex >= 0 && q.bonneIndex < q.options.length);
+      // nouveau format 3 étapes
+      assert.ok(defi.etape1Pin.cibles.length >= 1 && defi.etape1Pin.cibles.length <= 2, `${defi.id} etape1 cibles`);
+      assert.equal(defi.etape2Assemblage.trous.length, 3, `${defi.id} etape2 trous`);
+      for (const t of defi.etape2Assemblage.trous) {
+        assert.equal(t.choix.length, 3);
+        assert.equal(t.choix.filter((c)=>c.correct).length, 1);
       }
+      const segs = defi.etape3StyloRouge.lignes.flat();
+      assert.equal(segs.filter((x)=>x.estFautif).length, 1, `${defi.id} un seul segment fautif`);
+      assert.equal(defi.etape3StyloRouge.corrections.length, 2);
+      assert.equal(defi.etape3StyloRouge.corrections.filter((c)=>c.correct).length, 1);
+      assert.ok(defi.redactionModele.length > 20);
+      assert.ok(defi.ideeBac.length > 10);
     }
     assert.equal(choisirDefiDocumentInitial('u4').uniteId, 'u4');
   });

@@ -39,6 +39,10 @@ import {
 import { BdiLtr } from './BdiLtr';
 import BandeauBoussole from './BandeauBoussole';
 import UnitScienceIcon from './icons/UnitScienceIcon';
+import Session5MinRunner from './session/Session5MinRunner';
+import DefiChaineMecanismes from './methodologie/DefiChaineMecanismes';
+import { buildSession5Plan } from '../utils/session5Min';
+import { clearLastResumeState, getLastResumeState, saveLastResumeState, type LastResumeState } from '../utils/errorSrs';
 
 interface Props {
   etat: Etat;
@@ -70,6 +74,7 @@ interface Props {
   onLancerRecommandation?: (rec: RecommandationBoussole) => void;
   onIgnorerRecommandation?: () => void;
   onLancerCibleBoussole?: (cible: CibleBoussole) => void;
+  onOuvrirStationMethode?: (station: 'poches' | 'squelette' | 'stylo' | 'texte_schema') => void;
 }
 
 const CHOIX_ENERGIE: {
@@ -119,6 +124,7 @@ export default function Principal({
   onLancerRecommandation,
   onIgnorerRecommandation,
   onLancerCibleBoussole,
+  onOuvrirStationMethode,
 }: Props) {
   const [energie, setEnergie] = useState<Energie>('moyen');
   const [reposConfirme, setReposConfirme] = useState(false);
@@ -126,6 +132,9 @@ export default function Principal({
   const [errorLog, setErrorLog] = useState<ErrorLogEntry[]>(() => chargerErrorLog());
   const [erreurOuverteId, setErreurOuverteId] = useState<string | null>(null);
   const [choixReessaiHomeIdx, setChoixReessaiHomeIdx] = useState<number | null>(null);
+  const [showSession5, setShowSession5] = useState(false);
+  const [chaineCibleId, setChaineCibleId] = useState<string | null>(null);
+  const [lastResume, setLastResume] = useState<LastResumeState | null>(() => getLastResumeState());
 
   useEffect(() => {
     const majErreurs = () => setErrorLog(chargerErrorLog());
@@ -169,7 +178,21 @@ export default function Principal({
     prefererDefiDocument: Boolean(onOuvrirDefiDocumentBac),
   });
 
+  const session5Plan = buildSession5Plan(etat);
+  const session5Subtitle = session5Plan.subtitleAr;
+
   function ouvrirBacPrecision(sujetId: string, exoNum: number, modeAutonomie: 'boussole' | 'papier' = 'boussole'): void {
+    try {
+      saveLastResumeState({
+        kind: 'bac',
+        label: `باك · ${sujetId} · التمرين ${nb(exoNum)}`,
+        bacSujetId: sujetId,
+        bacExoNum: exoNum,
+      });
+      setLastResume(getLastResumeState());
+    } catch {
+      // no-op
+    }
     if (onOuvrirSujetBacCible) {
       onOuvrirSujetBacCible(sujetId, exoNum, modeAutonomie);
       return;
@@ -187,6 +210,18 @@ export default function Principal({
 
   function lancerMissionMoteur(): void {
     if (action.type === 'reprise' || action.type === 'nouvelle') {
+      try {
+        const item = action.item;
+        const label = item.type === 'jalon'
+          ? `محطة جالون · ${(UNITE_PAR_ID[item.uniteId]?.titre ?? item.uniteId)}`
+          : `درس · ${item.id}`;
+        const stationKey = item.type === 'jalon' ? `jalon:${item.uniteId}` : item.id;
+        const unitId = item.type === 'jalon' ? item.uniteId : undefined;
+        saveLastResumeState({ kind: 'station', label, unitId, stationKey });
+        setLastResume(getLastResumeState());
+      } catch {
+        // no-op
+      }
       onOuvrirItem(action.item);
       return;
     }
@@ -255,6 +290,16 @@ export default function Principal({
 
   function lancerDefiDocumentRapide(): void {
     if (onOuvrirDefiDocumentBac) {
+      try {
+        saveLastResumeState({
+          kind: 'chaine',
+          label: `تحدّي الوثيقة · ${uniteCourante.unite.titre}`,
+          unitId: uniteCourante.unite.id,
+        });
+        setLastResume(getLastResumeState());
+      } catch {
+        // no-op
+      }
       onOuvrirDefiDocumentBac(uniteCourante.unite.id);
       return;
     }
@@ -262,6 +307,30 @@ export default function Principal({
       onOuvrirSujetsBac(false);
       return;
     }
+    lancerSessionDuJour();
+  }
+
+  function reprendreDerniereActivite(): void {
+    const r = lastResume ?? getLastResumeState();
+    if (!r) return;
+    if (r.kind === 'bac' && r.bacSujetId && typeof r.bacExoNum === 'number') {
+      ouvrirBacPrecision(r.bacSujetId, r.bacExoNum, 'boussole');
+      return;
+    }
+    if (r.kind === 'chaine') {
+      setChaineCibleId(r.chainId ?? null);
+      return;
+    }
+    if (r.kind === 'station' && r.stationKey) {
+      const sk = r.stationKey;
+      if (sk === 'poches' || sk === 'squelette' || sk === 'stylo' || sk === 'texte_schema') {
+        if (onOuvrirStationMethode) {
+          onOuvrirStationMethode(sk);
+          return;
+        }
+      }
+    }
+    // station sans cible précise / fallback
     lancerSessionDuJour();
   }
 
@@ -287,6 +356,28 @@ export default function Principal({
       dir="rtl"
       className="studio-page mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-5 sm:gap-5 sm:pt-7"
     >
+      {showSession5 && (
+        <Session5MinRunner
+          etat={etat}
+          onClose={() => {
+            setShowSession5(false);
+            setLastResume(getLastResumeState());
+          }}
+        />
+      )}
+
+      {chaineCibleId !== null && (
+        <div className="fixed inset-0 z-[80] overflow-y-auto bg-[var(--studio-page,#0f1a17)]/60" dir="rtl">
+          <DefiChaineMecanismes
+            chainIdInitiale={chaineCibleId || undefined}
+            onFermer={() => {
+              setChaineCibleId(null);
+              setLastResume(getLastResumeState());
+            }}
+          />
+        </div>
+      )}
+
       {/* 1. ترويسة «اليوم» المهيكلة (عنوان فرعي + عنوان رئيسي 2xl) مع العدّ التنازلي للباك */}
       <header className="studio-enter relative flex items-end justify-between gap-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
         <div className="min-w-0">
@@ -303,6 +394,61 @@ export default function Principal({
           باقي <strong className="mx-1 font-black text-[var(--studio-ink)]">{nb(joursRestantsBac)}</strong> يومًا للباك
         </span>
       </header>
+
+      {/* Jalon 2 — جلسة 5 دقائق الآن (مدخل واحد سريع) */}
+      <section
+        data-testid="home-session5-card"
+        aria-label="جلسة 5 دقائق الآن"
+        className="studio-card studio-enter border-[var(--studio-brass-border)] p-4 sm:p-5"
+        style={{ '--studio-stagger': 0.4 } as React.CSSProperties}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-extrabold tracking-[0.16em] text-[var(--studio-brass)]">
+              جلسة 5 دقائق الآن
+            </p>
+            <p className="mt-1 text-sm font-black leading-relaxed text-[var(--studio-ink)] sm:text-[15px]">
+              {session5Subtitle}
+            </p>
+            <p className="mt-1 text-[11.5px] text-[var(--studio-ink-muted)]">
+              تمرينان قصيران · تصحيح فوري · بلا ضغط.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="home-session5-start-btn"
+            onClick={() => {
+              setShowSession5(true);
+            }}
+            className="studio-cta-primary min-h-[48px] shrink-0 px-4 text-sm"
+          >
+            <span>ابدأ الآن</span>
+            <span aria-hidden="true">←</span>
+          </button>
+        </div>
+
+        {lastResume && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2">
+            <button
+              type="button"
+              data-testid="home-resume-last-activity"
+              onClick={reprendreDerniereActivite}
+              className="min-h-[36px] min-w-0 flex-1 truncate text-right text-[12px] font-bold text-[var(--studio-ink)]"
+            >
+              أكمل من حيث توقّفت: <span className="text-[var(--studio-emerald)]">{lastResume.label}</span> ←
+            </button>
+            <button
+              type="button"
+              aria-label="إخفاء"
+              data-testid="home-resume-last-activity-dismiss"
+              onClick={() => { clearLastResumeState(); setLastResume(null); }}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--studio-ink-muted)] hover:bg-[var(--studio-surface-muted)]"
+            >
+              ×
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* بطاقة الاستئناف الهادئة: واصل من حيث توقفت (بضغطة واحدة لآخر تمرين باك) */}
       {repriseBac && (

@@ -76,3 +76,13 @@ audit-reports/
 .qa-temp/
 qa-board.html
 
+
+# BAC figures pipeline (raw PDFs local only)
+raw-bac-pdfs/
+tools/bac-studio/.cache/
+
+bac-packs-src/
+dist-packs/
+
+# Captures QA locales (preuves Playwright, hors dépôt — même règle que plans/screenshots/)
+screenshots/

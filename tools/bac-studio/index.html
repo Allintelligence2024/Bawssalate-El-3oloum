@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BAC Studio — Découpe figures</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background:#f6f7f5; color:#1f2a24; }
+    header { padding:12px 16px; background:#1f4d3a; color:#fff; }
+    header h1 { margin:0; font-size:18px; }
+    .wrap { display:grid; grid-template-columns: 360px 1fr; gap:12px; padding:12px; }
+    .panel { background:#fff; border:1px solid #d8e0da; border-radius:10px; padding:12px; }
+    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; }
+    select,input,button { font:inherit; }
+    select,input { width:100%; padding:8px; border:1px solid #c8d5cd; border-radius:8px; box-sizing:border-box; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .btn { padding:9px 12px; border-radius:8px; border:1px solid #2d6a50; background:#2d6a50; color:#fff; font-weight:700; cursor:pointer; }
+    .btn.secondary { background:#fff; color:#1f4d3a; }
+    .btn.danger { background:#fff; color:#a33; border-color:#d9b5b5; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+    #stageWrap { overflow:auto; border:1px solid #cfd8d2; border-radius:8px; background:#e9ece8; max-height:78vh; position:relative; }
+    #stage { position:relative; display:inline-block; transform-origin: top left; }
+    #pageImg { display:block; max-width:none; user-select:none; -webkit-user-drag:none; }
+    #rect { position:absolute; border:2px solid #d97706; background:rgba(217,119,6,0.12); box-shadow:0 0 0 9999px rgba(0,0,0,0.15); display:none; pointer-events:none; }
+    .muted { color:#5f6d66; font-size:12px; }
+    .status { margin-top:10px; padding:10px; border-radius:8px; background:#f3f6f4; font-size:13px; white-space:pre-wrap; }
+    .ok { color:#1f6a45; font-weight:700; }
+    .warn { color:#a35a00; font-weight:700; }
+    .list { margin-top:10px; max-height:28vh; overflow:auto; border-top:1px solid #e3e8e5; padding-top:8px; }
+    .item { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eef2ef; font-size:12px; }
+    .item code { font-size:11px; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#eef5f1; font-size:11px; font-weight:700; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BAC Studio — découpe PDF → WebP (300 DPI, trim, max 1000px)</h1>
+    <div class="muted" style="color:#d7e7df">Raccourcis: Entrée = enregistrer · R = reset cadre · + / - = zoom vue</div>
+  </header>
+  <div class="wrap">
+    <div class="panel">
+      <div class="row">
+        <div>
+          <label>Filière</label>
+          <select id="filiere">
+            <option value="se">SN → se (علوم تجريبية)</option>
+            <option value="m">M → m (رياضيات)</option>
+          </select>
+        </div>
+        <div>
+          <label>Page</label>
+          <input id="page" type="number" min="1" value="1" />
+        </div>
+      </div>
+
+      <label>PDF</label>
+      <select id="pdf"></select>
+      <div class="muted" id="pdfMeta"></div>
+
+      <div class="row">
+        <div><label>Année</label><select id="annee"></select></div>
+        <div><label>Sujet</label><select id="sujet"><option value="1">1</option><option value="2">2</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Exercice</label><select id="ex"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+        <div><label>Document</label><select id="doc"></select></div>
+      </div>
+      <label>Sous-figure</label>
+      <select id="fig">
+        <option value="">— (document entier)</option>
+        <option value="a">أ (a)</option>
+        <option value="b">ب (b)</option>
+        <option value="c">ج (c)</option>
+      </select>
+
+      <div class="toolbar">
+        <button class="btn" id="saveBtn">Enregistrer (Entrée)</button>
+        <button class="btn secondary" id="resetRectBtn">Reset cadre (R)</button>
+        <button class="btn secondary" id="markCompleteBtn">Marquer sujet complet</button>
+      </div>
+      <div class="toolbar">
+        <button class="btn secondary" id="zoomOut">Zoom vue -</button>
+        <button class="btn secondary" id="zoomIn">Zoom vue +</button>
+        <span class="pill" id="zoomLabel">100%</span>
+      </div>
+
+      <div class="status" id="status">Prêt.</div>
+
+      <label>Couverture 2023–2026</label><div id="coverage" class="list" style="max-height:18vh"></div><label>Figures enregistrées (sujet courant)</label>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div class="panel">
+      <div class="muted" id="imgMeta">Aucune page chargée.</div>
+      <div id="stageWrap">
+        <div id="stage">
+          <img id="pageImg" alt="page PDF" />
+          <div id="rect"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { pdfs:{se:[],m:[]}, manifest:[], imgW:0, imgH:0, naturalW:0, naturalH:0, zoom:1, rect:null, dragging:false, start:null };
+
+function fillYears() {
+  const sel = $('annee'); sel.innerHTML='';
+  for (let y=2026; y>=2013; y--) { const o=document.createElement('option'); o.value=String(y); o.textContent=String(y); sel.appendChild(o); }
+}
+function fillDocs(){ const sel=$('doc'); sel.innerHTML=''; for(let i=1;i<=6;i++){ const o=document.createElement('option'); o.value=String(i); o.textContent=String(i); sel.appendChild(o);} }
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const t = await r.json().catch(()=>({ok:false,error:'réponse invalide'}));
+  if (!r.ok || t.ok === false) throw new Error(t.error || ('HTTP '+r.status));
+  return t;
+}
+
+function currentPdf() {
+  const f = $('filiere').value; const name = $('pdf').value;
+  return state.pdfs[f].find(p => p.name === name) || null;
+}
+
+async function loadPdfs() {
+  const data = await api('/api/pdfs');
+  state.pdfs = data.pdfs;
+  renderPdfOptions();
+}
+function renderPdfOptions() {
+  const f = $('filiere').value; const sel=$('pdf'); sel.innerHTML='';
+  for (const p of state.pdfs[f] || []) {
+    const o=document.createElement('option'); o.value=p.name; o.textContent=`${p.name} (${p.pages}p)`; sel.appendChild(o);
+  }
+  onPdfChange();
+}
+
+function onPdfChange() {
+  const p = currentPdf();
+  $('pdfMeta').textContent = p ? `Pages: ${p.pages} — ${p.name}` : 'Aucun PDF dans ce dossier.';
+  if (p && p.year) $('annee').value = String(p.year);
+  if (p && p.sujet) $('sujet').value = String(p.sujet);
+  $('page').max = p ? String(p.pages) : '1';
+  if (p) loadPage();
+  renderList();
+}
+
+async function loadPage() {
+  const p = currentPdf(); if (!p) return;
+  const page = Math.max(1, parseInt($('page').value||'1',10));
+  $('status').textContent = 'Rendu page 300 DPI...';
+  const url = `/api/page?filiere=${encodeURIComponent($('filiere').value)}&file=${encodeURIComponent(p.name)}&page=${page}`;
+  const r = await fetch(url);
+  if (!r.ok) { const t=await r.json().catch(()=>({})); throw new Error(t.error||'Erreur rendu'); }
+  state.naturalW = parseInt(r.headers.get('X-Image-Width')||'0',10);
+  state.naturalH = parseInt(r.headers.get('X-Image-Height')||'0',10);
+  const blob = await r.blob();
+  $('pageImg').src = URL.createObjectURL(blob);
+  $('pageImg').onload = () => {
+    state.imgW = state.naturalW || $('pageImg').naturalWidth;
+    state.imgH = state.naturalH || $('pageImg').naturalHeight;
+    $('imgMeta').textContent = `Page ${page} — rendu ${state.imgW}×${state.imgH}px (300 DPI)`;
+    resetRect();
+    applyZoom();
+    $('status').textContent = 'Page prête. Trace un rectangle sur la figure.';
+  };
+}
+
+function applyZoom() {
+  $('stage').style.transform = `scale(${state.zoom})`;
+  $('zoomLabel').textContent = Math.round(state.zoom*100)+'%';
+}
+function resetRect() { state.rect=null; const r=$('rect'); r.style.display='none'; }
+function showRect() {
+  const r=$('rect'); if(!state.rect){ r.style.display='none'; return; }
+  const {x,y,w,h}=state.rect; r.style.display='block'; r.style.left=x+'px'; r.style.top=y+'px'; r.style.width=w+'px'; r.style.height=h+'px';
+}
+
+function stagePoint(e){
+  const img = $('pageImg'); const b = img.getBoundingClientRect();
+  const scaleX = state.imgW / b.width; const scaleY = state.imgH / b.height;
+  return { x: Math.max(0, Math.min(state.imgW, (e.clientX - b.left) * scaleX)), y: Math.max(0, Math.min(state.imgH, (e.clientY - b.top) * scaleY)) };
+}
+
+$('stage').addEventListener('mousedown', (e)=>{ if(e.button!==0) return; state.dragging=true; state.start=stagePoint(e); state.rect={x:state.start.x,y:state.start.y,w:1,h:1}; showRect(); });
+window.addEventListener('mousemove', (e)=>{ if(!state.dragging) return; const p=stagePoint(e); const x=Math.min(state.start.x,p.x), y=Math.min(state.start.y,p.y); state.rect={x,y,w:Math.max(1,p.x-state.start.x?Math.abs(p.x-state.start.x):1),h:Math.max(1,Math.abs(p.y-state.start.y))}; showRect(); });
+window.addEventListener('mouseup', ()=>{ if(!state.dragging) return; state.dragging=false; if(state.rect && (state.rect.w<10||state.rect.h<10)) resetRect(); });
+
+async function saveCrop() {
+  const p = currentPdf(); if(!p) return $('status').textContent='Aucun PDF.';
+  if(!state.rect) return $('status').textContent='Trace un rectangle d\'abord.';
+  $('saveBtn').disabled = true; $('status').textContent='Découpe + compression...';
+  try {
+    const body = {
+      filiere: $('filiere').value, file: p.name, page: parseInt($('page').value||'1',10),
+      x: state.rect.x, y: state.rect.y, w: state.rect.w, h: state.rect.h,
+      annee: parseInt($('annee').value,10), sujet: parseInt($('sujet').value,10), exercice: parseInt($('ex').value,10), doc: parseInt($('doc').value,10),
+      figure: $('fig').value || null,
+    };
+    const res = await api('/api/save', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const r = res.result;
+    const badge = r.alert ? `⚠️ Alerte: ${r.alert}` : '✅ OK';
+    $('status').innerHTML = `<span class="${r.alert?'warn':'ok'}">${badge}</span>\n${r.path}\n${r.width}×${r.height}px — ${r.sizeKb} Ko — ${r.mode}${r.grayscale?' (N&B)':''}`;
+    const mm = (await api('/api/manifest')).manifest; state.manifest = Array.isArray(mm)?mm:(mm.entries||[]); state.completedSubjects = Array.isArray(mm)?[]:(mm.completedSubjects||[]);
+    renderList();
+  } catch(e) {
+    $('status').textContent = 'Erreur: ' + e.message;
+  } finally { $('saveBtn').disabled = false; }
+}
+
+async function loadManifest(){ const m = (await api('/api/manifest')).manifest; state.manifest = Array.isArray(m) ? m : (m.entries||[]); state.completedSubjects = Array.isArray(m) ? [] : (m.completedSubjects||[]); renderList(); await loadCoverage().catch(()=>{}); }
+async function loadCoverage(){
+  try {
+    const r = await api('/api/coverage');
+    const el = document.getElementById('coverage'); if(!el) return;
+    const groups = r.groups || [{ title: '', cases: r.cases || [] }];
+    el.innerHTML = groups.map(g => {
+      const head = g.title ? `<div style="font-size:11px;font-weight:800;color:#1f4d3a;padding:4px 0">${g.title}</div>` : '';
+      const rows = g.cases.map(c => {
+        const icon = c.status==='validated'?'🟢':c.status==='in_progress'?'🟡':'⚪';
+        return `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid #eef2ef">${icon} <b>${c.key.toUpperCase()}</b> — ${c.count} figs · ${c.kb} Ko</div>`;
+      }).join('');
+      return `<div style="margin-bottom:8px">${head}${rows}</div>`;
+    }).join('');
+  } catch(e){}
+}
+function renderList(){
+  const f=$('filiere').value, annee=parseInt($('annee').value,10), sujet=parseInt($('sujet').value,10);
+  const items = state.manifest.filter(e=>e.filiere===f && e.annee===annee && e.sujet===sujet);
+  const el=$('list'); el.innerHTML='';
+  if(!items.length){ el.innerHTML='<div class="muted">Aucune figure pour ce sujet.</div>'; return; }
+  for(const it of items){
+    const row=document.createElement('div'); row.className='item';
+    row.innerHTML = `<div><code>${it.id}</code><div class="muted">${it.width}×${it.height} · ${it.sizeKb} Ko</div></div>`;
+    const actions=document.createElement('div');
+    const del=document.createElement('button'); del.className='btn danger'; del.textContent='Supprimer';
+    del.onclick=async()=>{ if(!confirm('Supprimer '+it.id+' ?')) return; await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:it.id})}); await loadManifest(); $('status').textContent='Supprimé: '+it.id; };
+    actions.appendChild(del); row.appendChild(actions); el.appendChild(row);
+  }
+}
+
+$('filiere').addEventListener('change', ()=>{ renderPdfOptions(); renderList(); });
+$('pdf').addEventListener('change', onPdfChange);
+$('page').addEventListener('change', ()=>loadPage().catch(e=>$('status').textContent=e.message));
+$('annee').addEventListener('change', renderList);
+$('sujet').addEventListener('change', renderList);
+$('saveBtn').addEventListener('click', ()=>saveCrop());
+$('resetRectBtn').addEventListener('click', resetRect);
+$('markCompleteBtn').addEventListener('click', async()=>{
+  const key = `${$('filiere').value}-${$('annee').value}-s${$('sujet').value}`;
+  const r = await api('/api/mark-complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+  state.completedSubjects = r.completedSubjects; $('status').textContent = 'Statut sujet basculé: '+key; await loadCoverage().catch(()=>{});
+});
+$('zoomIn').addEventListener('click', ()=>{ state.zoom=Math.min(3, +(state.zoom+0.1).toFixed(2)); applyZoom(); });
+$('zoomOut').addEventListener('click', ()=>{ state.zoom=Math.max(0.2, +(state.zoom-0.1).toFixed(2)); applyZoom(); });
+window.addEventListener('keydown', (e)=>{
+  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { const tag=(e.target.tagName||'').toLowerCase(); if(tag!=='textarea'){ e.preventDefault(); saveCrop(); } }
+  if (e.key.toLowerCase() === 'r' && (e.target.tagName||'').toLowerCase() !== 'input') { resetRect(); }
+  if (e.key === '+' || e.key === '=') { state.zoom=Math.min(3, +(state.zoom+0.1).toFixed(2)); applyZoom(); }
+  if (e.key === '-') { state.zoom=Math.max(0.2, +(state.zoom-0.1).toFixed(2)); applyZoom(); }
+  const tag=(e.target.tagName||'').toLowerCase(); if(tag==='input' || tag==='select' || tag==='textarea') return;
+  if (e.key==='1'||e.key==='2'||e.key==='3') $('ex').value=e.key;
+  if (e.key.toLowerCase()==='a') $('fig').value='a';
+  if (e.key.toLowerCase()==='b') $('fig').value='b';
+  if (e.key.toLowerCase()==='c') $('fig').value='c';
+  if (e.key==='0') $('fig').value='';
+  if (e.key==='ArrowRight') { const p=Math.max(1,parseInt($('page').value||'1',10)-1); $('page').value=String(p); loadPage().catch(()=>{}); }
+  if (e.key==='ArrowLeft') { const max=parseInt($('page').max||'1',10); const p=Math.min(max,parseInt($('page').value||'1',10)+1); $('page').value=String(p); loadPage().catch(()=>{}); }
+});
+
+fillYears(); fillDocs();
+loadPdfs().then(loadManifest).catch(e=>{ $('status').textContent='Erreur: '+e.message; });
+</script>
+</body>
+</html>

@@ -2,23 +2,94 @@ import { useState, type ReactNode } from 'react';
 import { BdiLtr } from '../BdiLtr';
 import CarnetPocheMethodo from './CarnetPocheMethodo';
 import GpsCopieSheet from './GpsCopieSheet';
-import { titreEnTeteStation } from './MethodoSessionEngine';
 
-export function EnTeteStation({ nbDefis, actuel, total, dureeEstimee }: { nbDefis: number; actuel: number; total: number; dureeEstimee?: string }) {
-  const pct = total > 0 ? Math.round((Math.min(actuel, total) / total) * 100) : 0;
-  const duree = dureeEstimee ?? (nbDefis <= 3 ? '3 د' : '3 د');
+export function EnTeteStation({ actuel, total }: { nbDefis: number; actuel: number; total: number; dureeEstimee?: string }) {
   return (
-    <div className="space-y-2" data-testid="methodo-station-header">
+    <div data-testid="methodo-station-header">
       <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
         <span>
-          التحدّي <BdiLtr>{actuel}</BdiLtr> من <BdiLtr>{total}</BdiLtr> · ≈ <BdiLtr>{duree}</BdiLtr>
+          التحدّي <BdiLtr>{actuel}</BdiLtr> من <BdiLtr>{total}</BdiLtr>
         </span>
-        <span className="hidden sm:inline">{titreEnTeteStation(nbDefis)}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--studio-surface-muted)]" aria-hidden="true">
-        <div className="h-full rounded-full bg-[var(--studio-emerald)] transition-all" style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Unique bouton d'aide des 4 stations : regroupe GPS + carnet + rappel de règle
+ * dans un mini-tiroir. Ne casse jamais l'état du défi (fermeture sans perte).
+ */
+export function BoutonAideStation({
+  onOuvrirGps,
+  onOuvrirCarnet,
+  onRappelRegle,
+}: {
+  onOuvrirGps?: () => void;
+  onOuvrirCarnet?: () => void;
+  onRappelRegle?: () => void;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [gpsOuvert, setGpsOuvert] = useState(false);
+  const [carnetOuvert, setCarnetOuvert] = useState(false);
+  const handleGps = () => {
+    setOuvert(false);
+    if (onOuvrirGps) onOuvrirGps();
+    else setGpsOuvert(true);
+  };
+  const handleCarnet = () => {
+    setOuvert(false);
+    if (onOuvrirCarnet) onOuvrirCarnet();
+    else setCarnetOuvert(true);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOuvert(true)}
+        data-testid="methodo-aide-btn"
+        aria-haspopup="dialog"
+        aria-expanded={ouvert}
+        className="studio-btn-quiet inline-flex min-h-[40px] shrink-0 items-center px-3 text-[11px]"
+      >
+        مساعدة
+      </button>
+      {ouvert && (
+        <div
+          className="studio-modal-backdrop fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="مساعدة"
+          dir="rtl"
+          data-testid="methodo-aide-sheet"
+          onClick={(e) => { if (e.target === e.currentTarget) setOuvert(false); }}
+        >
+          <div className="studio-card w-full max-w-md space-y-2 rounded-b-none rounded-t-3xl p-4 sm:rounded-3xl">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-2.5">
+              <p className="text-sm font-black text-[var(--studio-ink)]">مساعدة</p>
+              <button type="button" onClick={() => setOuvert(false)} aria-label="إغلاق" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-ink-muted)]">×</button>
+            </div>
+            <button type="button" onClick={handleGps} data-testid="methodo-aide-gps-btn" className="studio-btn-quiet min-h-[44px] w-full justify-between px-3 text-xs">
+              <span>بوصلة الورقة</span><span aria-hidden="true">←</span>
+            </button>
+            <button type="button" onClick={handleCarnet} data-testid="methodo-aide-carnet-btn" className="studio-btn-quiet min-h-[44px] w-full justify-between px-3 text-xs">
+              <span>كراس الجيب (26)</span><span aria-hidden="true">←</span>
+            </button>
+            {onRappelRegle && (
+              <button
+                type="button"
+                data-testid="methodo-aide-rappel-btn"
+                onClick={() => { setOuvert(false); onRappelRegle(); }}
+                className="studio-btn-quiet min-h-[44px] w-full justify-between px-3 text-xs"
+              >
+                <span>تذكير بالقاعدة</span><span aria-hidden="true">←</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <GpsCopieSheet ouvert={gpsOuvert} onFermer={() => setGpsOuvert(false)} />
+      <CarnetPocheMethodo ouvert={carnetOuvert} onFermer={() => setCarnetOuvert(false)} />
+    </>
   );
 }
 
@@ -26,20 +97,15 @@ export function BandeauInstruction({ texte }: { texte: string }) {
   return (
     <p
       data-testid="methodo-instruction-banner"
-      className="rounded-xl border border-[var(--studio-emerald)]/40 bg-[var(--studio-emerald-soft)] px-3.5 py-2.5 text-xs font-black leading-relaxed text-[var(--studio-ink)]"
+      className="px-1 text-[11px] font-bold leading-relaxed text-[var(--studio-ink-muted)]"
     >
-      المطلوب الآن: {texte}
+      {texte}
     </p>
   );
 }
 
-export function IndiceDefi1({ visible, texte }: { visible: boolean; texte: string }) {
-  if (!visible) return null;
-  return (
-    <p data-testid="methodo-indice-defi1" className="text-[11px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
-      تلميح الطريقة: {texte}
-    </p>
-  );
+export function IndiceDefi1({ visible: _visible, texte: _texte }: { visible: boolean; texte: string }) {
+  return null;
 }
 
 export function EncartAmbreRevanche({

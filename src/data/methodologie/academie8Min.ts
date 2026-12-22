@@ -2,6 +2,7 @@
 // صفر حشو، صفر <textarea>، <= 65 كلمة في كلّ بطاقة نشطة، وصيغ وزارية ONEC حقيقية.
 
 import type { CompetenceONEC } from '../../utils/errorLog';
+import { noterStrict, type StrictScoreResult, type StrictSpec } from '../../utils/strictOnecScore';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 1. الجيوب الثلاثة (العين · المخّ · المحامي)
@@ -1404,6 +1405,7 @@ export interface PointValeurGraphe {
 export interface DefiGraphe {
   id: string;
   uniteLabel: string;
+  unitId?: string;
   consigne: string;
   type: 'courbe' | 'barres' | 'double';
   courbe: readonly { x: number; y: number }[];
@@ -1434,6 +1436,7 @@ export interface DefiGraphe {
 export const GRAPH_DEFIS: readonly DefiGraphe[] = [
   {
     id: 'g-p53a',
+    unitId: 'u7',
     uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 2',
     consigne: 'حلّل منحنى كمية P53A بدلالة الزمن مع NAD⁺.',
     type: 'courbe',
@@ -1480,40 +1483,41 @@ export const GRAPH_DEFIS: readonly DefiGraphe[] = [
     ],
   },
   {
-    id: 'g-co2',
-    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3',
-    consigne: 'قارن امتصاص CO₂ بين الشاهد وبوجود الأترازين.',
+    id: 'g-curare-ppse',
+    unitId: 'u5',
+    uniteLabel: 'الوحدة 5 · الاتصال العصبي (نموذج باك)',
+    consigne: 'قارن سعة PPSE بين المشبك العادي والمشبك مع الكورار.',
     type: 'barres',
     courbe: [{ x: 15, y: 15 }, { x: 50, y: 15 }, { x: 50, y: 85 }, { x: 85, y: 85 }],
     points: [
       { id: 'p-temoin', x: 15, y: 15, label: 'الشاهد', estTemoin: true },
-      { id: 'p-compare', x: 85, y: 85, label: '+ أترازين' },
+      { id: 'p-compare', x: 85, y: 85, label: '+ كورار' },
     ],
     ruptureAttendueId: 'p-temoin',
     tendanceAttendue: 'baisse',
     valeurDepartAttendue: '25',
-    valeurArriveeAttendue: '2',
-    uniteAttendue: 'µmol·m⁻²·s⁻¹',
-    choixValeurs: ['25', '15', '7.5', '2'],
-    choixUnites: ['µmol·m⁻²·s⁻¹', '%', 'و.إ'],
+    valeurArriveeAttendue: '3',
+    uniteAttendue: 'mV',
+    choixValeurs: ['25', '3', '10', '20'],
+    choixUnites: ['mV', 'µmol', 'و.إ'],
     regleOr: 'المقارنة بالشاهد أولًا: قيمة + وحدة، ثمّ استنتاج جديد.',
-    sujetLabel: 'امتصاص CO₂',
+    sujetLabel: 'سعة PPSE',
     domaines: [
-      { id: 'temoin', label: 'نبات غير معالَج (شاهد)', labelCourt: 'نبات غير معالَج (25)', tendanceAttendue: 'stable', valeurAttendue: '25', valeurDepartAttendue: '25', valeurArriveeAttendue: '25' },
-      { id: 'apres', label: 'نبات معالَج بالأترازين', labelCourt: 'نبات معالَج بالأترازين (2)', tendanceAttendue: 'baisse', valeurAttendue: '2', valeurDepartAttendue: '25', valeurArriveeAttendue: '2' },
+      { id: 'temoin', label: 'مشبك عادي (شاهد)', labelCourt: 'مشبك عادي (25)', tendanceAttendue: 'stable', valeurAttendue: '25', valeurDepartAttendue: '25', valeurArriveeAttendue: '25' },
+      { id: 'apres', label: 'مشبك + كورار', labelCourt: 'مشبك + كورار (3)', tendanceAttendue: 'baisse', valeurAttendue: '3', valeurDepartAttendue: '25', valeurArriveeAttendue: '3' },
     ],
     axeXLabel: 'الحالة',
-    axeYLabel: 'امتصاص CO₂ (µmol·m⁻²·s⁻¹)',
+    axeYLabel: 'سعة PPSE (mV)',
     courbeValeurs: [
       { x: 18, val: 25, etiquette: '25' },
-      { x: 82, val: 2, etiquette: '2' },
+      { x: 82, val: 3, etiquette: '3' },
     ],
     yMin: 0,
     yMax: 30,
     graduationsY: [0, 10, 20, 30],
     etiquettesX: [
       { x: 18, label: 'الشاهد' },
-      { x: 82, label: 'معالَج' },
+      { x: 82, label: 'مع الكورار' },
     ],
     tendancesChoix: [
       { id: 'moins', label: 'أقلّ بكثير من الشاهد' },
@@ -1521,13 +1525,14 @@ export const GRAPH_DEFIS: readonly DefiGraphe[] = [
       { id: 'plus', label: 'أكبر من الشاهد' },
     ],
     conclusions: [
-      { texte: 'مبيد الأترازين يثبّط بشدّة امتصاص CO₂ (يعطّل التركيب الضوئي).', correct: true },
-      { texte: 'نستنتج أنّ امتصاص CO₂ يساوي 2 بدل 25 عند النبات المعالَج.', correct: false, feedback: 'هذا تكرار للأرقام وليس استنتاجًا جديدًا! (−0.25 ن)' },
-      { texte: 'نستنتج أنّ الأترازين يثبّط النقل الإلكتروني لأنّه يحتلّ موقع QB في البروتين D1.', correct: false, feedback: 'آلية موقع QB لم تظهر في هذه الوثيقة — هذا تفسير من الجزء 2! (−0.25 ن)' },
+      { texte: 'مادة الكورار تثبّط بشدّة توليد الكمون بعد المشبكي التنبيهي (PPSE).', correct: true },
+      { texte: 'نستنتج أنّ سعة PPSE تساوي 3 mV مع الكورار بدل 25 mV في الشاهد.', correct: false, feedback: 'هذا تكرار للأرقام وليس استنتاجًا جديدًا! (−0.25 ن)' },
+      { texte: 'نستنتج أنّ الكورار يحتلّ مستقبلات الأستيل كولين فيمنع دخول Na⁺.', correct: false, feedback: 'آلية المستقبلات ليست في هذه الأعمدة — هذا تفسير لا استنتاج! (−0.25 ن)' },
     ],
   },
   {
     id: 'g-mais',
+    unitId: 'u6',
     uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3 (ب)',
     consigne: 'حلّل منحنى امتصاص CO₂ عند الذرة بعد المعالجة بالأترازين.',
     type: 'double',
@@ -1934,6 +1939,7 @@ export interface EtapeEnquete {
 export interface DefiEnquete {
   id: string;
   uniteLabel: string;
+  unitId?: string;
   probleme: string;
   docA: string;
   docB: string;
@@ -1942,47 +1948,48 @@ export interface DefiEnquete {
 
 export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
   {
-    id: 'enquete-atrazin',
-    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3',
-    probleme: 'كيف يوقف مبيد الأترازين نموّ نبات الشوفان؟',
+    id: 'enquete-tetracycline',
+    unitId: 'u1',
+    uniteLabel: 'الوحدة 1 · تركيب البروتين',
+    probleme: 'كيف يوقف المضاد الحيوي التتراسيكلين تكاثر البكتيريا؟',
     docA:
-      'نبات غير معالَج (شاهد): امتصاص CO₂ = 25 µmol·m⁻²·s⁻¹ · تألّق اليخضور = 150 و.إ | نبات معالَج بالأترازين: امتصاص CO₂ = 2 · تألّق = 850 و.إ.',
+      'بكتيريا شاهدة: نسبة ARNm = 100% · نسبة تركيب البروتين = 100% | مع التتراسيكلين: نسبة ARNm = 100% · نسبة تركيب البروتين = 5%.',
     docB:
-      'جزيئة الأترازين تملك تشابهًا بنيويًا مع الناقل QB فتحتلّ مكانه على البروتين D1 في النظام الضوئي PSII.',
+      'يتثبّت التتراسيكلين على تحت الوحدة الصغرى للريبوزوم البكتيري فيغلق الموقع A ويمنع توضّع معقّدات (ARNt–حمض أميني).',
     etapes: [
       {
-        question: 'ماذا يثبت هذا الجدول وحده — قبل معرفة الآلية الجزيئية؟',
+        question: 'ماذا يثبت الشكل (أ) وحده؟',
         choix: [
-          { texte: 'الأترازين يسبّب ضياع الطاقة الضوئية ويعطّل المرحلة الكيموضوئية', correct: true, typeErreur: 'correct' },
+          { texte: 'التتراسيكلين يثبّط مرحلة الترجمة ولا يؤثّر على مرحلة الاستنساخ', correct: true, typeErreur: 'correct' },
           {
-            texte: 'الأترازين يمنع تثبّت الناقل QB على البروتين D1',
+            texte: 'التتراسيكلين يمنع توضّع ARNt في الموقع A للريبوزوم',
             correct: false,
             typeErreur: 'trop_tot',
-            feedback: 'معلومتك صحيحة علميًا، لكنّ الشكل (أ) لم يذكرها بعد! في الباك استغلّ كلّ شكل بما فيه فقط.',
+            feedback: 'معلومة صحيحة لكنّها تخصّ الشكل (ب) ولم تظهر في (أ) بعد!',
           },
           {
-            texte: 'الأترازين ينشّط التألّق فيزيد من إنتاج السكريات',
+            texte: 'التتراسيكلين يوقف نشاط إنزيم ARN بوليميراز',
             correct: false,
             typeErreur: 'contradiction',
-            feedback: 'تناقض مع الجدول! لو زاد إنتاج السكريات لما هبط امتصاص CO₂ من 25 إلى 2.',
+            feedback: 'تناقض مع الشكل (أ)! نسبة ARNm بقيت 100%.',
           },
         ],
       },
       {
-        question: 'ما النتيجة الجزيئية المباشرة لهذا الارتباط داخل غشاء التيلاكويد؟',
+        question: 'ما النتيجة الجزيئية المباشرة لهذا التثبّت؟',
         choix: [
-          { texte: 'توقّف نقل الإلكترونات ← عدم تركيب ATP وNADPH, H⁺', correct: true, typeErreur: 'correct' },
+          { texte: 'توقّف استطالة السلسلة الببتيدية وعدم تشكّل الروابط الببتيدية', correct: true, typeErreur: 'correct' },
           {
-            texte: 'توقّف نموّ نبات الشوفان وموته مباشرة',
+            texte: 'موت البكتيريا مباشرةً وتوقّف تكاثرها',
             correct: false,
             typeErreur: 'raccourci',
-            feedback: 'نتيجتك صحيحة، لكنّك قفزتَ فوق الحلقة الجزيئية (توقّف نقل الإلكترونات وغياب ATP وNADPH, H⁺) التي تساوي 0.75 ن في التصحيح!',
+            feedback: 'قفزتَ فوق الحلقة الجزيئية (توقّف الاستطالة والروابط الببتيدية) التي تساوي 0.75 ن!',
           },
           {
-            texte: 'توقّف إنزيم Rubisco مباشرة عن تثبيت CO₂',
+            texte: 'توقّف تنشيط الأحماض الأمينية في الهيولى',
             correct: false,
             typeErreur: 'mauvaise_cible',
-            feedback: 'الأترازين يرتبط بـ D1 في غشاء التيلاكويد (PSII) وليس بإنزيم Rubisco في الحشوة.',
+            feedback: 'التتراسيكلين يستهدف الموقع A في الريبوزوم لا إنزيم التنشيط.',
           },
         ],
       },
@@ -1990,68 +1997,69 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
         question: 'اختر جملة الربط الكاملة التي تجيب عن المشكل:',
         choix: [
           {
-            texte: 'غياب ATP وNADPH, H⁺ يوقف المرحلة الكيموحيوية (حلقة كالفن) وتركيب المادة العضوية فيموت نبات الشوفان.',
+            texte: 'تثبّت التتراسيكلين في الموقع A يوقف الترجمة وتركيب البروتينات البكتيرية الضرورية للنموّ رغم استمرار الاستنساخ ← فيتوقّف تكاثر البكتيريا.',
             correct: true,
             typeErreur: 'correct',
           },
           {
-            texte: 'إذن الأترازين مبيد فعّال ضدّ الشوفان لأنّ التألّق ارتفع إلى 850 و.إ.',
+            texte: 'إذن التتراسيكلين مضاد حيوي فعّال جدًا لأنه خفّض تركيب البروتين البكتيري إلى 5% مع بقاء ARNm ثابتًا.',
             correct: false,
             typeErreur: 'incomplet',
-            feedback: 'هذا تكرار لنتيجة الشكل (أ) دون ربطه بتوقّف حلقة كالفن وموت النبات.',
+            feedback: 'هذا تكرار لنتيجة الشكل (أ) دون ربطه بالموقع A وتوقّف الترجمة.',
           },
           {
-            texte: 'ارتفاع التألّق يمنع الجذور من امتصاص الماء فيتوقّف النموّ.',
+            texte: 'بما أن كمية ARNm بقيت 100% فإنّ عمليتَي الاستنساخ والإستطالة والترجمة سليمتان ولا خلل فيهما.',
             correct: false,
             typeErreur: 'contradiction',
-            feedback: 'تناقض مع الوثيقتين! هما تخصّان غشاء التيلاكويد وامتصاص CO₂ في الأوراق لا الجذور.',
+            feedback: 'تناقض! بقاء ARNm عند 100% يثبت استمرار الاستنساخ، والتوقف في الترجمة لا قتل فوري بالتراكم.',
           },
         ],
       },
     ],
   },
   {
-    id: 'enquete-rsv',
-    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 2',
-    probleme: 'كيف يرفع الريسفيراترول (RSV) حيوية الخلايا ويحمي الـ ADN؟',
+    id: 'enquete-ache',
+    unitId: 'u5',
+    uniteLabel: 'الوحدة 5 · الاتصال العصبي',
+    probleme: 'كيف يؤدّي مبيد حشري إلى تشنّج عضلي مستمرّ عند الحشرة؟',
     docA:
-      'في غياب RSV: نشاط SIRT1 = 2 و.إ · حيوية الخلايا = 1.5 و.إ | عند 100 µM من RSV: نشاط SIRT1 = 5 و.إ · حيوية الخلايا = 4 و.إ.',
+      'حالة شاهدة: تواتر كمونات عمل عابر ← تقلّص ثمّ استرخاء | مع المبيد: تواتر مستمرّ لكمونات العمل بعد المشبكية ← تشنّج عضلي دائم.',
     docB:
-      'في وجود الركيزة P53A ومادة RSV، تتقارب المسافة بين Lys304 (المجال CD) وGlu214 (المجال NTD) أكثر ممّا هي عليه في غياب RSV.',
+      'يرتبط المبيد تساهميًا بالموقع الفعّال لإنزيم AChE (المسؤول عن تفكيك الأستيل كولين) فيعطّل نشاطه.',
     etapes: [
       {
-        question: 'ما الفكرة المباشرة التي يثبتها الشكل (أ) وحده؟',
+        question: 'ماذا يثبت الشكل (أ) وحده؟',
         choix: [
-          { texte: 'مادة RSV تحفّز نشاط إنزيم SIRT1 وترفع حيوية الخلايا', correct: true, typeErreur: 'correct' },
+          { texte: 'المبيد يسبّب تنبيهًا مستمرًّا للخلية بعد المشبكية وتشنّجًا عضليًا دائمًا', correct: true, typeErreur: 'correct' },
           {
-            texte: 'مادة RSV تقرّب الحمضين Lys304 وGlu214 داخل الإنزيم',
+            texte: 'المبيد يرتبط بالموقع الفعّال لإنزيم الأستيل كولين إستراز (AChE)',
             correct: false,
             typeErreur: 'trop_tot',
-            feedback: 'معلومتك صحيحة علميًا، لكنّها تخصّ النمذجة في الشكل (ب) ولم تظهر في الشكل (أ) بعد! استغلّ الشكل (أ) بما فيه فقط.',
+            feedback: 'الآلية الإنزيمية تظهر في الشكل (ب) لا في (أ)!',
           },
           {
-            texte: 'مادة RSV تثبّط إنزيم SIRT1 فتحمي الخلية',
+            texte: 'المبيد يمنع تحرير الأستيل كولين في الشقّ المشبكي',
             correct: false,
             typeErreur: 'contradiction',
-            feedback: 'تناقض مع الشكل (أ)! نشاط SIRT1 ارتفع من 2 إلى 5 و.إ ولم ينخفض.',
+            feedback: 'تناقض! منع التحرير يسبّب شللًا/استرخاءً لا تشنّجًا مستمرًّا.',
           },
         ],
       },
       {
-        question: 'كيف يؤثّر هذا التقارب البنيوي على التفاعل الإنزيمي؟',
+        question: 'ما النتيجة الجزيئية المباشرة لهذا التثبيط الإنزيمي؟',
         choix: [
-          { texte: 'يعزّز التكامل المحفَّز بين SIRT1 والركيزة P53A فيرفع سرعة نزع الأستيل', correct: true, typeErreur: 'correct' },
+          { texte: 'تراكم الأستيل كولين في الشقّ المشبكي ← بقاء قنوات Na⁺ الكيميائية مفتوحة وتوليد PPSE مستمرّ', correct: true, typeErreur: 'correct' },
           {
-            texte: 'تزداد حيوية الخلايا مباشرة بمجرّد دخول RSV للخلية',
+            texte: 'يتوقف النقل العصبي عبر المشبك فورًا ويموت الكائن الحي مباشرةً',
             correct: false,
             typeErreur: 'raccourci',
-            feedback: 'نتيجتك صحيحة، لكنّك قفزتَ فوق الآلية الجزيئية (التكامل المحفَّز ونزع الأستيل عن P53A) التي تساوي 0.75 ن!',
+            feedback: 'قفزتَ فوق الحلقة الجزيئية (تراكم ACh وبقاء قنوات Na⁺ مفتوحة = 0.75 ن)!',
           },
           {
-            texte: 'تحلّ مادة RSV محلّ الركيزة P53A في الموقع الفعّال',
+            texte: 'يؤدي تراكم الأسيتيل كولين إلى فتح قنوات Cl⁻ ويولّد فرط استقطاب دائم للغشاء بعد المشبكي',
             correct: false,
             typeErreur: 'mauvaise_cible',
-            feedback: 'RSV محفّز يقرّب المجالين CD وNTD مع وجود P53A، ولا يعوّض الركيزة.',
+            feedback: 'الأستيل كولين مشبك منبّه يفتح قنوات Na⁺ لا Cl⁻.',
           },
         ],
       },
@@ -2059,21 +2067,21 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
         question: 'اختر جملة الربط الكاملة التي تجيب عن المشكل:',
         choix: [
           {
-            texte: 'زيادة نزع الأستيل عن P53A توفّر كمية أكبر من P53 النشط ← حماية أكبر للـ ADN وارتفاع حيوية الخلايا.',
+            texte: 'تثبيط إنزيم AChE يمنع تفكيك الأستيل كولين فيتراكم في الشقّ المشبكي ويبقي قنوات Na⁺ مفتوحة ← تواتر مستمرّ لكمونات العمل بعد المشبكية وتشنّج عضلي دائم.',
             correct: true,
             typeErreur: 'correct',
           },
           {
-            texte: 'إذن مادة RSV ترفع حيوية الخلايا من 1.5 إلى 4 و.إ عند تركيز 100 µM.',
+            texte: 'إذن المبيد يسبب تشنجات عضلية دائمة مستمرة كما يظهر في تسجيل الشكل (أ) لدى الجراد المعالج.',
             correct: false,
             typeErreur: 'incomplet',
-            feedback: 'هذا تكرار لأرقام الشكل (أ) دون ربطه بـ P53 النشط وحماية الـ ADN.',
+            feedback: 'هذا تكرار لنتيجة الشكل (أ) دون ربطه بتراكم الأستيل كولين وبقاء قنوات Na⁺ مفتوحة.',
           },
           {
-            texte: 'بقاء P53A مؤستلًا يحمي الـ ADN ويمنع موت الخلايا.',
+            texte: 'تثبيط إنزيم AChE يوقف إنزيمات التحلل السكري في الهيولى فينعدم التنفس الخلوي وإنتاج الطاقة.',
             correct: false,
             typeErreur: 'contradiction',
-            feedback: 'تناقض! الشكل المؤستل P53A غير نشط؛ نزع الأستيل هو الذي ينشّط P53 ليحمي الـ ADN.',
+            feedback: 'تناقض! تثبيط AChE يتراكم معه الأستيل كولين فيستمرّ التنبيه والتشنّج لا الاسترخاء.',
           },
         ],
       },
@@ -2081,6 +2089,7 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
   },
   {
     id: 'enquete-atv',
+    unitId: 'u4',
     uniteLabel: 'باك 2026 · الموضوع 2 · التمرين 3',
     probleme: 'صادق على صحّة إحدى الفرضيتين حول فشل Anti-Aβ في علاج المخ: ف1 عجز عن اختراق جدار الوعاء الدموي نحو المخ، ف2 غياب التكامل البنيوي بينه وبين صفائح Aβ.',
     docA:
@@ -2115,13 +2124,13 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
             typeErreur: 'correct',
           },
           {
-            texte: 'إذن ATV-Aβ دواء أفضل من Anti-Aβ في علاج مرض ألزهايمر',
+            texte: 'لأن مركب ATV-Aβ يمتلك قدرة ارتباط أعلى من Anti-Aβ الحر في الدم فكانت له أولوية الحماية العصبية',
             correct: false,
             typeErreur: 'raccourci',
             feedback: 'حكم عامّ قفز فوق آلية العبور عبر TfR في الجزء الثابت (0.75 ن)!',
           },
           {
-            texte: 'يحمل ATV-Aβ موقع TfR في الجزء المتغيّر بدل موقع تثبيت Aβ',
+            texte: 'ينقل مركب ATV-Aβ المستقبل TfR نحو الخلية العصبية فقط بدل نقل مركب بروتين Aβ المسبب للترسبات',
             correct: false,
             typeErreur: 'mauvaise_cible',
             feedback: 'خطأ بنيوي: موقعا Aβ في الجزء المتغيّر وموقع TfR أُضيف إلى الجزء الثابت.',
@@ -2137,13 +2146,13 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
             typeErreur: 'correct',
           },
           {
-            texte: 'بما أنّ ATV-Aβ عبر إلى المخ وبلعم الصفائح ← إذن الفرضية (ف1) صحيحة.',
+            texte: 'بما أنّ ATV-Aβ عبر إلى المخ وبلعم الصفائح ← إذن الفرضية (ف1) صحيحة وAnti-Aβ غير مناسب للعلاج.',
             correct: false,
             typeErreur: 'validation_incomplete',
             feedback: 'نسيتَ نفي الفرضية (ف2) بالدليل! في الباك المصادقة الناقصة تُفقد 0.50 ن.',
           },
           {
-            texte: 'تؤكّد النتائج صحّة الفرضيتين (ف1) و(ف2) معًا لأنّ Anti-Aβ فشل في المخ.',
+            texte: 'تؤكّد النتائج صحّة الفرضيتين (ف1) و(ف2) معًا لأنّ Anti-Aβ فشل في المخ ولم يبلعم صفائح Aβ.',
             correct: false,
             typeErreur: 'contradiction',
             feedback: 'تناقض! لا يمكن تأكيد ف2 بينما Anti-Aβ يملك موقعي Aβ وأزال 100% من صفائح الدم.',
@@ -2223,6 +2232,7 @@ export interface EtapeDefiTexte {
 export interface DefiTexteSchemaV2 {
   id: string;
   uniteLabel: string;
+  unitId?: string;
   requis: string;
   type: 'texte' | 'schema' | 'correcteur';
   etapes: readonly EtapeDefiTexte[];
@@ -2234,6 +2244,7 @@ export interface DefiTexteSchemaV2 {
 export const DEFIS_TEXTE_SCHEMA_V2: readonly DefiTexteSchemaV2[] = [
   {
     id: 'texte-albumine',
+    unitId: 'u2',
     uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 1',
     requis: 'اكتب نصًّا علميًا تبيّن فيه العلاقة بين بنية الألبومين وتخصّصه الوظيفي، وكيف تؤدّي جذور الهيدروكسيل إلى ظهور الوذمة.',
     type: 'texte',
@@ -2249,12 +2260,12 @@ export const DEFIS_TEXTE_SCHEMA_V2: readonly DefiTexteSchemaV2[] = [
             correct: true,
           },
           {
-            texte: 'الألبومين بروتين مستقرّ بـ 17 جسرًا ثنائي الكبريت وتكسره جذور الهيدروكسيل فتحوّل Cys34 إلى Ala وتظهر الوذمة.',
+            texte: 'الألبومين بروتين مستقرّ بـ 17 جسرًا ثنائي الكبريت، وتكسره جذور الهيدروكسيل فتحوّل Cys34 إلى Ala فتظهر الوذمة دون طرح مشكل.',
             correct: false,
             feedback: 'كشفتَ الإجابة داخل المقدّمة ونسيتَ سؤال المشكل العلمي (؟)! (−0.75 ن)',
           },
           {
-            texte: 'الألبومين بروتين مهمّ في الدم يتأثّر بالجذور الحرّة. هل تتغيّر بنية الألبومين عند تعرّضه لجذور الهيدروكسيل؟',
+            texte: 'الألبومين بروتين مهمّ في الدم يتأثّر بالجذور الحرّة التي تخرب بنيته. هل تتغيّر بنية الألبومين عند تعرّضه لجذور الهيدروكسيل؟',
             correct: false,
             feedback: 'تجنّب السؤال المغلق «هل…؟»؛ اطرح مشكلًا مفتوحًا «ما العلاقة… وكيف…؟».',
           },
@@ -2291,12 +2302,12 @@ export const DEFIS_TEXTE_SCHEMA_V2: readonly DefiTexteSchemaV2[] = [
             correct: true,
           },
           {
-            texte: 'تحتوي جزيئة الألبومين على 17 جسرًا ثنائي الكبريت وعلى الحمض الأميني Cys34.',
+            texte: 'تحتوي جزيئة الألبومين على 17 جسرًا ثنائي الكبريت وعلى الحمض الأميني Cys34 الحرّ الذي يلعب دورًا مهمًا.',
             correct: false,
             feedback: 'هذا تكرار لمعطى جزئي من العرض وليس خاتمة تجيب عن المشكل العلمي.',
           },
           {
-            texte: 'لذلك يجب الحفاظ على صحّة الجسم وتجنّب التلوّث للوقاية من الأمراض.',
+            texte: 'لذلك يجب الحفاظ على صحّة الجسم وتجنّب التلوّث والجذور الحرّة للوقاية من الأمراض والحفاظ على البروتينات.',
             correct: false,
             feedback: 'الخاتمة في النصّ العلمي خلاصة بيولوجية دقيقة وليست نصيحة عامة.',
           },
@@ -2306,6 +2317,7 @@ export const DEFIS_TEXTE_SCHEMA_V2: readonly DefiTexteSchemaV2[] = [
   },
   {
     id: 'schema-atrazin',
+    unitId: 'u6',
     uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3',
     requis: 'أنجز مخطّطًا تحصيليًا يوضّح تأثير مبيد الأترازين على التركيب الضوئي مقارنةً بالشاهد.',
     type: 'schema',
@@ -2357,12 +2369,12 @@ export const DEFIS_TEXTE_SCHEMA_V2: readonly DefiTexteSchemaV2[] = [
             correct: true,
           },
           {
-            texte: 'رسم تخطيطي للبنية الفوقية للصانعة الخضراء',
+            texte: 'رسم تخطيطي للبنية الفوقية للصانعة الخضراء يوضّح أغشية التيلاكويد والحشوة دون مقارنة',
             correct: false,
             feedback: 'العنوان لا يطابق نوع التمثيل المطلوب ولا موضوع الأترازين.',
           },
           {
-            texte: 'مخطّط حول الأترازين (دون مفتاح ودون ذكر الشاهد)',
+            texte: 'مخطّط حول تأثير مبيد الأترازين على النبات الأخضر (دون مفتاح ودون ذكر عمود الشاهد)',
             correct: false,
             feedback: 'العنوان الناقص وغياب المفتاح يضيّعان 0.25–0.50 ن في شبكة ONEC.',
           },
@@ -2372,6 +2384,7 @@ export const DEFIS_TEXTE_SCHEMA_V2: readonly DefiTexteSchemaV2[] = [
   },
   {
     id: 'correcteur-oxyfluorfen',
+    unitId: 'u6',
     uniteLabel: 'باك 2026 · الموضوع 2 · التمرين 1',
     requis: 'اقرأ هذه الإجابة بعين مصحّح الباك، ثمّ اضغط على أيّ مقطع خاطئ أو ناقص (أو اختر «الورقة سليمة 2/2») وقدّر النقطة.',
     type: 'correcteur',
@@ -2501,119 +2514,169 @@ export interface AmorcePoches {
   feedback?: string;
 }
 
+export type ConsigneSegmentType = 'plain' | 'trigger' | 'distractor';
+
+export interface ConsigneSegment {
+  id: string;
+  texte: string;
+  type: ConsigneSegmentType;
+  plan?: string;
+  optionnel?: boolean;
+}
+
+export interface ChoixPiegePoches {
+  id: string;
+  texte: string;
+  correct: boolean;
+  feedback?: string;
+}
+
 export interface DefiPochesV2 {
   id: string;
   uniteLabel: string;
+  unitId?: string;
   consigneJetons: readonly string[];
   requiredTokens: readonly string[];
   optionalContextTokens: readonly string[];
   blocs: readonly BlocPlanPoches[];
   amorces: readonly AmorcePoches[];
   regleOr: string;
+  segments?: readonly ConsigneSegment[];
+  copiePiegee?: string;
+  questionPiege?: string;
+  choixPiege?: readonly ChoixPiegePoches[];
+  feedbackPiege?: string;
+  strict?: StrictSpec;
 }
 
 export const DEFIS_POCHES_V2: readonly DefiPochesV2[] = [
   {
-    id: 'poches-p53a',
-    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 2',
-    consigneJetons: ['حلّل', 'منحنى', 'تغيّر', 'كمية', 'P53A', 'بدلالة', 'الزمن', 'الممثّل', 'في', 'الشكل (أ)', 'من', 'الوثيقة (1).'],
-    requiredTokens: ['حلّل', 'منحنى'],
-    optionalContextTokens: ['الشكل (أ)', 'الوثيقة (1).'],
+    id: 'poches-amanitine',
+    unitId: 'u1',
+    uniteLabel: 'الوحدة 1 · تركيب البروتين',
+    consigneJetons: ['حلّل', 'منحنى', 'تغيّر', 'نسبة', 'تشكل', 'ARNm', 'بدلالة', 'تركيز', 'α-أمانيتين،', 'ثمّ', 'استنتج', 'تأثير', 'هذه', 'المادة', 'على', 'الخلية', 'الحيّة.'],
+    requiredTokens: ['حلّل', 'ثمّ استنتج'],
+    optionalContextTokens: [],
     blocs: [
-      { id: 'b1', label: 'تقديم المنحنى + قراءة القيم بالوحدة', obligatoire: true },
-      { id: 'b2', label: 'استنتاج في نهاية التحليل', obligatoire: true },
+      { id: 'b1', label: 'قراءة القيم بالوحدة دون تفسير', obligatoire: true },
+      { id: 'b2', label: 'استنتاج مباشر في نهاية التحليل', obligatoire: true },
       { id: 'b3', label: 'تفسير بالآلية الجزيئية من الدرس', obligatoire: false, feedback: 'التفسير داخل سؤال «حلّل» خارج التعليمة ولا يُنقّط!' },
-      { id: 'b4', label: 'المصادقة على صحّة فرضية', obligatoire: false, feedback: 'التعليمة لم تذكر أيّ فرضية.' },
     ],
     amorces: [
-      { texte: 'يمثّل المنحنى تغيّرات كمية P53A (و.إ) بدلالة الزمن، حيث نلاحظ في المجال...', correct: true },
-      {
-        texte: 'يعود انخفاض كمية P53A إلى تنشيط إنزيم SIRT1 بواسطة NAD⁺...',
-        correct: false,
-        feedback: 'بدأتَ بالتفسير («يعود إلى») بدل وصف الأرقام!',
-      },
-      {
-        texte: 'تُعدّ البروتينات جزيئات حيوية هامّة تقوم بعدّة وظائف في الخلية...',
-        correct: false,
-        feedback: 'مقدّمة إنشائية تضيّع وقتك؛ ابدأ مباشرةً بتقديم المنحنى.',
-      },
+      { texte: 'يمثّل المنحنى تغيّر نسبة تشكّل ARNm بدلالة تركيز α-أمانيتين، حيث نلاحظ أنّ...', correct: true },
+      { texte: 'يعود انخفاض ARNm إلى تثبيط ARN بوليميراز...', correct: false, feedback: 'بدأتَ بالتفسير («يعود إلى») بدل قراءة الأرقام بالوحدة!' },
+      { texte: 'α-أمانيتين سمّ خطير يضرّ الخلية...', correct: false, feedback: 'جملة عامة تضيّع المطلوب؛ ابدأ بقراءة المنحنى.' },
     ],
-    regleOr: '«حلّل» = أرقام + وحدة + استنتاج جديد، بلا تفسير.',
+    regleOr: 'سطّر كلّ متطلّب في التعليمة قبل أن تكتب حرفًا واحدًا',
+    strict: {
+      requiredGroups: [
+        { id: 'analyser', labelAr: 'الفعل الإجرائي «حلّل»', planStepAr: 'قراءة القيم بالوحدة دون تفسير', tokenIds: ['حلّل'] },
+        { id: 'conclure', labelAr: 'الفعل الإجرائي «استنتج»', planStepAr: 'استنتاج مباشر في نهاية التحليل', tokenIds: ['استنتج'] },
+      ],
+      toleratedTokenIds: ['منحنى', 'ثمّ'],
+    },
+    segments: [
+      { id: 's1', texte: 'حلّل', type: 'trigger', plan: 'قراءة القيم بالوحدة دون تفسير' },
+      { id: 's2', texte: ' منحنى تغيّر نسبة تشكل ARNm بدلالة تركيز α-أمانيتين، ', type: 'plain' },
+      { id: 's3', texte: 'ثمّ استنتج', type: 'trigger', plan: 'استنتاج مباشر في نهاية التحليل' },
+      { id: 's4', texte: ' تأثير هذه المادة على ', type: 'plain' },
+      { id: 's5', texte: 'الخلية الحيّة', type: 'distractor', plan: 'تفصيل عامّ لا يضيف خطوة' },
+      { id: 's6', texte: '.', type: 'plain' },
+    ],
+    copiePiegee: 'يرتبط α-أمانيتين بإنزيم ARN بوليميراز فيثبّطه ويمنع استنساخ المورّثة، وهذا ما يفسّر انخفاض ARNm وتوقّف تركيب البروتين.',
+    questionPiege: 'هذه الإجابة صحيحة علميًا 100% — هل يأخذ صاحبها العلامة الكاملة في الباك؟',
+    choixPiege: [
+      { id: 'c1', texte: 'لا يأخذ العلامة الكاملة — كتب تفسيرًا بالآلية داخل سؤال «حلّل» ونسي قراءة الأرقام بالوحدة', correct: true, feedback: 'صحيح: الآلية صحيحة، لكنّ «حلّل» يطلب أرقامًا بالوحدة + استنتاجًا، لا تفسيرًا. التفسير هنا لا يُنقّط.' },
+      { id: 'c2', texte: 'نعم، يأخذ العلامة كاملة (2/2) لأنّ الآلية العلمية صحيحة تمامًا', correct: false, feedback: 'خطأ: صحّة المعلومة لا تكفي؛ المصحّح ينقّط مطابقةَ شكل الورقة لفعل التعليمة.' },
+      { id: 'c3', texte: 'نعم، ينقصه فقط ذكر اسم القواعد الآزوتية (A, U, C, G)', correct: false, feedback: 'خطأ: لا أحد طلب القواعد الآزوتية؛ المطلوب قراءة المنحنى بالأرقام ثمّ استنتاج.' },
+    ],
+    feedbackPiege: 'كتب تفسيرًا بالآلية داخل سؤال «حلّل» ونسي قراءة الأرقام بالوحدة — المصحّح ينقّط شكل الورقة المطلوب، لا صحّة المعلومة وحدها.',
   },
   {
-    id: 'poches-atrazin',
-    uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3',
-    consigneJetons: ['باستغلال', 'معطيات', 'الوثيقة (2)،', 'اشرح', 'كيفية', 'تأثير', 'مبيد', 'الأترازين', 'على', 'نموّ', 'نبات', 'الشوفان.'],
-    requiredTokens: ['باستغلال', 'الوثيقة (2)،', 'اشرح'],
-    optionalContextTokens: ['معطيات'],
+    id: 'poches-botox',
+    unitId: 'u5',
+    uniteLabel: 'الوحدة 5 · الاتصال العصبي',
+    consigneJetons: ['باستغلال', 'معطيات', 'الوثيقة', '(2)', 'ومكتسباتك،', 'اشرح', 'سبب', 'شلل', 'العضلة', 'عند', 'الحقن', 'بسمّ', 'البوتوكس،', 'ثمّ', 'اقترح', 'استعمالًا', 'طبيًّا', 'مفيدًا', 'لهذه', 'المادة.'],
+    requiredTokens: ['باستغلال معطيات الوثيقة (2)', 'اشرح', 'ثمّ اقترح'],
+    optionalContextTokens: [],
     blocs: [
-      { id: 'b1', label: 'استغلال معطيات الوثيقة بالأرقام + استنتاج', obligatoire: true },
-      { id: 'b2', label: 'الربط والشرح بالآلية الجزيئية', obligatoire: true },
-      {
-        id: 'b3',
-        label: 'الشرح من الدرس مباشرةً دون ذكر أرقام الوثيقة',
-        obligatoire: false,
-        feedback: 'كلمة «باستغلال» تمنع الشرح المباشر من الحفظ؛ إغفال الوثيقة يضيّع نصف العلامة!',
-      },
-      {
-        id: 'b4',
-        label: 'وصف الأرقام فقط دون ذكر الآلية الجزيئية',
-        obligatoire: false,
-        feedback: 'الفعل «اشرح» يتطلّب الانتقال إلى الآلية الجزيئية بعد الاستغلال.',
-      },
+      { id: 'b1', label: 'استغلال أرقام الوثيقة + استنتاج جزئي', obligatoire: true },
+      { id: 'b2', label: 'الربط والشرح بالآلية المشبكية', obligatoire: true },
+      { id: 'b3', label: 'اقتراح تطبيق أو حلّ منطقي في النهاية', obligatoire: true },
+      { id: 'b4', label: 'الشرح من الدرس مباشرةً دون ذكر أرقام الوثيقة', obligatoire: false, feedback: 'كلمة «باستغلال» تمنع الشرح المباشر من الحفظ؛ إغفال الوثيقة يضيّع نصف العلامة!' },
     ],
     amorces: [
-      { texte: 'من خلال استغلال الوثيقة (2)، نلاحظ أنّ معالجة النبات بالأترازين تؤدّي إلى...', correct: true },
-      {
-        texte: 'يرتبط الأترازين مباشرةً بموقع QB في البروتين D1 فيوقف نقل الإلكترونات...',
-        correct: false,
-        feedback: 'قفزتَ للشرح مباشرةً دون الانطلاق من معطيات الوثيقة (2)!',
-      },
-      {
-        texte: 'يُعتبر الأترازين مبيدًا خطيرًا يؤثّر سلبًا على الأعشاب الضارّة...',
-        correct: false,
-        feedback: 'جملة عامة بلا معطيات؛ ابدأ باستغلال الوثيقة فورًا.',
-      },
+      { texte: 'باستغلال الوثيقة (2)، نلاحظ أنّ... ثمّ نشرح الآلية...', correct: true },
+      { texte: 'يمنع البوتوكس...', correct: false, feedback: 'قفزتَ لشرح الدرس دون استغلال أرقام الوثيقة (2)!' },
+      { texte: 'البوتوكس سمّ خطير...', correct: false, feedback: 'جملة عامة بلا معطيات ولا اقتراح علاجي.' },
     ],
-    regleOr: '«باستغلال الوثيقة + اشرح» = أرقام الوثيقة أولًا ثمّ ربط بالآلية.',
+    regleOr: 'سطّر كلّ متطلّب في التعليمة قبل أن تكتب حرفًا واحدًا',
+    strict: {
+      requiredGroups: [
+        { id: 'exploiter', labelAr: 'الفعل الإجرائي «باستغلال»', planStepAr: 'استغلال أرقام الوثيقة + استنتاج جزئي', tokenIds: ['باستغلال'] },
+        { id: 'expliquer', labelAr: 'الفعل الإجرائي «اشرح»', planStepAr: 'الربط والشرح بالآلية المشبكية', tokenIds: ['اشرح'] },
+        { id: 'proposer', labelAr: 'الفعل الإجرائي «اقترح»', planStepAr: 'اقتراح تطبيق أو حلّ منطقي في النهاية', tokenIds: ['اقترح'] },
+      ],
+      toleratedTokenIds: ['معطيات', 'الوثيقة', '(2)', 'ثمّ'],
+    },
+    segments: [
+      { id: 's1', texte: 'باستغلال معطيات الوثيقة (2)', type: 'trigger', plan: 'استغلال أرقام الوثيقة + استنتاج جزئي' },
+      { id: 's2', texte: ' ومكتسباتك، ', type: 'plain' },
+      { id: 's3', texte: 'اشرح', type: 'trigger', plan: 'الربط والشرح بالآلية المشبكية' },
+      { id: 's4', texte: ' سبب شلل العضلة عند الحقن بسمّ البوتوكس، ', type: 'plain' },
+      { id: 's5', texte: 'ثمّ اقترح', type: 'trigger', plan: 'اقتراح تطبيق أو حلّ منطقي في النهاية' },
+      { id: 's6', texte: ' استعمالًا طبيًّا مفيدًا لهذه المادة.', type: 'plain' },
+    ],
+    copiePiegee: 'يمنع البوتوكس هجرة واندماج الحويصلات المشبكية فلا يتحرّر الأستيل كولين في الشقّ المشبكي، فلا تنفتح قنوات Na⁺ الكيميائية وتبقى العضلة مسترخية.',
+    questionPiege: 'هذه الإجابة صحيحة علميًا 100% — هل يأخذ صاحبها العلامة الكاملة في الباك؟',
+    choixPiege: [
+      { id: 'c1', texte: 'يأخذ العلامة كاملة لأنّه شرح آلية النقل المشبكي بدقّة تامّة', correct: false, feedback: 'خطأ: دقّة الآلية لا تعوّض غياب أرقام الوثيقة (2) وغياب الاقتراح الطبي.' },
+      { id: 'c2', texte: 'يخسر نصف العلامة — شرح من الدرس مباشرةً دون استغلال أرقام الوثيقة (2) ونسي اقتراح الاستعمال الطبي', correct: true, feedback: 'صحيح: تعليمة مزدوجة = وثيقة أولًا + شرح + اقتراح في النهاية. أغفل ثلثي المطلوب.' },
+      { id: 'c3', texte: 'إجابته خاطئة علميًا لأنّ البوتوكس يثبّط إنزيم الأستيل كولين إستراز', correct: false, feedback: 'خطأ علميًا: الإجابة صحيحة في الآلية؛ الخلل في عدم مطابقتها لشكل التعليمة.' },
+    ],
+    feedbackPiege: 'شرح من الدرس مباشرةً دون استغلال أرقام الوثيقة (2)، ونسي اقتراح الاستعمال الطبي — تعليمة مزدوجة تعني خطوات مزدوجة في الورقة.',
   },
   {
-    id: 'poches-validation',
-    uniteLabel: 'باك 2026 · الموضوع 2 · التمرين 3',
-    consigneJetons: ['باستغلال', 'الشكلين (أ) و(ب)', 'من', 'الوثيقة (2)،', 'صادق', 'على', 'صحّة', 'إحدى', 'الفرضيتين', 'المقترحتين.'],
-    requiredTokens: ['باستغلال', 'الشكلين (أ) و(ب)', 'صادق'],
-    optionalContextTokens: ['الوثيقة (2)،', 'الفرضيتين'],
+    id: 'poches-ltc',
+    unitId: 'u4',
+    uniteLabel: 'الوحدة 4 · المناعة',
+    consigneJetons: ['باستغلال', 'الشكلين', '(أ)', 'و(ب)', 'من', 'الوثيقة', '(2)،', 'صادق', 'على', 'صحّة', 'إحدى', 'الفرضيتين', 'المقترحتين', 'لتفسير', 'إفلات', 'الخلايا', 'السرطانية', 'من', 'الجهاز', 'المناعي.'],
+    requiredTokens: ['باستغلال الشكلين (أ) و(ب)', 'صادق على صحّة إحدى الفرضيتين'],
+    optionalContextTokens: [],
     blocs: [
-      { id: 'b1', label: 'استغلال الشكل (أ) + استنتاج جزئي', obligatoire: true },
-      { id: 'b2', label: 'استغلال الشكل (ب) + استنتاج جزئي', obligatoire: true },
-      { id: 'b3', label: 'الربط: تأكيد الفرضية الصحيحة ونفي الأخرى بالدليل', obligatoire: true },
-      {
-        id: 'b4',
-        label: 'دمج الشكلين (أ) و(ب) في فقرة واحدة بلا استنتاج جزئي',
-        obligatoire: false,
-        feedback: 'في شبكة ONEC، يُستغلّ كلّ شكل منفردًا باستنتاج جزئي قبل الربط!',
-      },
-      {
-        id: 'b5',
-        label: 'الاكتفاء بعبارة «إذن الفرضية (ف1) صحيحة» دون نفي الأخرى',
-        obligatoire: false,
-        feedback: 'نسيان نفي الفرضية الأخرى بالدليل يُفقد 0.50 ن في الباك!',
-      },
+      { id: 'b1', label: 'استغلال (أ) منفردًا + استنتاج، ثمّ (ب) منفردًا + استنتاج', obligatoire: true },
+      { id: 'b2', label: 'الربط: تأكيد الفرضية الصحيحة + نفي الأخرى بالدليل', obligatoire: true },
+      { id: 'b3', label: 'دمج الشكلين معًا دون استنتاج جزئي لكلّ شكل', obligatoire: false, feedback: 'في شبكة ONEC، يُستغلّ كلّ شكل منفردًا باستنتاج جزئي قبل الربط!' },
     ],
     amorces: [
-      { texte: 'استغلال الشكل (أ): في الدم يزيل Anti-Aβ صفائح Aβ بنسبة 100%، بينما في المخ...', correct: true },
-      {
-        texte: 'نؤكّد صحّة الفرضية (ف1) لأنّ ATV-Aβ يعبر جدار الوعاء الدموي نحو المخ...',
-        correct: false,
-        feedback: 'بدأتَ بالحكم النهائي قبل استغلال الشكلين (أ) و(ب)!',
-      },
-      {
-        texte: 'يُظهر الشكلان (أ) و(ب) معًا أنّ الأجسام المضادّة فعّالة ضدّ مرض ألزهايمر...',
-        correct: false,
-        feedback: 'دمجتَ الشكلين في جملة عامة دون فصل ولا أرقام.',
-      },
+      { texte: 'استغلال الشكل (أ): ... نستنتج ... ثمّ الشكل (ب): ...', correct: true },
+      { texte: 'من الشكلين معًا نلاحظ... إذن الفرضية (ف1) صحيحة.', correct: false, feedback: 'دمجتَ الشكلين وحكمتَ قبل الاستنتاج الجزئي لكلّ شكل!' },
+      { texte: 'LTc تقتل الخلايا السرطانية بالبرفورين...', correct: false, feedback: 'هذا من الدرس؛ التعليمة تطلب المصادقة بالدليل من الشكلين.' },
     ],
-    regleOr: '«صادق على» = كلّ شكل باستنتاج جزئي ← ربط ← تأكيد ونفي بالدليل.',
+    regleOr: 'سطّر كلّ متطلّب في التعليمة قبل أن تكتب حرفًا واحدًا',
+    strict: {
+      requiredGroups: [
+        { id: 'exploiter', labelAr: 'الفعل الإجرائي «باستغلال»', planStepAr: 'استغلال (أ) منفردًا + استنتاج، ثمّ (ب) منفردًا + استنتاج', tokenIds: ['باستغلال'] },
+        { id: 'valider', labelAr: 'الفعل الإجرائي «صادق»', planStepAr: 'الربط: تأكيد الفرضية الصحيحة + نفي الأخرى بالدليل', tokenIds: ['صادق'] },
+      ],
+      toleratedTokenIds: ['الشكلين', '(أ)', 'و(ب)', 'على', 'صحّة', 'إحدى', 'الفرضيتين'],
+    },
+    segments: [
+      { id: 's1', texte: 'باستغلال الشكلين (أ) و(ب)', type: 'trigger', plan: 'استغلال (أ) منفردًا + استنتاج، ثمّ (ب) منفردًا + استنتاج' },
+      { id: 's2', texte: ' من الوثيقة (2)، ', type: 'plain' },
+      { id: 's3', texte: 'صادق على صحّة إحدى الفرضيتين', type: 'trigger', plan: 'الربط: تأكيد الفرضية الصحيحة + نفي الأخرى بالدليل' },
+      { id: 's4', texte: ' المقترحتين لتفسير إفلات الخلايا السرطانية من ', type: 'plain' },
+      { id: 's5', texte: 'الجهاز المناعي', type: 'distractor', plan: 'كلمة سياق عامة' },
+      { id: 's6', texte: '.', type: 'plain' },
+    ],
+    copiePiegee: 'من الشكلين (أ) و(ب) معًا نلاحظ عدم تدمير الخلايا السرطانية رغم وجود LTc بسبب نقص تعبير جزيئات CMH I على غشائها، إذن الفرضية (ف1) صحيحة.',
+    questionPiege: 'هذه الإجابة صحيحة علميًا 100% — هل يأخذ صاحبها العلامة الكاملة في الباك؟',
+    choixPiege: [
+      { id: 'c1', texte: 'يأخذ 2/2 لأنّه توصّل إلى الفرضية الصحيحة (ف1) وذكر جزيئات CMH I', correct: false, feedback: 'خطأ: الوصول للفرضية الصحيحة لا يعني 2/2؛ الشكل المنهجي مطلوب أيضًا.' },
+      { id: 'c2', texte: 'يخسر النقطة فقط لأنّه لم يرسم مخطّطًا للبرفورين', correct: false, feedback: 'خطأ: لا رسم مطلوبًا هنا؛ الخسارة في دمج الشكلين وعدم نفي (ف2).' },
+      { id: 'c3', texte: 'يخسر نقاطًا — دمج الشكلين معًا دون استنتاج جزئي لكلّ شكل، وأكّد (ف1) دون نفي (ف2) بالدليل', correct: true, feedback: 'صحيح: شكلان = استنتاج جزئي لكلّ شكل، ثمّ تأكيد الصحيحة ونفي الأخرى بالدليل.' },
+    ],
+    feedbackPiege: 'دمج الشكلين معًا دون استنتاج جزئي لكلّ شكل، وأكّد (ف1) دون نفي (ف2) بالدليل — المصادقة تُبنى شكلًا شكلًا ثمّ تُربط وتُحكَم.',
   },
 ];
 
@@ -2621,6 +2684,10 @@ export interface ChoixPoches {
   jetons: readonly string[];
   blocs: readonly string[];
   amorceIdx: number | null;
+  /** Refonte: ids des segments surlignes (etape 1). */
+  segmentsSurlignes?: readonly string[];
+  /** Refonte: id du choix retenu pour le piege de la copie (etape 2). */
+  choixPiegeId?: string | null;
 }
 
 export interface DetailPoches {
@@ -2638,6 +2705,8 @@ export interface ResultatPoches {
   erreursPrecises: string[];
   manquants: string[];
   decoratifs: string[];
+  strict?: StrictScoreResult;
+  maxScore?: number;
 }
 
 export function evaluerJetonsPoches(defi: DefiPochesV2, selection: readonly string[]): { ok: boolean; manquants: string[]; decoratifs: string[] } {
@@ -2648,7 +2717,112 @@ export function evaluerJetonsPoches(defi: DefiPochesV2, selection: readonly stri
   return { ok: manquants.length === 0 && decoratifs.length === 0, manquants, decoratifs };
 }
 
+/** Lignes du plan live, dans l'ordre de la consigne, pour les triggers surlignes. */
+export function lignesPlanSurlignage(defi: DefiPochesV2, segmentsSurlignes: readonly string[]): string[] {
+  const sel = new Set(segmentsSurlignes);
+  return (defi.segments ?? [])
+    .filter((seg) => seg.type === 'trigger' && sel.has(seg.id) && seg.plan)
+    .map((seg, i) => `${i + 1}) ${seg.plan}`);
+}
+
+export function buildApercuPlanSurlignage(defi: DefiPochesV2, segmentsSurlignes: readonly string[]): string {
+  const lignes = lignesPlanSurlignage(defi, segmentsSurlignes);
+  return lignes.length > 0 ? lignes.join(' ') : '[؟]';
+}
+
+export function consigneContinue(defi: DefiPochesV2): string {
+  if (defi.segments?.length) return defi.segments.map((s) => s.texte).join('');
+  return defi.consigneJetons.join(' ');
+}
+
+export function specStrictDeDefi(defi: DefiPochesV2): StrictSpec {
+  if (defi.strict) return defi.strict;
+  const groups = (defi.segments ?? [])
+    .filter((s) => s.type === 'trigger' && !s.optionnel)
+    .map((s) => ({
+      id: s.id,
+      labelAr: s.texte.trim(),
+      planStepAr: s.plan ?? '',
+      tokenIds: s.texte.trim().split(/\s+/).filter((w) => w.length > 0),
+    }));
+  return { requiredGroups: groups, toleratedTokenIds: [...defi.optionalContextTokens] };
+}
+
+export function evaluerDefiPochesSurlignage(defi: DefiPochesV2, choix: ChoixPoches): ResultatPoches {
+  const selectionEstTokens = (choix.segmentsSurlignes ?? []).some((t) => defi.consigneJetons.includes(t));
+  if (defi.strict || selectionEstTokens) {
+    const specStrict = specStrictDeDefi(defi);
+    const selTokens = [...(choix.segmentsSurlignes ?? [])];
+    const choixPiegeS = (defi.choixPiege ?? []).find((c) => c.id === choix.choixPiegeId);
+    const etape2OkS = Boolean(choixPiegeS?.correct);
+    const strict = noterStrict(specStrict, selTokens, etape2OkS);
+    const groupesById = new Map(specStrict.requiredGroups.map((g) => [g.id, g]));
+    const manquantsS = strict.groupesManques.map((id) => groupesById.get(id)?.labelAr ?? id);
+    const erreursS: string[] = [];
+    if (strict.groupesManques.length > 0) {
+      erreursS.push(`نسيتَ ${manquantsS.join('، ')} ← ضاع نصف السؤال!`);
+    }
+    if (strict.noiseTokenIds.length > 0) {
+      erreursS.push(`سطّرتَ «${strict.noiseTokenIds.join('، ')}» وهو ليس خطوة مطلوبة في التعليمة.`);
+    }
+    if (!etape2OkS && choixPiegeS) erreursS.push(choixPiegeS.feedback ?? defi.feedbackPiege ?? '');
+    const msg1S = erreursS.length > 0 ? erreursS.join(' ') : 'كلّ المتطلّبات مسطّرة وبلا زيادة.';
+    const msg2S = etape2OkS
+      ? 'كشفتَ الفخّ: الورقة مهما صحّت علميًا تخسر نقاطها إن خالفت شكل التعليمة.'
+      : choixPiegeS?.feedback ?? defi.feedbackPiege ?? 'راجع ورقة التلميذ: ما المطلوب شكليًا في هذه التعليمة؟';
+    return {
+      score: strict.scoreTotal,
+      maxScore: strict.maxTotal,
+      ok: strict.isMastered,
+      strict,
+      details: [
+        { etape: '① التسطير', points: strict.scoreEtape1, max: strict.maxEtape1, ok: strict.scoreEtape1 === strict.maxEtape1, message: msg1S },
+        { etape: '② كشف فخّ الورقة', points: strict.scoreEtape2, max: strict.maxEtape2, ok: etape2OkS, message: msg2S },
+      ],
+      erreursPrecises: erreursS,
+      manquants: manquantsS,
+      decoratifs: strict.noiseTokenIds,
+    };
+  }
+  const sel = new Set(choix.segmentsSurlignes ?? []);
+  const segs = defi.segments ?? [];
+  const manquantsSegs = segs.filter((s) => s.type === 'trigger' && !s.optionnel && !sel.has(s.id));
+  const distracteursSegs = segs.filter((s) => s.type === 'distractor' && sel.has(s.id));
+  const etape1Ok = manquantsSegs.length === 0 && distracteursSegs.length === 0;
+  const erreursPrecises: string[] = [];
+  let msg1 = 'كلّ المتطلّبات مسطّرة وبلا زيادة.';
+  if (!etape1Ok) {
+    const parties: string[] = [];
+    for (const m of manquantsSegs) parties.push(`نسيتَ «${m.texte.trim()}» ← ضاع نصف السؤال!`);
+    for (const d of distracteursSegs) parties.push(`سطّرتَ «${d.texte.trim()}» وهو ليس خطوة مطلوبة في التعليمة.`);
+    msg1 = parties.join(' ');
+    erreursPrecises.push(msg1);
+  }
+  const choixPiege = (defi.choixPiege ?? []).find((c) => c.id === choix.choixPiegeId);
+  const etape2Ok = Boolean(choixPiege?.correct);
+  const msg2 = etape2Ok
+    ? 'كشفتَ الفخّ: الورقة مهما صحّت علميًا تخسر نقاطها إن خالفت شكل التعليمة.'
+    : choixPiege?.feedback ?? defi.feedbackPiege ?? 'راجع ورقة التلميذ: ما المطلوب شكليًا في هذه التعليمة؟';
+  if (!etape2Ok && choixPiege) erreursPrecises.push(msg2);
+  const details: DetailPoches[] = [
+    { etape: '① التسطير', points: etape1Ok ? 1.0 : 0, max: 1.0, ok: etape1Ok, message: msg1 },
+    { etape: '② كشف فخّ الورقة', points: etape2Ok ? 1.0 : 0, max: 1.0, ok: etape2Ok, message: msg2 },
+  ];
+  const score = Number(details.reduce((s, d) => s + d.points, 0).toFixed(2));
+  return {
+    score,
+    ok: score >= 2,
+    details,
+    erreursPrecises,
+    manquants: manquantsSegs.map((s) => s.texte.trim()),
+    decoratifs: distracteursSegs.map((s) => s.texte.trim()),
+  };
+}
+
 export function evaluerDefiPoches(defi: DefiPochesV2, choix: ChoixPoches): ResultatPoches {
+  if (defi.segments?.length && (choix.segmentsSurlignes !== undefined || choix.choixPiegeId !== undefined)) {
+    return evaluerDefiPochesSurlignage(defi, choix);
+  }
   const erreursPrecises: string[] = [];
   const details: DetailPoches[] = [];
 
@@ -2693,6 +2867,9 @@ export function evaluerDefiPoches(defi: DefiPochesV2, choix: ChoixPoches): Resul
 }
 
 export function buildApercuPlan(defi: DefiPochesV2, choix: ChoixPoches): string {
+  if (defi.segments?.length && choix.segmentsSurlignes !== undefined) {
+    return `✍️ خطّة ورقتك في الباك: ${buildApercuPlanSurlignage(defi, choix.segmentsSurlignes)}`;
+  }
   const blocsCoche = defi.blocs.filter((b) => choix.blocs.includes(b.id));
   const lignes = blocsCoche.length > 0 ? blocsCoche.map((b, i) => `${i + 1}) ${b.label}`).join(' ') : '[؟]';
   const amorce = choix.amorceIdx !== null ? defi.amorces[choix.amorceIdx]?.texte ?? '[؟]' : '[؟]';

@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { Etat } from '../../types';
 import { etatDepuisFichier, lireSauvegarde } from '../backup';
 import { memoriserValeur, reinitialiserEtatPerime } from '../coherenceStockage';

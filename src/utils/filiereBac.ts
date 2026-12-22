@@ -1,6 +1,9 @@
 // إعدادات شعبة البكالوريا (علوم تجريبية / رياضيات) المستخدمة في إعدادات المسار فقط.
 
+/** قيمة الإعداد التاريخية (توافق مع الإصدارات القديمة). */
 export type FiliereBac = 'se' | 'math';
+/** القيمة القانونية الموحدة للأصول/الحزم/المانيفست. */
+export type FiliereBacAsset = 'se' | 'm';
 
 export interface ConfigFiliereBac {
   id: FiliereBac;
@@ -41,11 +44,27 @@ export const FILIERES_BAC: Record<FiliereBac, ConfigFiliereBac> = {
   },
 };
 
+/** يطبع القيم القديمة ('m') والجديدة ('math') إلى قيمة الإعداد القانونية. */
+export function normaliserFiliereBac(raw: unknown): FiliereBac {
+  if (raw === 'math' || raw === 'm') return 'math';
+  return 'se';
+}
+
+/** تحويل موحّد نحو تمثيل الأصول/الحزم/المانيفست ('se' | 'm'). */
+export function toBacAssetFiliere(f: FiliereBac | FiliereBacAsset | string | null | undefined): FiliereBacAsset {
+  if (f === 'math' || f === 'm') return 'm';
+  return 'se';
+}
+
+/** تحويل تمثيل الأصول ('m') إلى قيمة الإعداد ('math') عند الحاجة. */
+export function fromBacAssetFiliere(f: FiliereBacAsset | string | null | undefined): FiliereBac {
+  return normaliserFiliereBac(f);
+}
+
 export function chargerFiliereBac(): FiliereBac {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return 'se';
-    const raw = window.localStorage.getItem(CLE_STOCKAGE_FILIERE);
-    return raw === 'math' ? 'math' : 'se';
+    return normaliserFiliereBac(window.localStorage.getItem(CLE_STOCKAGE_FILIERE));
   } catch {
     return 'se';
   }

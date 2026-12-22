@@ -375,9 +375,21 @@ self.addEventListener('fetch', event => {
     }
     return;
   }
-  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === INDEX)) {
-    event.respondWith(caches.open(CACHE).then(cache => cache.match(INDEX)).then(res => res || fetch(request)));
-    return;
+  if (request.mode === 'navigate') {
+    const isLeconHtml = /^\/lecons\/[a-zA-Z0-9_.-]+\.html$/.test(url.pathname);
+    const isBoussole = BOUSSOLE.includes(url.pathname);
+    if (!isLeconHtml && !isBoussole) {
+      event.respondWith((async () => {
+        const cache = await caches.open(CACHE);
+        const cached = await cache.match(INDEX, { ignoreVary: true });
+        try {
+          return await fetch(request);
+        } catch {
+          return cached || new Response('Ressource indisponible hors ligne', { status: 503, statusText: 'Unavailable Offline' });
+        }
+      })());
+      return;
+    }
   }
   // Seuls les fichiers publics de l'application sont mis en cache, jamais une API ou une vidéo.
   // Les illustrations WebP et les MP3 du المرشد sont explicitement autorisés ici, mais absents

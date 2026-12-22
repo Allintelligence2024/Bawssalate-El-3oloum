@@ -2520,6 +2520,12 @@ html[data-taille='l'] .app-top-header button {
 }
 
 /* ── موجة صوتية بسيطة بـ 3 أشرطة (المُلخّص الصوتي) — صفر SVG، متوافقة مع reduced-motion ── */
+/* Performance: skip layout/paint for long off-screen list items (Android WebView) */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
 @keyframes studioWavePulse {
   0%, 100% { transform: scaleY(0.35); opacity: 0.65; }
   50% { transform: scaleY(1); opacity: 1; }

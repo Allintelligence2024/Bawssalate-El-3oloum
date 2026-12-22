@@ -60,6 +60,7 @@ import {
   remonterEnHaut,
 } from './utils/navigationHelpers';
 import { cloreErreursParRemediation, type CompetenceONEC } from './utils/errorLog';
+import { recordMistake, saveLastResumeState } from './utils/errorSrs';
 import { resoudreCibleCompetenceONEC } from './engine/coach/routageCompetences';
 import type { MouleSqueletteId } from './data/methodologie/academie8Min';
 import Principal from './components/Principal';
@@ -108,6 +109,10 @@ const Module3Poches = lazyAvecReessai(
   () => import('./components/methodologie/Module3Poches'),
 );
 const ModalPassBac = lazyAvecReessai(() => import('./components/ModalPassBac'));
+const BetaAdminDashboard = lazyAvecReessai(() => import('./components/admin/BetaAdminDashboard'));
+import BetaOnboardingGate from './components/beta/BetaOnboardingGate';
+import BetaFeedbackButton from './components/beta/BetaFeedbackButton';
+import { betaModeEnabled, chargerProfilBeta, initBetaLifecycle, trackBetaEvent, flushBetaTelemetry } from './utils/betaTelemetry';
 import {
   abonnerDemandePassBac,
   abonnerPassBac,
@@ -384,6 +389,9 @@ function AppInterne() {
     }
   };
   const [consentementOuvert, setConsentementOuvert] = useState<boolean>(() => doitAfficherConsentement());
+  const [betaProfilOk, setBetaProfilOk] = useState<boolean>(() => !betaModeEnabled() || chargerProfilBeta() !== null);
+  const betaGateOuvert = betaModeEnabled() && !betaProfilOk;
+  const adminBetaDemande = (() => { try { const u = new URL(window.location.href); return u.searchParams.get('admin') === 'beta' || u.hash === '#/beta-admin'; } catch { return false; } })();
   const [passBac, setPassBac] = useState<PassBacEtat>(() => chargerPassBac());
   const [modalPassBac, setModalPassBac] = useState<RaisonPassBac | null>(null);
   const passActif = passBac.actif;
@@ -391,6 +399,7 @@ function AppInterne() {
 
   useEffect(() => {
     initTelemetryLifecycle();
+    initBetaLifecycle();
   }, []);
 
   useEffect(() => {
@@ -474,6 +483,10 @@ function AppInterne() {
   // s'ouvre uniquement sur demande (`demandeCompte`). `sessionOuverte` ne sert plus qu'à
   // savoir s'il faut demander le consentement de synchronisation.
   // السمة: داكن أو فاتح — يُحفظ في localStorage
+  useEffect(() => {
+    if (betaModeEnabled() && betaProfilOk) trackBetaEvent('screen_view', { onglet: onglet ?? '', mode: mode?.type ?? '' }, onglet);
+  }, [onglet, mode, betaProfilOk]);
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window === 'undefined') return 'light';
     try { return localStorage.getItem('kunz_theme') === 'dark' ? 'dark' : 'light'; }
@@ -947,6 +960,15 @@ function AppInterne() {
     setGlossaireOuvert(false);
     setMode(null);
     if (cible.kind === 'methodo') {
+      try {
+        saveLastResumeState({
+          kind: 'station',
+          label: `محطة · ${cible.station}`,
+          stationKey: cible.station,
+        });
+      } catch {
+        // no-op
+      }
       setStationMethodoCible(cible.station);
       setMouleSqueletteCible(cible.mouleInitial);
       setOnglet('tadarobati');
@@ -1761,8 +1783,30 @@ function AppInterne() {
       return (
         <DefiDocumentBac
           uniteInitiale={mode.uniteId}
-          onTerminer={() => {
+          onTerminer={(resultat) => {
             coach.signalerTravailEffectue();
+            try {
+              saveLastResumeState({
+                kind: 'chaine',
+                label: `تحدّي الوثيقة${mode.uniteId ? ` · ${mode.uniteId.toUpperCase()}` : ''}`,
+                unitId: mode.uniteId,
+              });
+              if (resultat && resultat.total > 0 && resultat.score < resultat.total) {
+                recordMistake({
+                  id: `docbac:${resultat.defiId}`,
+                  source: 'doc_bac',
+                  unitId: mode.uniteId,
+                  titleAr: 'تحدّي الوثيقة (باك)',
+                  mistakeSummaryAr: `نتيجة ${resultat.score}/${resultat.total} — تعثّر في قراءة الوثيقة أو الصياغة.`,
+                  correctRuleAr: 'اقرأ الفعل بدقة ← استخرج المؤشّر من الوثيقة ← صياغة علمية في 3 خطوات.',
+                  questionPromptAr: 'ما الترتيب الصحيح لحلّ تحدّي الوثيقة؟',
+                  options: ['الفعل ← المؤشّر ← صياغة علمية', 'أكتب مباشرة دون الرجوع للوثيقة'],
+                  correctIndex: 0,
+                });
+              }
+            } catch {
+              // no-op
+            }
             setEtat((prev) => {
               const auj = aujourdhui();
               const journal = prev.journal.includes(auj) ? prev.journal : [...prev.journal, auj];
@@ -1931,7 +1975,18 @@ function AppInterne() {
       )}
 
       {/* نافذة الخصوصية والموافقة عند التشغيل الأوّل فقط (`kunz_consent_v1`) */}
-      {pret && consentementOuvert && (
+      {betaGateOuvert && (
+        <BetaOnboardingGate onValider={() => { setBetaProfilOk(true); void flushBetaTelemetry(); }} />
+      )}
+      {adminBetaDemande && (
+        <div className="fixed inset-0 z-[140] overflow-y-auto bg-[var(--studio-canvas)]" dir="ltr">
+          <Suspense fallback={<ChargementEcran />}>
+            <BetaAdminDashboard />
+          </Suspense>
+        </div>
+      )}
+      {betaProfilOk && <BetaFeedbackButton />}
+      {pret && consentementOuvert && !betaGateOuvert && (
         <ConsentementModal
           ouvert={consentementOuvert}
           onValider={() => setConsentementOuvert(false)}
@@ -2019,6 +2074,9 @@ function AppInterne() {
           onLancerRecommandation={onLancerRecommandationCoach}
           onIgnorerRecommandation={coach.ignorerRecommandation}
           onLancerCibleBoussole={ouvrirCibleBoussole}
+          onOuvrirStationMethode={(station) => {
+            ouvrirCibleBoussole({ kind: 'methodo', station } as Parameters<typeof ouvrirCibleBoussole>[0]);
+          }}
         />
       )}
       {pret && onglet === 'masari' && (
