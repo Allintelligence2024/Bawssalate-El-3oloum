@@ -194,12 +194,9 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
       className={compacte ? 'rounded-2xl border border-line p-3' : 'card p-4'}
     >
       <p className="eyebrow">وثائق الدرس ومخططاته</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-mute">
-        صور محوّلة إلى WebP، محمّلة عند الحاجة فقط — اضغط على الصورة لتكبيرها (Esc للإغلاق) — في انتظار مراجعة أستاذ.
-      </p>
       {contientSchemaCree && (
         <p className="mt-1 text-[11px] leading-relaxed text-mute">
-          المخططات المُعادة الرسم: كل الأرقام والوحدات والعناوين مكتوبة داخل التطبيق باتجاه عربي سليم، ولا يوجد أي نص مولّد داخل الصورة.
+          اضغط على الأرقام لاستكشاف البيانات أو استعمل زرّ «إخفاء الأرقام · اختبر نفسك» للمراجعة السريعة.
         </p>
       )}
       {etat === 'erreur' && (
@@ -248,15 +245,10 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
                   aria-label={`تكبير الصورة: ${illustration.titreAr}`}
                   className="rounded-lg border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-forest hover:bg-sage-soft"
                 >
-                  تكبير الصورة
+                  🔍 تكبير
                 </button>
               </div>
             </figcaption>
-            {illustration.statut === 'a_valider_enseignant' && (
-              <p className="border-t border-line bg-sage-soft px-3 py-1.5 text-[10px] font-bold text-forest">
-                في انتظار مراجعة أستاذ · لم يُعتمد بعد
-              </p>
-            )}
           </figure>
         ))}
       </div>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تجربة جاغندورف (1966)</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: flex; gap: 8px; margin-bottom: 10px; }
+    .sim-btn { flex: 1; min-height: 38px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.88rem; }
+    .kv { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+    .alert-note { background: var(--honey); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--honey-ink); font-size: 0.82rem; margin-top: 8px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الثاني: التحوّلات الطاقوية • الوحدة 6: التركيب الضوئي</p>
+    <h1>تجربة جاغندورف (1966)</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> إثبات أنّ تدرّج تركيز البروتونات (<bdi dir="ltr">ΔpH</bdi>) عبر غشاء التيلاكويد هو المحرّك المباشر لتركيب <bdi dir="ltr">ATP</bdi>.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>يتشكّل جزيء <bdi dir="ltr">ATP</bdi> خلال المرحلة الكيميوضوئية في وجود الضوء. لكن هل يركّب الضوء جزيئات <bdi dir="ltr">ATP</bdi> بشكل مباشر أم عبر آلية وسيطة؟</p>
+    <p><strong>الإشكالية:</strong> ما الشرط الفيزيائي المباشر الضروري لفسفرة <bdi dir="ltr">ADP + Pi</bdi> إلى <bdi dir="ltr">ATP</bdi> على مستوى الكرية المذنّبة (<bdi dir="ltr">ATP synthase</bdi>)؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (نتائج تجربة جاغندورف في الظلام التام)</h3>
+      <p>وُضعت تيلاكويدات معزولة في الظلام داخل وسط حامضي (<bdi dir="ltr">pH = 4</bdi>) حتى توازن تجويفها مع الوسط. ثم نُقلت فجأةً في <strong>الظلام التام</strong> إلى وسط قاعدي (<bdi dir="ltr">pH = 8</bdi>) يحتوي على <bdi dir="ltr">ADP + Pi</bdi>، فسُجِّل تركيب كمّية معتبرة من <bdi dir="ltr">ATP</bdi> رغم غياب الضوء كليًا. عند تساوي <bdi dir="ltr">pH</bdi> الوسطين لم يتشكّل <bdi dir="ltr">ATP</bdi>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الكيمياؤسموزية)</h3>
+      <p>يؤدّي الفارق <bdi dir="ltr">ΔpH = 4</bdi> (تركيز عالٍ لـ <bdi dir="ltr">H⁺</bdi> داخل التجويف ومنخفض خارجه) إلى خروج سيل من البروتونات <bdi dir="ltr">H⁺</bdi> وفق تدرّج التركيز عبر قناة <strong>الكرية المذنّبة</strong> (<bdi dir="ltr">ATP synthase</bdi>)، فتتحرّر طاقة تحفّز فسفرة <bdi dir="ltr">ADP + Pi → ATP</bdi>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>تدرّج تركيز البروتونات <bdi dir="ltr">H⁺</bdi> (<bdi dir="ltr">ΔpH</bdi>) هو الشرط المباشر لتركيب <bdi dir="ltr">ATP</bdi>؛ ودور الضوء في الخلية هو إنشاء هذا التدرّج فقط (بالتحلّل الضوئي للماء وضخّ <bdi dir="ltr">H⁺</bdi> عبر النواقل).</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: مختبر تركيب ATP في الظلام</h2>
+    <div class="sim-box">
+      <div class="sim-buttons">
+        <button type="button" class="sim-btn" id="btnLum" aria-pressed="true" onclick="toggleLum()">pH التجويف: 4 (حامضي)</button>
+        <button type="button" class="sim-btn" id="btnExt" aria-pressed="true" onclick="toggleExt()">pH الوسط الخارجي: 8 (قاعدي)</button>
+      </div>
+      <div class="sim-buttons">
+        <button type="button" class="sim-btn" id="btnAdp" aria-pressed="true" onclick="toggleAdp()">توفّر ADP + Pi: نعم</button>
+      </div>
+      <div class="panel" id="jagOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>خلال التركيب الضوئي، يتم تركيب <bdi dir="ltr">ATP</bdi> على مستوى أغشية التيلاكويد في وجود الضوء. فهل يتدخّل الضوء مباشرةً في فسفرة <bdi dir="ltr">ADP</bdi> أم بطريقة غير مباشرة؟</p>
+      <h4>العرض</h4>
+      <p>سمحت تجربة جاغندورف بإنشاء فرق حموضة اصطناعي (<bdi dir="ltr">pH = 4</bdi> داخل التجويف و<bdi dir="ltr">pH = 8</bdi> خارجه) في الظلام التام وبوجود <bdi dir="ltr">ADP + Pi</bdi>، فأدّى ذلك إلى تركيب <bdi dir="ltr">ATP</bdi>. يفسَّر ذلك باندفاع البروتونات <bdi dir="ltr">H⁺</bdi> من التجويف نحو الوسط الخارجي عبر الكرية المذنّبة (<bdi dir="ltr">ATP synthase</bdi>)، مما يوفّر الطاقة اللازمة لتفاعل <bdi dir="ltr">ADP + Pi → ATP</bdi>. وعند انعدام هذا التدرّج أو غياب <bdi dir="ltr">ADP + Pi</bdi> يتوقّف التركيب.</p>
+      <h4>خاتمة</h4>
+      <p>المحرّك المباشر لتركيب <bdi dir="ltr">ATP</bdi> هو تدرّج تركيز البروتونات عبر غشاء التيلاكويد، لا الضوء مباشرةً.</p>
+    </div>
+  </section>
+
+  <script>
+    let lumPh = 4; let extPh = 8; let hasAdp = true;
+    function render() {
+      const bL = document.getElementById('btnLum');
+      const bE = document.getElementById('btnExt');
+      const bA = document.getElementById('btnAdp');
+      bL.textContent = 'pH التجويف: ' + lumPh + (lumPh === 4 ? ' (حامضي)' : ' (قاعدي)');
+      bL.setAttribute('aria-pressed', lumPh === 4 ? 'true' : 'false');
+      bE.textContent = 'pH الوسط الخارجي: ' + extPh + (extPh === 8 ? ' (قاعدي)' : ' (حامضي)');
+      bE.setAttribute('aria-pressed', extPh === 8 ? 'true' : 'false');
+      bA.textContent = 'توفّر ADP + Pi: ' + (hasAdp ? 'نعم' : 'لا');
+      bA.setAttribute('aria-pressed', hasAdp ? 'true' : 'false');
+      const delta = extPh - lumPh;
+      const ok = delta > 0 && hasAdp;
+      document.getElementById('jagOut').innerHTML =
+        '<div class="kv"><span>تدرّج البروتونات (<bdi dir="ltr">ΔpH</bdi>)</span><span><bdi dir="ltr">' + (delta > 0 ? '+' + delta : delta) + '</bdi></span></div>' +
+        '<div class="kv"><span>خروج H⁺ عبر الكرية المذنّبة</span><span>' + (delta > 0 ? 'نعم (وفق التدرّج)' : 'لا') + '</span></div>' +
+        '<div class="kv"><span>تركيب ATP في الظلام</span><span>' + (ok ? '✓ نعم — فسفرة نشطة' : '✕ لا — يتوقّف التركيب') + '</span></div>' +
+        '<div class="alert-note">' + (ok ? 'وجود تدرّج ΔpH = 4 مع ADP + Pi يكفي لتشغيل ATP synthase دون ضوء.' : (!hasAdp ? 'رغم وجود التدرّج، غياب الركيزتَين ADP + Pi يمنع تشكّل ATP.' : 'لا يوجد تدرّج موجب من التجويف نحو الخارج، فلا تخرج H⁺ عبر الكرية المذنّبة.')) + '</div>';
+    }
+    function toggleLum() { lumPh = lumPh === 4 ? 8 : 4; render(); }
+    function toggleExt() { extPh = extPh === 8 ? 4 : 8; render(); }
+    function toggleAdp() { hasAdp = !hasAdp; render(); }
+    render();
+  </script>
+</body>
+</html>

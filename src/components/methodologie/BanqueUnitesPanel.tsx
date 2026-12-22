@@ -59,15 +59,15 @@ export default function BanqueUnitesPanel({ onFermer }: Props) {
 
   if (defiActif) {
     if (defiActif.engine === 'poches') {
-      return <Module3Poches onQuitter={fermerDefi} customDefis={[defiActif.defi]} onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
+      return <Module3Poches onQuitter={fermerDefi} customDefis={[defiActif.defi]} skipIntro onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
     }
     if (defiActif.engine === 'squelette') {
-      return <ModuleSquelette3Unites onQuitter={fermerDefi} customDefis={[defiActif.defi]} onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
+      return <ModuleSquelette3Unites onQuitter={fermerDefi} customDefis={[defiActif.defi]} skipIntro onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
     }
     if (defiActif.engine === 'stylo') {
-      return <ModuleStyloRouge onQuitter={fermerDefi} customDefis={[defiActif.defi]} onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
+      return <ModuleStyloRouge onQuitter={fermerDefi} customDefis={[defiActif.defi]} skipIntro onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
     }
-    return <ModuleTexteEtSchema onQuitter={fermerDefi} customDefis={[defiActif.defi]} onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
+    return <ModuleTexteEtSchema onQuitter={fermerDefi} customDefis={[defiActif.defi]} skipIntro onExitCustom={fermerDefi} onCustomDefiComplete={terminerDefi} />;
   }
 
   return (
@@ -77,7 +77,7 @@ export default function BanqueUnitesPanel({ onFermer }: Props) {
           <div className="space-y-1">
             <p className="text-[11px] font-black text-[var(--studio-ink-muted)]">مسار إضافي هادئ</p>
             <h2 className="font-naskh text-lg font-black text-[var(--studio-ink)]">تدرّب أكثر حسب وحدتك</h2>
-            <p className="text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">اختر المجال ثمّ وحدتك وتمرّن في دقيقتين بنفس الطريقة.</p>
+            <p className="text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">10 تحدّيات لكل وحدة (111 تحدّي) — بنفس محرّكات المحطّات.</p>
           </div>
           <button type="button" data-testid="banque-close-btn" onClick={() => { sonClic(); onFermer(); }} className="studio-btn-quiet min-h-[44px] px-3 text-xs">رجوع</button>
         </div>
@@ -100,12 +100,6 @@ export default function BanqueUnitesPanel({ onFermer }: Props) {
             );
           })}
         </div>
-
-        {domaineId === 'd3' && (
-          <p data-testid="banque-d3-note" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-bold leading-relaxed text-amber-800 dark:text-amber-200">
-            وحدات التكتونية مبرمجة في الاختبارات الفصلية وأرشيف الأفكار.
-          </p>
-        )}
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="الوحدات">
           {unitesDomaine.map((u) => {

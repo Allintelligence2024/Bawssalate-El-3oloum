@@ -97,7 +97,7 @@ describe('DefiChaineMecanismes — verdict, retry, SRS', () => {
     expect(validateBtn().disabled).toBe(false);
     click(validateBtn());
     expect(document.body.textContent).toContain('فكرة الباك');
-    expect(document.body.textContent).toContain(chain.bacIdea);
+    expect(document.body.textContent).toContain(chain.bacIdea.replace(/<[^>]+>/g, ''));
   });
 });
 

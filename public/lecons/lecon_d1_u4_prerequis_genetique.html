@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>متطلبات سابقة في علم الوراثة</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    ul { margin: 6px 0; padding-right: 20px; font-size: 0.9rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .sim-btn { min-height: 40px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 800; font-size: 0.84rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.88rem; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sage); border: 1px solid var(--line); font-weight: 800; color: var(--ink); font-size: 0.82rem; margin-bottom: 6px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الأول: التخصص الوظيفي للبروتينات • الوحدة 4: الدفاع عن الذات (مكتسبات قبلية)</p>
+    <h1>متطلبات سابقة في علم الوراثة</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> التمييز بين المورّثة والأليل، النمط الوراثي والظاهري، والسيادة التامة مقابل تساوي السيادة لفهم <bdi dir="ltr">ABO</bdi> و<bdi dir="ltr">CMH</bdi>.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>يحتاج فهم تنوّع الزمر الدموية <bdi dir="ltr">ABO</bdi> والهوية البيولوجية <bdi dir="ltr">CMH / HLA</bdi> في البكالوريا إلى إتقان مفاهيم أساسية من السنة الثانية ثانوي حول الصبغيات والأليلات.</p>
+    <p><strong>الإشكالية:</strong> كيف يُنتج اجتماع أليلين متقابلين على صبغيين متماثلين أنماطًا ظاهرية مختلفة (سيادة تامة أو تساوي السيادة)؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (مقارنة أنماط وراثية في نظام <bdi dir="ltr">ABO</bdi>)</h3>
+      <p>يحمل فرد نمطه الوراثي <bdi dir="ltr">Iᴬ // iᴼ</bdi> زمرة دموية <bdi dir="ltr">[A]</bdi> فقط، بينما يحمل فرد نمطه الوراثي <bdi dir="ltr">Iᴬ // Iᴮ</bdi> زمرة دموية <bdi dir="ltr">[AB]</bdi> حيث يظهر المستضدّان <bdi dir="ltr">A</bdi> و<bdi dir="ltr">B</bdi> معًا.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (المفاهيم الأساسية)</h3>
+      <ul>
+        <li><strong>المورّثة:</strong> قطعة من <bdi dir="ltr">ADN</bdi> تشغل موضعًا ثابتًا (<bdi dir="ltr">Locus</bdi>) على الصبغي وتشرف على صفة معيّنة.</li>
+        <li><strong>الأليل:</strong> شكل أو نسخة مختلفة للمورّثة ناتجة عن طفرة.</li>
+        <li><strong>متماثل / مختلف اللواقح:</strong> متماثل عند تطابق الأليلين (<bdi dir="ltr">Iᴬ // Iᴬ</bdi>)، ومختلف عند اختلافهما (<bdi dir="ltr">Iᴬ // iᴼ</bdi> أو <bdi dir="ltr">Iᴬ // Iᴮ</bdi>).</li>
+        <li><strong>السيادة التامة:</strong> يعبّر الأليل السائد وحده عند مختلف اللواقح (<bdi dir="ltr">Iᴬ</bdi> سائد على <bdi dir="ltr">iᴼ</bdi>).</li>
+        <li><strong>تساوي السيادة:</strong> يعبّر الأليلان معًا (<bdi dir="ltr">Iᴬ // Iᴮ → [AB]</bdi>)، وهو ما يفسّر أيضًا التنوّع الهائل لجزيئات <strong><bdi dir="ltr">CMH / HLA</bdi></strong> (مورّثات متعدّدة الأليلات ومتساوية السيادة).</li>
+      </ul>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>النمط الوراثي (زوج الأليلات) هو الذي يحدّد النمط الظاهري وفق علاقة السيادة التامة أو تساوي السيادة بين الأليلات.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: مفكّك النمط الوراثي ← الظاهري (ABO)</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="اختر النمط الوراثي">
+        <button type="button" class="sim-btn" data-gt="AA" aria-pressed="true" onclick="setGt('AA')" dir="ltr">Iᴬ // Iᴬ</button>
+        <button type="button" class="sim-btn" data-gt="AO" aria-pressed="false" onclick="setGt('AO')" dir="ltr">Iᴬ // iᴼ</button>
+        <button type="button" class="sim-btn" data-gt="AB" aria-pressed="false" onclick="setGt('AB')" dir="ltr">Iᴬ // Iᴮ</button>
+        <button type="button" class="sim-btn" data-gt="OO" aria-pressed="false" onclick="setGt('OO')" dir="ltr">iᴼ // iᴼ</button>
+      </div>
+      <div class="panel" id="gtOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>تحمل الخلايا ثنائية الصيغة الصبغية نسختين من كل مورّثة على زوج من الصبغيات المتماثلة. كيف يتحكّم التفاعل بين هذين الأليلين في النمط الظاهري؟</p>
+      <h4>العرض</h4>
+      <ul>
+        <li>عندما يكون الأليلان متماثلين (متماثل اللواقح)، يظهر النمط الظاهري الموافق لهما مباشرةً.</li>
+        <li>عندما يختلف الأليلان (مختلف اللواقح): في حالة السيادة التامة يعبّر الأليل السائد وحده ويختفي أثر المتنحّي (مثل <bdi dir="ltr">Iᴬ // iᴼ → [A]</bdi>). أمّا في حالة تساوي السيادة فيعبّر كلا الأليلين معًا (مثل <bdi dir="ltr">Iᴬ // Iᴮ → [AB]</bdi>).</li>
+        <li>في نظام <bdi dir="ltr">CMH / HLA</bdi>، يؤدّي تعدّد الأليلات وتساوي السيادة إلى تفريد الهوية البيولوجية لكل شخص باستثناء التوائم الحقيقية.</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>تفسّر قوانين التعبير الأليلي (السيادة وتساوي السيادة) تنوّع الزمر الدموية وجزيئات الذات (<bdi dir="ltr">CMH</bdi>).</p>
+    </div>
+  </section>
+
+  <script>
+    const GTS = {
+      AA: { phen: '[A]', kind: 'متماثل اللواقح', rule: 'الأليلان متطابقان (Iᴬ) ويُركَّب إنزيم يضيف السكّر A إلى المادّة الأساسية.', link: 'على سطح الكرية الحمراء: مستضدّ A فقط.' },
+      AO: { phen: '[A]', kind: 'مختلف اللواقح — سيادة تامة', rule: 'الأليل Iᴬ سائد على الأليل المتنحّي iᴼ (الذي لا يُنتج إنزيمًا فعّالًا).', link: 'النمط الظاهري [A] لا يكشف وحده إن كان الفرد متماثل أم مختلف اللواقح.' },
+      AB: { phen: '[AB]', kind: 'مختلف اللواقح — تساوي السيادة', rule: 'يعبّر الأليلان Iᴬ و Iᴮ معًا فيُضاف كل من السكّر A والسكّر B.', link: 'نفس المبدأ (تساوي السيادة) يفسّر تعبير جميع أليلات CMH / HLA.' },
+      OO: { phen: '[O]', kind: 'متماثل اللواقح متنحٍّ', rule: 'كلا الأليلين iᴼ متنحّيان، فتبقى المادّة الأساسية H دون مستضدّ A أو B.', link: 'يظهر النمط الظاهري المتنحّي فقط عند غياب الأليلات السائدة.' }
+    };
+    function setGt(k) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.gt === k ? 'true' : 'false'));
+      const d = GTS[k];
+      document.getElementById('gtOut').innerHTML =
+        '<span class="badge">' + d.kind + '</span>' +
+        '<p style="margin:4px 0"><strong>النمط الظاهري (الزمرة):</strong> <bdi dir="ltr">' + d.phen + '</bdi></p>' +
+        '<p style="margin:4px 0"><strong>القاعدة الوراثية:</strong> ' + d.rule + '</p>' +
+        '<p style="margin:0;font-size:0.84rem"><strong>الربط بالمناعة:</strong> ' + d.link + '</p>';
+    }
+    setGt('AA');
+  </script>
+</body>
+</html>

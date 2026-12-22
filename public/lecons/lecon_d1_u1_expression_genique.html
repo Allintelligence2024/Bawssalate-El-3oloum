@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تقديم الوحدة: من المورثة إلى البروتين</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif);
+      line-height: 1.75;
+    }
+    .lesson-header, .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      margin: 0;
+    }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 999px;
+      background: var(--primary); color: var(--paper);
+      font-size: 0.78rem; font-weight: 800; flex-shrink: 0;
+    }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    ul { margin: 6px 0; padding-right: 20px; font-size: 0.9rem; color: var(--ink-soft); }
+    li { margin-bottom: 4px; }
+    .phase-box {
+      border: 1px solid var(--line);
+      border-right: 4px solid var(--primary);
+      background: var(--sage);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 8px 0;
+    }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box {
+      background: var(--sage);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .sim-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .sim-btn {
+      flex: 1 1 44%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    html body .sim-box button.sim-btn[aria-pressed="true"] {
+      background-color: var(--primary) !important;
+      color: var(--paper) !important;
+      border-color: var(--primary) !important;
+    }
+    .sim-output {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chain-cell {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: var(--sage);
+      font-size: 0.82rem;
+    }
+    .chain-cell strong { display: block; color: var(--ink); margin-bottom: 2px; }
+    .alert-note {
+      background: var(--honey);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--honey-ink);
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الأول: التخصص الوظيفي للبروتينات • الوحدة 1: تركيب البروتين</p>
+    <h1>تقديم الوحدة: من المورثة إلى البروتين</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> ربط المورثة (<bdi dir="ltr">ADN</bdi>) بتركيب البروتين وتفسير مستويات النمط الظاهري (جزيئي، خلوي، عضوي).</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>توجد المعلومة الوراثية في جزيء <bdi dir="ltr">ADN</bdi> داخل النواة ولا تغادرها أبدًا، بينما تُنجز معظم وظائف الخلية بواسطة البروتينات في الهيولى، وقد يؤدي تغيّر بسيط في المورثة إلى مرض وراثي واضح.</p>
+    <p><strong>الإشكالية:</strong> كيف تُترجَم المعلومة الوراثية المحفوظة في النواة إلى بروتين وظيفي يحدّد النمط الظاهري للفرد؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (ملاحظات ومعطيات مجرّدة)</h3>
+      <p>عند مقارنة مورثة سليمة بأخرى طافرة عند فرد مصاب بفقر الدم المنجلي، يُسجَّل استبدال قاعدة آزوتية واحدة على مستوى <bdi dir="ltr">ADN</bdi>، وتغيّر حمض أميني واحد في سلسلة الهيموغلوبين، وظهور كريات دم حمراء منجلية الشكل بدل المقعّرة.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الجزيئية)</h3>
+      <ul>
+        <li><strong>الاستنساخ في النواة:</strong> تُنسخ المعلومة الوراثية من السلسلة المستنسخة لـ <bdi dir="ltr">ADN</bdi> إلى جزيء وسيط هو <bdi dir="ltr">ARNm</bdi>.</li>
+        <li><strong>العبور إلى الهيولى:</strong> يخرج <bdi dir="ltr">ARNm</bdi> الناضج عبر الثقوب النووية نحو الهيولى.</li>
+        <li><strong>الترجمة:</strong> تُقرأ الرامزات الثلاثية على مستوى الريبوزومات؛ تُركَّب البروتينات <strong>المُصدَّرة والغشائية</strong> على الشبكة الهيولية الداخلية المحبّبة (<bdi dir="ltr">REG</bdi>)، بينما تُركَّب البروتينات الداخلية على <strong>الريبوزومات الحرّة</strong>.</li>
+        <li><strong>تحدّي الطفرة:</strong> تغيّر تسلسل <bdi dir="ltr">ADN</bdi> يغيّر تسلسل <bdi dir="ltr">ARNm</bdi> ← تغيّر تسلسل الأحماض الأمينية ← تغيّر البنية الفراغية ← فقدان أو تعديل الوظيفة.</li>
+      </ul>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>المورثة تُعبّر عن نفسها عبر آليتَي الاستنساخ والترجمة لإنتاج بروتين محدّد يتحكّم في النمط الظاهري على المستويات الثلاثة: <strong>الجزيئي، الخلوي، والعضوي</strong>.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: سلسلة التعبير المورثي</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="مراحل التعبير المورثي">
+        <button type="button" class="sim-btn" data-step="gene" aria-pressed="true" onclick="setExpr('gene')">1. المورثة (ADN)</button>
+        <button type="button" class="sim-btn" data-step="trans" aria-pressed="false" onclick="setExpr('trans')">2. الاستنساخ</button>
+        <button type="button" class="sim-btn" data-step="trad" aria-pressed="false" onclick="setExpr('trad')">3. الترجمة</button>
+        <button type="button" class="sim-btn" data-step="mut" aria-pressed="false" onclick="setExpr('mut')">4. طفرة نقطية</button>
+      </div>
+      <div class="sim-output" id="exprOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>تتوضّع المعلومة الوراثية في جزيئات <bdi dir="ltr">ADN</bdi> داخل النواة، غير أن البروتينات التي تحدّد صفات الفرد تُركَّب في الهيولى. فكيف تُعبّر المورثة عن نفسها في شكل بروتين يضبط النمط الظاهري؟</p>
+      <h4>العرض</h4>
+      <p>يمرّ التعبير المورثي عند حقيقيات النوى بمرحلتين أساسيتين ومترابطتين:</p>
+      <ul>
+        <li>في النواة، يُستنسخ جزء <bdi dir="ltr">ADN</bdi> الموافق للمورثة إلى جزيء <bdi dir="ltr">ARNm</bdi> يحمل نسخة من المعلومة الوراثية.</li>
+        <li>ينتقل <bdi dir="ltr">ARNm</bdi> عبر الثقوب النووية إلى الهيولى، حيث يُترجَم بفضل الريبوزومات (الحرّة للبروتينات الداخلية أو المرتبطة بـ <bdi dir="ltr">REG</bdi> للبروتينات المُصدَّرة والغشائية) إلى سلسلة ببتيدية متخصّصة تلتفّ إلى بنية فراغية وظيفية.</li>
+        <li>يحدّد البروتين الوظيفي النمط الظاهري الجزيئي، فينعكس على شكل الخلية ووظيفتها (النمط الخلوي)، ثم على صفات العضوية (النمط العضوي).</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>يتحقّق التعبير المورثي وفق السلسلة: مورثة (<bdi dir="ltr">ADN</bdi>) ← <bdi dir="ltr">ARNm</bdi> ← بروتين وظيفي ← نمط ظاهري متكامل على المستويات الثلاثة.</p>
+    </div>
+  </section>
+
+  <script>
+    const EXPR_DATA = {
+      gene: {
+        title: 'المرحلة 1 — المورثة محفوظة في النواة',
+        desc: 'تحمل المورثة تسلسلًا دقيقًا من النكليوتيدات على السلسلة المستنسخة لـ <bdi dir="ltr">ADN</bdi> داخل النواة ولا تغادرها أبدًا.',
+        mol: 'سلسلة ADN سليمة (موضع طبيعي)',
+        cell: 'استقرار المعلومة الوراثية داخل النواة',
+        org: 'تمثيل طبيعي لصفة الفرد',
+        note: 'تُقرأ المعلومة لاحقًا في اتجاه واحد: من النواة إلى الهيولى.'
+      },
+      trans: {
+        title: 'المرحلة 2 — الاستنساخ داخل النواة',
+        desc: 'تُبنى نسخة وسيطة أحادية السلسلة هي <bdi dir="ltr">ARNm</bdi> مكملة للسلسلة المستنسخة، ثم يخضع للنضج قبل مغادرة النواة عبر الثقب النووي.',
+        mol: '<bdi dir="ltr">5\'-...GAG...-\'3</bdi> (حمض نووي ريبي رسول)',
+        cell: 'هجرة <bdi dir="ltr">ARNm</bdi> من النواة إلى الهيولى',
+        org: 'تجهيز الرسالة لتركيب البروتين النوعي',
+        note: 'لا يحتوي <bdi dir="ltr">ARNm</bdi> على القاعدة <bdi dir="ltr">T</bdi> بل على <bdi dir="ltr">U</bdi>.'
+      },
+      trad: {
+        title: 'المرحلة 3 — الترجمة على الريبوزومات',
+        desc: 'تُترجم الرامزات الثلاثية لـ <bdi dir="ltr">ARNm</bdi> إلى تسلسل أحماض أمينية يلتفّ إلى بروتين وظيفي في الهيولى.',
+        mol: 'هيموغلوبين طبيعي قابل للانحلال (<bdi dir="ltr">Glu</bdi>)',
+        cell: 'كرية دم حمراء قرصية مقعّرة ومرنة',
+        org: 'نقل طبيعي للأكسجين وسلامة العضوية',
+        note: 'البروتينات الإفرازية والغشائية تُركَّب على <bdi dir="ltr">REG</bdi>، والداخلية على الريبوزومات الحرّة.'
+      },
+      mut: {
+        title: 'المرحلة 4 — أثر طفرة نقطية (مقارنة)',
+        desc: 'يؤدي استبدال قاعدة واحدة في المورثة إلى تغيّر رامزة في <bdi dir="ltr">ARNm</bdi> واستبدال حمض أميني واحد فقط.',
+        mol: 'هيموغلوبين غير طبيعي يتراصّ (<bdi dir="ltr">Val</bdi>)',
+        cell: 'تغيّر شكل الكرية الحمراء إلى منجلي صلب',
+        org: 'فقر الدم المنجلي (نقص نقل الأكسجين)',
+        note: 'تغيّر النمط الجزيئي يفرض تغيّر النمط الخلوي ثم العضوي.'
+      }
+    };
+    function setExpr(key) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.step === key ? 'true' : 'false'));
+      const d = EXPR_DATA[key];
+      document.getElementById('exprOut').innerHTML =
+        '<strong>' + d.title + '</strong><p style="margin-top:4px">' + d.desc + '</p>' +
+        '<div class="chain-grid">' +
+        '<div class="chain-cell"><strong>المستوى الجزيئي</strong>' + d.mol + '</div>' +
+        '<div class="chain-cell"><strong>المستوى الخلوي</strong>' + d.cell + '</div>' +
+        '<div class="chain-cell" style="grid-column:1 / -1"><strong>المستوى العضوي</strong>' + d.org + '</div>' +
+        '</div>' +
+        '<div class="alert-note">' + d.note + '</div>';
+    }
+    setExpr('gene');
+  </script>
+</body>
+</html>

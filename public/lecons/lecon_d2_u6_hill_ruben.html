@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تجربة هيل وروبن وكامن (1937 / 1941)</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    ul { margin: 6px 0; padding-right: 20px; font-size: 0.9rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .sim-btn { flex: 1 1 44%; min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.88rem; }
+    .kv { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+    .alert-note { background: var(--honey); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--honey-ink); font-size: 0.82rem; margin-top: 8px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الثاني: التحوّلات الطاقوية • الوحدة 6: التركيب الضوئي</p>
+    <h1>تجربة هيل وروبن وكامن (1937 / 1941)</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> إثبات شروط المرحلة الكيميوضوئية وتحديد مصدر غاز الأكسجين <bdi dir="ltr">O₂</bdi> المنطلق أثناء التركيب الضوئي.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>تستهلك النباتات الخضراء الماء <bdi dir="ltr">H₂O</bdi> وثاني أكسيد الكربون <bdi dir="ltr">CO₂</bdi> في الضوء وتطرح غاز الأكسجين <bdi dir="ltr">O₂</bdi>.</p>
+    <p><strong>الإشكالية:</strong> ما شروط انطلاق <bdi dir="ltr">O₂</bdi> في الصانعة الخضراء؟ وما مصدره الحقيقي: الماء <bdi dir="ltr">H₂O</bdi> أم غاز <bdi dir="ltr">CO₂</bdi>؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (معطيات تجربتَي هيل وروبن وكامن)</h3>
+      <ul>
+        <li><strong>تجربة هيل (1937):</strong> في معلّق تيلاكويدات معزولة في وسط خالٍ من <bdi dir="ltr">CO₂</bdi>، ينطلق <bdi dir="ltr">O₂</bdi> فقط عند توفّر <strong>الضوء</strong> و<strong>مستقبل اصطناعي للإلكترونات</strong> (<bdi dir="ltr">Fe³⁺</bdi> يتحوّل إلى <bdi dir="ltr">Fe²⁺</bdi>). ويتوقّف الانطلاق في الظلام أو عند نفاد <bdi dir="ltr">Fe³⁺</bdi>.</li>
+        <li><strong>تجربة روبن وكامن (1941):</strong> عند استعمال ماء موسوم <bdi dir="ltr">H₂¹⁸O</bdi> مع <bdi dir="ltr">C¹⁶O₂</bdi> ينطلق غاز <bdi dir="ltr">¹⁸O₂</bdi>. وعند استعمال <bdi dir="ltr">H₂¹⁶O</bdi> مع <bdi dir="ltr">C¹⁸O₂</bdi> ينطلق غاز <bdi dir="ltr">¹⁶O₂</bdi> فقط.</li>
+      </ul>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الكيميوضوئية)</h3>
+      <p>يُؤكسد الضوء الماء ضوئيًا في التيلاكويد وفق المعادلة: <bdi dir="ltr">2 H₂O → O₂ ↑ + 4 H⁺ + 4 e⁻</bdi>. تنتقل الإلكترونات نحو المستقبل النهائي (في التجربة <bdi dir="ltr">Fe³⁺</bdi>، وفي الخلية الحيّة <bdi dir="ltr">NADP⁺</bdi> الذي يُرجَع إلى <strong><bdi dir="ltr">NADPH, H⁺</bdi></strong>).</p>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>المرحلة الكيميوضوئية تتطلّب <strong>الضوء</strong> و<strong>مستقبلًا مؤكسدًا للإلكترونات</strong> (<bdi dir="ltr">NADP⁺</bdi>) ولا تحتاج إلى <bdi dir="ltr">CO₂</bdi>. ومصدر الأكسجين <bdi dir="ltr">O₂</bdi> المنطلق هو <strong>التحلّل الضوئي للماء <bdi dir="ltr">H₂O</bdi> حصريًا</strong> وليس <bdi dir="ltr">CO₂</bdi>.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: مختبر هيل وروبن وكامن</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="اختر الشروط التجريبية">
+        <button type="button" class="sim-btn" data-c="light_fe" aria-pressed="true" onclick="setHr('light_fe')">ضوء + Fe³⁺ (دون CO₂)</button>
+        <button type="button" class="sim-btn" data-c="dark_fe" aria-pressed="false" onclick="setHr('dark_fe')">ظلام + Fe³⁺</button>
+        <button type="button" class="sim-btn" data-c="light_nofe" aria-pressed="false" onclick="setHr('light_nofe')">ضوء دون Fe³⁺</button>
+        <button type="button" class="sim-btn" data-c="h2o18" aria-pressed="false" onclick="setHr('h2o18')">ماء موسوم H₂¹⁸O</button>
+        <button type="button" class="sim-btn" data-c="co218" aria-pressed="false" onclick="setHr('co218')">CO₂ موسوم C¹⁸O₂</button>
+      </div>
+      <div class="panel" id="hrOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>ينطلق غاز الأكسجين <bdi dir="ltr">O₂</bdi> من الصانعات الخضراء المعرّضة للضوء، ما أثار تساؤل العلماء حول شروط هذه الظاهرة ومصدر الأكسجين. فما شروط انطلاق <bdi dir="ltr">O₂</bdi> وما مصدره الحقيقي؟</p>
+      <h4>العرض</h4>
+      <ul>
+        <li>أثبتت تجربة هيل أنّ انطلاق <bdi dir="ltr">O₂</bdi> لا يحتاج <bdi dir="ltr">CO₂</bdi> مباشرةً، بل يتطلّب الضوء ووجود مستقبل مؤكسد للإلكترونات (يُماثله حيويًا <bdi dir="ltr">NADP⁺</bdi> الذي يُرجَع إلى <bdi dir="ltr">NADPH, H⁺</bdi>).</li>
+        <li>أثبتت تجربة روبن وكامن بالنظير الثقيل <bdi dir="ltr">¹⁸O</bdi> أنّ الأكسجين الموسوم يظهر في الغاز المنطلق فقط عند وسم الماء (<bdi dir="ltr">H₂¹⁸O</bdi>)، ولا يظهر عند وسم <bdi dir="ltr">CO₂</bdi>.</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>يتحرّر غاز <bdi dir="ltr">O₂</bdi> نتيجة الأكسدة الضوئية للماء (<bdi dir="ltr">2 H₂O → O₂ + 4 H⁺ + 4 e⁻</bdi>) في المرحلة الكيميوضوئية، وهو يتطلّب الضوء والمستقبل <bdi dir="ltr">NADP⁺</bdi> ولا يتطلّب <bdi dir="ltr">CO₂</bdi>.</p>
+    </div>
+  </section>
+
+  <script>
+    const HR = {
+      light_fe: { o2: 'نعم — انطلاق O₂', iso: 'O₂ عادي', conc: 'يتم إرجاع Fe³⁺ إلى Fe²⁺ رغم غياب CO₂: المرحلة الكيميوضوئية تتطلّب الضوء ومستقبلًا للإلكترونات (حيويًا: NADP⁺ → NADPH, H⁺).' },
+      dark_fe: { o2: 'لا — توقّف الانطلاق', iso: '—', conc: 'غياب الضوء يمنع تهييج الأنظمة الضوئية وأكسدة الماء ضوئيًا.' },
+      light_nofe: { o2: 'لا — توقّف الانطلاق', iso: '—', conc: 'غياب مستقبل الإلكترونات المؤكسد يوقف انتقال الإلكترونات فلا يتحلّل الماء.' },
+      h2o18: { o2: 'نعم — انطلاق ¹⁸O₂', iso: '¹⁸O₂ (موسوم)', conc: 'وجود ¹⁸O في الغاز المنطلق يثبت أنّ مصدر O₂ هو الماء H₂O.' },
+      co218: { o2: 'نعم — انطلاق ¹⁶O₂', iso: '¹⁶O₂ (غير موسوم)', conc: 'غياب ¹⁸O في الغاز المنطلق ينفي أن يكون CO₂ مصدرًا لـ O₂.' }
+    };
+    function setHr(k) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === k ? 'true' : 'false'));
+      const d = HR[k];
+      document.getElementById('hrOut').innerHTML =
+        '<div class="kv"><span>انطلاق غاز الأكسجين</span><span>' + d.o2 + '</span></div>' +
+        '<div class="kv"><span>نوع الأكسجين المنطلق</span><span><bdi dir="ltr">' + d.iso + '</bdi></span></div>' +
+        '<div class="alert-note"><strong>الاستنتاج:</strong> ' + d.conc + '</div>';
+    }
+    setHr('light_fe');
+  </script>
+</body>
+</html>

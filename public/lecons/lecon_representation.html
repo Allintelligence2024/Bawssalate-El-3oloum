@@ -453,14 +453,7 @@
 
 
     <!-- Sommaire sticky (transcription) -->
-    <div class="sommaire" id="sommaire">
-        <a href="#step1" id="link-step1" onclick="scrollToStep('step1',event)">📖 1 وضعية</a>
-        <a href="#step2" id="link-step2" onclick="scrollToStep('step2',event)">🔬 2 تحليل</a>
-        <a href="#step3" id="link-step3" onclick="scrollToStep('step3',event)">🧩 3 دليل</a>
-        <a href="#step4" id="link-step4" onclick="scrollToStep('step4',event)">📝 4 خلاصة</a>
-        <a href="#step5" id="link-step5" onclick="scrollToStep('step5',event)">✅ 5 تقويم</a>
-        <a href="#resume" id="link-resume" onclick="scrollToStep('resume',event)">📝 خلاصة</a>
-    </div>
+    
 
     <div class="container">
                 <div id="chU21" class="chapter-view active">
@@ -470,8 +463,7 @@
             <h1>النشاط 1: تمثيل البنية الفراغية للبروتين (Rastop)</h1>
             <div class="lesson-objectives">
                 <div>🎯 <strong>الهدف العلمي:</strong> ميّز بين نماذج راستوب الثلاثة واختر النموذج المناسب للسؤال المطروح في البكالوريا.</div>
-                <div>⏱️ <strong>المدة التقديرية للتعلم الذاتي:</strong> 20 دقيقة (بدون معلم)</div>
-            </div>
+</div>
         </header>
 
         <!-- STEP 1 : LE PROBLÈME -->
@@ -641,7 +633,7 @@
                 <span>الخلاصة المعتمدة في البكالوريا (الرسم التخطيطي + النص العلمي)</span>
             </div>
             <h3 style="color: var(--primary); margin-bottom: 1rem;">✍️ النص العلمي النموذجي:</h3>
-            <div class="scientific-text">
+            <div class="scientific-text" data-bac-texte-scientifique="true">
                 <div class="text-part">
                     <h4>مقدمة (طرح الإشكالية)</h4>
                     <p>يأخذ كل بروتين بنية فراغية محددة تحدد وظيفته، ويعرض برنامج <span class="ltr-seq">Rastop</span> هذه البنية بعدة نماذج مختلفة لنفس الجزيء، فأي نموذج نعتمد؟</p>
@@ -670,40 +662,14 @@
                 <ol style="margin:8px 0; padding-right:24px; line-height:1.9; font-size:13px;">
                     <li style="margin-bottom:6px;">يعطي نموذج الكرات صورة فراغية كاملة يظهر فيها كل ذرة بحجمها الحقيقي.</li>
                     <li style="margin-bottom:6px;">يظهر النموذج الشريطي مسار السلسلة الببتيدية والبنى الثانوية فقط.</li>
-                    <li style="margin-bottom:6px;">تكشف النماذج الثلاثة الروابط المساهمة في استقرار البنية ثلاثية الأبعاد.</li>
+                    <li style="margin-bottom:6px;">يُكمل كل نموذج الآخر لإبراز جانب محدّد من البنية ثلاثية الأبعاد للبروتين.</li>
                     <li style="margin-bottom:6px;">يسمح النموذج الشريطي بإبراز موضع استبدال حمض أميني وأثره على البنية.</li>
                     <li style="margin-bottom:6px;">ينتقى النموذج الموافق للسؤال المطروح: الفراغ الكامل أو المسار أو البنى.</li>
                 </ol>
                 <p style="font-weight:800; font-size:13px; color:#16352a; margin-top:10px;">🔑 المصطلح المفتاحي في البكالوريا: النماذج الجزيئية للبنية الفراغية</p>
             </section>
 
-            <section class="card" id="step5">
-            <div class="section-title">
-                <span class="step-num">5</span>
-                <span>التقويم الذاتي الفوري (اختبر استيعابك دون مساعدة)</span>
-            </div>
-            <!-- Q1 -->
-            <div class="question-item" id="c1q1-container">
-                <h4 style="margin-bottom: 12px;">1. ماذا يُظهر النموذج الشريطي للبروتين؟</h4>
-                <div class="options-grid">
-                    <button class="option-btn" onclick="checkAnswer(1, 0, true)">أ) البنيات الثانوية (لوالب α وأوراق β) والمنعطفات ومسار السلسلة</button>
-                    <button class="option-btn" onclick="checkAnswer(1, 1, false)">ب) كل ذرة على حدة بحجمها الحقيقي</button>
-                    <button class="option-btn" onclick="checkAnswer(1, 2, false)">ج) تتابع النكليوتيدات في المورثة</button>
-                </div>
-                <div class="feedback-box" id="c1q1-feedback"></div>
-            </div>
-            <!-- Q2 -->
-            <div class="question-item" id="c1q2-container">
-                <h4 style="margin-bottom: 12px;">2. لإظهار أثر استبدال حمض الغلوتاميك بالفالين في الهيموغلوبين (المنجلي)، أي نموذج نختار؟</h4>
-                <div class="options-grid">
-                    <button class="option-btn" onclick="checkAnswer(2, 0, true)">أ) النموذج الشريطي، لأنه يكشف تغير الطي الفراغي للسلسلة</button>
-                    <button class="option-btn" onclick="checkAnswer(2, 1, false)">ب) نموذج الكرات، لأنه يُظهر عدد الذرات</button>
-                    <button class="option-btn" onclick="checkAnswer(2, 2, false)">ج) لا نحتاج أي نموذج، تكفي الصيغة الجزيئية</button>
-                </div>
-                <div class="feedback-box" id="c1q2-feedback"></div>
-                <div class="quiz-badge" id="c1-badge"></div>
-            </div>
-        </section>
+            
 
         </div>
     </div>
@@ -719,37 +685,7 @@
         }
 
         // Transcription Simulator
-        const codons = ['AUG', 'CGA', 'UUC', 'GAU', 'UAA'];
-        let currentStep = 0;
-
-        function transcribeNext() {
-            if (currentStep < codons.length) {
-                let rnaEl = document.getElementById('rnaStrand');
-                if (currentStep === 0) {
-                    rnaEl.innerText = "5'- " + codons[0];
-                } else {
-                    rnaEl.innerText += ' - ' + codons[currentStep];
-                }
-                currentStep++;
-            }
-            if (currentStep === codons.length) {
-                document.getElementById('rnaStrand').innerText += " -3'";
-                document.getElementById('btnStep').innerText = '✅ اكتمل استنساخ جزيئة الـ ARNm';
-                document.getElementById('btnStep').disabled = true;
-                document.getElementById('btnStep').style.background = '#1f5c45';
-            }
-        }
-
-        function resetSim() {
-            currentStep = 0;
-            document.getElementById('rnaStrand').innerText = "5'- _ _ _ - _ _ _ - _ _ _ - _ _ _ - _ _ _ -3'";
-            let btn = document.getElementById('btnStep');
-            btn.innerText = '⚡ إضافة الرامزة التالية';
-            btn.disabled = false;
-            btn.style.background = '#1f5c45';
-        }
-
-        // Quiz checker
+// Quiz checker
         function checkAnswer(qIndex, optIndex, isCorrect) {
             let container = document.getElementById(`c1q${qIndex}-container`);
             let buttons = container.querySelectorAll('.option-btn');
@@ -780,35 +716,7 @@
             }
         }
         // === v3.2 transcription: sommaire + badge ===
-        function scrollToStep(id, evt){
-            if(evt) evt.preventDefault();
-            const el = document.getElementById(id);
-            if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 110, behavior:'smooth'});
-            document.querySelectorAll('.sommaire a').forEach(a=>a.classList.remove('active'));
-            const link = document.getElementById('link-'+id);
-            if(link) link.classList.add('active');
-        }
-        function updateBadges(){
-            const questions = document.querySelectorAll('.question-item');
-            if(questions.length===0) return;
-            let total=questions.length, answered=0, correct=0;
-            questions.forEach(q=>{
-                const btns=q.querySelectorAll('.option-btn');
-                let qAnswered=false,qCorrect=false;
-                btns.forEach(b=>{ if(b.classList.contains('correct')){qAnswered=true;qCorrect=true;} if(b.classList.contains('wrong')) qAnswered=true; });
-                if(qAnswered) answered++;
-                if(qCorrect) correct++;
-            });
-            const badge=document.getElementById('c1-badge');
-            if(!badge) return;
-            if(answered < total) return;
-            const score=Math.round(correct/total*100);
-            badge.classList.add('show');
-            if(score===100){ badge.className='quiz-badge show mumtaz'; badge.textContent='ممتاز (fort) — 100% · جاهز للتدريب المنهجي'; }
-            else if(score>=50){ badge.className='quiz-badge show moyen'; badge.textContent='متوسط (moyen) — '+score+'% · راجع ثم أعد'; }
-            else { badge.className='quiz-badge show faible'; badge.textContent='ضعيف (faible) — '+score+'% · راجع الدرس ثم أعد'; }
-        }
-        document.addEventListener('click', (e)=>{
+document.addEventListener('click', (e)=>{
             if(e.target.closest('.option-btn')) setTimeout(updateBadges, 80);
         });
         // also wrap checkAnswer if exists

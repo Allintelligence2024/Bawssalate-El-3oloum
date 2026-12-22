@@ -1,5 +1,5 @@
 // src/components/BoutonMoustakchif.tsx
-// زرّ سياقي خفيف داخل الدروس والتمارين يفتح «المستكشف» بسؤال جاهز في حقل الإدخال (لا يُرسل تلقائيًّا).
+// زرّ سياقي خفيف داخل الدروس والتمارين يفتح نافذة السؤال بسؤال جاهز في حقل الإدخال (لا يُرسل تلقائيًّا).
 
 import { demanderAuMoustakchif } from '../utils/moustakchifBridge';
 import { IcoDiscussion } from './Icones';
@@ -15,7 +15,7 @@ interface Props {
 export default function BoutonMoustakchif({
   question,
   origine,
-  libelle = 'اسأل المستكشف',
+  libelle = 'هل لديك سؤال حول هذا الدرس؟',
   compact = false,
   className = '',
 }: Props) {

@@ -33,13 +33,14 @@ import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
-  onTerminer?: () => void;
+  onTerminer?: (masteredIds?: string[]) => void;
   onModuleSuivant?: () => void;
   onOuvrirBac2026?: () => void;
   onOuvrirGps?: () => void;
   onOuvrirCarnet?: () => void;
   mouleInitial?: string;
   customDefis?: readonly DefiGraphe[];
+  skipIntro?: boolean;
   onExitCustom?: () => void;
   onCustomDefiComplete?: (defiId: string) => void;
 }
@@ -47,8 +48,9 @@ interface Props {
 type EtapeOuverte = 1 | 2 | 3;
 const POINTS = 1.0;
 
-export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
-  const [intro, setIntro] = useState(true);
+export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet, customDefis, skipIntro, onExitCustom, onCustomDefiComplete }: Props) {
+  const [intro, setIntro] = useState(!(skipIntro || (customDefis && customDefis.length === 1)));
+  const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
   const [revancheEtat, setRevancheEtat] = useState<EtatRevanche>(() => creerEtatRevanche());
@@ -111,6 +113,7 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
       setValidee(true);
       setFeedbackErr(null);
       enregistrerTourSquelette(defi.id, defi.id, index === defis.length - 1, pts);
+      setMasteredIds((prev) => (prev.includes(defi.id) ? prev : [...prev, defi.id]));
       onCustomDefiComplete?.(defi.id);
       trackBetaEvent('station_step_result', { stationId: 'squelette', challengeId: defi.id, score: pts, maxScore: POINTS, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'squelette');
       if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
@@ -192,7 +195,7 @@ export default function ModuleSquelette3Unites({ onQuitter, onTerminer, onModule
       sonApplaudissement();
       cloreErreursSiStationReussie('squelette', Math.round((pointsSession / (defis.length * POINTS)) * 100));
       setTermine(true);
-      onTerminer?.();
+      onTerminer?.(masteredIds);
       return;
     }
     if (index < defis.length - 1) {

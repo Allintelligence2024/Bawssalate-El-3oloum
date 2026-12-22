@@ -20,16 +20,14 @@ import {
   type EtatEleve,
 } from '../utils/etatEleve';
 import {
-  chargerErrorLog,
-  erreursActives,
   EVENT_ERROR_LOG_MAJ,
 } from '../utils/errorLog';
 import { itemFait } from '../utils/moteur';
 import { sonClic } from '../utils/son';
-import { computeUnitCardVisual, type UnitCardVisual } from '../utils/unitCardState';
+import { computeUnitMastery, type IndicatorTone } from '../utils/unitMastery';
 import { BdiLtr } from './BdiLtr';
 import UnitScienceIcon from './icons/UnitScienceIcon';
-import UnitStudioWorkspace from './masari/UnitStudioWorkspace';
+import UniteRoomPanel from './masari/UniteRoomPanel';
 
 interface Props {
   etat: Etat;
@@ -42,6 +40,7 @@ interface Props {
   onChangerUniteDepart?: (uniteId: string) => void;
   onOuvrirExamenDemain?: (uniteId: string) => void;
   onOuvrirSujetBacCible?: (sujetId: string, exoNum: 1 | 2 | 3) => void;
+  onOuvrirFlashcards?: (uniteId?: string) => void;
   uniteFocus?: string | null;
   passActif?: boolean;
   etatEleve?: EtatEleve;
@@ -68,33 +67,11 @@ const ONGLETS_DOMAINES: { id: FiltreDomaine; label: string }[] = [
   { id: 'all', label: 'الكل' },
 ];
 
-function stylesVisuelUnite(visuel: UnitCardVisual): { badgeClass: string; barClass: string } {
-  if (visuel.tone === 'emerald') {
-    return {
-      badgeClass:
-        'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)]',
-      barClass: 'bg-emerald-500',
-    };
-  }
-  if (visuel.tone === 'danger') {
-    return {
-      badgeClass:
-        'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]',
-      barClass: 'bg-rose-500',
-    };
-  }
-  if (visuel.tone === 'amber') {
-    return {
-      badgeClass:
-        'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]',
-      barClass: 'bg-amber-500',
-    };
-  }
-  return {
-    badgeClass:
-      'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]',
-    barClass: 'bg-[var(--studio-emerald)]/35',
-  };
+function toneClasses(tone: IndicatorTone): { dot: string; text: string } {
+  if (tone === 'emerald') return { dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-300' };
+  if (tone === 'amber') return { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-300' };
+  if (tone === 'na') return { dot: 'bg-slate-400/60', text: 'text-[var(--studio-ink-muted)] opacity-70' };
+  return { dot: 'bg-[var(--studio-border-strong)]', text: 'text-[var(--studio-ink-muted)]' };
 }
 
 function BanniereDomaineWebp({
@@ -152,8 +129,8 @@ export default function Masari({
   onOuvrirRecherche,
   onOuvrirExamenDemain,
   onOuvrirSujetBacCible,
+  onOuvrirFlashcards,
   uniteFocus,
-  passActif = false,
   etatEleve: etatEleveProp,
 }: Props) {
   const [erreurTick, setErreurTick] = useState(0);
@@ -166,11 +143,6 @@ export default function Masari({
       window.removeEventListener('storage', onMaj);
     };
   }, []);
-
-  const erreursActivesLog = useMemo(() => {
-    void erreurTick;
-    return erreursActives(chargerErrorLog());
-  }, [erreurTick]);
 
   const etatEleve = useMemo(() => {
     void erreurTick;
@@ -208,32 +180,20 @@ export default function Masari({
         const terminees = u.lessonIds.filter((lid) =>
           itemFait(etat, { type: 'lecon', id: lid }),
         ).length;
-        const diag = etatEleve.diagnosticParUnite[u.id];
-        // مصدر وحيد حيّ من kunz_error_log_v1 للأخطاء المفتوحة الفعلية (صفر نصّ ثابت أو حالة قديمة)
-        const erreursUniteReelles = erreursActivesLog.filter(
-          (e) => e.uniteId === u.id && !e.mastered,
-        );
-        const erreursOuvertes = erreursUniteReelles.length;
-        const meilleurScorePct = diag?.meilleurScoreReelPct ?? null;
-        const visuel = computeUnitCardVisual({
-          leconsTerminees: terminees,
-          leconsTotal: totalLecons,
-          erreursOuvertes,
-          meilleurScorePct,
-        });
+        const mastery = computeUnitMastery(u.id, etat);
         const terminee =
-          visuel.status === 'maitrise' || (totalLecons > 0 && terminees >= totalLecons);
-        const errBac = erreursUniteReelles.find((e) => e.sourceType === 'bac') ?? null;
+          mastery.lessons.tone === 'emerald' &&
+          mastery.methodo.tone === 'emerald' &&
+          (mastery.bac.tone === 'emerald' || mastery.bac.tone === 'na');
         return {
           unite: u,
           totalLecons,
           terminees,
-          visuel,
+          mastery,
           terminee,
-          errBac,
         };
       }),
-    [etat, etatEleve.diagnosticParUnite, erreursActivesLog],
+    [etat, erreurTick], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const unitesCompletes = useMemo(
@@ -258,24 +218,16 @@ export default function Masari({
     });
   }, [cartesUnites, domaineActif]);
 
-  // عرض صفحة الوحدة المخصّصة
+  // عرض غرفة الوحدة ذات التبويبات الثلاثة
   if (uniteOuverte && UNITE_PAR_ID[uniteOuverte]) {
     return (
       <div dir="rtl" className="mx-auto max-w-3xl px-4 pt-5 sm:px-5 sm:pt-6">
-        <UnitStudioWorkspace
+        <UniteRoomPanel
           uniteId={uniteOuverte}
           etat={etat}
-          passActif={passActif}
-          estPrioritaire={uniteOuverte === unitePrioritaireId}
-          erreursBacUnite={etatEleve.diagnosticParUnite[uniteOuverte]?.erreursBacUnite}
           onRetour={() => setUniteOuverte(null)}
-          onSelectionnerUnite={ouvrirPageUnite}
           onOuvrirItem={onOuvrirItem}
-          onVoirUnite={onVoirUnite}
-          onMarquerNoeudOr={onMarquerNoeudOr}
-          onOuvrirMindmap={onOuvrirMindmap}
-          onOuvrirAteliersCartes={onOuvrirAteliersCartes}
-          onOuvrirExamenDemain={onOuvrirExamenDemain}
+          onOuvrirFlashcards={onOuvrirFlashcards}
           onOuvrirSujetBacCible={onOuvrirSujetBacCible}
         />
       </div>
@@ -384,86 +336,61 @@ export default function Masari({
             />
 
             <ul className="space-y-2">
-              {section.cartes.map(({ unite, totalLecons, terminees, visuel, errBac }) => {
-                const styles = stylesVisuelUnite(visuel);
+              {section.cartes.map(({ unite, mastery }) => {
                 const estPrioritaire = unite.id === unitePrioritaireId;
-                const largeurBarre =
-                  visuel.percent > 0 ? Math.max(8, Math.min(100, visuel.percent)) : 0;
+                const indicators = [mastery.lessons, mastery.memory, mastery.methodo, mastery.bac];
 
                 return (
                   <li key={unite.id}>
                     <button
                       type="button"
                       data-testid={`masari-unit-row-${unite.id}`}
-                      data-tone={visuel.tone}
                       onClick={() => {
                         sonClic();
                         ouvrirPageUnite(unite.id);
                       }}
-                      className={`studio-card studio-card-interactive flex min-h-[76px] max-h-[90px] w-full items-center gap-3 !rounded-2xl px-3 py-2.5 text-right ${
+                      className={`studio-card studio-card-interactive flex min-h-[84px] w-full items-center gap-3 !rounded-2xl px-3 py-2.5 text-right ${
                         estPrioritaire ? 'border-[var(--studio-brass-border)]' : ''
                       }`}
                     >
-                      {/* يمين (RTL start): أيقونة علمية 3D-ready مع بديل SVG ثنائي اللون */}
                       <UnitScienceIcon uniteId={unite.id} size={48} />
 
-                      {/* وسط/يسار: عنوان الوحدة + شارة الحالة الصادقة من computeUnitCardVisual + شريط التقدّم الرفيع */}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="font-naskh line-clamp-1 text-[13.5px] font-black leading-snug text-[var(--studio-ink)] sm:text-sm">
                             و{nb(unite.numero)} · {unite.titre}
                           </h3>
-                          <span
-                            data-testid={`masari-unit-status-${unite.id}`}
-                            data-tone={visuel.tone}
-                            className={`shrink-0 whitespace-nowrap rounded-lg border px-2 py-0.5 text-[10px] font-extrabold ${styles.badgeClass}`}
-                          >
-                            {visuel.labelAr}
-                          </span>
+                          {estPrioritaire && (
+                            <span
+                              data-testid="masari-priority-badge"
+                              className="shrink-0 whitespace-nowrap rounded-lg bg-[var(--studio-brass-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--studio-brass)]"
+                            >
+                              الأولوية
+                            </span>
+                          )}
                         </div>
 
-                        <div className="mt-2 flex items-center gap-2.5">
-                          <div
-                            className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--studio-border)]"
-                            aria-hidden="true"
-                          >
-                            <div
-                              data-testid={`masari-unit-bar-${unite.id}`}
-                              data-tone={visuel.tone}
-                              className={`h-full rounded-full transition-all duration-300 ${styles.barClass}`}
-                              style={{ width: `${largeurBarre}%` }}
-                            />
-                          </div>
-
-                          <span className="tnum shrink-0 whitespace-nowrap text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
-                            <BdiLtr>{`${nb(visuel.percent)}%`}</BdiLtr>
-                          </span>
-                        </div>
-
-                        {errBac ? (
-                          <p
-                            data-testid={`masari-bac-error-hint-${unite.id}`}
-                            className="mt-0.5 truncate text-[10.5px] font-bold text-[var(--studio-danger-ink)]"
-                          >
-                            تذكير باك: {errBac.titre}
-                          </p>
-                        ) : (
-                          <p className="mt-0.5 flex items-center gap-1.5 text-[10.5px] font-semibold text-[var(--studio-ink-muted)]">
-                            <BdiLtr className="tnum">{`${nb(terminees)}/${nb(totalLecons)}`}</BdiLtr>
-                            <span>دروس</span>
-                            {estPrioritaire && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span
-                                  data-testid="masari-priority-badge"
-                                  className="font-extrabold text-[var(--studio-brass)]"
-                                >
-                                  الأولوية الآن
+                        {/* المؤشّرات الأربعة الصادقة: الدروس · الذاكرة · المنهجية · الباك */}
+                        <div
+                          data-testid={`masari-unit-indicators-${unite.id}`}
+                          className="grid grid-cols-4 gap-1"
+                        >
+                          {indicators.map((ind) => {
+                            const tc = toneClasses(ind.tone);
+                            return (
+                              <span
+                                key={ind.key}
+                                data-tone={ind.tone}
+                                className={`inline-flex items-center gap-1 truncate rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/70 px-1.5 py-1 text-[9.5px] font-extrabold ${tc.text}`}
+                              >
+                                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${tc.dot}`} aria-hidden="true" />
+                                <span className="truncate">
+                                  {ind.tone === 'na' ? 'غير متاح' : ind.labelAr}
                                 </span>
-                              </>
-                            )}
-                          </p>
-                        )}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       <ChevronLeft

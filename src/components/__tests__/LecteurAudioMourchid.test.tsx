@@ -224,7 +224,7 @@ describe('AudioMourchidBloc — chargement paresseux et filtrage', () => {
     act(() => racine?.unmount());
     hote?.remove();
     const zoneMethodo = await rendre(<AudioMourchidBloc modeMethodo baseUrl="" />);
-    expect(zoneMethodo.querySelectorAll('section')).toHaveLength(3);
+    expect(zoneMethodo.querySelectorAll('section')).toHaveLength(2);
     expect(importeur).toHaveBeenCalledTimes(1);
   });
 });

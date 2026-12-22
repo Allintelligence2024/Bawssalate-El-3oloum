@@ -1,11 +1,9 @@
-// المرحلة 3 / 5.3 — مشغّل خفيف للملخّص الصوتي للدرس بصوت المُرشد (RTL، قابل للوصول، بلا إيموجي).
+// مشغّل خفيف للملخّص الصوتي للدرس (RTL، قابل للوصول، بلا إيموجي).
 //
-// - صورة المُرشد مع حركة خفيفة أثناء التشغيل (تُعطّل تلقائيًا مع prefers-reduced-motion).
-// - زرّ تشغيل/إيقاف («استمع للملخّص بصوت المرشد»)، شريط تقدّم تفاعلي + مدّة، رجوع −10 ث،
+// - زرّ تشغيل/إيقاف («استمع للملخّص الصوتي»)، شريط تقدّم تفاعلي + مدّة، رجوع −10 ث،
 //   وزرّ سرعة دوري: 1× / 1.25× / 1.5×.
-// - شارة وضع هادئة: «ملخّص صوتي — قيد مراجعة الأستاذ».
 // - دون اتصال (إن لم تكن القطعة مخبّأة بعد) أو قبل ضبط R2: حالة معطّلة هادئة
-//   «يتطلّب اتصالًا للاستماع أوّل مرّة» دون أيّ خطأ في وحدة التحكّم.
+//   دون أيّ خطأ في وحدة التحكّم.
 
 import { useEffect, useRef, useState } from 'react';
 import type { PisteAudioLecon } from '../data/audioLecons';
@@ -24,7 +22,7 @@ import {
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
 import { useAudioGlobalOptional } from '../context/AudioGlobalContext';
 
-export const STATUT_AUDIO_RESUME = 'ملخّص صوتي — قيد مراجعة الأستاذ';
+export const STATUT_AUDIO_RESUME = 'المُلخّص الصوتي للدرس';
 export const STATUT_AUDIO_RESUME_VALIDE = 'المُلخّص الصوتي للدرس';
 
 interface Props {

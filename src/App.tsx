@@ -517,6 +517,7 @@ function AppInterne() {
   });
   // الدخول المباشر إلى سبرينت الورقة السريع (+1.25 ن في دقيقتين) عند اختياره من شاشة الإعداد
   const [sprintDirectMethodo, setSprintDirectMethodo] = useState(false);
+  const [sessionTunnelActif, setSessionTunnelActif] = useState(false);
 
   function doitProposerDiagnostic(e: Etat): boolean {
     return Boolean(e.compte) && !e.diagnostic && !e.diagnosticDecideLe;
@@ -541,21 +542,14 @@ function AppInterne() {
     }));
   }
 
-  function onOnboardingTermine(profil: OnboardingProfile, lancerSprint: boolean): void {
-    setEtat((prev) => ({ ...prev, onboarding: profil }));
+  function onOnboardingTermine(profil: OnboardingProfile, _lancerSprint: boolean, firstName?: string): void {
+    setEtat((prev) => ({
+      ...prev,
+      nom: firstName && firstName.trim() ? firstName.trim() : prev.nom,
+      onboarding: profil,
+    }));
     setOnboardingActif(false);
-    if (lancerSprint) {
-      if (profil.obstaclePrincipal === 'oubli') {
-        setMode({ type: 'youtubeCheck', uniteId: profil.uniteDepart });
-      } else if (profil.obstaclePrincipal === 'redaction') {
-        setMode({ type: 'texteScientifique', uniteId: profil.uniteDepart });
-      } else {
-        setSprintDirectMethodo(true);
-        setOnglet('manhajia');
-      }
-    } else {
-      setOnglet('principal');
-    }
+    setOnglet('principal');
   }
 
   function onOnboardingIgnore(): void {
@@ -937,6 +931,7 @@ function AppInterne() {
   const enSessionActiveCoach =
     Boolean(mode) ||
     stationMethodoActive ||
+    sessionTunnelActif ||
     demandeCompte ||
     afficheConsentement ||
     afficheDiagnostic ||
@@ -1997,6 +1992,7 @@ function AppInterne() {
       {pret && onboardingActif && !consentementOuvert && !afficheConsentement && !afficheDiagnostic && (
         <Suspense fallback={<ChargementEcran />}>
           <OnboardingRapide
+            initialName={etat.nom}
             onTerminer={onOnboardingTermine}
             onIgnorer={onOnboardingIgnore}
           />
@@ -2077,6 +2073,7 @@ function AppInterne() {
           onOuvrirStationMethode={(station) => {
             ouvrirCibleBoussole({ kind: 'methodo', station } as Parameters<typeof ouvrirCibleBoussole>[0]);
           }}
+          onSessionOpenChange={setSessionTunnelActif}
         />
       )}
       {pret && onglet === 'masari' && (
@@ -2098,6 +2095,7 @@ function AppInterne() {
               }))
             }
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
+            onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
             onChangerUniteDepart={changerUniteDepart}
             onOuvrirExamenDemain={ouvrirModeSurvieProtege}
@@ -2316,7 +2314,7 @@ function AppInterne() {
       </main>
 
           {/* أربعة أبواب موحّدة: شريط سفلي على الهاتف، وشريط جانبي ثابت على الحاسوب (نمط دولينغو ويب). */}
-          {pret && <nav className="nav-portes fixed inset-x-0 bottom-0 z-40" aria-label="أبواب البوصلة">
+          {pret && !sessionTunnelActif && <nav className="nav-portes fixed inset-x-0 bottom-0 z-40" aria-label="أبواب البوصلة">
             <div className="nav-portes__inner mx-auto max-w-5xl">
               <div className="onglets">
                 {ONGLETS.map((o) => {

@@ -453,14 +453,7 @@
 
 
     <!-- Sommaire sticky (transcription) -->
-    <div class="sommaire" id="sommaire">
-        <a href="#step1" id="link-step1" onclick="scrollToStep('step1',event)">📖 1 وضعية</a>
-        <a href="#step2" id="link-step2" onclick="scrollToStep('step2',event)">🔬 2 تحليل</a>
-        <a href="#step3" id="link-step3" onclick="scrollToStep('step3',event)">🧪 3 محاكي</a>
-        <a href="#step4" id="link-step4" onclick="scrollToStep('step4',event)">📝 4 خلاصة</a>
-        <a href="#step5" id="link-step5" onclick="scrollToStep('step5',event)">✅ 5 تقويم</a>
-        <a href="#resume" id="link-resume" onclick="scrollToStep('resume',event)">📝 خلاصة</a>
-    </div>
+    
 
     <div class="container">
         <div id="ch3" class="chapter-view active">
@@ -470,8 +463,7 @@
             <h1>النشاط 3: استنساخ المعلومات الوراثية (La Transcription)</h1>
             <div class="lesson-objectives">
                 <div>🎯 <strong>الهدف العلمي:</strong> حدّد مقر وآلية التصنيع الحيوي لجزيئة الـ ARNm انطلاقا من الـ ADN.</div>
-                <div>⏱️ <strong>المدة التقديرية للتعلم الذاتي:</strong> 20 دقيقة (بدون معلم)</div>
-            </div>
+</div>
         </header>
 
         <!-- STEP 1 : LE PROBLÈME (PROBLÉMATIQUE EXPLICITE) -->
@@ -672,7 +664,7 @@
   <rect x="30" y="444" width="740" height="36" rx="10" fill="#143d2e" stroke="#1c1914" stroke-width="1"/>
   <text x="400" y="468" text-anchor="middle" font-size="12.5" fill="#e4d9c5" font-family="'Cairo', 'Segoe UI', Tahoma, sans-serif">كل فرع = ARNm قيد التشكل؛ الفروع الأطول أقدم في الزمن (بدأت استنساخها مبكراً)، والأقصر أحدث.</text>
 </svg>
-                        <p style="font-size: 0.85rem; color: #e4d9c5; margin-top: 10px;">🟢 الخيوط الخضراء المتدرجة في الطول تمثل جزيئات الـ <span style="direction:ltr; display:inline-block;">ARNm</span> قيد التشكل، 🟠 الكريات البرتقالية تمثل إنزيم <span style="direction:ltr; display:inline-block;">ARN polymérase</span>.</p>
+                        <p style="font-size: 0.85rem; color: #e4d9c5; margin-top: 10px;">🟢 مخطط توضيحي مبسّط لعملية الاستنساخ على طول خيط الـ ADN<span style="direction:ltr; display:inline-block;">ARNm</span> قيد التشكل، 🟠 الكريات البرتقالية تمثل إنزيم <span style="direction:ltr; display:inline-block;">ARN polymérase</span>.</p>
                     </div>
 
                     <div class="doc-analysis">
@@ -734,7 +726,7 @@
             </div>
 
             <h3 style="color: var(--primary); margin-bottom: 1rem;">✍️ النص العلمي النموذجي (معايير تنقيط المصحح في البكالوريا):</h3>
-            <div class="scientific-text">
+            <div class="scientific-text" data-bac-texte-scientifique="true">
                 <div class="text-part">
                     <h4>مقدمة (طرح الإشكالية)</h4>
                     <p>يعتبر الـ <span class="ltr-seq">ADN</span> الدعامة الجزيئية للمعلومات الوراثية ويتموضع داخل النواة عند حقيقيات النوى، بينما يتم تركيب البروتينات في الهيولى. فكيف تنتقل نسخة من المعلومة الوراثية من النواة إلى الهيولى؟</p>
@@ -750,7 +742,7 @@
 
                 <div class="text-part" style="border-right-color: var(--success); margin-bottom: 0;">
                     <h4 style="color: var(--success);">خاتمة (الإجابة عن الإشكالية)</h4>
-                    <p>يؤدي الاستنساخ إلى تشكل الـ <span class="ltr-seq">ARNm</span> الذي يغادر النواة عبر الثقوب النووية نحو الهيولى ليكون قالبًا لتركيب البروتين الخاص.</p>
+                    <p>يؤدي الاستنساخ إلى تشكل الـ <span class="ltr-seq">ARNm</span> الأولي الذي يخضع للنضج (حذف الإنترونات) قبل مغادرة النواة عبر الثقوب النووية نحو الهيولى ليكون قالبًا لتركيب البروتين الخاص.</p>
                 </div>
             </div>
         </section>
@@ -773,35 +765,7 @@
                 <p style="font-weight:800; font-size:13px; color:#16352a; margin-top:10px;">🔑 المصطلح المفتاحي في البكالوريا: استنساخ المعلومات الوراثية (Transcription)</p>
             </section>
 
-            <section class="card" id="step5">
-            <div class="section-title">
-                <span class="step-num">5</span>
-                <span>التقويم الذاتي الفوري (اختبر استيعابك دون مساعدة)</span>
-            </div>
-
-            <!-- Q1 -->
-            <div class="question-item" id="c1q1-container">
-                <h4 style="margin-bottom: 12px;">1. ما هو الإنزيم المسؤول حصريا عن عملية استنساخ الـ <span class="ltr-seq">ARNm</span>؟</h4>
-                <div class="options-grid">
-                    <button class="option-btn" onclick="checkAnswer(1, 0, false)">أ) إنزيم <span class="ltr-seq">ADN Polymérase</span></button>
-                    <button class="option-btn" onclick="checkAnswer(1, 1, true)">ب) إنزيم <span class="ltr-seq">ARN Polymérase</span></button>
-                    <button class="option-btn" onclick="checkAnswer(1, 2, false)">ج) إنزيم الهيليكاز (<span class="ltr-seq">Hélicase</span>)</button>
-                </div>
-                <div class="feedback-box" id="c1q1-feedback"></div>
-            </div>
-
-            <!-- Q2 -->
-            <div class="question-item" id="c1q2-container">
-                <h4 style="margin-bottom: 12px;">2. إذا كانت قطعة من السلسلة غير المستنسخة للـ <span class="ltr-seq">ADN</span> تحمل التسلسل <span class="ltr-seq">5'- ATG CGC -3'</span>، فإن تسلسل الـ <span class="ltr-seq">ARNm</span> الموافق هو:</h4>
-                <div class="options-grid">
-                    <button class="option-btn" onclick="checkAnswer(2, 0, false)">أ) <span class="ltr-seq">5'- UAC GCG -3'</span></button>
-                    <button class="option-btn" onclick="checkAnswer(2, 1, true)">ب) <span class="ltr-seq">5'- AUG CGC -3'</span></button>
-                    <button class="option-btn" onclick="checkAnswer(2, 2, false)">ج) <span class="ltr-seq">5'- TAC GCG -3'</span></button>
-                </div>
-                <div class="feedback-box" id="c1q2-feedback"></div>
-                <div class="quiz-badge" id="c1-badge"></div>
-            </div>
-        </section>
+            
 
         </div>
     </div>
@@ -878,35 +842,7 @@
             }
         }
         // === v3.2 transcription: sommaire + badge ===
-        function scrollToStep(id, evt){
-            if(evt) evt.preventDefault();
-            const el = document.getElementById(id);
-            if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 110, behavior:'smooth'});
-            document.querySelectorAll('.sommaire a').forEach(a=>a.classList.remove('active'));
-            const link = document.getElementById('link-'+id);
-            if(link) link.classList.add('active');
-        }
-        function updateBadges(){
-            const questions = document.querySelectorAll('.question-item');
-            if(questions.length===0) return;
-            let total=questions.length, answered=0, correct=0;
-            questions.forEach(q=>{
-                const btns=q.querySelectorAll('.option-btn');
-                let qAnswered=false,qCorrect=false;
-                btns.forEach(b=>{ if(b.classList.contains('correct')){qAnswered=true;qCorrect=true;} if(b.classList.contains('wrong')) qAnswered=true; });
-                if(qAnswered) answered++;
-                if(qCorrect) correct++;
-            });
-            const badge=document.getElementById('c1-badge');
-            if(!badge) return;
-            if(answered < total) return;
-            const score=Math.round(correct/total*100);
-            badge.classList.add('show');
-            if(score===100){ badge.className='quiz-badge show mumtaz'; badge.textContent='ممتاز (fort) — 100% · جاهز للتدريب المنهجي'; }
-            else if(score>=50){ badge.className='quiz-badge show moyen'; badge.textContent='متوسط (moyen) — '+score+'% · راجع ثم أعد'; }
-            else { badge.className='quiz-badge show faible'; badge.textContent='ضعيف (faible) — '+score+'% · راجع الدرس ثم أعد'; }
-        }
-        document.addEventListener('click', (e)=>{
+document.addEventListener('click', (e)=>{
             if(e.target.closest('.option-btn')) setTimeout(updateBadges, 80);
         });
         // also wrap checkAnswer if exists

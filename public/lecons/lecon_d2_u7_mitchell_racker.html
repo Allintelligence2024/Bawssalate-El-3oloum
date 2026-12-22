@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تجربة ميتشل وراكر (1961 / 1974)</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .sim-btn { min-height: 40px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.88rem; }
+    .kv { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+    .alert-note { background: var(--honey); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--honey-ink); font-size: 0.82rem; margin-top: 8px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الثاني: التحوّلات الطاقوية • الوحدة 7: التنفّس الخلوي وإنتاج ATP</p>
+    <h1>تجربة ميتشل وراكر (1961 / 1974)</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> إثبات النظرية الكيمياؤسموزية في الميتوكوندري ودور تدرّج البروتونات <bdi dir="ltr">H⁺</bdi> ومثبّطات الفسفرة التأكسدية.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>تتأكسد النواقل المرجَعة (<bdi dir="ltr">NADH, H⁺</bdi> و<bdi dir="ltr">FADH₂</bdi>) على الغشاء الداخلي للميتوكوندري ويُركَّب <bdi dir="ltr">ATP</bdi> في المادة الأساسية للميتوكوندري.</p>
+    <p><strong>الإشكالية:</strong> كيف يُستثمَر انتقال الإلكترونات عبر السلسلة التنفّسية في فسفرة <bdi dir="ltr">ADP + Pi</bdi> إلى <bdi dir="ltr">ATP</bdi>؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (تجربة راكر وستوكنيوس 1974)</h3>
+      <p>أُدخل في حويصلة دهنية اصطناعية بروتين بكتيري يضخّ البروتونات عند الإضاءة مع الكرية المذنّبة (<bdi dir="ltr">ATP synthase</bdi>) فقط دون أيّ مكوّن من السلسلة التنفّسية، وفي وسط يحوي <bdi dir="ltr">ADP + Pi</bdi>. عند الإضاءة يُسجَّل تشكّل <bdi dir="ltr">ATP</bdi> خارج الحويصلة؛ ويتوقّف ذلك عند غياب الكرية المذنّبة أو إضافة <strong>الأوليغوميسين</strong> أو <strong><bdi dir="ltr">DNP</bdi></strong>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الكيمياؤسموزية في الميتوكوندري)</h3>
+      <p>في الميتوكوندري، تؤدّي أكسدة <bdi dir="ltr">NADH, H⁺</bdi> و<bdi dir="ltr">FADH₂</bdi> إلى ضخّ <bdi dir="ltr">H⁺</bdi> من <strong>المادة الأساسية للميتوكوندري</strong> نحو <strong>الفراغ بين الغشائين</strong> فينشأ تدرّج <bdi dir="ltr">ΔpH</bdi> (مع كون <bdi dir="ltr">O₂</bdi> المستقبل النهائي للإلكترونات لإنتاج <bdi dir="ltr">H₂O</bdi>). عند عودة <bdi dir="ltr">H⁺</bdi> عبر الكرية المذنّبة يُركَّب <bdi dir="ltr">ATP</bdi>. أمّا <strong>الأوليغوميسين</strong> فيسدّ قناة <bdi dir="ltr">ATP synthase</bdi>، بينما يبدّد <strong><bdi dir="ltr">DNP</bdi></strong> تدرّج البروتونات (فكّ الاقتران).</p>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>تدرّج تركيز البروتونات <bdi dir="ltr">H⁺</bdi> عبر الغشاء الداخلي للميتوكوندري هو المحرّك المباشر والضروري لتركيب <bdi dir="ltr">ATP</bdi> بواسطة الكرية المذنّبة.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: مختبر حويصلة راكر</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="اختر الشرط التجريبي">
+        <button type="button" class="sim-btn" data-m="ctrl" aria-pressed="true" onclick="setMr('ctrl')">حويصلة كاملة (شاهد)</button>
+        <button type="button" class="sim-btn" data-m="noatp" aria-pressed="false" onclick="setMr('noatp')">غياب ATP synthase</button>
+        <button type="button" class="sim-btn" data-m="oligo" aria-pressed="false" onclick="setMr('oligo')">+ أوليغوميسين</button>
+        <button type="button" class="sim-btn" data-m="dnp" aria-pressed="false" onclick="setMr('dnp')">+ DNP (مفكّك اقتران)</button>
+      </div>
+      <div class="panel" id="mrOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>تُعدّ الفسفرة التأكسدية المصدر الأكبر لتركيب <bdi dir="ltr">ATP</bdi> في الميتوكوندري انطلاقًا من أكسدة <bdi dir="ltr">NADH, H⁺</bdi> و<bdi dir="ltr">FADH₂</bdi>. كيف يرتبط انتقال الإلكترونات بتركيب <bdi dir="ltr">ATP</bdi>؟</p>
+      <h4>العرض</h4>
+      <p>أوضحت نظرية ميتشل وأثبتت تجربة راكر أنّ الطاقة المحرَّرة من انتقال الإلكترونات نحو <bdi dir="ltr">O₂</bdi> تُستعمَل لضخّ البروتونات <bdi dir="ltr">H⁺</bdi> من المادة الأساسية للميتوكوندري نحو الفراغ بين الغشائين، مما ينشئ تدرّج <bdi dir="ltr">ΔpH</bdi>. يسمح تدفّق البروتونات عبر الكرية المذنّبة (<bdi dir="ltr">ATP synthase</bdi>) بفسفرة <bdi dir="ltr">ADP + Pi → ATP</bdi>. وأي عرقلة لهذا التدفق (كالأوليغوميسين الذي يسدّ القناة) أو إزالة التدرّج (كـ <bdi dir="ltr">DNP</bdi> الذي يبدّده) يوقف تركيب <bdi dir="ltr">ATP</bdi>.</p>
+      <h4>خاتمة</h4>
+      <p>يكفي تدرّج تركيز البروتونات <bdi dir="ltr">H⁺</bdi> عبر غشاء نفوذ عبر الكرية المذنّبة لتحقيق تركيب <bdi dir="ltr">ATP</bdi>، وهو أساس النظرية الكيمياؤسموزية.</p>
+    </div>
+  </section>
+
+  <script>
+    const MR = {
+      ctrl: { grad: 'قائم (ΔpH مرتفع)', flux: 'تدفق نشط لـ H⁺ عبر الكرية المذنّبة', atp: '✓ نعم — تركيب ATP مستمرّ', note: 'التدرّج البروتوني وحده يكفي لتشغيل ATP synthase حتى دون سلسلة تنفّسية.' },
+      noatp: { grad: 'قائم (ΔpH مرتفع)', flux: 'منعدم (لا يوجد ممرّ)', atp: '✕ لا — يتوقّف تركيب ATP', note: 'الكرية المذنّبة (ATP synthase) ضرورية لاستثمار طاقة التدرّج في الفسفرة.' },
+      oligo: { grad: 'قائم ومرتفع جدًا', flux: 'محجوب (قناة ATP synthase مسدودة)', atp: '✕ لا — يتوقّف تركيب ATP', note: 'الأوليغوميسين يثبّط قناة البروتونات للكرية المذنّبة مباشرةً.' },
+      dnp: { grad: 'منعدم (يتبدّد التدرّج)', flux: 'تسرّب عشوائي لـ H⁺ عبر الغشاء', atp: '✕ لا — طاقة ضائعة كحرارة', note: 'DNP مفكّك اقتران يبدّد ΔpH فتضيع الطاقة دون فسفرة ADP.' }
+    };
+    function setMr(k) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === k ? 'true' : 'false'));
+      const d = MR[k];
+      document.getElementById('mrOut').innerHTML =
+        '<div class="kv"><span>حالة تدرّج H⁺</span><span>' + d.grad + '</span></div>' +
+        '<div class="kv"><span>تدفّق البروتونات</span><span>' + d.flux + '</span></div>' +
+        '<div class="kv"><span>إنتاج ATP</span><span>' + d.atp + '</span></div>' +
+        '<div class="alert-note">' + d.note + '</div>';
+    }
+    setMr('ctrl');
+  </script>
+</body>
+</html>

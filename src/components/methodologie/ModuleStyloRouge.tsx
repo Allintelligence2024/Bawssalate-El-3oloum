@@ -30,20 +30,22 @@ import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
-  onTerminer?: () => void;
+  onTerminer?: (masteredIds?: string[]) => void;
   onModuleSuivant?: () => void;
   onOuvrirGps?: () => void;
   onOuvrirBac2026?: () => void;
   onOuvrirCarnet?: () => void;
   customDefis?: readonly DefiEnquete[];
+  skipIntro?: boolean;
   onExitCustom?: () => void;
   onCustomDefiComplete?: (defiId: string) => void;
 }
 
 const POINTS_MAX = 2.0;
 
-export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivant, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
-  const [intro, setIntro] = useState(true);
+export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivant, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, skipIntro, onExitCustom, onCustomDefiComplete }: Props) {
+  const [intro, setIntro] = useState(!(skipIntro || (customDefis && customDefis.length === 1)));
+  const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
   const [revancheEtat, setRevancheEtat] = useState<EtatRevanche>(() => creerEtatRevanche());
@@ -95,6 +97,7 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
       setValidee(true);
       setFeedbackErr(null);
       enregistrerCopieStylo(defi.id, pts);
+      setMasteredIds((prev) => (prev.includes(defi.id) ? prev : [...prev, defi.id]));
       onCustomDefiComplete?.(defi.id);
       trackBetaEvent('station_step_result', { stationId: 'stylo', challengeId: defi.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'stylo');
       if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
@@ -151,7 +154,7 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
       if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
       cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (defis.length * POINTS_MAX)) * 100));
       setTermine(true);
-      onTerminer?.();
+      onTerminer?.(masteredIds);
       return;
     }
     if (index < defis.length - 1) {

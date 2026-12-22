@@ -1,14 +1,10 @@
-// الباك والمنهجية - أستوديو الامتحان الرسمي والمنهجية (Official Exam & ONEC Studio):
-//   • شريط تبويب منزلق نظيف بتبويبين فقط: «المنهجية» | «مواضيع الباك» (بلا سطر وصفي زائد)
-//   • التبويب أ - المنهجية: شريط أدوات مضغوط (كراس الجيب 26 فعلًا + محلّل X-Ray)،
-//     بطاقة تشخيص وحيدة (icon-method-compass.png + وسم نحاسي للخلل + زرّ أخضر وحيد)،
-//     ومراحل ورقة الامتحان الأربع المرقّمة (01-04) بصفوف ورشات أحادية العمود.
-//   • التبويب ب - مواضيع الباك: بطاقة البطل للمواضيع الرسمية (2023-2026) مع قفز سريع للدورات،
-//     وبطاقتان جادّتان أسفلها: «مختبر التحرير العلمي» و«قاعة الامتحان».
-// صفر SVG في الواجهة، صفر عبارات تحفيزية، صفر أقفال مزدوجة.
+// الباك والمنهجية — 3 تبويبات نظيفة:
+//   • المنهجية        : المحطّات الأربع + رتّب الآلية + بنك التحدّيات (111) + أدوات الجيب
+//   • الذاكرة والفخاخ : صيّاد الفخاخ (90 ث) + البطاقات الذكية (دائمة الظهور) + تحدّي 5 أسئلة سريعة
+//   • مواضيع الباك    : اختصار «تمرين واحد في 15 د» + المواضيع الرسمية + تحدّي وثيقة باك
 
 import { useEffect, useMemo, useState } from 'react';
-import { FileText, LineChart, Timer } from 'lucide-react';
+import { Brain, FileText, LineChart, ShieldAlert, Timer, Zap } from 'lucide-react';
 import {
   NOMBRE_SUJETS_PUBLIES,
   SUJETS_PUBLIES,
@@ -19,8 +15,10 @@ import {
   EVENT_BAC_EPISODES_MAJ,
   chargerScoresEpisodesBac,
 } from '../utils/bacEpisodes';
-import { nb } from '../utils/dates';
+import { aujourdhui, nb } from '../utils/dates';
 import type { TypeDefi } from '../utils/defis';
+import { chargerErrorLog } from '../utils/errorLog';
+import { getEffectiveLearnedUnits } from '../utils/learnedUnits';
 import {
   abonnerPassBac,
   estPassBacActif,
@@ -28,10 +26,13 @@ import {
 } from '../utils/passBac';
 import { sonClic } from '../utils/son';
 import type { Qualite } from '../utils/srs';
+import { construireSessionSrs } from '../utils/srsBridge';
 import { BdiLtr } from './BdiLtr';
 import RappelTroisQuestions from './RappelTroisQuestions';
 import CarnetPocheMethodo from './methodologie/CarnetPocheMethodo';
 import MethodeExpressPanel, { type ModuleAcademieActif } from './methodologie/MethodeExpressPanel';
+import { SayadElFikhakhPortal } from './training/SayadElFikhakh';
+import { SprintDrills5Portal } from './training/SprintDrills5';
 import type { MouleSqueletteId } from '../data/methodologie/academie8Min';
 
 interface Props {
@@ -73,7 +74,7 @@ interface Props {
   onStationActiveChange?: (active: boolean) => void;
 }
 
-type OngletStudioBac = 'methodologie' | 'sujets';
+type OngletStudioBac = 'methodologie' | 'memoire' | 'sujets';
 
 export default function Tadarobati({
   etat,
@@ -82,7 +83,7 @@ export default function Tadarobati({
   onOuvrirDefiDocumentBac,
   onOuvrirSalleExamen,
   onOuvrirReadiness,
-  onLancerAudioEtFakh,
+  onOuvrirFlashcards,
   onOuvrirSujetBacCible,
   ouvertRappel3q,
   onTravailEffectue,
@@ -95,6 +96,9 @@ export default function Tadarobati({
 }: Props) {
   const [ongletActif, setOngletActif] = useState<OngletStudioBac>('methodologie');
   const [carnetPocheOuvert, setCarnetPocheOuvert] = useState(false);
+  const [sayadOuvert, setSayadOuvert] = useState(false);
+  const [sprintDrillsOuvert, setSprintDrillsOuvert] = useState(false);
+  const [sprintDrillsTaille, setSprintDrillsTaille] = useState<5 | 10>(5);
   const [passActif, setPassActif] = useState<boolean>(() => passProp ?? estPassBacActif());
   const [episodesVersion, setEpisodesVersion] = useState(0);
 
@@ -130,7 +134,7 @@ export default function Tadarobati({
         JSON.stringify({ annee, sujetId, exoNum, exoActif: exoNum, modeAutonomie: 'boussole' }),
       );
     } catch {
-      // تجاهل
+      // ignore
     }
     if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
     else onOuvrirUltimes();
@@ -144,7 +148,7 @@ export default function Tadarobati({
         JSON.stringify({ annee, sujetId, exoActif: 1, mode: 'lecture', filtreFigures: false }),
       );
     } catch {
-      // تجاهل
+      // ignore
     }
     if (onOuvrirSujetsBac) onOuvrirSujetsBac(false);
     else onOuvrirUltimes();
@@ -152,11 +156,34 @@ export default function Tadarobati({
 
   const dernierReadiness = etat.examensReadiness?.[etat.examensReadiness.length - 1];
   const uniteActive = etat.onboarding?.uniteDepart;
+  const learnedUnitIds = useMemo(() => getEffectiveLearnedUnits(etat), [etat]);
+  const dueSrsCount = useMemo(() => {
+    try {
+      const errorLog = chargerErrorLog();
+      return construireSessionSrs({
+        etat,
+        errorLog,
+        uniteActuelle: uniteActive ?? learnedUnitIds[learnedUnitIds.length - 1] ?? 'u1',
+        jour: aujourdhui(),
+        limite: 15,
+      }).dues;
+    } catch {
+      return 0;
+    }
+  }, [etat, uniteActive, learnedUnitIds]);
+
   const sujetsAccesRapide = SUJETS_PUBLIES.slice(0, 4);
+  const dernierSujetId = SUJETS_PUBLIES[0]?.id ?? '2026-1';
   const scoresEpisodes = useMemo(() => {
     void episodesVersion;
     return chargerScoresEpisodesBac();
   }, [episodesVersion]);
+
+  const tabItems: ReadonlyArray<{ id: OngletStudioBac; testId: string; label: string }> = [
+    { id: 'methodologie', testId: 'tab-bac-methodologie', label: 'المنهجية' },
+    { id: 'memoire', testId: 'tab-bac-memoire', label: 'الذاكرة والفخاخ' },
+    { id: 'sujets', testId: 'tab-bac-sujets', label: 'مواضيع الباك' },
+  ];
 
   return (
     <div
@@ -164,7 +191,7 @@ export default function Tadarobati({
       data-testid="bac-studio-page"
       className="studio-page mx-auto max-w-3xl space-y-5 px-4 pt-5 sm:px-5 sm:pt-6"
     >
-      {/* ترويسة نظيفة + شريط التبويب المزدوج المنزلق (بلا سطر وصفي متعدد الأسطر) */}
+      {/* ترويسة ثابتة «الباك والمنهجية» + 3 تبويبات نظيفة */}
       <header className="studio-enter space-y-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
         <h1 className="font-naskh text-xl font-black text-[var(--studio-ink)] sm:text-2xl">
           الباك والمنهجية
@@ -174,43 +201,34 @@ export default function Tadarobati({
           role="tablist"
           aria-label="أقسام الباك والمنهجية"
           data-testid="bac-studio-tabs"
-          className="studio-tabs-bar"
+          className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] p-1"
         >
-          <span
-            className="studio-tabs-slider"
-            data-index={ongletActif === 'methodologie' ? 0 : 1}
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            role="tab"
-            data-testid="tab-bac-methodologie"
-            aria-selected={ongletActif === 'methodologie'}
-            onClick={() => {
-              sonClic();
-              setOngletActif('methodologie');
-            }}
-            className="studio-tab-btn"
-          >
-            المنهجية
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="tab-bac-sujets"
-            aria-selected={ongletActif === 'sujets'}
-            onClick={() => {
-              sonClic();
-              setOngletActif('sujets');
-            }}
-            className="studio-tab-btn"
-          >
-            مواضيع الباك
-          </button>
+          {tabItems.map((tab) => {
+            const actif = ongletActif === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                data-testid={tab.testId}
+                aria-selected={actif}
+                onClick={() => {
+                  sonClic();
+                  setOngletActif(tab.id);
+                }}
+                className={`min-h-[42px] whitespace-nowrap rounded-xl px-2 text-xs font-black transition sm:text-[13px] ${
+                  actif
+                    ? 'bg-[var(--studio-surface)] text-[var(--studio-emerald)] shadow-xs'
+                    : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </header>
 
-      {/* إحماء الأسئلة الثلاثة عند طلبه صراحةً */}
       {ouvertRappel3q && (
         <RappelTroisQuestions
           etat={etat}
@@ -220,9 +238,7 @@ export default function Tadarobati({
         />
       )}
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          التبويب أ - أكاديمية المنهجية في 8 دقائق + بوصلة التمرين (GPS)
-         â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* التبويب 1: المنهجية */}
       {ongletActif === 'methodologie' && (
         <div
           role="tabpanel"
@@ -241,9 +257,144 @@ export default function Tadarobati({
         </div>
       )}
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          التبويب ب - مواضيع الباك (3 كتل صافية فقط: المواضيع الرسمية + تحدّي 5 د + قاعة الامتحان)
-         â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* التبويب 2: الذاكرة والفخاخ (ظاهر دائمًا بلا أي قفل dueSrsCount > 0) */}
+      {ongletActif === 'memoire' && (
+        <div
+          role="tabpanel"
+          aria-label="الذاكرة والفخاخ"
+          data-testid="panel-bac-memoire"
+          className="space-y-3"
+        >
+          {/* 1. صيّاد الفخاخ · 90 ثانية */}
+          <button
+            type="button"
+            data-testid="btn-open-sayad-elfikhakh"
+            onClick={() => {
+              sonClic();
+              setSayadOuvert(true);
+            }}
+            className="studio-card studio-card-interactive flex w-full items-center gap-3.5 p-4 text-right"
+          >
+            <div
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300"
+              aria-hidden="true"
+            >
+              <ShieldAlert className="h-6 w-6" strokeWidth={2} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-naskh text-[15px] font-black text-[var(--studio-ink)]">
+                  صيّاد الفخاخ · 90 ثانية
+                </h2>
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-black text-amber-800 dark:text-amber-300">
+                  6 فخاخ سريعة
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
+                اصطد الفخاخ المتكرّرة في وحداتك المفعّلة مع تصحيح فوري وقاعدة الباك.
+              </p>
+            </div>
+            <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+          </button>
+
+          {/* 2. البطاقات الذكية (مربوطة دائمًا بـ onOuvrirFlashcards) */}
+          <button
+            type="button"
+            data-testid="btn-open-flashcards"
+            onClick={() => {
+              sonClic();
+              onOuvrirFlashcards?.();
+            }}
+            className="studio-card studio-card-interactive flex w-full items-center gap-3.5 p-4 text-right"
+          >
+            <div
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
+              aria-hidden="true"
+            >
+              <Brain className="h-6 w-6" strokeWidth={2} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-naskh text-[15px] font-black text-[var(--studio-ink)]">
+                  البطاقات الذكية
+                </h2>
+                <span
+                  data-testid="flashcards-status-badge"
+                  className="tnum rounded-full bg-[var(--studio-emerald-soft)] px-2 py-0.5 text-[10.5px] font-black text-[var(--studio-emerald)]"
+                >
+                  {dueSrsCount > 0 ? `${nb(dueSrsCount)} للمراجعة اليوم` : 'تصفّح حسب وحدتك'}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
+                استرجاع نشط بالقلب والتقييم السريع لتثبيت المفاهيم الأساسية.
+              </p>
+            </div>
+            <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+          </button>
+
+          {/* 3. تحدّي 5 أسئلة سريعة (5 أو 10 أسئلة) */}
+          <div
+            data-testid="card-sprint-drills"
+            className="studio-card space-y-3 p-4"
+          >
+            <div className="flex items-start gap-3.5">
+              <div
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-sky-500/35 bg-sky-500/12 text-sky-700 dark:text-sky-300"
+                aria-hidden="true"
+              >
+                <Zap className="h-6 w-6" strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-naskh text-[15px] font-black text-[var(--studio-ink)]">
+                  تحدّي 5 أسئلة سريعة
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
+                  جولة قصيرة مركّزة من وحداتك المفعّلة مع تصحيح فوري وتسجيل الأخطاء.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {([5, 10] as const).map((n) => {
+                const actif = sprintDrillsTaille === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    data-testid={`btn-drills-size-${n}`}
+                    aria-pressed={actif}
+                    onClick={() => {
+                      sonClic();
+                      setSprintDrillsTaille(n);
+                    }}
+                    className={`min-h-[42px] rounded-xl border px-3.5 text-xs font-black transition ${
+                      actif
+                        ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]'
+                        : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)]'
+                    }`}
+                  >
+                    {n} أسئلة
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                data-testid="btn-start-sprint-drills"
+                onClick={() => {
+                  sonClic();
+                  setSprintDrillsOuvert(true);
+                }}
+                className="studio-cta-primary min-h-[42px] flex-1 px-4 text-xs sm:text-sm"
+              >
+                <span>ابدأ الجولة</span>
+                <span aria-hidden="true">←</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* التبويب 3: مواضيع الباك */}
       {ongletActif === 'sujets' && (
         <div
           role="tabpanel"
@@ -251,7 +402,33 @@ export default function Tadarobati({
           data-testid="panel-bac-sujets"
           className="space-y-3.5"
         >
-          {/* 1. بطاقة البطل - 6 مواضيع باك رسمية (2024-2026) + موضوعان تدريبيان بنمط الباك مع شبكة 2×2 متناظرة */}
+          {/* اختصار لطيف: تمرين واحد في 15 د */}
+          <div
+            data-testid="bac-quick-single-exo"
+            className="studio-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+          >
+            <span className="text-xs font-black text-[var(--studio-ink)]">
+              تمرين واحد في 15 د:
+            </span>
+            <div className="flex items-center gap-1.5">
+              {([1, 2, 3] as const).map((exoNum) => (
+                <button
+                  key={exoNum}
+                  type="button"
+                  data-testid={`btn-quick-exo-${exoNum}`}
+                  onClick={() => {
+                    sonClic();
+                    ouvrirBacCible(dernierSujetId, exoNum);
+                  }}
+                  className="min-h-[36px] rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 text-[11px] font-black text-[var(--studio-ink)] hover:border-[var(--studio-emerald)]"
+                >
+                  ت{exoNum}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 1. بطاقة البطل للمواضيع الرسمية */}
           <section
             data-testid="card-sujets-bac-hero"
             aria-label="مواضيع البكالوريا"
@@ -285,7 +462,6 @@ export default function Tadarobati({
               </div>
             </div>
 
-            {/* شرائح قفز سريع لأحدث 4 مواضيع في شبكة 2×2 متناظرة */}
             <div
               className="relative z-10 mt-3.5 grid grid-cols-2 gap-1.5"
               aria-label="وصول سريع لأحدث الدورات"
@@ -330,11 +506,11 @@ export default function Tadarobati({
               className="studio-cta-primary relative z-10 mt-3.5 w-full px-5 text-sm"
             >
               <span>ابدأ حلّ موضوع</span>
-              <span aria-hidden="true">â†</span>
+              <span aria-hidden="true">←</span>
             </button>
           </section>
 
-          {/* 2. تحدّي وثيقة باك (5 د) - بدون ذكر 4 سا 30 د */}
+          {/* 2. تحدّي وثيقة باك (5 د) */}
           {onOuvrirDefiDocumentBac && (
             <button
               type="button"
@@ -372,8 +548,10 @@ export default function Tadarobati({
             </button>
           )}
 
-          {/* صندوق الأدوات - 3 outils complémentaires uniquement */}
-          <p data-testid="tadarobati-boite-outils-titre" className="px-1 pt-1 text-[11px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]">
+          <p
+            data-testid="tadarobati-boite-outils-titre"
+            className="px-1 pt-1 text-[11px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]"
+          >
             صندوق الأدوات · تدريبات إضافية
           </p>
 
@@ -381,16 +559,26 @@ export default function Tadarobati({
             <button
               type="button"
               data-testid="btn-open-simulation-papier"
-              onClick={() => { sonClic(); onOuvrirSalleExamen?.(); }}
+              onClick={() => {
+                sonClic();
+                onOuvrirSalleExamen?.();
+              }}
               className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3 p-3.5 text-right"
               style={{ '--studio-stagger': 2 } as React.CSSProperties}
             >
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]" aria-hidden="true">
+              <div
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]"
+                aria-hidden="true"
+              >
                 <Timer className="h-5 w-5" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">قاعة الامتحان</h3>
-                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">محاكاة امتحان حقيقي وتوقيت منظّم</p>
+                <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+                  قاعة الامتحان
+                </h3>
+                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">
+                  محاكاة امتحان حقيقي وتوقيت منظّم
+                </p>
               </div>
               <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
@@ -398,43 +586,54 @@ export default function Tadarobati({
             <button
               type="button"
               data-testid="btn-open-readiness"
-              onClick={() => { sonClic(); if (onOuvrirReadiness) onOuvrirReadiness(uniteActive); else onOuvrirSalleExamen?.(); }}
+              onClick={() => {
+                sonClic();
+                if (onOuvrirReadiness) onOuvrirReadiness(uniteActive);
+                else onOuvrirSalleExamen?.();
+              }}
               className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3 p-3.5 text-right"
               style={{ '--studio-stagger': 2.2 } as React.CSSProperties}
             >
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]" aria-hidden="true">
+              <div
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
+                aria-hidden="true"
+              >
                 <LineChart className="h-5 w-5" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">اختبار الجاهزية (<BdiLtr>/20</BdiLtr>)</h3>
-                  {dernierReadiness && <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-[10px]"><BdiLtr>{`${dernierReadiness.noteSur20.toFixed(1)}/20`}</BdiLtr></span>}
+                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+                    اختبار الجاهزية (<BdiLtr>/20</BdiLtr>)
+                  </h3>
+                  {dernierReadiness && (
+                    <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-[10px]">
+                      <BdiLtr>{`${dernierReadiness.noteSur20.toFixed(1)}/20`}</BdiLtr>
+                    </span>
+                  )}
                 </div>
-                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">قيّس مستواك الحالي واكتشف نقاط الضعف</p>
+                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">
+                  قيّس مستواك الحالي واكتشف نقاط الضعف
+                </p>
               </div>
               <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
             </button>
-
-            {onLancerAudioEtFakh && (
-              <button
-                type="button"
-                data-testid="btn-open-fakh-session23h"
-                onClick={() => { sonClic(); onLancerAudioEtFakh(uniteActive ?? 'u1'); }}
-                className="studio-card studio-card-interactive studio-enter flex w-full items-center gap-3 p-3.5 text-right"
-                style={{ '--studio-stagger': 2.4 } as React.CSSProperties}
-              >
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink)]" aria-hidden="true">
-                  <span className="text-base font-black">!</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">صيّاد الفخاخ · جلسة سريعة</h3>
-                  <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">اكتشف فخاخ الباك الشائعة في بضع دقائق</p>
-                </div>
-                <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
-              </button>
-            )}
           </div>
         </div>
+      )}
+
+      {sayadOuvert && (
+        <SayadElFikhakhPortal
+          learnedUnitIds={learnedUnitIds}
+          onFermer={() => setSayadOuvert(false)}
+        />
+      )}
+
+      {sprintDrillsOuvert && (
+        <SprintDrills5Portal
+          learnedUnitIds={learnedUnitIds}
+          tailleInitiale={sprintDrillsTaille}
+          onFermer={() => setSprintDrillsOuvert(false)}
+        />
       )}
 
       {/* كراس الجيب الفوري لـ 26 فعلًا أدائيًا */}
@@ -445,4 +644,3 @@ export default function Tadarobati({
     </div>
   );
 }
-

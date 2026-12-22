@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, CheckCircle2, AlertCircle, RotateCcw, X } from 'lucide-react';
 import { CHAINES_MECANISMES, type ChaineMecanismeDefi } from '../../data/methodologie/chainesMecanismes';
 import { UNITE_PAR_ID } from '../../data/programme';
@@ -8,8 +8,44 @@ import { tapLight, tapSuccess, tapWarning } from '../../utils/haptics';
 interface Props {
   uniteInitiale?: string;
   chainIdInitiale?: string;
+  learnedUnitIds?: string[];
   onTerminer?: (resultat: { chainId: string; ok: boolean }) => void;
   onFermer: () => void;
+}
+
+/** عرض آمن للنصّ العلمي (يدعم bdi/sub/sup/strong/b/em دون dangerouslySetInnerHTML). */
+export function ScientificText({ text }: { text: string }) {
+  const parts = text.split(/(<bdi\s+dir="ltr">|<\/bdi>|<\/?(?:sub|sup|strong|b|em)>)/gi);
+  const nodes: React.ReactNode[] = [];
+  let tag: string | null = null;
+  parts.forEach((part, idx) => {
+    if (/^<bdi\s+dir="ltr">$/i.test(part)) {
+      tag = 'bdi';
+      return;
+    }
+    if (/^<\/bdi>$/i.test(part)) {
+      tag = null;
+      return;
+    }
+    const open = part.match(/^<(sub|sup|strong|b|em)>$/i);
+    if (open) {
+      tag = open[1].toLowerCase();
+      return;
+    }
+    const close = part.match(/^<\/(sub|sup|strong|b|em)>$/i);
+    if (close) {
+      tag = null;
+      return;
+    }
+    if (!part) return;
+    if (tag === 'bdi') nodes.push(<bdi key={idx} dir="ltr">{part}</bdi>);
+    else if (tag === 'sub') nodes.push(<sub key={idx}>{part}</sub>);
+    else if (tag === 'sup') nodes.push(<sup key={idx}>{part}</sup>);
+    else if (tag === 'strong' || tag === 'b') nodes.push(<strong key={idx}>{part}</strong>);
+    else if (tag === 'em') nodes.push(<em key={idx}>{part}</em>);
+    else nodes.push(<Fragment key={idx}>{part}</Fragment>);
+  });
+  return <>{nodes}</>;
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -42,16 +78,20 @@ export function shuffleChainCards(chain: ChaineMecanismeDefi): { id: string; tex
   return fallback;
 }
 
-function pickChain(unitId?: string): ChaineMecanismeDefi {
-  const pool = unitId ? CHAINES_MECANISMES.filter((c) => c.unitId === unitId) : [];
-  const src = pool.length > 0 ? pool : CHAINES_MECANISMES;
+function pickChain(unitId?: string, learnedUnitIds?: string[]): ChaineMecanismeDefi {
+  const scoped = learnedUnitIds && learnedUnitIds.length > 0
+    ? CHAINES_MECANISMES.filter((c) => learnedUnitIds.includes(c.unitId))
+    : CHAINES_MECANISMES;
+  const base = scoped.length > 0 ? scoped : CHAINES_MECANISMES;
+  const pool = unitId ? base.filter((c) => c.unitId === unitId) : [];
+  const src = pool.length > 0 ? pool : base;
   return src[Math.floor(Math.random() * src.length)] ?? CHAINES_MECANISMES[0];
 }
 
-export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, onTerminer, onFermer }: Props) {
+export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, learnedUnitIds, onTerminer, onFermer }: Props) {
   const [chain, setChain] = useState<ChaineMecanismeDefi>(() => {
     const byId = chainIdInitiale ? CHAINES_MECANISMES.find((c) => c.id === chainIdInitiale) : undefined;
-    return byId ?? pickChain(uniteInitiale);
+    return byId ?? pickChain(uniteInitiale, learnedUnitIds);
   });
   const [intrusPick, setIntrusPick] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>([]);
@@ -142,8 +182,12 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, o
   }
 
   function nextChain() {
-    const pool = CHAINES_MECANISMES.filter((c) => c.id !== chain.id);
-    const pick = pool[Math.floor(Math.random() * pool.length)] ?? CHAINES_MECANISMES[0];
+    const scoped = learnedUnitIds && learnedUnitIds.length > 0
+      ? CHAINES_MECANISMES.filter((c) => learnedUnitIds.includes(c.unitId))
+      : CHAINES_MECANISMES;
+    const base = scoped.length > 0 ? scoped : CHAINES_MECANISMES;
+    const pool = base.filter((c) => c.id !== chain.id);
+    const pick = pool[Math.floor(Math.random() * pool.length)] ?? base[0] ?? CHAINES_MECANISMES[0];
     resetFor(pick);
   }
 
@@ -195,7 +239,7 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, o
                   </div>
                   <div className="min-w-0 flex-1">
                     {inOrder && <span className="mb-1 inline-flex rounded-md bg-[var(--studio-ink)] px-1.5 py-0.5 text-[10px] font-black text-white">#{pos + 1}</span>}
-                    <p className="text-[12px] leading-relaxed text-[var(--studio-ink)]" dangerouslySetInnerHTML={{ __html: it.text }} />
+                    <p className="text-[12px] leading-relaxed text-[var(--studio-ink)]"><ScientificText text={it.text} /></p>
                     {inOrder && !checked && (
                       <button type="button" onClick={() => removeStep(it.id)} className="mt-1 text-[10px] font-bold text-[var(--studio-ink-muted)] underline">إزالة من الترتيب</button>
                     )}
@@ -219,14 +263,14 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, o
               <p className="text-sm font-black text-[var(--studio-ink)]">{allOk ? 'صحيح — آلية منطقية.' : 'تصحيح صادق:'}</p>
             </div>
             <div className="mt-2 space-y-1 text-[12px] leading-relaxed text-[var(--studio-ink)]">
-              <p><span className="font-bold">الدخيل: </span>{intrusOk ? 'صحيح ✅' : 'خطأ ❌'} — {chain.explicationIntrus}</p>
-              <p><span className="font-bold">الترتيب: </span>{orderOk ? 'صحيح ✅' : 'إعادة ترتيب مطلوبة ❌'}</p>
+              <p><span className="font-bold">الدخيل: </span>{intrusOk ? 'صحيح ✓' : 'خطأ'} — <ScientificText text={chain.explicationIntrus} /></p>
+              <p><span className="font-bold">الترتيب: </span>{orderOk ? 'صحيح ✓' : 'إعادة ترتيب مطلوبة'}</p>
               {!orderOk && (
                 <ol className="mt-1 list-decimal space-y-1 pr-5">
-                  {chain.steps.map((s) => <li key={s.id} dangerouslySetInnerHTML={{ __html: s.text }} />)}
+                  {chain.steps.map((s) => <li key={s.id}><ScientificText text={s.text} /></li>)}
                 </ol>
               )}
-              <p className="mt-2 rounded-lg bg-white/50 px-2 py-1.5 font-bold dark:bg-black/10">فكرة الباك: {chain.bacIdea}</p>
+              <p className="mt-2 rounded-lg bg-white/50 px-2 py-1.5 font-bold dark:bg-black/10">فكرة الباك: <ScientificText text={chain.bacIdea} /></p>
             </div>
             {!allOk ? (
               <div className="mt-3 space-y-2">

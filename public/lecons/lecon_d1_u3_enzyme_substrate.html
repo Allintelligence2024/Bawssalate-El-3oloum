@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تأثير تركيز الركيزة على سرعة التفاعل الإنزيمي</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .sim-btn { min-height: 40px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .meter { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .bar-wrap { height: 14px; border-radius: 999px; background: var(--sage); border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
+    .bar-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+    .kv { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--ink); font-weight: 700; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الأول: التخصص الوظيفي للبروتينات • الوحدة 3: النشاط الإنزيمي</p>
+    <h1>تأثير تركيز الركيزة على سرعة التفاعل الإنزيمي</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> تفسير منحنى تغيّر السرعة الابتدائية <bdi dir="ltr">Vi</bdi> بدلالة تركيز الركيزة <bdi dir="ltr">[S]</bdi> ومفهوم التشبّع عند <bdi dir="ltr">Vmax</bdi>.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>عند تثبيت تركيز الإنزيم <bdi dir="ltr">[E]</bdi> ودرجة الحرارة و<bdi dir="ltr">pH</bdi> في قيم مثلى، وزيادة تركيز الركيزة <bdi dir="ltr">[S]</bdi> تدريجيًا، تتزايد سرعة التفاعل في البداية ثم تتوقف عن الزيادة وتثبت أفقيًا.</p>
+    <p><strong>الإشكالية:</strong> لماذا تثبت سرعة التفاعل الإنزيمي عند قيمة قصوى <bdi dir="ltr">Vmax</bdi> رغم الاستمرار في زيادة تركيز الركيزة؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (منحنى <bdi dir="ltr">Vi = f([S])</bdi>)</h3>
+      <p>عند التراكيز المنخفضة لـ <bdi dir="ltr">[S]</bdi> تتزايد <bdi dir="ltr">Vi</bdi> بسرعة وتكون شبه متناسبة مع <bdi dir="ltr">[S]</bdi>. عند التراكيز المرتفعة يتباطأ التزايد حتى يثبت المنحنى أفقيًا عند القيمة القصوى <bdi dir="ltr">Vmax</bdi>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الجزيئية)</h3>
+      <p>في التراكيز المنخفضة تكون معظم المواقع الفعّالة شاغرة، فكل زيادة في <bdi dir="ltr">[S]</bdi> ترفع عدد المعقّدات <bdi dir="ltr">ES</bdi> المتشكّلة وفق <strong>التكامل المحفّز</strong>. عند التراكيز المرتفعة تصبح جميع المواقع الفعّالة مشغولة بالكامل (<strong>تشبّع الإنزيم</strong>)، ولا يُستهلك الإنزيم أثناء التفاعل بل يتحرّر ويعاد استعماله، فتثبت <bdi dir="ltr">Vi</bdi> عند <bdi dir="ltr">Vmax</bdi>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>تتزايد <bdi dir="ltr">Vi</bdi> بزيادة <bdi dir="ltr">[S]</bdi> حتى بلوغ حالة تشبّع جميع المواقع الفعّالة بالركيزة، حيث تثبت السرعة عند <bdi dir="ltr">Vmax</bdi>.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: تشبّع المواقع الفعّالة</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="مستوى تركيز الركيزة">
+        <button type="button" class="sim-btn" data-lvl="low" aria-pressed="true" onclick="setS('low')">تركيز ضعيف</button>
+        <button type="button" class="sim-btn" data-lvl="mid" aria-pressed="false" onclick="setS('mid')">تركيز متوسّط</button>
+        <button type="button" class="sim-btn" data-lvl="high" aria-pressed="false" onclick="setS('high')">تركيز مرتفع</button>
+        <button type="button" class="sim-btn" data-lvl="sat" aria-pressed="false" onclick="setS('sat')">تشبّع كامل</button>
+      </div>
+      <div class="meter" id="sOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>يتوقّف النشاط الإنزيمي على تشكّل المعقّد <bdi dir="ltr">ES</bdi> في شروط مثلى من الحرارة و<bdi dir="ltr">pH</bdi>. كيف يؤثّر تركيز الركيزة <bdi dir="ltr">[S]</bdi> في السرعة الابتدائية للتفاعل؟</p>
+      <h4>العرض</h4>
+      <p>عند تثبيت تركيز الإنزيم، ترتبط السرعة الابتدائية <bdi dir="ltr">Vi</bdi> بتوفّر المواقع الفعّالة:</p>
+      <ul>
+        <li>عند تراكيز ضعيفة من <bdi dir="ltr">[S]</bdi>، يكون عدد المواقع الفعّالة الشاغرة كبيرًا؛ فتزداد فرص التصادم الفعّال ويزداد عدد المعقّدات <bdi dir="ltr">ES</bdi> فترتفع <bdi dir="ltr">Vi</bdi> طرديًا.</li>
+        <li>كلما ارتفع <bdi dir="ltr">[S]</bdi>، تقلّ نسبة المواقع الشاغرة حتى تُشغَل جميع المواقع الفعّالة بصفة متواصلة.</li>
+        <li>عند التشبّع، يعمل الإنزيم بأقصى طاقته دون أن يُستهلك، فتثبت السرعة أفقيًا عند القيمة القصوى <bdi dir="ltr">Vmax</bdi>.</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>يرتبط ثبات السرعة عند <bdi dir="ltr">Vmax</bdi> بتشبّع جميع المواقع الفعّالة بالركيزة، لا باستهلاك الإنزيم أو توقّف التفاعل.</p>
+    </div>
+  </section>
+
+  <script>
+    const S_LEVELS = {
+      low: { s: '10 و.إ', vi: 22, occ: 22, free: 78, msg: 'معظم المواقع الفعّالة شاغرة، فأي زيادة في [S] ترفع Vi بسرعة.' },
+      mid: { s: '40 و.إ', vi: 58, occ: 58, free: 42, msg: 'أكثر من نصف المواقع الفعّالة مشغول بمعقّدات ES.' },
+      high: { s: '100 و.إ', vi: 90, occ: 90, free: 10, msg: 'تقترب السرعة من القيمة القصوى Vmax لقرب امتلاء المواقع.' },
+      sat: { s: '200 و.إ', vi: 100, occ: 100, free: 0, msg: 'تشبّع كامل: جميع المواقع الفعّالة مشغولة، فتثبت Vi عند Vmax دون استهلاك الإنزيم.' }
+    };
+    function setS(lvl) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.lvl === lvl ? 'true' : 'false'));
+      const d = S_LEVELS[lvl];
+      document.getElementById('sOut').innerHTML =
+        '<div class="kv"><span>تركيز الركيزة <bdi dir="ltr">[S]</bdi></span><span>' + d.s + '</span></div>' +
+        '<div class="kv" style="margin-top:6px"><span>السرعة الابتدائية <bdi dir="ltr">Vi</bdi></span><span>' + d.vi + '% من <bdi dir="ltr">Vmax</bdi></span></div>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + d.vi + '%"></div></div>' +
+        '<div class="kv"><span>معقّدات <bdi dir="ltr">ES</bdi>: ' + d.occ + '%</span><span>مواقع شاغرة: ' + d.free + '%</span></div>' +
+        '<p style="margin:8px 0 0;font-size:0.85rem">' + d.msg + '</p>';
+    }
+    setS('low');
+  </script>
+</body>
+</html>

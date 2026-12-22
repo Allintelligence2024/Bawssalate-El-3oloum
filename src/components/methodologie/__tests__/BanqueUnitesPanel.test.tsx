@@ -46,10 +46,10 @@ describe('BanqueUnitesPanel', () => {
     expect(zone?.querySelector('[data-testid="banque-defi-u1-uridine-radioactive"]')).toBeTruthy();
   });
 
-  it('affiche note honnête domaine 3 et unités u9-u11', () => {
+  it('affiche les unités u9-u11 du domaine 3 sans note obsolète', () => {
     monter(createElement(BanqueUnitesPanel, { onFermer: () => {} }));
     click('banque-domain-d3');
-    expect(zone?.querySelector('[data-testid="banque-d3-note"]')).toBeTruthy();
+    expect(zone?.querySelector('[data-testid="banque-d3-note"]')).toBeNull();
     expect(zone?.querySelector('[data-testid="banque-unit-u9"]')).toBeTruthy();
     expect(zone?.querySelector('[data-testid="banque-unit-u10"]')).toBeTruthy();
     expect(zone?.querySelector('[data-testid="banque-unit-u11"]')).toBeTruthy();

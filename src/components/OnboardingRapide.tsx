@@ -1,63 +1,42 @@
 // src/components/OnboardingRapide.tsx
-// إعداد البداية السريع (30 ثانية) لتلاميذ الباك المنضمّين في منتصف السنة (ديسمبر / فيفري / أفريل):
-// تصميم مدمج على 390×844 عبر تبويبات الفصول + شبكة عمودين بحيث يبقى زرّ «التالي» مرئيًّا دون تمرير طويل.
+// إعداد هادئ في 15 ثانية (شاشتان فقط، صفر تمارين عند الدخول، صفر شخصية كرتونية):
+// 1) الوعد الواضح + الاسم/اللقب (اختياري) + الشعبة (علوم تجريبية / رياضيات)
+// 2) أين وصلتَ في القسم؟ (شبكة و1 ← و11 محفوظة في boussole_class_progress_v1)
+// ثم الدخول مباشرةً إلى «الرئيسية» المخصّصة.
 
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Compass, FileText, Sparkles, Zap } from 'lucide-react';
-import { UNITES } from '../data/programme';
-import type { ObstaclePrincipal, OnboardingProfile } from '../types';
-import { nb } from '../utils/dates';
-import { uniteDeLaClasse } from '../utils/moteur';
+import type { OnboardingProfile } from '../types';
+import {
+  formatLearnedLabel,
+  sauvegarderClassProgress,
+  UNIT_ORDER,
+  unitLabel,
+  unitsUpTo,
+} from '../utils/learnedUnits';
+import {
+  FILIERES_BAC,
+  loadStudentProfile,
+  saveStudentProfile,
+  type FiliereBac,
+} from '../utils/studentProfile';
 import { sonClic } from '../utils/son';
-import { BdiLtr } from './BdiLtr';
 
 interface Props {
-  onTerminer: (profil: OnboardingProfile, lancerSprint: boolean) => void;
+  initialName?: string;
+  onTerminer: (profil: OnboardingProfile, lancerSprint: boolean, firstName?: string, filiere?: FiliereBac) => void;
   onIgnorer: () => void;
 }
 
-const OBSTACLES: Array<{
-  id: ObstaclePrincipal;
-  titre: string;
-  sousTitre: string;
-  icone: typeof Zap;
-}> = [
-  {
-    id: 'methodologie',
-    titre: 'فاهم الدرس بصح نخسر النقاط في المنهجية والوثائق',
-    sousTitre: 'أفعال التعليمة (حلّل ≠ فسّر)، المهمة المركّبة، وقراءة المنحنيات.',
-    icone: Compass,
-  },
-  {
-    id: 'redaction',
-    titre: 'نتجمّد أمام النص العلمي والتحرير على الورقة المزدوجة',
-    sousTitre: 'نقص الكلمات المفتاحية أو نسيان طرح المشكل والخاتمة في التمرين الأول.',
-    icone: FileText,
-  },
-  {
-    id: 'oubli',
-    titre: 'نتفرّج فيديوهات بزاف ومنبعد ننسى نهار الفرض',
-    sousTitre: 'تثبيت المعارف بالاسترجاع النشط وكسر وهم الفهم السريع.',
-    icone: BookOpen,
-  },
-];
-
-const GROUPES_TRIMESTRES = [
-  { id: 't1', tabLabel: 'الفصل 1', label: 'البروتينات والإنزيمات', ids: ['u1', 'u2', 'u3'] },
-  { id: 't2', tabLabel: 'الفصل 2', label: 'المناعة، الأعصاب، والطاقة', ids: ['u4', 'u5', 'u6', 'u7'] },
-  { id: 't3', tabLabel: 'الفصل 3', label: 'الجيولوجيا والتكتونية', ids: ['u8', 'u9', 'u10', 'u11'] },
-] as const;
-
-function trimestreDeUnite(uid: string): string {
-  return GROUPES_TRIMESTRES.find((g) => (g.ids as readonly string[]).includes(uid))?.id ?? 't1';
-}
-
-export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
-  const uniteDefaut = uniteDeLaClasse() ?? 'u3';
+export default function OnboardingRapide({ initialName, onTerminer, onIgnorer }: Props) {
+  const existingProfile = useRef(loadStudentProfile()).current;
   const [etape, setEtape] = useState<1 | 2>(1);
-  const [uniteDepart, setUniteDepart] = useState<string>(uniteDefaut);
-  const [trimestreActif, setTrimestreActif] = useState<string>(() => trimestreDeUnite(uniteDefaut));
-  const [obstacle, setObstacle] = useState<ObstaclePrincipal>('methodologie');
+  const [firstName, setFirstName] = useState<string>(() => {
+    const cleaned = (initialName ?? '').trim();
+    if (cleaned && cleaned !== 'تلميذ') return cleaned;
+    return existingProfile.firstName;
+  });
+  const [filiere, setFiliere] = useState<FiliereBac>(existingProfile.filiere);
+  const [maxUnitNumber, setMaxUnitNumber] = useState<number>(3);
   const conteneurRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,21 +46,34 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
     }
   }, [etape]);
 
-  function valider(lancerSprint: boolean) {
+  const activeUnitIds = unitsUpTo(maxUnitNumber);
+  const uniteDepart = activeUnitIds[activeUnitIds.length - 1] ?? 'u3';
+
+  function entrerDansBoussole() {
     sonClic();
+    const saved = saveStudentProfile({ firstName, filiere });
+    sauvegarderClassProgress({
+      mode: 'up_to',
+      maxUnitNumber,
+      hasManualOverride: true,
+    });
     onTerminer(
       {
         termine: true,
         uniteDepart,
-        obstaclePrincipal: obstacle,
+        obstaclePrincipal: 'methodologie',
         dateConfig: new Date().toISOString(),
       },
-      lancerSprint,
+      false,
+      saved.firstName,
+      saved.filiere,
     );
   }
 
-  const groupeActif =
-    GROUPES_TRIMESTRES.find((g) => g.id === trimestreActif) ?? GROUPES_TRIMESTRES[0];
+  function ignorerMaintenant() {
+    sonClic();
+    onIgnorer();
+  }
 
   return (
     <div
@@ -93,99 +85,96 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
       data-testid="onboarding-rapide"
       className="fixed inset-0 z-50 overflow-y-auto studio-modal-backdrop"
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-4 sm:py-8">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-6">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="oeil">إعداد سريع · 30 ثانية · بلا حساب</p>
+          <p className="oeil">إعداد سريع · 15 ثانية</p>
           <button
             type="button"
             data-testid="onboarding-skip"
-            onClick={() => {
-              sonClic();
-              onIgnorer();
-            }}
-            className="min-h-[40px] rounded-xl px-3 text-xs font-extrabold text-mute hover:text-ink"
+            onClick={ignorerMaintenant}
+            className="min-h-[40px] rounded-xl px-3 text-xs font-extrabold text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
           >
-            تخطّي الآن
+            تخطّي
           </button>
         </div>
 
         {/* مؤشّر الخطوتين */}
         <div className="mb-4 grid grid-cols-2 gap-2" aria-hidden="true">
-          <span className="h-1.5 rounded-full bg-forest" />
-          <span className={`h-1.5 rounded-full ${etape === 2 ? 'bg-forest' : 'bg-line'}`} />
+          <span className="h-1.5 rounded-full bg-[var(--studio-emerald)]" />
+          <span
+            className={`h-1.5 rounded-full transition-colors ${
+              etape === 2 ? 'bg-[var(--studio-emerald)]' : 'bg-[var(--studio-border)]'
+            }`}
+          />
         </div>
 
         {etape === 1 && (
-          <section className="carte p-4 sm:p-6">
-            <h1 id="onboarding-titre" className="font-naskh text-xl font-black leading-snug text-ink sm:text-2xl">
-              وين راك واصل في الليسي درك؟
+          <section className="studio-card p-5 sm:p-6">
+            <h1
+              id="onboarding-titre"
+              className="font-naskh text-[22px] font-black leading-snug text-[var(--studio-ink)] sm:text-2xl"
+            >
+              بوصلة العلوم
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
-              اختر وحدتك الحالية باش نوجّهلك التمارين والنصوص عليها مباشرة — ما نرجّعوكش للدرس
-              الأول تاع سبتمبر وما نقولولكش «راك روطار».
+            <p
+              data-testid="onboarding-promise"
+              className="mt-2.5 rounded-xl border border-[var(--studio-emerald)]/25 bg-[var(--studio-emerald-soft)] px-3.5 py-2.5 text-[13.5px] font-bold leading-relaxed text-[var(--studio-ink)]"
+            >
+              هنا لا تشاهد ساعات… هنا تتأكّد أنّك لن تضيّع نقاطك في الباك
             </p>
 
-            {/* تبويبات الفصول المدمجة (3 فصول ← شبكة عمودين مضغوطة بلا تمرير طويل) */}
-            <div
-              role="tablist"
-              aria-label="فصول السنة الدراسية"
-              className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-cream/70 p-1"
-            >
-              {GROUPES_TRIMESTRES.map((grp) => {
-                const actif = grp.id === groupeActif.id;
-                return (
-                  <button
-                    key={grp.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={actif}
-                    data-testid={`onboarding-trimester-${grp.id}`}
-                    onClick={() => {
-                      sonClic();
-                      setTrimestreActif(grp.id);
-                    }}
-                    className={`min-h-[36px] whitespace-nowrap rounded-xl px-2 text-xs font-extrabold transition ${
-                      actif
-                        ? 'bg-[#047857] text-white shadow-xs'
-                        : 'text-mute hover:text-ink'
-                    }`}
-                  >
-                    {grp.tabLabel}
-                  </button>
-                );
-              })}
-            </div>
+            <div className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="onboarding-name-input"
+                  className="block text-xs font-extrabold text-[var(--studio-ink)]"
+                >
+                  اسمك أو لقبك <span className="font-medium text-[var(--studio-ink-muted)]">(اختياري)</span>
+                </label>
+                <input
+                  id="onboarding-name-input"
+                  data-testid="onboarding-name-input"
+                  type="text"
+                  maxLength={24}
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="مثال: يوسف أو خليل"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 text-sm font-bold text-[var(--studio-ink)] placeholder:font-medium placeholder:text-[var(--studio-ink-muted)] focus:border-[var(--studio-emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--studio-emerald)]/20"
+                />
+              </div>
 
-            <p className="mt-2.5 text-[11px] font-extrabold text-mute">{groupeActif.label}</p>
-
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {groupeActif.ids.map((uid) => {
-                const u = UNITES.find((x) => x.id === uid);
-                if (!u) return null;
-                const actif = uniteDepart === u.id;
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    data-testid={`onboarding-unit-${u.id}`}
-                    aria-pressed={actif}
-                    onClick={() => {
-                      sonClic();
-                      setUniteDepart(u.id);
-                    }}
-                    className={`min-h-[56px] rounded-xl border px-3 py-2 text-right text-xs transition-colors ${
-                      actif
-                        ? 'border-forest bg-sage-soft/60 font-extrabold text-forest-deep'
-                        : 'border-line bg-paper font-semibold text-ink hover:border-forest/45'
-                    }`}
-                  >
-                    <span className="tnum block text-[10.5px] font-bold text-forest">
-                      الوحدة <BdiLtr>{nb(u.numero)}</BdiLtr>
-                    </span>
-                    <span className="mt-0.5 line-clamp-2 block leading-snug">{u.titre}</span>
-                  </button>
-                );
-              })}
+              <div>
+                <p className="text-xs font-extrabold text-[var(--studio-ink)]">شعبتك</p>
+                <div
+                  className="mt-1.5 grid grid-cols-2 gap-2"
+                  role="group"
+                  aria-label="اختيار الشعبة"
+                >
+                  {FILIERES_BAC.map((f) => {
+                    const actif = filiere === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        data-testid={`onboarding-filiere-${f.id}`}
+                        aria-pressed={actif}
+                        onClick={() => {
+                          sonClic();
+                          setFiliere(f.id);
+                        }}
+                        className={`min-h-[48px] rounded-xl border px-3 text-sm font-extrabold transition ${
+                          actif
+                            ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]'
+                            : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-emerald)]/45'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <button
@@ -195,105 +184,88 @@ export default function OnboardingRapide({ onTerminer, onIgnorer }: Props) {
                 sonClic();
                 setEtape(2);
               }}
-              className="btn btn-primary mt-4 min-h-[48px] w-full text-sm"
+              className="studio-cta-primary mt-6 min-h-[48px] w-full text-sm"
             >
-              التالي (سؤال أخير) ←
+              <span>التالي</span>
+              <span aria-hidden="true">←</span>
             </button>
           </section>
         )}
 
         {etape === 2 && (
-          <section className="carte p-4 sm:p-6">
-            <h1 id="onboarding-titre" className="font-naskh text-xl font-black leading-snug text-ink sm:text-2xl">
-              واش أكثر حاجة تطيّحلك النقاط؟
+          <section className="studio-card p-5 sm:p-6">
+            <h1
+              id="onboarding-titre"
+              className="font-naskh text-[22px] font-black leading-snug text-[var(--studio-ink)] sm:text-2xl"
+            >
+              أين وصلتَ في القسم؟
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-soft sm:text-sm">
-              أغلب تلاميذ 7/20 فاهمين الدرس مليح — المشكل غالبًا في طريقة استغلال الوثائق أو
-              التحرير. اختر عقبتك الأولى:
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--studio-ink-muted)] sm:text-sm">
+              اضغط على آخر وحدة درستمها — لن نقترح عليك أبدًا وحدة لم تدرسها بعد.
             </p>
 
-            <div className="mt-3.5 space-y-2.5">
-              {OBSTACLES.map((ob) => {
-                const Ico = ob.icone;
-                const actif = obstacle === ob.id;
+            <div
+              data-testid="onboarding-units-grid"
+              className="mt-4 grid grid-cols-4 gap-2"
+              role="group"
+              aria-label="آخر وحدة مدروسة في القسم"
+            >
+              {UNIT_ORDER.map((uid, idx) => {
+                const num = idx + 1;
+                const actif = num <= maxUnitNumber;
+                const estDerniere = num === maxUnitNumber;
                 return (
                   <button
-                    key={ob.id}
+                    key={uid}
                     type="button"
-                    data-testid={`onboarding-obstacle-${ob.id}`}
-                    aria-pressed={actif}
+                    data-testid={`onboarding-unit-${uid}`}
+                    aria-pressed={estDerniere}
                     onClick={() => {
                       sonClic();
-                      setObstacle(ob.id);
+                      setMaxUnitNumber(num);
                     }}
-                    className={`flex min-h-[60px] w-full items-start gap-3 rounded-2xl border p-3 text-right transition-colors ${
-                      actif
-                        ? 'border-forest bg-sage-soft/55 text-forest-deep'
-                        : 'border-line bg-paper text-ink hover:border-forest/45'
+                    className={`min-h-[46px] rounded-xl border text-sm font-black transition ${
+                      estDerniere
+                        ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald)] text-white shadow-xs'
+                        : actif
+                          ? 'border-[var(--studio-emerald)]/45 bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]'
+                          : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)] hover:border-[var(--studio-emerald)]/40 hover:text-[var(--studio-ink)]'
                     }`}
                   >
-                    <span
-                      className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
-                        actif ? 'bg-forest text-paper' : 'bg-sage-soft text-forest'
-                      }`}
-                      aria-hidden="true"
-                    >
-                      <Ico className="h-4.5 w-4.5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-extrabold leading-snug">{ob.titre}</span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
-                        {ob.sousTitre}
-                      </span>
-                    </span>
+                    {unitLabel(uid)}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-5 space-y-2">
-              {(() => {
-                const u = UNITES.find((x) => x.id === uniteDepart);
-                const numU = u ? `الوحدة ${nb(u.numero)}` : 'وحدتك';
-                return (
-                  <button
-                    type="button"
-                    data-testid="onboarding-start-sprint"
-                    onClick={() => valider(true)}
-                    className="btn btn-primary inline-flex min-h-[48px] w-full items-center justify-center gap-2 text-sm"
-                  >
-                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      {obstacle === 'oubli' ? (
-                        `ابدأ فحص كسر وهم اليوتيوب (${numU} · 5 د) ←`
-                      ) : obstacle === 'redaction' ? (
-                        `ابدأ باني النص العلمي (${numU} · 5 ن) ←`
-                      ) : (
-                        <>
-                          ابدأ سبرينت الورقة السريع (<BdiLtr>+1.25</BdiLtr> ن في دقيقتين) ←
-                        </>
-                      )}
-                    </span>
-                  </button>
-                );
-              })()}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEtape(1)}
-                  className="btn btn-secondary min-h-[44px] px-4 text-xs"
-                >
-                  رجوع
-                </button>
-                <button
-                  type="button"
-                  data-testid="onboarding-enter-home"
-                  onClick={() => valider(false)}
-                  className="btn btn-secondary min-h-[44px] flex-1 text-xs"
-                >
-                  ادخل مباشرة إلى الرئيسية
-                </button>
-              </div>
+            <p
+              data-testid="onboarding-units-summary"
+              className="mt-3 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3.5 py-2 text-center text-xs font-bold text-[var(--studio-ink)]"
+            >
+              وحداتك المفعّلة: <span className="text-[var(--studio-emerald)]">{formatLearnedLabel(activeUnitIds)}</span>
+            </p>
+
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                data-testid="onboarding-back"
+                onClick={() => {
+                  sonClic();
+                  setEtape(1);
+                }}
+                className="studio-btn-quiet min-h-[48px] px-4 text-xs font-extrabold"
+              >
+                رجوع
+              </button>
+              <button
+                type="button"
+                data-testid="onboarding-enter-home"
+                onClick={entrerDansBoussole}
+                className="studio-cta-primary min-h-[48px] flex-1 px-4 text-sm"
+              >
+                <span>ادخل إلى بوصلتك</span>
+                <span aria-hidden="true">←</span>
+              </button>
             </div>
           </section>
         )}

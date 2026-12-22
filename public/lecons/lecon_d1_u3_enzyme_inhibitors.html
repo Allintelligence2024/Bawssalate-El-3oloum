@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تثبيط الإنزيمات</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .sim-btn { flex: 1 1 30%; min-height: 38px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.86rem; }
+    .bar-wrap { height: 14px; border-radius: 999px; background: var(--sage); border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
+    .bar-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الأول: التخصص الوظيفي للبروتينات • الوحدة 3: النشاط الإنزيمي</p>
+    <h1>تثبيط الإنزيمات</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> التمييز بين المثبّط التنافسي وغير التنافسي انطلاقًا من مقارنة منحنى <bdi dir="ltr">Vi = f([S])</bdi> بالشاهد.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>تؤثّر بعض الجزيئات (كالأدوية أو السموم) على سرعة التفاعلات الإنزيمية فتُبطئها بطرق مختلفة؛ بعضها يُلغى أثره برفع تركيز الركيزة، وبعضها يبقى مفعوله قائمًا رغم ذلك.</p>
+    <p><strong>الإشكالية:</strong> كيف نميّز بين آليتَي التثبيط التنافسي وغير التنافسي على مستوى الإنزيم؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (مقارنة بالشاهد)</h3>
+      <p>مع <strong>المثبّط التنافسي</strong>، تنخفض <bdi dir="ltr">Vi</bdi> عند تراكيز <bdi dir="ltr">[S]</bdi> الضعيفة لكن المنحنى يبلغ نفس <bdi dir="ltr">Vmax</bdi> الشاهد عند تراكيز عالية. أمّا مع <strong>المثبّط غير التنافسي</strong>، فتبقى السرعة القصوى أقل من <bdi dir="ltr">Vmax</bdi> الشاهد مهما ارتفع <bdi dir="ltr">[S]</bdi>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الجزيئية)</h3>
+      <p><strong>المثبّط التنافسي</strong> يماثل الركيزة بنيويًا فيتنافس معها على الموقع الفعّال؛ عند رفع <bdi dir="ltr">[S]</bdi> تُزيحه الركيزة فيستعيد الإنزيم <bdi dir="ltr">Vmax</bdi>. أمّا <strong>المثبّط غير التنافسي</strong> فيرتبط بموقع آخر خارج الموقع الفعّال فيشوّه شكل الموقع التحفيزي؛ لذا لا يمكن للركيزة إزاحته وتنخفض <bdi dir="ltr">Vmax</bdi> نهائيًا.</p>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>لا يُحدَّد نوع المثبّط إلّا بالمقارنة مع المنحنى الشاهد: استرجاع <bdi dir="ltr">Vmax</bdi> = تثبيط تنافسي؛ انخفاض <bdi dir="ltr">Vmax</bdi> = تثبيط غير تنافسي.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: مقارنة أنواع التثبيط</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="نوع المثبّط">
+        <button type="button" class="sim-btn" data-mode="ctrl" aria-pressed="true" onclick="setMode('ctrl')">شاهد (دون مثبّط)</button>
+        <button type="button" class="sim-btn" data-mode="comp" aria-pressed="false" onclick="setMode('comp')">مثبّط تنافسي</button>
+        <button type="button" class="sim-btn" data-mode="noncomp" aria-pressed="false" onclick="setMode('noncomp')">مثبّط غير تنافسي</button>
+      </div>
+      <div class="sim-buttons">
+        <button type="button" class="sim-btn" id="btnHighS" aria-pressed="false" onclick="toggleHighS()">رفع تركيز الركيزة [S]: منخفض</button>
+      </div>
+      <div class="panel" id="inhOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>تتأثّر سرعة التفاعلات الإنزيمية بوجود مثبّطات تتدخّل في عمل الإنزيم. كيف تختلف آلية تأثير المثبّط التنافسي عن المثبّط غير التنافسي؟</p>
+      <h4>العرض</h4>
+      <ul>
+        <li><strong>المثبّط التنافسي:</strong> يمتلك بنية فراغية مشابهة للركيزة، فيشغل الموقع الفعّال ويمنع تشكّل المعقّد <bdi dir="ltr">ES</bdi>. هذا التثبيط عكوس برفع تركيز الركيزة، فتبلغ السرعة القيمة القصوى <bdi dir="ltr">Vmax</bdi> العادية.</li>
+        <li><strong>المثبّط غير التنافسي:</strong> يرتبط بموقع مغاير للموقع الفعّال، فيسبّب تغيّرًا فراغيًا يُعطّل التحفيز. لا يُزاح برفع <bdi dir="ltr">[S]</bdi>، فتظلّ <bdi dir="ltr">Vmax</bdi> منخفضة عن الشاهد.</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>تُعدّ مقارنة القيمة القصوى <bdi dir="ltr">Vmax</bdi> بالشاهد المعيار الحاسم للتفريق بين التثبيط التنافسي وغير التنافسي.</p>
+    </div>
+  </section>
+
+  <script>
+    let mode = 'ctrl';
+    let highS = false;
+    function render() {
+      document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
+      const bHigh = document.getElementById('btnHighS');
+      bHigh.setAttribute('aria-pressed', highS ? 'true' : 'false');
+      bHigh.textContent = 'رفع تركيز الركيزة [S]: ' + (highS ? 'مرتفع جدًا' : 'منخفض');
+      const map = {
+        ctrl: { low: 55, high: 100, site: 'سليم وشاغر / مشغول بالركيزة', desc: 'يبلغ التفاعل سرعته القصوى Vmax كاملة عند رفع [S].' },
+        comp: { low: 25, high: 100, site: highS ? 'الركيزة أزاحت المثبّط' : 'محتلّ جزئيًا بالمثبّط التنافسي', desc: highS ? 'رفع [S] أزاح المثبّط واستُعيدت Vmax بالكامل.' : 'ينافس المثبّط الركيزة على الموقع الفعّال فتقلّ Vi.' },
+        noncomp: { low: 22, high: 52, site: 'مشوَّه فراغيًا بارتباط خارج الموقع الفعّال', desc: highS ? 'رغم رفع [S]، لا يُزاح المثبّط وتبقى Vmax منخفضة.' : 'ارتباط خارج الموقع الفعّال يقلّل كفاءة التحفيز.' }
+      };
+      const d = map[mode];
+      const v = highS ? d.high : d.low;
+      document.getElementById('inhOut').innerHTML =
+        '<strong>السرعة الابتدائية: ' + v + '% من <bdi dir="ltr">Vmax</bdi> الشاهد</strong>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + v + '%"></div></div>' +
+        '<p style="margin:4px 0"><strong>حالة الموقع الفعّال:</strong> ' + d.site + '</p>' +
+        '<p style="margin:0">' + d.desc + '</p>';
+    }
+    function setMode(m) { mode = m; render(); }
+    function toggleHighS() { highS = !highS; render(); }
+    render();
+  </script>
+</body>
+</html>

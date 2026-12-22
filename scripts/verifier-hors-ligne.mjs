@@ -289,8 +289,8 @@ if (contenu) {
   if (audiosLecons.length !== 55) {
     problemes.push(`audio : attendu 55 MP3 dans ${DOSSIER_AUDIO_LECONS}, trouvé ${audiosLecons.length}`);
   }
-  if (audiosMourchid.length !== 10) {
-    problemes.push(`audio : attendu 10 MP3 dans ${DOSSIER_AUDIO_MOURCHID}, trouvé ${audiosMourchid.length}`);
+  if (audiosMourchid.length !== 9) {
+    problemes.push(`audio : attendu 9 MP3 dans ${DOSSIER_AUDIO_MOURCHID}, trouvé ${audiosMourchid.length}`);
   }
   for (const f of lourds) problemes.push(`budget : ${f} > ${BUDGET_FICHIER / 1024} ko — convertir ou redimensionner`);
   for (const f of audiosInterdits) problemes.push(`audio : ${f} hors dossier autorisé public/audio/{lecons,mourchid}/`);

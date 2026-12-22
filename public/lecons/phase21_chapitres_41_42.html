@@ -381,18 +381,7 @@
 
     
     <!-- Sommaire sticky (v3.2) -->
-    <div class="sommaire" id="sommaire">
-        <a href="#ch1-step1" id="link-ch1-step1" onclick="scrollToStep('ch1-step1',event)">📖 1-1 وضعية</a>
-        <a href="#ch1-step2" id="link-ch1-step2" onclick="scrollToStep('ch1-step2',event)">🔬 1-2 تحليل</a>
-        <a href="#ch1-step3" id="link-ch1-step3" onclick="scrollToStep('ch1-step3',event)">🧪 1-3 محاكي</a>
-        <a href="#ch1-step4" id="link-ch1-step4" onclick="scrollToStep('ch1-step4',event)">✅ 1-4 تقويم</a>
-        <span class="sep"></span>
-        <a href="#ch2-step1" id="link-ch2-step1" onclick="scrollToStep('ch2-step1',event)">❓ 2-1 إشكالية</a>
-        <a href="#ch2-step2" id="link-ch2-step2" onclick="scrollToStep('ch2-step2',event)">🔬 2-2 تحليل</a>
-        <a href="#ch2-step3" id="link-ch2-step3" onclick="scrollToStep('ch2-step3',event)">🧪 2-3 محاكي</a>
-        <a href="#ch2-step4" id="link-ch2-step4" onclick="scrollToStep('ch2-step4',event)">✅ 2-4 تقويم</a>
-        <a href="#resume" id="link-resume" onclick="scrollToStep('resume',event)">📝 خلاصة</a>
-    </div>
+    
 
     <div class="container">
 
@@ -402,12 +391,11 @@
         <div id="ch41" class="chapter-view active">
             
             <header class="lesson-header header-ch41">
-                <div class="lesson-breadcrumb">المجال الثالث: التكتونية العامة • الوحدة 3: النشاط التكتوني والبنيات الجيولوجية المرتبطة به</div>
+                <div class="lesson-breadcrumb">المجال الثالث: التكتونية العامة • الوحدة 11: النشاط التكتوني والبنيات الجيولوجية المرتبطة به</div>
                 <h1>النشاط 3: المغماتية المميزة للظهرات المحيطية (الانصهار الجاف بتخفيف الضغط وتشكل البازلت والغابرو)</h1>
                 <div class="lesson-objectives">
                     <div>🎯 <strong>الهدف العلمي:</strong> فسّر انصهار بيريدوتيت الاستينوسفير تحت الظهرة بظاهرة تخفيف الضغط (Décompression adiabatique)، وحدّد خصائص البازلت الوسائدي والغابرو الثولييتي.</div>
-                    <div>⏱️ <strong>المدة التقديرية للتعلم الذاتي:</strong> 25 دقيقة</div>
-                </div>
+</div>
             </header>
 
             <!-- Step 1: Problématique -->
@@ -501,7 +489,7 @@
                         <ol style="padding-right: 1.2rem; line-height: 1.8;">
                             <li><strong>الصعود الأدياباتيكي (<span class="ltr-seq">Montée adiabatique</span>):</strong> تتسبب قوى الشد والتباعد في الظهرة في صعود سريع لعمود ساخن من البيريدوتيت الاستينوسفيري نحو الأعلى.</li>
                             <li><strong>انخفاض الضغط مع حفظ الحرارة:</strong> أثناء الصعود، ينخفض الضغط الواقع على الصخر بسرعة كبيرة جداً مقارنة بفقدان الحرارة، فيحتفظ البيريدوتيت بحرارته العالية (~1300°C) عند ضغط منخفض.</li>
-                            <li><strong>الانصهار الجزئي الجاف:</strong> يتقاطع مسار البيريدوتيت الصاعد مع منحنى تصلبه الجاف (<span class="ltr-seq">Solidus anhydre</span>)، فيحدث له انصهار جزئي بنسبة 20 إلى 30% مولداً <strong>ماغما ثولييتية مائعة (<span class="ltr-seq">Magma tholéiitique</span>)</strong> قليلة الغازات والماء.</li>
+                            <li><strong>الانصهار الجزئي الجاف:</strong> يتقاطع مسار البيريدوتيت الصاعد مع منحنى تصلبه الجاف (<span class="ltr-seq">Solidus anhydre</span>)، فيحدث له انصهار جزئي بنسبة 10 إلى 20% مولداً <strong>ماغما ثولييتية مائعة (<span class="ltr-seq">Magma tholéiitique</span>)</strong> قليلة الغازات والماء.</li>
                         </ol>
                     </div>
                 </div>
@@ -528,23 +516,7 @@
             </section>
 
             <!-- Step 4: Quiz Ch41 -->
-            <section class="card" id="ch1-step4">
-                <div class="section-title">
-                    <span class="step-num step-num-cyan">4</span>
-                    <span>تقويم النشاط 1: أسئلة البكالوريا المتكررة</span>
-                </div>
-
-                <div class="question-item" id="c41q1-container">
-                    <h4 style="margin-bottom: 12px;">1. ما هو الفرق الأساسي في عامل الانصهار بين الظهرة المحيطية (تباعد) ومنطقة الغوص (تقارب)؟</h4>
-                    <div class="options-grid">
-                        <button class="option-btn" onclick="checkCh41Answer(0, true)">أ) في الظهرة العامل هو انخفاض الضغط (تخفيف الضغط الأدياباتيكي) في غياب الماء، بينما في الغوص العامل هو دخول الماء (الإماهة) الذي يخفض نقطة الانصهار.</button>
-                        <button class="option-btn" onclick="checkCh41Answer(1, false)">ب) لا يوجد فرق، فكلاهما انصهار مائي.</button>
-                        <button class="option-btn" onclick="checkCh41Answer(2, false)">ج) في الظهرة ينصهر الغرانيت وفي الغوص ينصهر الكلس.</button>
-                    </div>
-                    <div class="feedback-box" id="c41q1-feedback"></div>
-                    <div class="quiz-badge" id="c1-badge"></div>
-                </div>
-            </section>
+            
         </div>
 
         <!-- ================================================================= -->
@@ -553,12 +525,11 @@
         <div id="ch42" class="chapter-view">
             
             <header class="lesson-header header-ch42">
-                <div class="lesson-breadcrumb">المجال الثالث: التكتونية العامة • الوحدة 3: النشاط التكتوني والبنيات الجيولوجية المرتبطة به</div>
+                <div class="lesson-breadcrumb">المجال الثالث: التكتونية العامة • الوحدة 11: النشاط التكتوني والبنيات الجيولوجية المرتبطة به</div>
                 <h1>النشاط 4: التكتونية والمغماتية المميزة لمناطق التصادم القاري (تشكل سلاسل الجبال كالألب والهيمالايا)</h1>
                 <div class="lesson-objectives">
                     <div>🎯 <strong>الهدف العلمي:</strong> فسّر تشكل سلاسل الجبال العظمى (الهيمالايا) باصطدام قارتين بعد إغلاق المحيط بالغوص، وحدّد شواهد التقصير والتسميك القاري والتراكبات.</div>
-                    <div>⏱️ <strong>المدة التقديرية للتعلم الذاتي:</strong> 25 دقيقة</div>
-                </div>
+</div>
             </header>
 
             <!-- Step 1: Problématique -->
@@ -697,23 +668,7 @@
                 <p style="font-weight:800; font-size:13px; color:#16352a; margin-top:10px;">🔑 المصطلح المفتاحي في البكالوريا: تخفيف الضغط الأدياباتيكي (بازلت/غابرو) / التصادم والأفيوليت والأناتيكسيا</p>
             </section>
 
-            <section class="card" id="ch2-step4">
-                <div class="section-title">
-                    <span class="step-num step-num-stone">4</span>
-                    <span>تقويم النشاط 2: ختام أسئلة البكالوريا</span>
-                </div>
-
-                <div class="question-item" id="c42q1-container">
-                    <h4 style="margin-bottom: 12px;">1. لماذا تعتبر صخور "الأفيوليت" (<span class="ltr-seq">Ophiolites</span>) الموجودة فوق قمم جبال الألب والهيمالايا دليلاً قاطعاً على حدوث تصادم قاري مسبوق بغوص؟</h4>
-                    <div class="options-grid">
-                        <button class="option-btn" onclick="checkCh42Answer(0, true)">أ) لأن الأفيوليت يمثل بقايا القشرة المحيطية القديمة التي احتجزت وانحصرت ورفعت إلى القمم أثناء اصطدام القارتين وإغلاق المحيط الذي كان يفصل بينهما.</button>
-                        <button class="option-btn" onclick="checkCh42Answer(1, false)">ب) لأن الجبال تتكون من براكين بازلتية حديثة.</button>
-                        <button class="option-btn" onclick="checkCh42Answer(2, false)">ج) لأن قمة إيفرست كانت جزيرة بركانية.</button>
-                    </div>
-                    <div class="feedback-box" id="c42q1-feedback"></div>
-                    <div class="quiz-badge" id="c2-badge"></div>
-                </div>
-            </section>
+            
         </div>
 
     </div>
@@ -804,51 +759,7 @@
         }
     
         // === v3.2 generic: sommaire + badges faible/moyen/mumtaz (auto) ===
-        function scrollToStep(id, evt){
-            if(evt) evt.preventDefault();
-            const el = document.getElementById(id);
-            if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 110, behavior:'smooth'});
-            document.querySelectorAll('.sommaire a').forEach(a=>a.classList.remove('active'));
-            const link = document.getElementById('link-'+id);
-            if(link) link.classList.add('active');
-            const ch = id.startsWith('ch1') ? 'ch1' : 'ch2';
-            if(!document.getElementById(ch).classList.contains('active')){
-                document.querySelectorAll('.chapter-view').forEach(el=>el.classList.remove('active'));
-                document.getElementById(ch).classList.add('active');
-                document.querySelectorAll('.ch-btn').forEach(b=>b.classList.remove('active'));
-                const btnIdx = ch==='ch1'?0:1;
-                const btns = document.querySelectorAll('.ch-btn');
-                if(btns[btnIdx]) btns[btnIdx].classList.add('active');
-            }
-        }
-        function updateBadges(){
-            ['ch1','ch2'].forEach((ch, idx)=>{
-                const chapterEl = document.getElementById(ch);
-                if(!chapterEl) return;
-                const questions = chapterEl.querySelectorAll('.question-item');
-                if(questions.length===0) return;
-                let total = questions.length, answered=0, correct=0;
-                questions.forEach(q=>{
-                    const btns = q.querySelectorAll('.option-btn');
-                    let qAnswered=false, qCorrect=false;
-                    btns.forEach(b=>{
-                        if(b.classList.contains('correct')) {qAnswered=true; qCorrect=true;}
-                        if(b.classList.contains('wrong')) qAnswered=true;
-                    });
-                    if(qAnswered) answered++;
-                    if(qCorrect) correct++;
-                });
-                const badge = document.getElementById(idx===0?'c1-badge':'c2-badge');
-                if(!badge) return;
-                if(answered < total) return;
-                const score = Math.round(correct/total*100);
-                badge.classList.add('show');
-                if(score===100){ badge.className='quiz-badge show mumtaz'; badge.textContent='ممتاز (fort) — 100% · جاهز للمرحلة التالية'; }
-                else if(score>=50){ badge.className='quiz-badge show moyen'; badge.textContent='متوسط (moyen) — '+score+'% · راجع ثم أعد'; }
-                else { badge.className='quiz-badge show faible'; badge.textContent='ضعيف (faible) — '+score+'% · راجع النشاط ثم أعد'; }
-            });
-        }
-        // hook all check functions and also listen to clicks
+// hook all check functions and also listen to clicks
         (function(){
             // wrap any existing check* functions if they exist
             Object.keys(window).forEach(k=>{

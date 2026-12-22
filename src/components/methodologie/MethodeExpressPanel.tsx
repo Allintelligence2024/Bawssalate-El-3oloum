@@ -1,22 +1,11 @@
-// الشاشة الرئيسية الوحيدة لقسم «المنهجية» — أكاديمية الـ 10 دقائق المضادّة للحظّ + بوصلة التمرين (GPS).
-// 3 كتل هادئة فقط: 1) بطاقة Hero GPS  2) مسار 10 دقائق (01 ← 04)  3) زرّ قاموس الأفعال (26).
-// صفر SVG، صفر <textarea>، صفر تميمة، <= 80 كلمة على شاشة الاستقبال.
+// الشاشة الرئيسية المصفّاة لقسم «المنهجية»:
+//   1) كبسولة اختيار الوحدات المفعّلة (ProgressUnitsPicker)
+//   2) المحطّات الأربع (01 ← 04) بعدّادات حقيقية على الوحدات المفعّلة + حفظ masteredIds في الدوران
+//   3) بطاقتان: «رتّب الآلية (11 وحدة)» + «بنك التحدّيات حسب وحدتك (111 تحدّي)»
+//   4) صفّ أدوات الجيب الوحيد: «بوصلة التمرين (35 حالة)» + «قاموس الأفعال (26 فعلًا)»
 
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouleSqueletteId } from '../../data/methodologie/academie8Min';
-import {
-  EVENT_METHODO_V3_MAJ,
-  calculerProgressionAcademie,
-  chargerMethodoV3,
-  type EtatMethodoV3,
-} from '../../utils/methodoStore';
-import { sonClic } from '../../utils/son';
-import { BdiLtr } from '../BdiLtr';
-import GpsCopieSheet from './GpsCopieSheet';
-import BanqueUnitesPanel from './BanqueUnitesPanel';
-import DefiChaineMecanismes from './DefiChaineMecanismes';
-import BacEntrainementCritere, { EXERCICES_CRITERES_BAC } from './BacEntrainementCritere';
-import ProgressUnitsPicker from './ProgressUnitsPicker';
 import {
   DEFIS_POCHES_V2,
   GRAPH_DEFIS,
@@ -27,7 +16,12 @@ import {
   type DefiEnquete,
   type DefiTexteSchemaV2,
 } from '../../data/methodologie/academie8Min';
-import { BANQUE_UNITES } from '../../data/methodologie/banqueUnitesMethodo';
+import { BANQUE_UNITES, lireProgressionBanque } from '../../data/methodologie/banqueUnitesMethodo';
+import {
+  EVENT_METHODO_V3_MAJ,
+  chargerMethodoV3,
+  type EtatMethodoV3,
+} from '../../utils/methodoStore';
 import { getEffectiveLearnedUnits } from '../../utils/learnedUnits';
 import {
   appliquerRotationResult,
@@ -35,10 +29,16 @@ import {
   pickRotatedChallenges,
   type RotatedDefi,
 } from '../../utils/methodoRotation';
+import { sonClic } from '../../utils/son';
+import { BdiLtr } from '../BdiLtr';
+import GpsCopieSheet from './GpsCopieSheet';
+import BanqueUnitesPanel from './BanqueUnitesPanel';
+import DefiChaineMecanismes from './DefiChaineMecanismes';
+import ProgressUnitsPicker from './ProgressUnitsPicker';
 
 type StationId = 'poches' | 'squelette' | 'stylo' | 'texte_schema';
 
-function banqueDefis(engine: string): Array<Record<string, unknown> & { id: string; unitId?: string }> {
+function banqueDefis(engine: StationId): Array<Record<string, unknown> & { id: string; unitId?: string }> {
   return BANQUE_UNITES.flatMap((u) =>
     u.defis
       .filter((d) => d.engine === engine)
@@ -59,12 +59,29 @@ function poolForStation(station: StationId): Array<{ id: string; unitId?: string
   }
 }
 
+function masteredIdsForStation(
+  station: StationId,
+  etatMethodo: EtatMethodoV3,
+  banqueProg: Record<string, true>,
+  rotationMastered: readonly string[],
+): Set<string> {
+  const out = new Set<string>(rotationMastered);
+  for (const [id, done] of Object.entries(banqueProg)) {
+    if (done) out.add(id);
+  }
+  if (station === 'poches') etatMethodo.pochesReussies.forEach((id) => out.add(id));
+  else if (station === 'squelette') etatMethodo.squeletteToursReussis.forEach((id) => out.add(id));
+  else if (station === 'stylo') etatMethodo.styloCopiesCorrigees.forEach((id) => out.add(id));
+  else etatMethodo.texteEtSchemaEtapes.forEach((id) => out.add(id));
+  return out;
+}
+
 const Module3Poches = lazy(() => import('./Module3Poches'));
 const ModuleSquelette3Unites = lazy(() => import('./ModuleSquelette3Unites'));
 const ModuleStyloRouge = lazy(() => import('./ModuleStyloRouge'));
 const ModuleTexteEtSchema = lazy(() => import('./ModuleTexteEtSchema'));
 
-export type ModuleAcademieActif = 'poches' | 'squelette' | 'stylo' | 'texte_schema' | null;
+export type ModuleAcademieActif = StationId | null;
 
 interface Props {
   onOuvrirDictionnaire26: () => void;
@@ -82,7 +99,7 @@ function ChargementModule() {
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[90] grid place-items-center bg-[var(--studio-canvas)] text-sm font-bold text-[var(--studio-ink-muted)]"
+      className="fixed inset-0 z-[110] grid place-items-center bg-[var(--studio-canvas)] text-sm font-bold text-[var(--studio-ink-muted)]"
     >
       جاري فتح المحطّة...
     </div>
@@ -101,6 +118,8 @@ export default function MethodeExpressPanel({
   ouvrirGpsInitial = false,
 }: Props) {
   const [etatMethodo, setEtatMethodo] = useState<EtatMethodoV3>(() => chargerMethodoV3());
+  const [banqueProg, setBanqueProg] = useState<Record<string, true>>(() => lireProgressionBanque());
+  const [rotationState, setRotationState] = useState(() => chargerRotation());
   const [moduleActif, setModuleActif] = useState<ModuleAcademieActif>(moduleInitial);
   const [mouleSqueletteActif, setMouleSqueletteActif] = useState<MouleSqueletteId | undefined>(
     mouleSqueletteInitial,
@@ -108,10 +127,11 @@ export default function MethodeExpressPanel({
   const [gpsOuvert, setGpsOuvert] = useState(ouvrirGpsInitial);
   const [banqueOuverte, setBanqueOuverte] = useState(false);
   const [chaineOuverte, setChaineOuverte] = useState(false);
-  const [critereActifId, setCritereActifId] = useState<string | null>(null);
   const [learnedIds, setLearnedIds] = useState<string[]>(() => getEffectiveLearnedUnits());
   const [batchTick, setBatchTick] = useState(0);
-  const batchCacheRef = useRef<Record<string, { tick: number; items: RotatedDefi<{ id: string; unitId?: string }>[] }>>({});
+  const batchCacheRef = useRef<
+    Record<string, { tick: number; items: RotatedDefi<{ id: string; unitId?: string }>[] }>
+  >({});
   const rotationClosedRef = useRef(false);
 
   function getBatch(station: StationId) {
@@ -134,17 +154,26 @@ export default function MethodeExpressPanel({
     setModuleActif(station);
   }
 
-  function noterRotationVue(station: StationId) {
-    if (rotationClosedRef.current) return;
+  function noterRotationVue(station: StationId, masteredIdsNew: string[] = []) {
+    if (rotationClosedRef.current && masteredIdsNew.length === 0) return;
     rotationClosedRef.current = true;
     const items = batchCacheRef.current[station]?.items ?? [];
-    if (items.length > 0) {
-      appliquerRotationResult(chargerRotation(), station, items.map((d) => d.id), []);
+    const shownIds = items.length > 0 ? items.map((d) => d.id) : masteredIdsNew;
+    if (shownIds.length > 0 || masteredIdsNew.length > 0) {
+      const updated = appliquerRotationResult(
+        chargerRotation(),
+        station,
+        shownIds,
+        masteredIdsNew,
+      );
+      setRotationState(updated);
     }
   }
 
-  function cloreStation(station: StationId) {
-    noterRotationVue(station);
+  function cloreStation(station: StationId, masteredIdsNew: string[] = []) {
+    noterRotationVue(station, masteredIdsNew);
+    setEtatMethodo(chargerMethodoV3());
+    setBanqueProg(lireProgressionBanque());
     setModuleActif(null);
   }
 
@@ -157,86 +186,114 @@ export default function MethodeExpressPanel({
   }, [moduleInitial, mouleSqueletteInitial, onModuleInitialConsomme]);
 
   useEffect(() => {
-    onStationActiveChange?.(moduleActif !== null || gpsOuvert || banqueOuverte || chaineOuverte || critereActifId !== null);
+    onStationActiveChange?.(moduleActif !== null || gpsOuvert || banqueOuverte || chaineOuverte);
     return () => {
       onStationActiveChange?.(false);
     };
-  }, [moduleActif, gpsOuvert, banqueOuverte, chaineOuverte, critereActifId, onStationActiveChange]);
+  }, [moduleActif, gpsOuvert, banqueOuverte, chaineOuverte, onStationActiveChange]);
 
   useEffect(() => {
-    const rafraichir = () => setEtatMethodo(chargerMethodoV3());
+    const rafraichir = () => {
+      setEtatMethodo(chargerMethodoV3());
+      setBanqueProg(lireProgressionBanque());
+      setRotationState(chargerRotation());
+    };
     window.addEventListener(EVENT_METHODO_V3_MAJ, rafraichir);
     return () => window.removeEventListener(EVENT_METHODO_V3_MAJ, rafraichir);
   }, []);
 
-  const prog = calculerProgressionAcademie(etatMethodo);
+  const stationStats = useMemo(() => {
+    const learnedSet = new Set(learnedIds);
+    const meta: Array<{
+      id: StationId;
+      num: string;
+      titre: string;
+      duree: string;
+      desc: string;
+    }> = [
+      {
+        id: 'poches',
+        num: '01',
+        titre: 'اقرأ التعليمة',
+        duree: '2 د',
+        desc: 'الكلمات المفتاحية وهيكل ورقتك وجملة البداية',
+      },
+      {
+        id: 'squelette',
+        num: '02',
+        titre: 'حلّل الوثيقة بيدك',
+        duree: '2 د',
+        desc: 'منحنى، أعمدة مقارنة بالشاهد، ومنحنى مزدوج + استنتاج',
+      },
+      {
+        id: 'stylo',
+        num: '03',
+        titre: 'اربط واستدلّ',
+        duree: '3 د',
+        desc: 'استغلال (أ) ← استغلال (ب) ← الربط والمصادقة',
+      },
+      {
+        id: 'texte_schema',
+        num: '04',
+        titre: 'النصّ العلمي، المخطّط وعين المصحّح',
+        duree: '3 د',
+        desc: 'مقدّمة بمشكل، مخطّط مقارن، وتنقيط /2',
+      },
+    ];
+
+    let totalDispo = 0;
+    let totalMaitrises = 0;
+
+    const list = meta.map((m) => {
+      const pool = poolForStation(m.id);
+      const inScope = pool.filter((d) => d.unitId !== undefined && learnedSet.has(d.unitId));
+      const masteredSet = masteredIdsForStation(
+        m.id,
+        etatMethodo,
+        banqueProg,
+        rotationState[m.id]?.masteredIds ?? [],
+      );
+      const maitrises = inScope.filter((d) => masteredSet.has(d.id)).length;
+      const total = inScope.length;
+      totalDispo += total;
+      totalMaitrises += maitrises;
+      return {
+        ...m,
+        faits: maitrises,
+        total,
+        termine: total > 0 && maitrises >= total,
+      };
+    });
+
+    const pct = totalDispo > 0 ? Math.round((totalMaitrises / totalDispo) * 100) : 0;
+    return { list, pct, totalDispo, totalMaitrises };
+  }, [learnedIds, etatMethodo, banqueProg, rotationState]);
 
   if (banqueOuverte) {
-    return <BanqueUnitesPanel onFermer={() => setBanqueOuverte(false)} />;
+    return (
+      <BanqueUnitesPanel
+        onFermer={() => {
+          setBanqueProg(lireProgressionBanque());
+          setRotationState(chargerRotation());
+          setBanqueOuverte(false);
+        }}
+      />
+    );
   }
 
   if (chaineOuverte) {
     return (
       <DefiChaineMecanismes
+        learnedUnitIds={learnedIds}
         onFermer={() => setChaineOuverte(false)}
       />
     );
-  }
-
-  if (critereActifId) {
-    const ex = EXERCICES_CRITERES_BAC.find((e) => e.id === critereActifId);
-    if (ex) {
-      return <BacEntrainementCritere exercice={ex} onFermer={() => setCritereActifId(null)} />;
-    }
   }
 
   const ouvrirBac2026 = (exoNum: 1 | 2 | 3) => {
     setModuleActif(null);
     onOuvrirSujetBacCible?.('2026-1', exoNum);
   };
-
-  const modules = [
-    {
-      id: 'poches' as const,
-      num: '01',
-      titre: 'اقرأ التعليمة',
-      duree: '2 د',
-      desc: 'الكلمات المفتاحية وهيكل ورقتك وجملة البداية',
-      faits: prog.poches.faits,
-      total: prog.poches.total,
-      termine: prog.poches.termine,
-    },
-    {
-      id: 'squelette' as const,
-      num: '02',
-      titre: 'حلّل الوثيقة بيدك',
-      duree: '2 د',
-      desc: 'منحنى، أعمدة مقارنة بالشاهد، ومنحنى مزدوج + استنتاج',
-      faits: prog.squelette.faits,
-      total: prog.squelette.total,
-      termine: prog.squelette.termine,
-    },
-    {
-      id: 'stylo' as const,
-      num: '03',
-      titre: 'اربط واستدلّ',
-      duree: '3 د',
-      desc: 'استغلال (أ) ← استغلال (ب) ← الربط والمصادقة',
-      faits: prog.styloRouge.faits,
-      total: prog.styloRouge.total,
-      termine: prog.styloRouge.termine,
-    },
-    {
-      id: 'texte_schema' as const,
-      num: '04',
-      titre: 'النصّ العلمي، المخطّط وعين المصحّح',
-      duree: '3 د',
-      desc: 'مقدّمة بمشكل، مخطّط مقارن، وتنقيط /2',
-      faits: prog.texteEtSchema.faits,
-      total: prog.texteEtSchema.total,
-      termine: prog.texteEtSchema.termine,
-    },
-  ];
 
   return (
     <div data-testid="methode-express-panel" className="space-y-4">
@@ -249,81 +306,48 @@ export default function MethodeExpressPanel({
         />
       </div>
 
-      {/* 1. بطاقة Hero العليا — GPS الورقة */}
-      <section
-        data-testid="card-methodo-gps-hero"
-        aria-label="بوصلة التمرين في نقرتين"
-        className="studio-hero studio-enter p-4 sm:p-6"
-        style={{ '--studio-stagger': 1 } as React.CSSProperties}
-      >
-        <div className="relative z-10 space-y-3">
-          <div className="space-y-1">
-            <h2 className="font-naskh text-lg font-black leading-snug text-[#F3F6F4] sm:text-xl">
-              خطّة تمريني في نقرتين
-            </h2>
-            <p className="text-xs font-medium leading-relaxed text-[#9BB3A8]">
-              الفعل + الوثيقة ← خطوات الورقة وصيغة البداية.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            data-testid="btn-open-gps-copie"
-            onClick={() => {
-              sonClic();
-              setGpsOuvert(true);
-            }}
-            className="studio-cta-primary w-full px-5 text-sm"
-          >
-            <span>افتح بوصلة التمرين</span>
-            <span aria-hidden="true">←</span>
-          </button>
-        </div>
-      </section>
-
-      {/* 2. مسار «إتقان المنهجية في 10 دقائق» (01 ← 04) */}
+      {/* 1. المحطّات الأربع (01 ← 04) بعدّادات حقيقية على الوحدات المفعّلة */}
       <section
         data-testid="section-academie-8min"
-        aria-label="إتقان المنهجية في 10 دقائق"
+        aria-label="محطّات المنهجية الأربع"
         className="studio-enter space-y-2.5"
-        style={{ '--studio-stagger': 2 } as React.CSSProperties}
+        style={{ '--studio-stagger': 1 } as React.CSSProperties}
       >
         <div className="flex items-center justify-between gap-2 px-1">
           <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
-            إتقان المنهجية في 10 دقائق
+            المحطّات الأربع (<BdiLtr>01 → 04</BdiLtr>)
           </h3>
           <span
             data-testid="academie-global-pct"
             className="tnum text-xs font-black text-[var(--studio-emerald)]"
           >
-            <BdiLtr>{`${prog.pct}%`}</BdiLtr>
+            <BdiLtr>{`${stationStats.pct}%`}</BdiLtr>
           </span>
         </div>
 
-        {/* شريط التقدّم العام 0% → 100% */}
         <div
           className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--studio-border)]"
           role="progressbar"
-          aria-valuenow={prog.pct}
+          aria-valuenow={stationStats.pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="تقدّم مسار 10 دقائق"
+          aria-label="تقدّم محطّات المنهجية"
         >
           <div
             className="h-full rounded-full bg-[var(--studio-emerald)] transition-all duration-300"
-            style={{ width: `${prog.pct}%` }}
+            style={{ width: `${stationStats.pct}%` }}
           />
         </div>
 
         <div className="space-y-2.5">
-          {modules.map((m) => (
+          {stationStats.list.map((m) => (
             <button
               key={m.id}
               type="button"
               data-testid={`btn-module-${m.id}`}
               onClick={() => {
                 sonClic();
-                ouvrirStation(m.id as StationId);
+                ouvrirStation(m.id);
               }}
               className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3.5 text-right"
             >
@@ -350,9 +374,6 @@ export default function MethodeExpressPanel({
                 <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
                   {m.desc}
                 </p>
-                <p className="mt-0.5 text-[11px] font-bold text-[var(--studio-ink-muted)]">
-                  متاح من وحداتك: {poolForStation(m.id as StationId).filter((d) => d.unitId !== undefined && learnedIds.includes(d.unitId)).length} تحدّيات
-                </p>
               </div>
 
               <span
@@ -362,24 +383,13 @@ export default function MethodeExpressPanel({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          data-testid="btn-nouvelle-jolee"
-          onClick={() => { sonClic(); setBatchTick((n) => n + 1); }}
-          className="studio-btn-quiet min-h-[40px] w-full px-4 text-xs"
-        >
-          <span>جولة جديدة (تحدّيات أخرى من وحداتك) ←</span>
-        </button>
       </section>
 
-      {/* C2 — آلية / فهم وثيقة (تدريب سريع) */}
-      <section className="studio-enter space-y-2.5" style={{ '--studio-stagger': 2.4 } as React.CSSProperties}>
-        <div className="flex items-center justify-between gap-2 px-1">
-          <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
-            C2 · رتّب الآلية
-          </h3>
-          <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">60 ث</span>
-        </div>
+      {/* 2. رتّب الآلية (11 وحدة) + بنك التحدّيات حسب وحدتك (111 تحدّي) */}
+      <section
+        className="studio-enter grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        style={{ '--studio-stagger': 2 } as React.CSSProperties}
+      >
         <button
           type="button"
           data-testid="btn-open-chaine-mecanismes"
@@ -389,70 +399,49 @@ export default function MethodeExpressPanel({
           }}
           className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3.5 text-right"
         >
-          <div aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-sm font-black text-[var(--studio-ink)]">
-            C2
-          </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-naskh text-sm font-black text-[var(--studio-ink)]">سلسلة آلية (4 خطوات + دخيل)</span>
-              <span className="tnum shrink-0 text-[11px] font-bold text-[var(--studio-ink-muted)]">2-3 د</span>
+              <span className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+                رتّب الآلية (11 وحدة)
+              </span>
+              <span className="tnum shrink-0 text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                1–2 د
+              </span>
             </div>
             <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-              رتّب خطوات آلية بيولوجية أو جيولوجية، واكتشف العنصر الدخيل. تصحيح فوري.
+              4 خطوات + عنصر دخيل من وحداتك المفعّلة.
+            </p>
+          </div>
+          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          data-testid="btn-open-banque-unites"
+          onClick={() => {
+            sonClic();
+            setBanqueOuverte(true);
+          }}
+          className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3.5 text-right"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">
+              بنك التحدّيات حسب وحدتك (111 تحدّي)
+            </p>
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
+              10 تحدّيات لكل وحدة (111 تحدّي) — بنفس محرّكات المحطّات.
             </p>
           </div>
           <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
         </button>
       </section>
 
-      {/* تدريب معايير الباك (C1–C6) */}
-      <section className="studio-enter space-y-2.5" style={{ '--studio-stagger': 2.45 } as React.CSSProperties}>
-        <div className="flex items-center justify-between gap-2 px-1">
-          <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
-            تدريب معايير الباك (C1–C6)
-          </h3>
-          <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">4 تمارين</span>
-        </div>
-        <div className="grid gap-2">
-          {EXERCICES_CRITERES_BAC.map((ex) => (
-            <button
-              key={ex.id}
-              type="button"
-              data-testid={`btn-critere-${ex.id}`}
-              onClick={() => { sonClic(); setCritereActifId(ex.id); }}
-              className="studio-card studio-card-interactive flex w-full items-center gap-3 p-3 text-right"
-            >
-              <div aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[11px] font-black text-[var(--studio-ink)]">
-                {ex.critere}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-black text-[var(--studio-ink)]">{ex.titre}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--studio-ink-muted)]">{ex.consigne}</p>
-              </div>
-              <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="studio-enter" style={{ '--studio-stagger': 2.5 } as React.CSSProperties}>
-        <button
-          type="button"
-          data-testid="btn-open-banque-unites"
-          onClick={() => { sonClic(); setBanqueOuverte(true); }}
-          className="studio-card studio-card-interactive flex w-full items-center justify-between gap-3 p-3.5 text-right"
-        >
-          <div className="min-w-0">
-            <p className="text-[11px] font-black text-[var(--studio-ink-muted)]">مسار إضافي هادئ</p>
-            <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">تدرّب أكثر حسب وحدتك (11 وحدة)</p>
-            <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">تحدّيان قصيران لكل وحدة — بنفس محرّكات المحطّات.</p>
-          </div>
-          <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
-        </button>
-      </section>
-
-      {/* 3. مرجعان جيبيّان (سطر واحد مضغوط) */}
-      <div className="studio-enter grid grid-cols-2 gap-2 pt-1" style={{ '--studio-stagger': 3 } as React.CSSProperties} data-testid="methodo-hub-ref-row">
+      {/* 3. صفّ واحد لأدوات الجيب (مرجع واحد فقط لـ btn-open-gps-copie) */}
+      <div
+        className="studio-enter grid grid-cols-2 gap-2 pt-1"
+        style={{ '--studio-stagger': 3 } as React.CSSProperties}
+        data-testid="methodo-hub-ref-row"
+      >
         <button
           type="button"
           data-testid="btn-open-gps-copie"
@@ -462,7 +451,7 @@ export default function MethodeExpressPanel({
           }}
           className="studio-btn-quiet min-h-[44px] justify-between px-3 text-[11px]"
         >
-          <span className="truncate">بوصلة الورقة (35 بطاقة)</span>
+          <span className="truncate">بوصلة التمرين (35 حالة)</span>
           <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
         </button>
         <button
@@ -486,7 +475,7 @@ export default function MethodeExpressPanel({
         onOuvrirSujetBacCible={onOuvrirSujetBacCible}
       />
 
-      {/* تحميل كسول للمحطّات الـ 4 داخل FocusShell */}
+      {/* تحميل كسول للمحطّات الـ 4 */}
       {moduleActif && (
         <Suspense fallback={<ChargementModule />}>
           {moduleActif === 'poches' && (
@@ -494,10 +483,19 @@ export default function MethodeExpressPanel({
               customDefis={getBatch('poches') as unknown as DefiPochesV2[]}
               onExitCustom={() => cloreStation('poches')}
               onQuitter={() => cloreStation('poches')}
-              onTerminer={() => { noterRotationVue('poches'); onTravailEffectue?.(); }}
-              onModuleSuivant={() => { cloreStation('poches'); ouvrirStation('squelette'); }}
+              onTerminer={(mIds) => {
+                noterRotationVue('poches', mIds ?? []);
+                onTravailEffectue?.();
+              }}
+              onModuleSuivant={() => {
+                cloreStation('poches');
+                ouvrirStation('squelette');
+              }}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(2) : undefined}
-              onOuvrirGps={() => { setModuleActif(null); setGpsOuvert(true); }}
+              onOuvrirGps={() => {
+                setModuleActif(null);
+                setGpsOuvert(true);
+              }}
               onOuvrirCarnet={onOuvrirDictionnaire26}
             />
           )}
@@ -507,10 +505,19 @@ export default function MethodeExpressPanel({
               onExitCustom={() => cloreStation('squelette')}
               mouleInitial={mouleSqueletteActif}
               onQuitter={() => cloreStation('squelette')}
-              onTerminer={() => { noterRotationVue('squelette'); onTravailEffectue?.(); }}
-              onModuleSuivant={() => { cloreStation('squelette'); ouvrirStation('stylo'); }}
+              onTerminer={(mIds) => {
+                noterRotationVue('squelette', mIds ?? []);
+                onTravailEffectue?.();
+              }}
+              onModuleSuivant={() => {
+                cloreStation('squelette');
+                ouvrirStation('stylo');
+              }}
               onOuvrirBac2026={onOuvrirSujetBacCible ? () => ouvrirBac2026(2) : undefined}
-              onOuvrirGps={() => { setModuleActif(null); setGpsOuvert(true); }}
+              onOuvrirGps={() => {
+                setModuleActif(null);
+                setGpsOuvert(true);
+              }}
               onOuvrirCarnet={onOuvrirDictionnaire26}
             />
           )}
@@ -519,8 +526,14 @@ export default function MethodeExpressPanel({
               customDefis={getBatch('stylo') as unknown as DefiEnquete[]}
               onExitCustom={() => cloreStation('stylo')}
               onQuitter={() => cloreStation('stylo')}
-              onTerminer={() => { noterRotationVue('stylo'); onTravailEffectue?.(); }}
-              onModuleSuivant={() => { cloreStation('stylo'); ouvrirStation('texte_schema'); }}
+              onTerminer={(mIds) => {
+                noterRotationVue('stylo', mIds ?? []);
+                onTravailEffectue?.();
+              }}
+              onModuleSuivant={() => {
+                cloreStation('stylo');
+                ouvrirStation('texte_schema');
+              }}
               onOuvrirGps={() => {
                 setModuleActif(null);
                 setGpsOuvert(true);
@@ -534,7 +547,10 @@ export default function MethodeExpressPanel({
               customDefis={getBatch('texte_schema') as unknown as DefiTexteSchemaV2[]}
               onExitCustom={() => cloreStation('texte_schema')}
               onQuitter={() => cloreStation('texte_schema')}
-              onTerminer={() => { noterRotationVue('texte_schema'); onTravailEffectue?.(); }}
+              onTerminer={(mIds) => {
+                noterRotationVue('texte_schema', mIds ?? []);
+                onTravailEffectue?.();
+              }}
               ongletInitial={ongletTexteSchemaInitial}
               onOuvrirGps={() => {
                 setModuleActif(null);

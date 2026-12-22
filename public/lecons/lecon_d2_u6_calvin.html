@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تجربة كالفن وبنسون</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: flex; gap: 8px; margin-bottom: 12px; }
+    .sim-btn { flex: 1; min-height: 40px; padding: 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.88rem; }
+    .kv { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+    .alert-note { background: var(--honey); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--honey-ink); font-size: 0.82rem; margin-top: 8px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الثاني: التحوّلات الطاقوية • الوحدة 6: التركيب الضوئي</p>
+    <h1>تجربة كالفن وبنسون</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> تتبّع مسار الكربون (<bdi dir="ltr">¹⁴CO₂</bdi>) في الحشوة وتفسير تغيّرات <bdi dir="ltr">APG</bdi> و<bdi dir="ltr">RuDP</bdi> عند إزالة الضوء أو <bdi dir="ltr">CO₂</bdi>.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>تُثبّت النباتات الخضراء غاز <bdi dir="ltr">CO₂</bdi> داخل حشوة الصانعة الخضراء لبناء السكريات، عبر تفاعلات سريعة لا تظهر بالعين المجرّدة.</p>
+    <p><strong>الإشكالية:</strong> ما المركّبات الوسيطة التي تشكّل مسار دمج <bdi dir="ltr">CO₂</bdi> في حلقة كالفن؟ وكيف تتفاعل الحلقة مع تغيّرات الضوء و<bdi dir="ltr">CO₂</bdi>؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (كروماتوغرافيا ثنائية البعد + أشعة ذاتية)</h3>
+      <p>عند تعريض أشنات الكلوريلا المضاءة لـ <bdi dir="ltr">¹⁴CO₂</bdi> وإيقاف التفاعلات بالميثانول المغلي: يظهر الإشعاع بعد <strong>2–5 ثوانٍ</strong> في <bdi dir="ltr">APG</bdi> (حمض الفوسفوغليسريك، 3C) فقط، ثم بعد <strong>15 ثانية</strong> في السكريات الثلاثية الفوسفاتية (<bdi dir="ltr">TP</bdi>)، ثم بعد <strong>60 ثانية</strong> في السكريات السداسية و<bdi dir="ltr">RuDP</bdi> (5C).</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الربط مع المرحلة الكيميوضوئية)</h3>
+      <p>تثبّت الحشوة <bdi dir="ltr">CO₂</bdi> على <bdi dir="ltr">RuDP</bdi> فينتج <bdi dir="ltr">APG</bdi>، ثم يُرجَع إلى <bdi dir="ltr">TP</bdi> باستهلاك <strong><bdi dir="ltr">ATP</bdi> و<bdi dir="ltr">NADPH, H⁺</bdi></strong> القادمين من التيلاكويد. لذا فإنّ الانتقال إلى <strong>الظلام</strong> يوقف إرجاع <bdi dir="ltr">APG</bdi> فيتراكم وينخفض <bdi dir="ltr">RuDP</bdi>، أمّا <strong>إزالة <bdi dir="ltr">CO₂</bdi></strong> فتوقف التثبيت فيتراكم <bdi dir="ltr">RuDP</bdi> وينخفض <bdi dir="ltr">APG</bdi>.</p>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>أوّل مركّب ناتج عن تثبيت <bdi dir="ltr">CO₂</bdi> هو <bdi dir="ltr">APG</bdi> (وليس الغلوكوز)، وتعتمد حلقة كالفن على ازدواج وظيفي مستمرّ مع المرحلة الكيميوضوئية.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: اضطرابات حلقة كالفن</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="اختر حالة الوسط">
+        <button type="button" class="sim-btn" data-st="ctrl" aria-pressed="true" onclick="setCal('ctrl')">ضوء + CO₂ (شاهد)</button>
+        <button type="button" class="sim-btn" data-st="dark" aria-pressed="false" onclick="setCal('dark')">الانتقال إلى الظلام</button>
+        <button type="button" class="sim-btn" data-st="noco2" aria-pressed="false" onclick="setCal('noco2')">إزالة CO₂</button>
+      </div>
+      <div class="panel" id="calOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>تتم المرحلة الكيميوحيوية في حشوة الصانعة الخضراء وتعتمد على تثبيت <bdi dir="ltr">CO₂</bdi>. كيف اكتُشفت خطوات هذه الحلقة وكيف ترتبط بالمرحلة الكيميوضوئية؟</p>
+      <h4>العرض</h4>
+      <p>أظهر وسم <bdi dir="ltr">¹⁴CO₂</bdi> والتحليل بالتسجيل اللوني ذي البعدين تسلسل المركّبات: يُدمج <bdi dir="ltr">CO₂</bdi> على المستقبل الخماسي <bdi dir="ltr">RuDP</bdi> لإعطاء <bdi dir="ltr">APG</bdi> (أوّل مركّب موسوم)، الذي يُرجَع إلى سكريات ثلاثية (<bdi dir="ltr">TP</bdi>) باستخدام <bdi dir="ltr">ATP</bdi> و<bdi dir="ltr">NADPH, H⁺</bdi> القادمين من التيلاكويد. عند قطع الضوء ينفد <bdi dir="ltr">ATP</bdi> و<bdi dir="ltr">NADPH, H⁺</bdi> فيتراكم <bdi dir="ltr">APG</bdi> وينخفض <bdi dir="ltr">RuDP</bdi>؛ وعند إزالة <bdi dir="ltr">CO₂</bdi> يتوقّف استهلاك <bdi dir="ltr">RuDP</bdi> فيتراكم وينخفض <bdi dir="ltr">APG</bdi>.</p>
+      <h4>خاتمة</h4>
+      <p>يتوقّف استمرار حلقة كالفن على توفّر غاز <bdi dir="ltr">CO₂</bdi> ونواتج المرحلة الكيميوضوئية (<bdi dir="ltr">ATP</bdi> و<bdi dir="ltr">NADPH, H⁺</bdi>) بشكل متكامل.</p>
+    </div>
+  </section>
+
+  <script>
+    const CAL = {
+      ctrl: { apg: 'ثابت ومتوازن (→)', rudp: 'ثابت ومتوازن (→)', exp: 'التثبيت (RuDP + CO₂ → 2 APG) والإرجاع والتجديد (بواسطة ATP و NADPH, H⁺) متوازنان.' },
+      dark: { apg: 'يرتفع ويتراكم (↑)', rudp: 'ينخفض سريعًا (↓)', exp: 'انقطاع الضوء يوقف إنتاج ATP و NADPH, H⁺، فيتوقّف إرجاع APG وتجديد RuDP بينما يستمر تثبيت CO₂ مؤقّتًا.' },
+      noco2: { apg: 'ينخفض (↓)', rudp: 'يرتفع ويتراكم (↑)', exp: 'غياب CO₂ يوقف تفاعل التثبيت على RuDP فيتراكم، بينما يستمر إرجاع APG المتبقي وتجديد RuDP.' }
+    };
+    function setCal(k) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.st === k ? 'true' : 'false'));
+      const d = CAL[k];
+      document.getElementById('calOut').innerHTML =
+        '<div class="kv"><span>كمّية <bdi dir="ltr">APG</bdi> (ثلاثي الكربون)</span><span>' + d.apg + '</span></div>' +
+        '<div class="kv"><span>كمّية <bdi dir="ltr">RuDP</bdi> (خماسي الكربون)</span><span>' + d.rudp + '</span></div>' +
+        '<div class="alert-note"><strong>التفسير:</strong> ' + d.exp + '</div>';
+    }
+    setCal('ctrl');
+  </script>
+</body>
+</html>

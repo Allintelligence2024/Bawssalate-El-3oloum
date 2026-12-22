@@ -23,11 +23,11 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{FE0F}]/u;
 const LATIN_DANS_ARABE = /[\u0600-\u06FF][a-zA-Z]{2,}|[a-zA-Z]{2,}[\u0600-\u06FF]/;
 
 describe('registre « voix du المرشد » (Phase 3)', () => {
-  it('contient exactement 10 capsules (5 unités D1 + 2 domaines D2/D3 + 3 méthodologie)', () => {
-    expect(AUDIO_MOURCHID).toHaveLength(10);
+  it('contient exactement 9 capsules (5 unités D1 + 2 domaines D2/D3 + 2 méthodologie après purge branding)', () => {
+    expect(AUDIO_MOURCHID).toHaveLength(9);
     expect(AUDIO_MOURCHID.filter((p) => p.categorie === 'unite')).toHaveLength(5);
     expect(AUDIO_MOURCHID.filter((p) => p.categorie === 'domaine')).toHaveLength(2);
-    expect(audiosMethodo()).toHaveLength(3);
+    expect(audiosMethodo()).toHaveLength(2);
   });
 
   it('couvre les 11 unités officielles (u1..u11) sans omission', () => {
@@ -37,8 +37,9 @@ describe('registre « voix du المرشد » (Phase 3)', () => {
     }
   });
 
-  it('couvre les 5 branches de l’écran المرشد avec au moins une capsule méthodologique', () => {
-    for (const b of BRANCHES) {
+  it('couvre les branches méthodologiques actives avec au moins une capsule audio', () => {
+    const branchesActives = BRANCHES.filter((b) => b.id !== 'avant' && b.id !== 'pendant');
+    for (const b of branchesActives) {
       expect(audiosPourBranche(b.id).length, `branche sans audio : ${b.id}`).toBeGreaterThan(0);
     }
   });
@@ -112,7 +113,7 @@ describe('chargeur paresseux audioMourchidChargeur', () => {
     expect(lireAudioMourchidCache()).toBeNull();
 
     const [a, b] = await Promise.all([chargerAudioMourchid(), chargerAudioMourchid()]);
-    expect(a).toHaveLength(10);
+    expect(a).toHaveLength(9);
     expect(b).toBe(a);
     expect(lireAudioMourchidCache()).toBe(a);
     expect(importeur).toHaveBeenCalledTimes(1);

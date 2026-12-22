@@ -1,4 +1,4 @@
-// الدروس النصّية التفاعلية (25 ملف HTML → 46 درسًا)
+// الدروس النصّية التفاعلية (37 ملف HTML → 58 درسًا — تغطية 100%)
 // كل درس يربط بملفه المصدر + الفصل المطلوب + سؤال الدرس (الإشكالية).
 // تُعرض داخل قارئ الدروس ثم تُربط بالطريقة الستة (ProtocoleRunner).
 
@@ -10,6 +10,13 @@ export interface LeconPassive {
 }
 
 export const LECONS_PASSIVES: Record<string, LeconPassive> = {
+  'd1-u1-l1-expression-genique': { lessonId: 'd1-u1-l1-expression-genique', fichier: 'lecon_d1_u1_expression_genique.html', question: 'كيف تُترجَم المعلومة الوراثية المحفوظة في النواة إلى بروتين وظيفي يحدّد النمط الظاهري؟' },
+  amino_acid_behavior: { lessonId: 'amino_acid_behavior', fichier: 'lecon_d1_u2_amino_acid_behavior.html', question: 'كيف يؤثّر pH الوسط على تأيّن الأحماض الأمينية واتجاه هجرتها في المجال الكهربائي؟' },
+  'd1-u3-l1-enzyme': { lessonId: 'd1-u3-l1-enzyme', fichier: 'lecon_d1_u3_enzyme_substrate.html', question: 'لماذا تثبت سرعة التفاعل الإنزيمي عند Vmax رغم الاستمرار في زيادة تركيز الركيزة؟' },
+  enzyme_inhibitors: { lessonId: 'enzyme_inhibitors', fichier: 'lecon_d1_u3_enzyme_inhibitors.html', question: 'كيف نميّز بين آليتَي التثبيط التنافسي وغير التنافسي على مستوى الإنزيم؟' },
+  immunity_memory_response: { lessonId: 'immunity_memory_response', fichier: 'lecon_d1_u4_memory_response.html', question: 'ما الفرق بين الاستجابة المناعية الأولية والثانوية؟ وكيف يفسّر ذلك مبدأ التلقيح؟' },
+  immunity_hiv_aids: { lessonId: 'immunity_hiv_aids', fichier: 'lecon_d1_u4_hiv_aids.html', question: 'كيف يؤدّي استهداف الخلايا الحاملة لمؤشّر CD4 إلى انهيار كامل للجهاز المناعي؟' },
+  prerequis2AS_genetique: { lessonId: 'prerequis2AS_genetique', fichier: 'lecon_d1_u4_prerequis_genetique.html', question: 'كيف يُنتج اجتماع أليلين متقابلين سيادةً تامةً أو تساوي السيادة؟' },
   phase1_chapitres_1_2: { lessonId: 'phase1_chapitres_1_2', fichier: 'phase1_chapitres_1_2.html', chapitre: 'ch1', question: 'أين يتمّ تركيب البروتين في الخلية الإفرازية؟' },
   lecon_transcription: { lessonId: 'lecon_transcription', fichier: 'lecon_transcription.html', chapitre: 'ch3', question: 'كيف تنتقل نسخة من المعلومة الوراثية من النواة إلى الهيولى رغم بقاء ADN في النواة؟' },
   phase1_chapitres_1_2_2: { lessonId: 'phase1_chapitres_1_2_2', fichier: 'phase1_chapitres_1_2.html', chapitre: 'ch2', question: 'كيف نترجم 4 أحرف إلى 20 كلمة؟' },
@@ -56,6 +63,11 @@ export const LECONS_PASSIVES: Record<string, LeconPassive> = {
   phase21_chapitres_41_42_2: { lessonId: 'phase21_chapitres_41_42_2', fichier: 'phase21_chapitres_41_42.html', chapitre: 'ch42', question: 'كيف تكونت قمة إيفرست (8848 متر) وسلسلة الأطلس التلي؟' },
   phase22_chapitres_43_44: { lessonId: 'phase22_chapitres_43_44', fichier: 'phase22_chapitres_43_44.html', chapitre: 'ch43', question: 'هل الصخور مواد جامدة لا تتغير أبداً بمرور الزمن؟' },
   phase22_chapitres_43_44_2: { lessonId: 'phase22_chapitres_43_44_2', fichier: 'phase22_chapitres_43_44.html', chapitre: 'ch44', question: 'كيف تختزن صحراء الجزائر الجافة أكبر احتياطيات البترول والغاز والمياه العذبة في العالم؟' },
+  'd2-u6-l1-hill-ruben': { lessonId: 'd2-u6-l1-hill-ruben', fichier: 'lecon_d2_u6_hill_ruben.html', question: 'ما شروط انطلاق O₂ في الصانعة الخضراء؟ وما مصدره الحقيقي: الماء أم CO₂؟' },
+  'd2-u6-l2-jagendorf': { lessonId: 'd2-u6-l2-jagendorf', fichier: 'lecon_d2_u6_jagendorf.html', question: 'ما الشرط الفيزيائي المباشر الضروري لفسفرة ADP + Pi إلى ATP على الكرية المذنّبة؟' },
+  'd2-u6-l3-calvin': { lessonId: 'd2-u6-l3-calvin', fichier: 'lecon_d2_u6_calvin.html', question: 'ما المركّبات الوسيطة التي تشكّل مسار دمج CO₂ في حلقة كالفن؟' },
+  'd2-u7-l1-mitchell-racker': { lessonId: 'd2-u7-l1-mitchell-racker', fichier: 'lecon_d2_u7_mitchell_racker.html', question: 'كيف يُستثمَر انتقال الإلكترونات عبر السلسلة التنفّسية في تركيب ATP؟' },
+  'd3-u11-l1-migmatite': { lessonId: 'd3-u11-l1-migmatite', fichier: 'lecon_d3_u11_migmatite.html', question: 'كيف يؤدّي التصادم القاري إلى تضخّم القشرة القارية وتشكّل صخر المغماتيت؟' },
 };
 
 // رابط الدرس (مع تفعيل الفصل الصحيح عبر #hash)

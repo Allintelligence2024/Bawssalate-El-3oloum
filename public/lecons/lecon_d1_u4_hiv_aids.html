@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>اختيار نمط الاستجابة وفقدان المناعة المكتسبة</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    ul { margin: 6px 0; padding-right: 20px; font-size: 0.9rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: flex; gap: 8px; margin-bottom: 12px; }
+    .sim-btn { flex: 1; min-height: 40px; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.86rem; }
+    .kv { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); margin-top: 6px; }
+    .bar-wrap { height: 12px; border-radius: 999px; background: var(--sage); border: 1px solid var(--line); overflow: hidden; margin: 4px 0 8px; }
+    .bar-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+    .alert-note { background: var(--honey); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--honey-ink); font-size: 0.82rem; margin-top: 8px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الأول: التخصص الوظيفي للبروتينات • الوحدة 4: الدفاع عن الذات</p>
+    <h1>اختيار نمط الاستجابة وفقدان المناعة المكتسبة</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> ربط الدور المحوري لـ <bdi dir="ltr">LT4</bdi> (<bdi dir="ltr">IL-2</bdi>) بانهيار الاستجابتين الخلطية والخلوية عند الإصابة بفيروس <bdi dir="ltr">VIH</bdi>.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>يُصاب مرضى السيدا (<bdi dir="ltr">SIDA</bdi>) بأمراض انتهازية خطيرة بعد سنوات من دخول فيروس <bdi dir="ltr">VIH</bdi>، رغم أن الفيروس لا يهاجم مباشرةً لا الخلايا <bdi dir="ltr">LB</bdi> ولا الخلايا <bdi dir="ltr">LT8</bdi>.</p>
+    <p><strong>الإشكالية:</strong> كيف يؤدّي استهداف الخلايا الحاملة لمؤشّر <bdi dir="ltr">CD4</bdi> إلى انهيار كامل للجهاز المناعي بنوعَيه الخلطي والخلوي؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (منحنى تطوّر <bdi dir="ltr">LT4</bdi> والحمل الفيروسي)</h3>
+      <p>بعد العدوى الأولية يرتفع الحمل الفيروسي مؤقّتًا وتنخفض <bdi dir="ltr">LT4</bdi>، ثم ترتفع الأجسام المضادة ضد <bdi dir="ltr">VIH</bdi> وتستقرّ <bdi dir="ltr">LT4</bdi> نسبيًا خلال مرحلة الترقّب (بلا أعراض). بعدها تتناقص <bdi dir="ltr">LT4</bdi> تدريجيًا إلى أقل من <bdi dir="ltr">200/mm³</bdi> تزامنًا مع ارتفاع حادّ للحمل الفيروسي وظهور الأمراض الانتهازية.</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (الآلية الخلوية)</h3>
+      <ul>
+        <li><strong>الاستجابة الخلطية</strong> (<bdi dir="ltr">LB</bdi> ← بلاسموسيت ← أجسام مضادة ضد المستضدّات الحرّة) و<strong>الاستجابة الخلوية</strong> (<bdi dir="ltr">LT8</bdi> ← <bdi dir="ltr">LTc</bdi> تفرز البرفورين/الغرانزيم ضد الخلايا المصابة عبر <bdi dir="ltr">CMH I</bdi>) تتطلّبان معًا تنشيطًا بوساطة سيتوكين <strong><bdi dir="ltr">IL-2</bdi></strong> (وليس هرمونًا) الذي تفرزه <bdi dir="ltr">LT4</bdi>.</li>
+        <li>فيروس <bdi dir="ltr">VIH</bdi> (فيروس قهقري ذو <bdi dir="ltr">ARN</bdi> وإنزيم النسخ العكسي وبروتين غلافي <bdi dir="ltr">gp120</bdi>) يهاجم بشكل رئيسي <strong><bdi dir="ltr">LT4</bdi> وكذا البلعميات الكبيرة والخلايا المتغصّنة</strong> الحاملة لمؤشّر <bdi dir="ltr">CD4</bdi>.</li>
+        <li>تدمير <bdi dir="ltr">LT4</bdi> يوقف إفراز <bdi dir="ltr">IL-2</bdi>، فتعجز <bdi dir="ltr">LB</bdi> و<bdi dir="ltr">LT8</bdi> عن التكاثر والتمايز، مما يُسقط المناعتين الخلطية والخلوية معًا.</li>
+      </ul>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>الانهيار المناعي في السيدا ناتج عن فقدان المنسّق المركزي (<bdi dir="ltr">LT4 / IL-2</bdi>) الضروري لتفعيل الاستجابتين الخلطية والخلوية.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: المراحل الثلاث للإصابة بـ VIH</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="اختر مرحلة الإصابة">
+        <button type="button" class="sim-btn" data-st="1" aria-pressed="true" onclick="setHiv(1)">1. الإصابة الأولية</button>
+        <button type="button" class="sim-btn" data-st="2" aria-pressed="false" onclick="setHiv(2)">2. مرحلة الترقّب</button>
+        <button type="button" class="sim-btn" data-st="3" aria-pressed="false" onclick="setHiv(3)">3. مرحلة السيدا</button>
+      </div>
+      <div class="panel" id="hivOut"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>يتدخّل نمط الاستجابة المناعية (خلطية أو خلوية) حسب طبيعة المستضدّ، لكن كلا النمطين يتوقّفان على تعاون خلوي محوري. كيف يؤدّي فيروس <bdi dir="ltr">VIH</bdi> إلى عجز مناعي شامل؟</p>
+      <h4>العرض</h4>
+      <ul>
+        <li>تعمل <bdi dir="ltr">LT4</bdi> كمنسّق مركزي: بعد تعرّفها على المستضدّ المعروض على <bdi dir="ltr">CMH II</bdi>، تتمايز إلى خلايا مساعدة تفرز السيتوكين <bdi dir="ltr">IL-2</bdi> الضروري لتكاثر وتمايز <bdi dir="ltr">LB</bdi> (مناعة خلطية) و<bdi dir="ltr">LT8</bdi> (مناعة خلوية).</li>
+        <li>يرتبط بروتين <bdi dir="ltr">gp120</bdi> لفيروس <bdi dir="ltr">VIH</bdi> بمؤشّر <bdi dir="ltr">CD4</bdi> على <bdi dir="ltr">LT4</bdi> والبلعميات الكبيرة؛ وباستعمال إنزيم النسخ العكسي يدمج مادّته الوراثية ويتكاثر فيتخرّب عدد كبير من <bdi dir="ltr">LT4</bdi>.</li>
+        <li>عندما ينزل عدد <bdi dir="ltr">LT4</bdi> دون <bdi dir="ltr">200/mm³</bdi>، يغيب <bdi dir="ltr">IL-2</bdi> وتنهار المناعتان الخلطية والخلوية، فتظهر الأمراض الانتهازية.</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>يفسّر الدور التنسيقي المركزي لـ <bdi dir="ltr">LT4</bdi> (<bdi dir="ltr">IL-2</bdi>) سبب انهيار كامل الجهاز المناعي عند الإصابة المتقدّمة بفيروس <bdi dir="ltr">VIH</bdi>.</p>
+    </div>
+  </section>
+
+  <script>
+    const HIV_STAGES = {
+      1: { title: 'المرحلة 1 — الإصابة الأولية (أسابيع)', lt4: 65, lt4Txt: '≈ 600 / mm³ (انخفاض مؤقّت)', vl: 78, ab: 'تبدأ الأجسام المضادة ضد VIH بالظهور (إيجابية المصل)', impact: 'استجابة أولية جزئية تكبح الفيروس مؤقّتًا دون القضاء عليه.' },
+      2: { title: 'المرحلة 2 — مرحلة الترقّب (سنوات، بلا أعراض)', lt4: 48, lt4Txt: '500 → 250 / mm³ (تناقص تدريجي)', vl: 35, ab: 'أجسام مضادة مرتفعة (لا تعني الشفاء!)', impact: 'تواصل تكاثر الفيروس وتناقص LT4 والبلعميات الحاملة لـ CD4 بصمت.' },
+      3: { title: 'المرحلة 3 — مرحلة السيدا (العجز المناعي)', lt4: 12, lt4Txt: 'أقل من 200 / mm³ (عتبة الخطر)', vl: 96, ab: 'انخفاض شديد في الفعالية المناعية', impact: 'غياب IL-2 ← انهيار الاستجابتين الخلطية والخلوية ← أمراض انتهازية.' }
+    };
+    function setHiv(s) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.st) === s ? 'true' : 'false'));
+      const d = HIV_STAGES[s];
+      document.getElementById('hivOut').innerHTML =
+        '<strong>' + d.title + '</strong>' +
+        '<div class="kv"><span>خلايا <bdi dir="ltr">LT4</bdi></span><span>' + d.lt4Txt + '</span></div>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + d.lt4 + '%"></div></div>' +
+        '<div class="kv"><span>الحمل الفيروسي (<bdi dir="ltr">VIH</bdi>)</span><span>' + d.vl + '%</span></div>' +
+        '<div class="bar-wrap"><div class="bar-fill" style="width:' + d.vl + '%"></div></div>' +
+        '<p style="margin:6px 0 0"><strong>الأجسام المضادة:</strong> ' + d.ab + '</p>' +
+        '<div class="alert-note">' + d.impact + '</div>';
+    }
+    setHiv(1);
+  </script>
+</body>
+</html>

@@ -33,12 +33,13 @@ import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
-  onTerminer?: () => void;
+  onTerminer?: (masteredIds?: string[]) => void;
   onModuleSuivant?: () => void;
   onOuvrirBac2026?: () => void;
   onOuvrirGps?: () => void;
   onOuvrirCarnet?: () => void;
   customDefis?: readonly DefiPochesV2[];
+  skipIntro?: boolean;
   onExitCustom?: () => void;
   onCustomDefiComplete?: (defiId: string) => void;
 }
@@ -49,9 +50,10 @@ function fmtStrict(n: number): string {
   return n.toFixed(2);
 }
 
-export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
+export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, onOuvrirBac2026, onOuvrirGps, onOuvrirCarnet, customDefis, skipIntro, onExitCustom, onCustomDefiComplete }: Props) {
   const { selectionXRay: xraySel, ouvrirXRay, fermerXRay } = useXRayConsigneSheet();
-  const [intro, setIntro] = useState(true);
+  const [intro, setIntro] = useState(!(skipIntro || (customDefis && customDefis.length === 1)));
+  const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const [phase, setPhase] = useState<'principal' | 'revanche'>('principal');
   const [index, setIndex] = useState(0);
   const [surlignes, setSurlignes] = useState<string[]>([]);
@@ -121,6 +123,8 @@ export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, 
       if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
       setValidee(true);
       enregistrerCartePoche(defi.id, pts, maxTotalRes);
+      onCustomDefiComplete?.(defi.id);
+      setMasteredIds((prev) => (prev.includes(defi.id) ? prev : [...prev, defi.id]));
       trackBetaEvent('station_step_result', { stationId: 'poches', challengeId: defi.id, score: pts, maxScore: maxTotalRes, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'poches');
       if (enRevanche) setRevanche((r) => marquerRevancheReussie(r, defi.id));
       return;
@@ -176,7 +180,7 @@ export default function Module3Poches({ onQuitter, onTerminer, onModuleSuivant, 
       }
       cloreErreursSiStationReussie('poches', 100);
       setTermine(true);
-      onTerminer?.();
+      onTerminer?.(masteredIds);
       return;
     }
     if (index < defis.length - 1) {

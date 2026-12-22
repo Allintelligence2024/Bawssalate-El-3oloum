@@ -422,18 +422,7 @@
 
 
     <!-- Sommaire sticky (prototype v3.2) -->
-    <div class="sommaire" id="sommaire">
-        <a href="#ch1-step1" id="link-ch1-step1" onclick="scrollToStep('ch1-step1',event)">📖 1-1 وضعية</a>
-        <a href="#ch1-step2" id="link-ch1-step2" onclick="scrollToStep('ch1-step2',event)">🔬 1-2 تحليل</a>
-        <a href="#ch1-step3" id="link-ch1-step3" onclick="scrollToStep('ch1-step3',event)">🔍 1-3 مستكشف</a>
-        <a href="#ch1-step4" id="link-ch1-step4" onclick="scrollToStep('ch1-step4',event)">📝 1-4 خلاصة + Quiz</a>
-        <span class="sep"></span>
-        <a href="#ch2-step1" id="link-ch2-step1" onclick="scrollToStep('ch2-step1',event)">🧬 2-1 إشكالية</a>
-        <a href="#ch2-step2" id="link-ch2-step2" onclick="scrollToStep('ch2-step2',event)">🔓 2-2 فك الشفرة</a>
-        <a href="#ch2-step3" id="link-ch2-step3" onclick="scrollToStep('ch2-step3',event)">⚡ 2-3 تنشيط</a>
-        <a href="#ch2-step4" id="link-ch2-step4" onclick="scrollToStep('ch2-step4',event)">✅ 2-4 تقويم</a>
-        <a href="#resume" id="link-resume" onclick="scrollToStep('resume',event)">📝 خلاصة</a>
-    </div>
+    
 
     <div class="container">
 
@@ -446,8 +435,7 @@
                 <h1>النشاط 1: تذكير بالمكتسبات ومقر تركيب البروتين في الخلية</h1>
                 <div class="lesson-objectives">
                     <div>🎯 <strong>الهدف العلمي:</strong> بيّن أن تركيب البروتين يتم في الهيولى بالضبط على مستوى الشبكة الهيولية الداخلية المحببة (REG).</div>
-                    <div>⏱️ <strong>المدة التقديرية للتعلم الذاتي:</strong> 20 دقيقة</div>
-                </div>
+</div>
             </header>
 
             <!-- Step 1: Problématique -->
@@ -565,7 +553,7 @@
   <circle cx="400" cy="375" r="10" fill="#264d38" filter="url(#pf-b0-pfe-glow-red)"/>
   <circle cx="400" cy="375" r="4" fill="#fbf8f1"/>
   <text x="420" y="370" font-size="12" font-weight="bold" fill="rgb(235,242,237)" text-anchor="end">الحالة عند t = 3 دقائق:</text>
-  <text x="420" y="390" font-size="11" fill="rgb(215,230,220)" text-anchor="end">100% من الإشعاع متمركز في الشبكة (REG)</text>
+  <text x="420" y="390" font-size="11" fill="rgb(215,230,220)" text-anchor="end">معظم الإشعاع متمركز في الشبكة (REG) (خلية إفرازية)</text>
 
 </svg>
                         <p style="font-size: 0.85rem; color: #e4d9c5; margin-top: 10px;">🔴 النقاط الحمراء تشير إلى الإشعاع المتركز في الشبكة الهيولية الداخلية المحببة بعد 3 دقائق فقط.</p>
@@ -589,7 +577,7 @@
             <section class="card" id="ch1-step3">
                 <div class="section-title">
                     <span class="step-num">3</span>
-                    <span>المستكشف التفاعلي لحركية البروتين داخل الخلية الإفرازية</span>
+                    <span>المحاكي التفاعلي لحركية البروتين داخل الخلية الإفرازية</span>
                 </div>
                 <p>اضغط على الزمن التجريبي لمتابعة مسار البروتين المصنوع حديثا:</p>
                 <div class="interactive-box">
@@ -600,36 +588,13 @@
                     </div>
                     <div class="exp-detail-card" id="expDetailText">
                         <strong style="color: #1f5c45; font-size: 1.1rem;">⏱️ الحالة عند الزمن 3 دقائق:</strong>
-                        <p style="margin-top: 8px;">يتمركز الإشعاع كليا على مستوى <strong>الشبكة الهيولية الداخلية المحببة (<span class="ltr-seq">REG</span>)</strong> المتواجدة في الهيولى. وهذا يدل على أن عملية دمج الأحماض الأمينية وتركيب السلسلة البيبتيدية تبدأ هنا بفضل الريبوزومات المتصلة بأغشية الشبكة.</p>
+                        <p style="margin-top: 8px;">يتمركز الإشعاع كليا على مستوى <strong>الشبكة الهيولية الداخلية المحببة (<span class="ltr-seq">REG</span>)</strong> المتواجدة في الهيولى. ومنه نستنتج أن عملية دمج الأحماض الأمينية وتركيب السلسلة البيبتيدية تبدأ هنا بفضل الريبوزومات المتصلة بأغشية الشبكة.</p>
                     </div>
                 </div>
             </section>
 
             <!-- Step 4: Bilan & Quiz Ch1 -->
-            <section class="card" id="ch1-step4">
-                <div class="section-title">
-                    <span class="step-num">4</span>
-                    <span>الخلاصة والتقويم الذاتي (النشاط 1)</span>
-                </div>
-                <div class="scientific-text">
-                    <div class="text-part" style="border-right-color: var(--success); margin-bottom: 0;">
-                        <h4 style="color: var(--success);">الحقيقة العلمية المعتمدة في البكالوريا</h4>
-                        <p>يتم تركيب البروتين عند حقيقيات النوى في <strong>الهيولى (السيتوبلازم)</strong>، وبالتحديد على مستوى <strong>الشبكة الهيولية الداخلية المحببة (<span class="ltr-seq">Réticulum Endoplasmique Granuleux</span>)</strong> انطلاقا من الأحماض الأمينية.</p>
-                    </div>
-                </div>
-
-                <!-- Quiz Ch1 -->
-                <div class="question-item" id="c1q1-container" style="margin-top: 1.5rem;">
-                    <h4 style="margin-bottom: 12px;">اختبر فهمك: لماذا تسمى الشبكة الهيولية بـ "المحببة" أو "الفعالة"؟</h4>
-                    <div class="options-grid">
-                        <button class="option-btn" onclick="checkCh1Answer(0, false)">أ) لاحتوائها على حبيبات الجليكوجين المخزنة للطاقة.</button>
-                        <button class="option-btn" onclick="checkCh1Answer(1, true)">ب) لوجود جسيمات دقيقة متصلة بغشائها الخارجي تسمى الريبوزومات (<span class="ltr-seq">Ribosomes</span>).</button>
-                        <button class="option-btn" onclick="checkCh1Answer(2, false)">ج) لأنها تحتوي على ثقوب نووية تسمح بخروج الـ <span class="ltr-seq">ADN</span>.</button>
-                    </div>
-                    <div class="feedback-box" id="c1q1-feedback"></div>
-                    <div class="quiz-badge" id="c1-badge"></div>
-                </div>
-            </section>
+            
         </div>
 
         <!-- ================================================================= -->
@@ -641,8 +606,7 @@
                 <h1>النشاط 2: الشفرة الوراثية وتنشيط الأحماض الأمينية</h1>
                 <div class="lesson-objectives">
                     <div>🎯 <strong>الهدف العلمي:</strong> وضّح كيفية ترجمة اللغة النووية (4 أحرف) إلى لغة بروتينية (20 حمض أميني)، وفسّر آلية تنشيط الحمض الأميني بالـ <span class="ltr-seq">ARNt</span>.</div>
-                    <div>⏱️ <strong>المدة التقديرية للتعلم الذاتي:</strong> 25 دقيقة</div>
-                </div>
+</div>
             </header>
 
             <!-- Step 1: Problématique -->
@@ -754,33 +718,7 @@
                 <p style="font-weight:800; font-size:13px; color:#16352a; margin-top:10px;">🔑 المصطلح المفتاحي في البكالوريا: الشفرة الوراثية (الترادف) / تنشيط الأحماض الأمينية</p>
             </section>
 
-            <section class="card" id="ch2-step4">
-                <div class="section-title">
-                    <span class="step-num step-num-purple">4</span>
-                    <span>تقويم النشاط 2: أسئلة البكالوريا المتكررة</span>
-                </div>
-
-                <div class="question-item" id="c2q1-container">
-                    <h4 style="margin-bottom: 12px;">1. كم عدد الرامزات التي لا تشفر لأي حمض أميني وتسمى "رامزات التوقف" (<span class="ltr-seq">Codons STOP</span>)؟</h4>
-                    <div class="options-grid">
-                        <button class="option-btn" onclick="checkCh2Answer(1, 0, false)">أ) رامزة واحدة فقط وهي <span class="ltr-seq">AUG</span>.</button>
-                        <button class="option-btn" onclick="checkCh2Answer(1, 1, true)">ب) 3 رامزات وهي: <span class="ltr-seq">UAA, UAG, UGA</span>.</button>
-                        <button class="option-btn" onclick="checkCh2Answer(1, 2, false)">ج) 64 رامزة بالكامل.</button>
-                    </div>
-                    <div class="feedback-box" id="c2q1-feedback"></div>
-                </div>
-
-                <div class="question-item" id="c2q2-container">
-                    <h4 style="margin-bottom: 12px;">2. إذا حدثت طفرة أدت إلى تخريب موقع الرامزة المضادة (<span class="ltr-seq">Anticodon</span>) في جزيئة الـ <span class="ltr-seq">ARNt</span>، ماذا يحدث؟</h4>
-                    <div class="options-grid">
-                        <button class="option-btn" onclick="checkCh2Answer(2, 0, false)">أ) يتوقف استنساخ الـ <span class="ltr-seq">ADN</span> داخل النواة.</button>
-                        <button class="option-btn" onclick="checkCh2Answer(2, 1, true)">ب) يفشل الـ <span class="ltr-seq">ARNt</span> في التعرف على رامزة الـ <span class="ltr-seq">ARNm</span> الموافقة أثناء الترجمة في الريبوزوم.</button>
-                        <button class="option-btn" onclick="checkCh2Answer(2, 2, false)">ج) لا يتحلل جزيء الـ <span class="ltr-seq">ATP</span> أبداً.</button>
-                    </div>
-                    <div class="feedback-box" id="c2q2-feedback"></div>
-                    <div class="quiz-badge" id="c2-badge"></div>
-                </div>
-            </section>
+            
         </div>
 
     </div>
@@ -804,7 +742,7 @@
             let box = document.getElementById('expDetailText');
             if (minutes === 3) {
                 box.innerHTML = `<strong style="color: #1f5c45; font-size: 1.1rem;">⏱️ الحالة عند الزمن 3 دقائق :</strong>
-                <p style="margin-top: 8px;">يتمركز الإشعاع كليا على مستوى <strong>الشبكة الهيولية الداخلية المحببة (<span class="ltr-seq">REG</span>)</strong> المتواجدة في الهيولى. وهذا يدل على أن عملية دمج الأحماض الأمينية وتركيب السلسلة البيبتيدية تبدأ هنا بفضل الريبوزومات.</p>`;
+                <p style="margin-top: 8px;">يتمركز الإشعاع كليا على مستوى <strong>الشبكة الهيولية الداخلية المحببة (<span class="ltr-seq">REG</span>)</strong> المتواجدة في الهيولى. ومنه نستنتج أن عملية دمج الأحماض الأمينية وتركيب السلسلة البيبتيدية تبدأ هنا بفضل الريبوزومات.</p>`;
             } else if (minutes === 20) {
                 box.innerHTML = `<strong style="color: rgb(167,156,138); font-size: 1.1rem;">⏱️ الحالة عند الزمن 20 دقيقة :</strong>
                 <p style="margin-top: 8px;">ينتقل الإشعاع من الشبكة الهيولية المحببة ليستقر داخل <strong>جهاز غولجي (<span class="ltr-seq">Appareil de Golgi</span>)</strong> عبر حويصلات انتقالية، حيث يكتسب البروتين بنيته الفراغية النهائية ونضجه الوظيفي.</p>`;
@@ -900,23 +838,7 @@
         }
         // === v3.2 prototype: sommaire + badges faible/moyen/mumtaz ===
         let c1Score = null, c2Correct = 0, c2Answered = 0;
-        function scrollToStep(id, evt){
-            if(evt) evt.preventDefault();
-            const el = document.getElementById(id);
-            if(el) window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 110, behavior:'smooth'});
-            document.querySelectorAll('.sommaire a').forEach(a=>a.classList.remove('active'));
-            const link = document.getElementById('link-'+id);
-            if(link) link.classList.add('active');
-            const ch = id.startsWith('ch1') ? 'ch1' : 'ch2';
-            if(!document.getElementById(ch).classList.contains('active')){
-                document.querySelectorAll('.chapter-view').forEach(el=>el.classList.remove('active'));
-                document.getElementById(ch).classList.add('active');
-                document.querySelectorAll('.ch-btn').forEach(b=>b.classList.remove('active'));
-                const btnIdx = ch==='ch1'?0:1;
-                document.querySelectorAll('.ch-btn')[btnIdx].classList.add('active');
-            }
-        }
-        function updateBadgeC1(isCorrect){
+function updateBadgeC1(isCorrect){
             c1Score = isCorrect ? 100 : 0;
             const badge = document.getElementById('c1-badge');
             badge.classList.add('show');

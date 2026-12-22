@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>سلوك الأحماض الأمينية وهجرتها الكهربائية</title>
+  <style>
+    :root {
+      --bg: var(--kunz-bg, #f6f6ee);
+      --paper: var(--kunz-paper, #fffef8);
+      --ink: var(--kunz-ink, #22352c);
+      --ink-soft: var(--kunz-ink-soft, #344a40);
+      --mute: var(--kunz-mute, #4f665b);
+      --line: var(--kunz-line, #cfd9c6);
+      --primary: var(--kunz-primary, #245a47);
+      --sage: var(--kunz-sage-soft, #edf4e8);
+      --honey: var(--kunz-honey-soft, #f9f2e3);
+      --honey-ink: var(--kunz-honey-ink, #5f3f13);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--kunz-font, "Segoe UI", Tahoma, sans-serif); line-height: 1.75; }
+    .lesson-header, .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .lesson-header { background: var(--sage); }
+    .lesson-breadcrumb { font-size: 0.78rem; font-weight: 700; color: var(--mute); margin: 0 0 6px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; line-height: 1.45; color: var(--ink); }
+    .lesson-objectives { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; margin: 0; }
+    h2 { font-size: 1.02rem; margin: 0 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary); color: var(--paper); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; }
+    p { margin: 0 0 8px; font-size: 0.92rem; color: var(--ink-soft); }
+    ul { margin: 6px 0; padding-right: 20px; font-size: 0.9rem; color: var(--ink-soft); }
+    .phase-box { border: 1px solid var(--line); border-right: 4px solid var(--primary); background: var(--sage); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+    .phase-box h3 { margin: 0 0 4px; font-size: 0.9rem; color: var(--ink); }
+    .sim-box { background: var(--sage); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .sim-buttons { display: flex; gap: 8px; margin-bottom: 12px; }
+    .sim-btn { flex: 1; min-height: 40px; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 800; font-size: 0.84rem; cursor: pointer; }
+    html body .sim-box button.sim-btn[aria-pressed="true"] { background-color: var(--primary) !important; color: var(--paper) !important; border-color: var(--primary) !important; }
+    .strip { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+    .strip-axis { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 800; color: var(--mute); border-bottom: 1px dashed var(--line); padding-bottom: 6px; margin-bottom: 8px; }
+    .aa-row { margin-bottom: 10px; }
+    .aa-label { font-size: 0.82rem; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .track { position: relative; height: 26px; background: var(--sage); border: 1px solid var(--line); border-radius: 999px; }
+    .origin { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; border-left: 1px dashed var(--mute); }
+    .dot { position: absolute; top: 3px; width: 18px; height: 18px; border-radius: 999px; background: var(--primary); border: 2px solid var(--paper); transform: translateX(-50%); transition: left 0.25s ease; }
+    .aa-meta { font-size: 0.78rem; color: var(--ink-soft); margin-top: 2px; }
+    .scientific-text { padding: 12px; background: var(--paper); }
+    .scientific-text h4 { margin: 8px 0 4px; font-size: 0.9rem; color: var(--ink); }
+    bdi { unicode-bidi: isolate; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="lesson-header">
+    <p class="lesson-breadcrumb">المجال الأول: التخصص الوظيفي للبروتينات • الوحدة 2: العلاقة بين بنية ووظيفة البروتين</p>
+    <h1>سلوك الأحماض الأمينية وهجرتها الكهربائية</h1>
+    <p class="lesson-objectives"><strong>الهدف العلمي:</strong> تحديد الشحنة الإجمالية للحمض الأميني وتوقّع اتجاه هجرته الكهربائية حسب <bdi dir="ltr">pH</bdi> الوسط و<bdi dir="ltr">pHi</bdi>.</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="step-num">1</span>وضعية الانطلاق والإشكالية العلمية</h2>
+    <p>تملك جميع الأحماض الأمينية الصيغة العامة <bdi dir="ltr">H₂N–CH(R)–COOH</bdi>. عند وضع مزيج من <bdi dir="ltr">Glu</bdi> و<bdi dir="ltr">Ala</bdi> و<bdi dir="ltr">Lys</bdi> على شريط رحلان كهربائي عند <bdi dir="ltr">pH = 6</bdi>، تهاجر كل جزيئة في اتجاه مختلف.</p>
+    <p><strong>الإشكالية:</strong> كيف يؤثّر <bdi dir="ltr">pH</bdi> الوسط على تأيّن الأحماض الأمينية واتجاه هجرتها في المجال الكهربائي؟</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">2</span>الشرح المنهجي المنظّم</h2>
+    <div class="phase-box">
+      <h3>تحليل (نتائج تجريبية)</h3>
+      <p>عند <bdi dir="ltr">pH = 6</bdi> نلاحظ: بقاء <bdi dir="ltr">Ala</bdi> (<bdi dir="ltr">pHi ≈ 6.0</bdi>) في نقطة الوضع (منتصف الشريط)، هجرة <bdi dir="ltr">Glu</bdi> (<bdi dir="ltr">pHi ≈ 3.2</bdi>) نحو القطب الموجب (<bdi dir="ltr">+</bdi>)، وهجرة <bdi dir="ltr">Lys</bdi> (<bdi dir="ltr">pHi ≈ 9.7</bdi>) نحو القطب السالب (<bdi dir="ltr">−</bdi>).</p>
+    </div>
+    <div class="phase-box">
+      <h3>تفسير (السلوك الحمقلي / <bdi dir="ltr">Amphotère</bdi>)</h3>
+      <ul>
+        <li>عند <strong><bdi dir="ltr">pH &lt; pHi</bdi></strong>: يسلك الحمض الأميني سلوك <strong>قاعدة</strong> فيكتسب بروتونات <bdi dir="ltr">H⁺</bdi>، تصبح شحنته الإجمالية <strong>موجبة</strong> (<bdi dir="ltr">-NH₃⁺ / -COOH</bdi>) فيتهاجر نحو <strong>المهبط السالب (−)</strong>.</li>
+        <li>عند <strong><bdi dir="ltr">pH = pHi</bdi></strong>: تتساوى الشحنات الموجبة والسالبة (أيون ثنائي القطب / متعادل كهربائيًا)، فينعدم الانتقال ويبقى في <strong>نقطة الوضع</strong>.</li>
+        <li>عند <strong><bdi dir="ltr">pH &gt; pHi</bdi></strong>: يسلك الحمض الأميني سلوك <strong>حمض</strong> فيفقد بروتونات <bdi dir="ltr">H⁺</bdi>، تصبح شحنته الإجمالية <strong>سالبة</strong> (<bdi dir="ltr">-NH₂ / -COO⁻</bdi>) فيتهاجر نحو <strong>المصعد الموجب (+)</strong>.</li>
+        <li>تُصنَّف الأحماض الأمينية حسب الجذر <bdi dir="ltr">R</bdi> إلى: <strong>حامضية</strong> (<bdi dir="ltr">Glu</bdi>)، <strong>قاعدية</strong> (<bdi dir="ltr">Lys</bdi>)، و<strong>متعادلة</strong> (<bdi dir="ltr">Ala</bdi>).</li>
+      </ul>
+    </div>
+    <div class="phase-box">
+      <h3>استنتاج</h3>
+      <p>الأحماض الأمينية جزيئات حمقلية تتغيّر شحنتها واتجاه هجرتها الكهربائية تبعًا لقيمة <bdi dir="ltr">pH</bdi> الوسط مقارنةً بنقطة التعادل الكهربائي <bdi dir="ltr">pHi</bdi>.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">3</span>المحاكي التفاعلي: الهجرة الكهربائية حسب pH</h2>
+    <div class="sim-box">
+      <div class="sim-buttons" role="group" aria-label="اختر درجة الحموضة">
+        <button type="button" class="sim-btn" data-ph="2" aria-pressed="false" onclick="setPh(2)">pH = 2 (حامضي)</button>
+        <button type="button" class="sim-btn" data-ph="6" aria-pressed="true" onclick="setPh(6)">pH = 6 (متعادل تقريبًا)</button>
+        <button type="button" class="sim-btn" data-ph="12" aria-pressed="false" onclick="setPh(12)">pH = 12 (قاعدي)</button>
+      </div>
+      <div class="strip">
+        <div class="strip-axis" dir="ltr">
+          <span>المهبط (−)</span>
+          <span>نقطة الوضع (0)</span>
+          <span>المصعد (+)</span>
+        </div>
+        <div id="aaRows"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step-num">4</span>النصّ العلمي النموذجي للباك</h2>
+    <div class="scientific-text" data-bac-texte-scientifique="true">
+      <h4>مقدمة</h4>
+      <p>تمتاز الأحماض الأمينية بوجود وظيفتين كيميائيتين متضادتين، أمينية قاعدية (<bdi dir="ltr">-NH₂</bdi>) وكربوكسيلية حامضية (<bdi dir="ltr">-COOH</bdi>)، مما يمنحها سلوكًا كهربائيًا خاصًا. فما الذي يتحكّم في شحنتها واتجاه هجرتها الكهربائية؟</p>
+      <h4>العرض</h4>
+      <p>تسلك الأحماض الأمينية سلوكًا حمقليًا (<bdi dir="ltr">Amphotère</bdi>) يتغيّر بتغيّر <bdi dir="ltr">pH</bdi> الوسط مقارنةً بنقطة تعادلها الكهربائي <bdi dir="ltr">pHi</bdi>:</p>
+      <ul>
+        <li>في وسط أكثر حموضة (<bdi dir="ltr">pH &lt; pHi</bdi>)، تكتسب الوظيفة الأمينية (والجذر القاعدي إن وُجد) بروتونًا، فيحمل الجزيء شحنة إجمالية موجبة ويهاجر نحو القطب السالب (−).</li>
+        <li>في وسط أكثر قاعدية (<bdi dir="ltr">pH &gt; pHi</bdi>)، تتأيّن الوظيفة الكربوكسيلية (والجذر الحامضي إن وُجد) بفقدان بروتون، فيحمل الجزيء شحنة إجمالية سالبة ويهاجر نحو القطب الموجب (+).</li>
+        <li>عندما يساوي <bdi dir="ltr">pH</bdi> الوسط قيمة <bdi dir="ltr">pHi</bdi>، تكون المحصّلة الكهربائية معدومة فلا يهاجر الحمض الأميني.</li>
+      </ul>
+      <h4>خاتمة</h4>
+      <p>يتوقّف فصل الأحماض الأمينية بالرحلان الكهربائي على الفارق بين <bdi dir="ltr">pH</bdi> الوسط وقيمة <bdi dir="ltr">pHi</bdi> الخاصة بكل حمض أميني، والتي يحدّدها جذره <bdi dir="ltr">R</bdi>.</p>
+    </div>
+  </section>
+
+  <script>
+    const AAS = [
+      { name: 'Glu (حامضي)', pHi: 3.2, forms: { 2: '+1 · -NH₃⁺ / -COOH / R-COOH', 6: '−1 · -NH₃⁺ / -COO⁻ / R-COO⁻', 12: '−2 · -NH₂ / -COO⁻ / R-COO⁻' }, pos: { 2: 24, 6: 76, 12: 88 } },
+      { name: 'Ala (متعادل)', pHi: 6.0, forms: { 2: '+1 · -NH₃⁺ / -COOH', 6: '0 · -NH₃⁺ / -COO⁻', 12: '−1 · -NH₂ / -COO⁻' }, pos: { 2: 28, 6: 50, 12: 72 } },
+      { name: 'Lys (قاعدي)', pHi: 9.7, forms: { 2: '+2 · -NH₃⁺ / -COOH / R-NH₃⁺', 6: '+1 · -NH₃⁺ / -COO⁻ / R-NH₃⁺', 12: '−1 · -NH₂ / -COO⁻ / R-NH₂' }, pos: { 2: 12, 6: 26, 12: 70 } }
+    ];
+    function setPh(ph) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.ph) === ph ? 'true' : 'false'));
+      document.getElementById('aaRows').innerHTML = AAS.map(a => {
+        const dir = a.pos[ph] < 50 ? 'هجرة نحو المهبط (−)' : a.pos[ph] > 50 ? 'هجرة نحو المصعد (+)' : 'يبقى في نقطة الوضع (0)';
+        return '<div class="aa-row">' +
+          '<div class="aa-label"><span>' + a.name + ' (<bdi dir="ltr">pHi ≈ ' + a.pHi + '</bdi>)</span><span>' + dir + '</span></div>' +
+          '<div class="track" dir="ltr"><div class="origin"></div><div class="dot" style="left:' + a.pos[ph] + '%"></div></div>' +
+          '<div class="aa-meta">الشحنة والصيغة: <bdi dir="ltr">' + a.forms[ph] + '</bdi></div>' +
+          '</div>';
+      }).join('');
+    }
+    setPh(6);
+  </script>
+</body>
+</html>

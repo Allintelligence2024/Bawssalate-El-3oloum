@@ -32,20 +32,22 @@ import { recordMistake } from '../../utils/errorSrs';
 
 interface Props {
   onQuitter: () => void;
-  onTerminer?: () => void;
+  onTerminer?: (masteredIds?: string[]) => void;
   onOuvrirGps?: () => void;
   onOuvrirBac2026?: () => void;
   onOuvrirCarnet?: () => void;
   ongletInitial?: 'texte' | 'schema';
   customDefis?: readonly DefiTexteSchemaV2[];
+  skipIntro?: boolean;
   onExitCustom?: () => void;
   onCustomDefiComplete?: (defiId: string) => void;
 }
 
 const mkResultatVide = { score: 0, max: 0, ok: false, details: [] as never[], erreursPrecises: [] as string[] };
 
-export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, onExitCustom, onCustomDefiComplete }: Props) {
-  const [intro, setIntro] = useState(true);
+export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, skipIntro, onExitCustom, onCustomDefiComplete }: Props) {
+  const [intro, setIntro] = useState(!(skipIntro || (customDefis && customDefis.length === 1)));
+  const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [enRevanche, setEnRevanche] = useState(false);
   const [revancheEtat, setRevancheEtat] = useState<EtatRevanche>(() => creerEtatRevanche());
@@ -112,6 +114,7 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
         setValidee(true);
         setFeedbackErr(null);
         enregistrerEtapeTexteSchema(defi.id, pts);
+        setMasteredIds((prev) => (prev.includes(defi.id) ? prev : [...prev, defi.id]));
         onCustomDefiComplete?.(defi.id);
       trackBetaEvent('station_step_result', { stationId: 'texte_schema', challengeId: defi.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'texte_schema');
         if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
@@ -158,6 +161,8 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
       setValidee(true);
       setFeedbackErr(null);
       enregistrerEtapeTexteSchema(defi.id, pts);
+      setMasteredIds((prev) => (prev.includes(defi.id) ? prev : [...prev, defi.id]));
+      onCustomDefiComplete?.(defi.id);
       if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
       return;
     }
@@ -260,7 +265,7 @@ export default function ModuleTexteEtSchema({ onQuitter, onTerminer, onOuvrirGps
 
   const footer = bonusOuvert ? (
     bonusRevele ? (
-      <button type="button" data-testid="ts-bonus-finish-btn" onClick={() => { sonApplaudissement(); cloreErreursSiStationReussie('texte_schema', 100); setTermine(true); onTerminer?.(); }} className="studio-cta-primary w-full px-4 text-sm">
+      <button type="button" data-testid="ts-bonus-finish-btn" onClick={() => { sonApplaudissement(); cloreErreursSiStationReussie('texte_schema', 100); setTermine(true); onTerminer?.(masteredIds); }} className="studio-cta-primary w-full px-4 text-sm">
         <span>إنهاء المحطّة</span><span aria-hidden="true">←</span>
       </button>
     ) : (
