@@ -77,9 +77,9 @@ audit-reports/
 qa-board.html
 
 
-# BAC figures pipeline (raw PDFs local only)
-SN/
-M/
+# BAC figures pipeline (raw PDFs local only — anchored to root so public/bac/m/ stays tracked)
+/SN/
+/M/
 raw-bac-pdfs/
 tools/bac-studio/.cache/
 
