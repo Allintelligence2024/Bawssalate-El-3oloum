@@ -20,7 +20,7 @@ export default function CourbeInteractive({
   const yMax = defi.yMax ?? 100;
   const grads = defi.graduationsY ?? [yMin, yMax];
   const PAD_LEFT = 64; // >= 48
-  const PAD_TOP = 44; // >= 32
+  const PAD_TOP = 56; // >= 32, extra room so top-point labels don't collide with yMax graduation
   const PLOT_W = 440;
   const PLOT_H = 150;
   const X = (x: number) => PAD_LEFT + (x / 100) * PLOT_W;
@@ -34,9 +34,14 @@ export default function CourbeInteractive({
     return { d, x1, x2 };
   });
   const etiquettes = valeurs.filter((p) => p.etiquette);
-  const decalage = (p: { val: number }, idx: number) => {
-    if (idx === 0) return { dx: 16, dy: -10 };
+  const decalage = (p: { x: number; val: number }, idx: number) => {
+    const nearTop = p.val >= yMax - (yMax - yMin) * 0.18;
+    const nearLeft = p.x <= 12;
+    const nearRight = p.x >= 88;
+    if (idx === 0) return { dx: nearLeft ? 14 : 16, dy: nearTop ? 18 : -10 };
     if (p.val === yMin) return { dx: 10, dy: -8 };
+    if (nearTop) return { dx: nearRight ? -28 : 10, dy: 18 }; // push below point to avoid yMax collision
+    if (nearLeft) return { dx: 14, dy: -10 };
     return { dx: 8, dy: -10 };
   };
 
@@ -82,6 +87,8 @@ export default function CourbeInteractive({
                 const barX = X(p.x) - barW / 2;
                 const barY = Y(p.val);
                 const baseY = Y(Math.max(0, yMin));
+                const nearTop = barY < PAD_TOP + 24;
+                const labelY = nearTop ? barY + 22 : barY - 8;
                 return (
                   <g key={`${p.x}-${i}`}>
                     <rect
@@ -95,10 +102,10 @@ export default function CourbeInteractive({
                     />
                     <text
                       x={barX + barW / 2}
-                      y={barY - 8}
+                      y={labelY}
                       fontSize="16"
                       fontWeight="800"
-                      fill="var(--studio-emerald)"
+                      fill={nearTop ? 'var(--studio-ink)' : 'var(--studio-emerald)'}
                       textAnchor="middle"
                     >
                       <tspan direction="ltr" unicodeBidi="isolate">{p.etiquette ?? p.val}</tspan>

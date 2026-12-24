@@ -54,7 +54,15 @@ import GrilleCorrection025 from './bac/GrilleCorrection025';
 import MoteurBoussoleBac from './bac/MoteurBoussoleBac';
 import FigureSujet from './FigureSujet';
 import FigureBac from './bac/FigureBac';
+import PinnedFigureBar, { type PinnedFigureItem } from './bac/PinnedFigureBar';
 import { getFiguresForExercice } from '../utils/bacFigures';
+import {
+  buildMicroReflexesForExercice,
+  loadBacAutoNotes,
+  recordUncheckedCriteriaToErrorSrs,
+  saveBacAutoNote,
+  shortUnitLabel,
+} from '../utils/bacPaperBridge';
 import {
   ConsigneCliquableXRay,
   XRayConsigneSheet,
@@ -222,6 +230,10 @@ export default function SujetsOfficiels({
   const pointsCochesRef = useRef<Record<string, boolean>>(pointsCoches);
   pointsCochesRef.current = pointsCoches;
   const [scoresEpisodes, setScoresEpisodes] = useState(() => chargerScoresEpisodesBac());
+  const [autoNotes, setAutoNotes] = useState(() => loadBacAutoNotes());
+  const [figureEpinglee, setFigureEpinglee] = useState<boolean>(false);
+  const [engagementPapier, setEngagementPapier] = useState<'brouillon' | 'mental' | null>(null);
+  const [reflexesCoches, setReflexesCoches] = useState<Record<string, boolean>>({});
   const { selectionXRay, ouvrirXRay, fermerXRay } = useXRayConsigneSheet();
   const correctionPapierRef = useRef<HTMLDivElement | null>(null);
   const mainScrollRef = useRef<HTMLElement | null>(null);
@@ -258,6 +270,8 @@ export default function SujetsOfficiels({
     setMenuOptionsOuvert(false);
     setContexteEtendu(false);
     setEtapeGuide(0);
+    setEngagementPapier(null);
+    setReflexesCoches({});
     if (typeof mainScrollRef.current?.scrollTo === 'function') {
       mainScrollRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
@@ -320,6 +334,60 @@ export default function SujetsOfficiels({
   }, [sujet, exerciceCourant, etapeGuide, modeAutonomie]);
 
   const bilanEpisodes = sujet ? calculerBilanEpisodesSujet(sujet, scoresEpisodes) : null;
+
+  const pinnedItems: PinnedFigureItem[] = useMemo(() => {
+    const out: PinnedFigureItem[] = [];
+    for (const f of figuresBacExo) {
+      out.push({ kind: 'webp', id: f.id, labelAr: f.labelAr, data: f });
+    }
+    for (const f of figsExerciceCourant) {
+      out.push({ kind: 'svg', id: f.cle, labelAr: f.titre, data: f });
+    }
+    return out;
+  }, [figuresBacExo, figsExerciceCourant]);
+
+  const microReflexes = useMemo(
+    () => (exerciceCourant ? buildMicroReflexesForExercice(exerciceCourant) : []),
+    [exerciceCourant],
+  );
+
+  function sauvegarderEvaluationPapier(): number {
+    if (!sujet || !exerciceCourant || !grille025) return 0;
+    const score = calculerScoreGrille025(grille025, pointsCochesRef.current);
+    saveBacAutoNote({
+      sujetId: sujet.id,
+      exoNum: exerciceCourant.numero,
+      note: score.noteObtenue,
+      bareme: score.bareme,
+      coches: score.coches,
+      total: score.totalCriteres,
+    });
+    setAutoNotes(loadBacAutoNotes());
+    const added = recordUncheckedCriteriaToErrorSrs({
+      sujetId: sujet.id,
+      annee: sujet.annee,
+      exoNum: exerciceCourant.numero,
+      unitId: exerciceCourant.unites[0] ?? 'u1',
+      grille: grille025,
+      pointsCoches: pointsCochesRef.current,
+    });
+    if (onEvaluerConsigne) {
+      for (const sec of grille025.sections) {
+        for (const q of sec.questions) {
+          const qs = score.parQuestion[q.cle];
+          if (qs && qs.coches > 0) {
+            onEvaluerConsigne(
+              sujet.id,
+              `e${exerciceCourant.numero}-p${q.partieIndex}-c${q.consigneIndex}`,
+              deriverNiveauMaitrise(qs.obtenu, qs.max),
+            );
+          }
+        }
+      }
+    }
+    onTravailEffectue?.();
+    return added;
+  }
 
   function persisterCochesEtNote(nextCoches: Record<string, boolean>) {
     if (!sujet || !exerciceCourant || !grille025) return;
@@ -443,9 +511,12 @@ export default function SujetsOfficiels({
       setEtapeGuide(3);
       setDeclencheurCorrection((n) => n + 1);
     } else {
-      setMontrerCorrectionPapier(true);
+      // Papier: le verrou anti-illusion reste prioritaire — on défile vers le panneau d'engagement sans révéler le corrigé
+      setMontrerCorrectionPapier(false);
       requestAnimationFrame(() => {
-        correctionPapierRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (typeof correctionPapierRef.current?.scrollIntoView === 'function') {
+          correctionPapierRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     }
   }
@@ -550,7 +621,7 @@ export default function SujetsOfficiels({
                 <button
                   key={ex.numero}
                   type="button"
-                  data-testid={`sujets-exo-tab-${ex.numero}`}
+                  data-testid={`sujets-options-exo-tab-${ex.numero}`}
                   onClick={() => {
                     sonClic();
                     setExoActif(ex.numero);
@@ -835,22 +906,101 @@ export default function SujetsOfficiels({
         </div>
       </header>
 
+      {/* شريط مهام التمارين الثلاثة ظاهر مباشرة في الأعلى (دون فتح قائمة خيارات) */}
+      {sujet && (
+        <nav
+          data-testid="sujets-missions-bar"
+          aria-label="اختيار التمرين"
+          className="shrink-0 border-b border-[var(--studio-border)] bg-[var(--studio-surface)]/95 px-2.5 py-1.5 backdrop-blur-md sm:px-4"
+        >
+          <div className="mx-auto grid max-w-2xl grid-cols-3 gap-1.5">
+            {sujet.exercices.map((ex) => {
+              const actif = exerciceCourant?.numero === ex.numero;
+              const meta = EPISODES_BAC_META[ex.numero];
+              const autoNote = autoNotes[`${sujet.id}:${ex.numero}`];
+              const scoreEp =
+                ex.numero === 1
+                  ? bilanEpisodes?.ex1
+                  : ex.numero === 2
+                    ? bilanEpisodes?.ex2
+                    : bilanEpisodes?.ex3;
+              const noteAff = autoNote
+                ? `${formaterNoteQuart(autoNote.note)}/${nb(autoNote.bareme)}`
+                : scoreEp
+                  ? `${formaterNoteQuart(scoreEp.note)}/${nb(ex.bareme)}`
+                  : null;
+              const uLabel = shortUnitLabel(ex.unites[0]);
+
+              return (
+                <button
+                  key={ex.numero}
+                  type="button"
+                  data-testid={`sujets-exo-tab-${ex.numero}`}
+                  aria-current={actif ? 'true' : undefined}
+                  onClick={() => {
+                    sonClic();
+                    setExoActif(ex.numero);
+                  }}
+                  className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1.5 py-1 text-center transition active:scale-[0.98] ${
+                    actif
+                      ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-700 dark:text-white'
+                      : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/65 text-[var(--studio-ink)] hover:border-emerald-600/50'
+                  }`}
+                >
+                  <span className="tnum text-[11px] font-black leading-tight whitespace-nowrap">
+                    ت{nb(ex.numero)} · {nb(ex.bareme)} ن · ≈{nb(meta.dureeMin)} د
+                  </span>
+                  <span
+                    className={`tnum mt-0.5 max-w-full truncate text-[9.5px] font-bold leading-tight ${
+                      actif ? 'text-white/95' : noteAff ? 'text-emerald-800 dark:text-emerald-300' : 'text-[var(--studio-ink-muted)]'
+                    }`}
+                  >
+                    {noteAff ? <BdiLtr>{noteAff}</BdiLtr> : uLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
       {/* شريط ثابت خارج التمرير لزرّ «📄 عرض الوثيقة» يمنع أيّ تداخل مع رأس سلّم 0.25 ن */}
       {sujet && exerciceCourant && grille025 && modeAutonomie === 'boussole' && !estEtape0Document && (
         <div className="shrink-0 border-b border-[var(--studio-border)]/70 bg-[var(--studio-canvas)]/95 px-3 py-2 backdrop-blur-md sm:px-4">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
-            <button
-              type="button"
-              data-testid="btn-open-doc-sheet"
-              onClick={() => {
-                sonClic();
-                setDocSheetOuvert(true);
-              }}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[var(--studio-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] shadow-sm transition hover:border-emerald-500 active:scale-[0.98]"
-            >
-              <span aria-hidden="true">­ƒôä</span>
-              <span>عرض الوثيقة</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="btn-open-doc-sheet"
+                onClick={() => {
+                  sonClic();
+                  setDocSheetOuvert(true);
+                }}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[var(--studio-surface)] px-3 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] shadow-sm transition hover:border-emerald-500 active:scale-[0.98]"
+              >
+                <span aria-hidden="true">📄</span>
+                <span>عرض الوثيقة</span>
+              </button>
+              {pinnedItems.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="btn-pin-figure"
+                  aria-pressed={figureEpinglee}
+                  onClick={() => {
+                    sonClic();
+                    setFigureEpinglee((v) => !v);
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold transition ${
+                    figureEpinglee
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-emerald-600/50'
+                  }`}
+                >
+                  <span aria-hidden="true">📌</span>
+                  <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                </button>
+              )}
+            </div>
 
             <span className="tnum text-[11px] font-bold text-[var(--studio-ink-muted)]">
               {nb(exerciceCourant.bareme)} ن
@@ -862,6 +1012,13 @@ export default function SujetsOfficiels({
       {/* 2. مساحة التمرين الهادئة: خطوة واحدة فقط في كلّ شاشة */}
       <main ref={mainScrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-8 pt-3 sm:px-4">
         <div className="mx-auto max-w-2xl space-y-3">
+          {figureEpinglee && pinnedItems.length > 0 && (
+            <PinnedFigureBar
+              items={pinnedItems}
+              onUnpin={() => setFigureEpinglee(false)}
+              onOpenZoom={() => setDocSheetOuvert(true)}
+            />
+          )}
           {sujetVerrouilleDemande && !passActif && (
             <div
               role="status"
@@ -959,6 +1116,25 @@ export default function SujetsOfficiels({
 
                       {figsExerciceCourant.length > 0 && (
                         <div data-testid="sujets-sanad-documents" className="space-y-2.5">
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              data-testid="btn-pin-figure"
+                              aria-pressed={figureEpinglee}
+                              onClick={() => {
+                                sonClic();
+                                setFigureEpinglee((v) => !v);
+                              }}
+                              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
+                                figureEpinglee
+                                  ? 'border-emerald-700 bg-emerald-700 text-white'
+                                  : 'border-emerald-600/40 bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-emerald-600'
+                              }`}
+                            >
+                              <span aria-hidden="true">📌</span>
+                              <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                            </button>
+                          </div>
                           {figsExerciceCourant.map((f) => (
                             <FigureSujet key={f.cle} figure={f} compact />
                           ))}
@@ -969,6 +1145,25 @@ export default function SujetsOfficiels({
                       )}
                       {figsExerciceCourant.length === 0 && figuresBacExo.length > 0 && (
                         <div data-testid="sujets-sanad-documents" className="space-y-2.5">
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              data-testid="btn-pin-figure"
+                              aria-pressed={figureEpinglee}
+                              onClick={() => {
+                                sonClic();
+                                setFigureEpinglee((v) => !v);
+                              }}
+                              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
+                                figureEpinglee
+                                  ? 'border-emerald-700 bg-emerald-700 text-white'
+                                  : 'border-emerald-600/40 bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-emerald-600'
+                              }`}
+                            >
+                              <span aria-hidden="true">📌</span>
+                              <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                            </button>
+                          </div>
                           {figuresBacExo.map((f) => (
                             <FigureBac key={f.id} figure={f} />
                           ))}
@@ -1032,6 +1227,27 @@ export default function SujetsOfficiels({
                   )}
                   {figsExerciceCourant.length > 0 && (
                     <div className="space-y-2">
+                      {pinnedItems.length > 0 && (
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            data-testid="btn-pin-figure"
+                            aria-pressed={figureEpinglee}
+                            onClick={() => {
+                              sonClic();
+                              setFigureEpinglee((v) => !v);
+                            }}
+                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
+                              figureEpinglee
+                                ? 'border-emerald-700 bg-emerald-700 text-white'
+                                : 'border-emerald-600/40 bg-[var(--studio-surface-muted)] text-[var(--studio-ink)] hover:border-emerald-600'
+                            }`}
+                          >
+                            <span aria-hidden="true">📌</span>
+                            <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                          </button>
+                        </div>
+                      )}
                       {figsExerciceCourant.map((f) => (
                         <FigureSujet key={f.cle} figure={f} compact />
                       ))}
@@ -1042,6 +1258,25 @@ export default function SujetsOfficiels({
                   )}
                   {figsExerciceCourant.length === 0 && figuresBacExo.length > 0 && (
                     <div className="space-y-2">
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          data-testid="btn-pin-figure"
+                          aria-pressed={figureEpinglee}
+                          onClick={() => {
+                            sonClic();
+                            setFigureEpinglee((v) => !v);
+                          }}
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
+                            figureEpinglee
+                              ? 'border-emerald-700 bg-emerald-700 text-white'
+                              : 'border-emerald-600/40 bg-[var(--studio-surface-muted)] text-[var(--studio-ink)] hover:border-emerald-600'
+                          }`}
+                        >
+                          <span aria-hidden="true">📌</span>
+                          <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                        </button>
+                      </div>
                       {figuresBacExo.map((f) => (
                         <FigureBac key={f.id} figure={f} />
                       ))}
@@ -1165,6 +1400,137 @@ export default function SujetsOfficiels({
                 ))}
 
                 <div ref={correctionPapierRef}>
+                  {corrige && !montrerCorrectionPapier && (
+                    <section
+                      data-testid="papier-engagement-lock"
+                      aria-label="تأكيد المحاولة قبل كشف التصحيح"
+                      className="studio-card space-y-3 p-4"
+                    >
+                      <div>
+                        <p className="text-[11px] font-black text-emerald-800 dark:text-emerald-300">
+                          قفل ضد الوهم (15 ثا · دون كتابة)
+                        </p>
+                        <h2 className="font-naskh mt-0.5 text-sm font-black text-[var(--studio-ink)]">
+                          كيف حاولتَ هذا التمرين قبل رؤية التصحيح؟
+                        </h2>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          data-testid="btn-engage-brouillon"
+                          aria-pressed={engagementPapier === 'brouillon'}
+                          onClick={() => {
+                            sonClic();
+                            setEngagementPapier('brouillon');
+                          }}
+                          className={`min-h-[44px] rounded-xl border px-2.5 text-xs font-extrabold transition ${
+                            engagementPapier === 'brouillon'
+                              ? 'border-emerald-700 bg-emerald-700 text-white'
+                              : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 text-[var(--studio-ink)]'
+                          }`}
+                        >
+                          أجبتُ في مسوّدتي
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="btn-engage-mental"
+                          aria-pressed={engagementPapier === 'mental'}
+                          onClick={() => {
+                            sonClic();
+                            setEngagementPapier('mental');
+                          }}
+                          className={`min-h-[44px] rounded-xl border px-2.5 text-xs font-extrabold transition ${
+                            engagementPapier === 'mental'
+                              ? 'border-emerald-700 bg-emerald-700 text-white'
+                              : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 text-[var(--studio-ink)]'
+                          }`}
+                        >
+                          فكّرتُ في الجواب ذهنيًا
+                        </button>
+                      </div>
+
+                      {microReflexes.length > 0 && (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                            تحقّق سريع من منعكسات الورقة (اختياري):
+                          </p>
+                          {microReflexes.map((rx) => {
+                            const checked = Boolean(reflexesCoches[rx.id]);
+                            return (
+                              <button
+                                key={rx.id}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={checked}
+                                data-testid={`papier-reflex-${rx.id}`}
+                                onClick={() => {
+                                  sonClic();
+                                  setReflexesCoches((prev) => ({ ...prev, [rx.id]: !prev[rx.id] }));
+                                }}
+                                className={`flex min-h-[40px] w-full items-center gap-2 rounded-xl border px-3 py-2 text-right text-xs font-semibold transition ${
+                                  checked
+                                    ? 'border-emerald-600/60 bg-emerald-500/12 text-[var(--studio-ink)]'
+                                    : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)]'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-black ${
+                                    checked
+                                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                                      : 'border-[var(--studio-border-strong)] text-transparent'
+                                  }`}
+                                >
+                                  ✓
+                                </span>
+                                <span>{rx.labelAr}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        data-testid="btn-unlock-rubric-after-engage"
+                        disabled={!engagementPapier}
+                        onClick={() => {
+                          sonClic();
+                          setMontrerCorrectionPapier(true);
+                          requestAnimationFrame(() => {
+                            if (typeof correctionPapierRef.current?.scrollIntoView === 'function') {
+                              correctionPapierRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                          });
+                        }}
+                        className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
+                      >
+                        <span>اكشف شبكة التصحيح (0.25 ن)</span>
+                        <span aria-hidden="true">←</span>
+                      </button>
+
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          data-testid="btn-stuck-unlock-rubric"
+                          onClick={() => {
+                            sonClic();
+                            setMontrerCorrectionPapier(true);
+                            requestAnimationFrame(() => {
+                              if (typeof correctionPapierRef.current?.scrollIntoView === 'function') {
+                                correctionPapierRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }
+                            });
+                          }}
+                          className="text-[11px] font-bold text-[var(--studio-ink-muted)] underline underline-offset-4 hover:text-[var(--studio-ink)]"
+                        >
+                          أنا عالق — أظهر المنهجية
+                        </button>
+                      </div>
+                    </section>
+                  )}
+
                   {montrerCorrectionPapier && (
                     <GrilleCorrection025
                       grille={grille025}
@@ -1172,6 +1538,7 @@ export default function SujetsOfficiels({
                       onBasculerCritere={basculerCritere025}
                       onCocherQuestionComplete={cocherQuestionComplete}
                       onEnregistrerManques={enregistrerManquesQuestion}
+                      onSaveEvaluation={sauvegarderEvaluationPapier}
                       variante="papier"
                       nomEpisode={EPISODES_BAC_META[exerciceCourant.numero].nom}
                       onExerciceSuivant={
@@ -1212,7 +1579,7 @@ export default function SujetsOfficiels({
         </div>
       )}
 
-      {/* زرّ سفلي مثبّت لوضع «ورقة وقلم» فقط */}
+      {/* زرّ سفلي مثبّت لوضع «ورقة وقلم» فقط (يمرّ عبر قفل ضد الوهم قبل الكشف) */}
       {sujet && modeAutonomie === 'papier' && corrige && (
         <div
           data-testid="sujets-sticky-footer"
@@ -1225,24 +1592,24 @@ export default function SujetsOfficiels({
               aria-pressed={montrerCorrectionPapier}
               onClick={() => {
                 sonClic();
-                setMontrerCorrectionPapier((v) => {
-                  const next = !v;
-                  if (next) {
-                    requestAnimationFrame(() => {
-                      correctionPapierRef.current?.scrollIntoView({
+                if (montrerCorrectionPapier) {
+                  setMontrerCorrectionPapier(false);
+                } else {
+                  requestAnimationFrame(() => {
+                    if (typeof correctionPapierRef.current?.scrollIntoView === 'function') {
+                      correctionPapierRef.current.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start',
                       });
-                    });
-                  }
-                  return next;
-                });
+                    }
+                  });
+                }
               }}
               className="studio-cta-primary w-full px-5 text-sm"
             >
               {montrerCorrectionPapier
                 ? 'إخفاء التصحيح الرسمي'
-                : 'اعرض التصحيح الرسمي (سلّم 0.25 ن)'}
+                : 'الانتقال لتأكيد المحاولة والتصحيح (0.25 ن)'}
             </button>
           </div>
         </div>

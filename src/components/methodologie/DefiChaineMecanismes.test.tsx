@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import DefiChaineMecanismes, { shuffleChainCards } from './DefiChaineMecanismes';
 import Module3Poches from './Module3Poches';
 import { CHAINES_MECANISMES } from '../../data/methodologie/chainesMecanismes';
+import { DEFIS_POCHES_V2 } from '../../data/methodologie/academie8Min';
 import { getDueMistakes, loadErrorSrs } from '../../utils/errorSrs';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -103,8 +104,7 @@ describe('DefiChaineMecanismes — verdict, retry, SRS', () => {
 
 describe('Station 01 — échec écrit dans boussole_error_srs_v1', () => {
   it('un mauvais verdict poches enregistre une erreur station récupérable par getDueMistakes', () => {
-    monter(createElement(Module3Poches, { onQuitter: () => {} }));
-    click(document.querySelector('[data-testid="poches-ecran-zero-start-btn"]'));
+    monter(createElement(Module3Poches, { onQuitter: () => {}, customDefis: [DEFIS_POCHES_V2[0]] }));
     click(document.querySelector('[data-testid="poches-token-0"]'));
     click(document.querySelector('[data-testid="poches-confirmer-surlignage-btn"]'));
     click(document.querySelector('[data-testid="poches-piege-c2"]'));

@@ -214,16 +214,16 @@ export default function MethodeExpressPanel({
       {
         id: 'poches',
         num: '01',
-        titre: 'اقرأ التعليمة',
-        duree: '2 د',
-        desc: 'الكلمات المفتاحية وهيكل ورقتك وجملة البداية',
+        titre: 'اقرأ السند والتعليمة',
+        duree: '3 د',
+        desc: 'مفاتيح السند بأشعّة X ← تفكيك التعليمة',
       },
       {
         id: 'squelette',
         num: '02',
-        titre: 'حلّل الوثيقة بيدك',
-        duree: '2 د',
-        desc: 'منحنى، أعمدة مقارنة بالشاهد، ومنحنى مزدوج + استنتاج',
+        titre: 'حلّل وقارن الوثائق',
+        duree: '3 د',
+        desc: 'صَفِّ الورقة ← ابْنِ التحليل ← صحّح كالمصحّح',
       },
       {
         id: 'stylo',
@@ -481,6 +481,7 @@ export default function MethodeExpressPanel({
           {moduleActif === 'poches' && (
             <Module3Poches
               customDefis={getBatch('poches') as unknown as DefiPochesV2[]}
+              learnedUnitIds={learnedIds}
               onExitCustom={() => cloreStation('poches')}
               onQuitter={() => cloreStation('poches')}
               onTerminer={(mIds) => {

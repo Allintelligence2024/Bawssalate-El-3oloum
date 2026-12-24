@@ -7,6 +7,7 @@ import { BANQUE_UNITES, lireProgressionBanque } from '../data/methodologie/banqu
 import { infographiesMindmapParUnite } from '../data/mindmapInfographies';
 import type { Etat } from '../types';
 import { chargerRotation } from './methodoRotation';
+import { getBacAutoNote } from './bacPaperBridge';
 import { itemFait } from './moteur';
 import { compterMaitrisees, lireProgressionCartes } from './visualCardsProgress';
 
@@ -154,7 +155,11 @@ export function computeUnitMastery(unitId: string, etat: Etat): UnitMasterySumma
   // الباك: أخضر إذا حُلّ تمرين واحد على الأقل من تمارين الباك الموثّقة للوحدة، أو «غير متاح»
   const bacRefs = getRealBacExosForUnit(unitId);
   const hasBacMapping = bacRefs.length > 0;
-  const bacDone = bacRefs.some((ref) => Boolean(etat.bacExercices?.[`${ref.sujetId}:${ref.exoNum}`]));
+  const bacDone = bacRefs.some(
+    (ref) =>
+      Boolean(etat.bacExercices?.[`${ref.sujetId}:${ref.exoNum}`]) ||
+      getBacAutoNote(ref.sujetId, ref.exoNum) !== null,
+  );
   const bacTone: IndicatorTone = !hasBacMapping ? 'na' : bacDone ? 'emerald' : 'neutral';
 
   return {

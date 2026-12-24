@@ -22,6 +22,8 @@ interface Props {
   onBasculerCritere: (critereId: string) => void;
   onCocherQuestionComplete?: (question: QuestionGrille025, toutCocher: boolean) => void;
   onEnregistrerManques?: (question: QuestionGrille025) => void;
+  /** حفظ التقييم الذاتي في boussole_bac_autonote_v1 + إرسال حتى 3 معايير ناقصة إلى ErrorSRS */
+  onSaveEvaluation?: () => number;
   /** في الوضع الموجّه المضادّ للغشّ: عرض قراءة فقط محسوب آليًا من الورشات */
   lectureSeule?: boolean;
   scoresAuto?: Record<string, ScoreCritereAuto>;
@@ -38,6 +40,7 @@ export default function GrilleCorrection025({
   onBasculerCritere,
   onCocherQuestionComplete,
   onEnregistrerManques,
+  onSaveEvaluation,
   lectureSeule = false,
   scoresAuto,
   variante,
@@ -54,6 +57,7 @@ export default function GrilleCorrection025({
   const baremeAffiche = scoreAuto ? scoreAuto.bareme : scoreManuel.bareme;
 
   const [enregistres, setEnregistres] = useState<Record<string, boolean>>({});
+  const [saveConfirm, setSaveConfirm] = useState<{ note: string; max: string; added: number } | null>(null);
 
   return (
     <section
@@ -274,6 +278,37 @@ export default function GrilleCorrection025({
           </div>
         ))}
       </div>
+
+      {!lectureSeule && onSaveEvaluation && (
+        <div className="space-y-2 border-t border-[var(--studio-border)] pt-3">
+          <button
+            type="button"
+            data-testid="btn-rubric-save-evaluation"
+            onClick={() => {
+              sonJuste();
+              const added = onSaveEvaluation();
+              setSaveConfirm({
+                note: formaterNoteQuart(noteAffichee),
+                max: formaterNoteQuart(baremeAffiche),
+                added,
+              });
+            }}
+            className="studio-cta-primary w-full px-4 text-sm"
+          >
+            <span>حفظ تقييمي وتثبيت النقاط الناقصة</span>
+            <span aria-hidden="true">←</span>
+          </button>
+          {saveConfirm && (
+            <p
+              role="status"
+              data-testid="rubric-save-confirmation"
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-center text-xs font-extrabold text-[var(--studio-ink)]"
+            >
+              تمّ حفظ تقييمك ({saveConfirm.note}/{saveConfirm.max}) — أضفنا {nb(saveConfirm.added)} نقطة ناقصة لمراجعتك القادمة.
+            </p>
+          )}
+        </div>
+      )}
 
       {(onExerciceSuivant || onTerminerAujourdhui) && (
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--studio-border)] pt-3">

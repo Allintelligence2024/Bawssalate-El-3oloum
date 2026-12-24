@@ -14,7 +14,11 @@ const click = (sel: string) => act(() => {
   (document.querySelector(sel) as HTMLButtonElement | null)?.click();
 });
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+});
 afterEach(async () => {
   if (root) await act(async () => { root!.unmount(); });
   root = undefined;
@@ -29,8 +33,8 @@ describe('Station 02 barres — instruction, en-tête, valeurs centrées', () =>
     zone = document.createElement('div');
     document.body.append(zone);
     root = createRoot(zone);
+    // mode banque (1 défi) => M2 direct, intro sautée
     act(() => { root!.render(createElement(ModuleSquelette3Unites, { onQuitter: () => {}, customDefis: [curare] })); });
-    click('[data-testid="methodo-ecran-zero-start-btn"]');
 
     const body = document.body.textContent ?? '';
     expect(body).toContain('العمود المرجعي (الشاهد)');

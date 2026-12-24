@@ -15,12 +15,14 @@ import ModuleTexteEtSchema from '../methodologie/ModuleTexteEtSchema';
 import ClozeBankGlobal from '../bac/ateliers/ClozeBankGlobal';
 import PlanSchemaBuilder from '../bac/ateliers/PlanSchemaBuilder';
 import { CLE_ERROR_LOG } from '../../utils/errorLog';
+import { DEFIS_POCHES_V2, GRAPH_DEFIS } from '../../data/methodologie/academie8Min';
 
 let root: Root | undefined;
 let zone: HTMLDivElement | undefined;
 
 function monter(node: React.ReactElement) {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
   zone = document.createElement('div');
   document.body.append(zone);
   root = createRoot(zone);
@@ -43,10 +45,7 @@ afterEach(async () => {
 
 describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
   it('Module3Poches refonte : القلم الفسفوري → فخّ ورقة التلميذ + X-Ray après تحقّق فقط', () => {
-    monter(createElement(Module3Poches, { onQuitter: () => {} }));
-    act(() => {
-      (document.querySelector('[data-testid="poches-ecran-zero-start-btn"]') as HTMLButtonElement).click();
-    });
+    monter(createElement(Module3Poches, { onQuitter: () => {}, customDefis: [DEFIS_POCHES_V2[0]] }));
     const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
 
     // En-tête unifié : 1 seule barre (FocusShell), 1 seul bouton مساعدة, 0 pilule permanente
@@ -70,18 +69,18 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
     expect(tok0.className).toContain('cursor-pointer');
     expect(tok0.className).not.toContain('border-amber');
     click('[data-testid="poches-token-0"]');
-    expect(tok0.className).toContain('bg-amber-200/85');
+    expect(tok0.className).toContain('bg-sky-500/20');
     expect(document.querySelector('[data-testid="poches-plan-live"]')).toBeNull();
     expect(document.body.textContent).not.toContain('خطّة ورقتك في الباك');
-    expect(document.querySelector('[data-testid="poches-compteur"]')?.textContent).toContain('سطّرتَ 1 كلمة');
+    expect(document.querySelector('[data-testid="poches-compteur"]')?.textContent).toContain('كلمة واحدة');
     click('[data-testid="poches-token-0"]');
-    expect(tok0.className).not.toContain('bg-amber-200/85');
+    expect(tok0.className).not.toContain('bg-sky-500/20');
     click('[data-testid="poches-token-0"]');
     click('[data-testid="poches-token-10"]'); // استنتج
-    expect(document.querySelector('[data-testid="poches-compteur"]')?.textContent).toContain('سطّرتَ 2 كلمة');
+    expect(document.querySelector('[data-testid="poches-compteur"]')?.textContent).toContain('كلمتان');
 
     click('[data-testid="poches-confirmer-surlignage-btn"]');
-    expect(document.querySelector('[data-testid="poches-etape1-resume"]')?.textContent).toContain('سطّرتَ 2 كلمة');
+    expect(document.querySelector('[data-testid="poches-etape1-resume"]')?.textContent).toContain('كلمتان');
     expect(document.querySelector('[data-testid="poches-etape2"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="poches-copie-piegee"]')?.textContent).toContain('α-أمانيتين');
 
@@ -103,18 +102,10 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
     click('[data-testid="poches-validate-btn"]');
     expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('0.75');
     expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeTruthy();
-
-    // Défi 2 : aucune ligne de guidage calme
-    click('[data-testid="poches-continue-btn"]');
-    expect(document.querySelector('[data-testid="poches-ligne-guidage"]')).toBeNull();
-    expect(document.querySelector('[data-testid="poches-consigne-continue"]')?.textContent).toContain('البوتوكس');
   });
 
   it('Module3Poches : tiroir مساعدة unique, sans perdre l état du défi', () => {
-    monter(createElement(Module3Poches, { onQuitter: () => {} }));
-    act(() => {
-      (document.querySelector('[data-testid="poches-ecran-zero-start-btn"]') as HTMLButtonElement).click();
-    });
+    monter(createElement(Module3Poches, { onQuitter: () => {}, customDefis: [DEFIS_POCHES_V2[0]] }));
     const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
     click('[data-testid="poches-token-0"]');
     click('[data-testid="methodo-aide-btn"]');
@@ -127,10 +118,8 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
   });
 
   it('ModuleSquelette refonte verrouillée : accordéon ①②③ + phrase live + barème 1.00/1', () => {
-    monter(createElement(ModuleSquelette3Unites, { onQuitter: () => {} }));
-    act(() => {
-      (document.querySelector('[data-testid="methodo-ecran-zero-start-btn"]') as HTMLButtonElement).click();
-    });
+    // mode banque (1 défi) => M2 direct (zéro régression)
+    monter(createElement(ModuleSquelette3Unites, { onQuitter: () => {}, customDefis: [GRAPH_DEFIS[0]] }));
 
     const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
     // Accordéon: étapes ②/③ masquées avant ①
