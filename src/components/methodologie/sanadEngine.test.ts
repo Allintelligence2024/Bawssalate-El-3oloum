@@ -6,12 +6,16 @@ import { UNITES } from '../../data/programme';
 import { DEFIS_SANAD, SANAD_PAR_UNITE, sanadsDeUnite } from '../../data/methodologie/sanadDefis';
 import {
   CLE_SANAD_ORDER,
+  MAX_HIGHLIGHT_WORDS,
   buildDefiSanad,
   buildSanadXRaySegments,
   computeSanadScore,
   evaluateSanadDeduction,
   evaluateSanadTap,
+  evaluerLectureSanad,
+  evaluerSelectionMots,
   normalizeSanadWord,
+  normalizeWordSelection,
   tokenizeSanad,
 } from './sanadEngine';
 
@@ -310,4 +314,88 @@ describe('DEFIS_SANAD — Lot 5 FINAL invariants (u1..u11:10 each = 110 challeng
       expect(ratio, `${defi.id} options=${lens.join(',')}`).toBeLessThanOrEqual(1.7);
     });
   }
+});
+
+describe('sanadEngine — multi-word highlighting anti-cheat (1–6 words)', () => {
+  it('supports single word (number & [idx]), 3–5 word phrase, 1 stray non-stopWord, and rejects too_broad/scattered/too_long', () => {
+    const defi = DEFIS_SANAD[0];
+    const tokens = tokenizeSanad(defi.texteBrut);
+    const cle = defi.cles.facteur;
+    const core = cle.acceptedWordIndexes[0];
+
+    expect(MAX_HIGHLIGHT_WORDS).toBe(6);
+    expect(normalizeWordSelection([core, core, -1, 2])).toEqual(core < 2 ? [core, 2] : [2, core]);
+
+    // 1 mot-noyau seul (number rétrocompatible et [idx])
+    expect(evaluerSelectionMots(tokens, core, cle.span, cle.acceptedWordIndexes).ok).toBe(true);
+    expect(evaluerSelectionMots(tokens, [core], cle.span, cle.acceptedWordIndexes).ok).toBe(true);
+
+    // Expression complète de 3–5 mots dans le span
+    const phraseEnd = Math.min(cle.span[1], cle.span[0] + 3);
+    const phrase: number[] = [];
+    for (let i = cle.span[0]; i <= phraseEnd; i += 1) phrase.push(i);
+    if (!phrase.some((i) => cle.acceptedWordIndexes.includes(i))) phrase.push(core);
+    expect(evaluerSelectionMots(tokens, phrase, cle.span, cle.acceptedWordIndexes).ok).toBe(true);
+
+    // 1 mot non-stopWord adjacent hors-span => toléré
+    const outsideIdx = tokens.findIndex(
+      (t, idx) =>
+        (idx === cle.span[0] - 1 || idx === cle.span[1] + 1) &&
+        !STOP_WORDS.has(normalizeSanadWord(t.clean)),
+    );
+    if (outsideIdx >= 0) {
+      expect(evaluerSelectionMots(tokens, [outsideIdx, core], cle.span, cle.acceptedWordIndexes).ok).toBe(true);
+    }
+
+    // too_broad : >= 2 non-stopWords hors-span à portée contiguë
+    const strayNear = tokens
+      .map((t, idx) => ({ idx, clean: t.clean }))
+      .filter(
+        ({ idx, clean }) =>
+          (idx < cle.span[0] || idx > cle.span[1]) &&
+          Math.abs(idx - core) <= 4 &&
+          !STOP_WORDS.has(normalizeSanadWord(clean)),
+      )
+      .slice(0, 2)
+      .map((x) => x.idx);
+    if (strayNear.length === 2) {
+      const tooBroad = evaluerSelectionMots(
+        tokens,
+        [core, ...strayNear],
+        cle.span,
+        cle.acceptedWordIndexes,
+      );
+      expect(tooBroad.ok).toBe(false);
+      expect(tooBroad.reason).toBe('too_broad');
+    }
+
+    // scattered : mots très éloignés dans le texte
+    const farIdx = core + 10 < tokens.length ? core + 10 : Math.max(0, core - 10);
+    const scattered = evaluerSelectionMots(tokens, [core, farIdx], cle.span, cle.acceptedWordIndexes);
+    expect(scattered.ok).toBe(false);
+    expect(scattered.reason).toBe('scattered');
+
+    // too_long : 7 mots (> MAX_HIGHLIGHT_WORDS)
+    const tooLong = evaluerSelectionMots(
+      tokens,
+      [0, 1, 2, 3, 4, 5, 6],
+      cle.span,
+      cle.acceptedWordIndexes,
+    );
+    expect(tooLong.ok).toBe(false);
+    expect(tooLong.reason).toBe('too_long');
+
+    // evaluerLectureSanad rétrocompatible (mix number et number[])
+    const full = evaluerLectureSanad(
+      defi,
+      {
+        domaine: defi.cles.domaine.acceptedWordIndexes[0],
+        facteur: [cle.acceptedWordIndexes[0]],
+        objectif: defi.cles.objectif.acceptedWordIndexes.slice(0, 2),
+      },
+      defi.deduction.correctIndex,
+    );
+    expect(full.score.isMastered).toBe(true);
+    expect(full.score.scoreTotal).toBe(1);
+  });
 });

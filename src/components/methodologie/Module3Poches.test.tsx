@@ -61,7 +61,9 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
     const u4 = DEFIS_SANAD.find((d) => d.unitId === 'u4')!;
     expect(document.querySelector('[data-testid="sanad-raw-paragraph"]')).not.toBeNull();
     click(`[data-testid="sanad-word-${u4.cles.domaine.acceptedWordIndexes[0]}"]`);
+    click('[data-testid="sanad-next-lens-btn"]');
     click(`[data-testid="sanad-word-${u4.cles.facteur.acceptedWordIndexes[0]}"]`);
+    click('[data-testid="sanad-next-lens-btn"]');
     click(`[data-testid="sanad-word-${u4.cles.objectif.acceptedWordIndexes[0]}"]`);
     click(`[data-testid="sanad-deduction-${u4.deduction.correctIndex}"]`);
     click('[data-testid="sanad-validate-btn"]');
@@ -71,7 +73,9 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
     click('[data-testid="poches-continue-btn"]');
     const u5 = DEFIS_SANAD.find((d) => d.unitId === 'u5')!;
     click(`[data-testid="sanad-word-${u5.cles.domaine.acceptedWordIndexes[0]}"]`);
+    click('[data-testid="sanad-next-lens-btn"]');
     click(`[data-testid="sanad-word-${u5.piegesDecor[0].wordIndexes[0]}"]`);
+    click('[data-testid="sanad-next-lens-btn"]');
     click(`[data-testid="sanad-word-${u5.cles.objectif.acceptedWordIndexes[0]}"]`);
     click(`[data-testid="sanad-deduction-${u5.deduction.correctIndex}"]`);
     click('[data-testid="sanad-validate-btn"]');
@@ -137,7 +141,9 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
 
     // Complète le défi 1 pour l'inscrire dans la rotation 'sanad'
     click(`[data-testid="sanad-word-${firstDefi.cles.domaine.acceptedWordIndexes[0]}"]`);
+    click('[data-testid="sanad-next-lens-btn"]');
     click(`[data-testid="sanad-word-${firstDefi.cles.facteur.acceptedWordIndexes[0]}"]`);
+    click('[data-testid="sanad-next-lens-btn"]');
     click(`[data-testid="sanad-word-${firstDefi.cles.objectif.acceptedWordIndexes[0]}"]`);
     click(`[data-testid="sanad-deduction-${firstDefi.deduction.correctIndex}"]`);
     click('[data-testid="sanad-validate-btn"]');

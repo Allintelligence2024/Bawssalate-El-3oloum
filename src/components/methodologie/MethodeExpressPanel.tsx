@@ -230,7 +230,7 @@ export default function MethodeExpressPanel({
         num: '03',
         titre: 'اربط واستدلّ',
         duree: '3 د',
-        desc: 'استغلال (أ) ← استغلال (ب) ← الربط والمصادقة',
+        desc: 'قصّة واحدة · إثبات من الوثيقة ← استدلال أو تصحيح',
       },
       {
         id: 'texte_schema',
@@ -525,6 +525,7 @@ export default function MethodeExpressPanel({
           {moduleActif === 'stylo' && (
             <ModuleStyloRouge
               customDefis={getBatch('stylo') as unknown as DefiEnquete[]}
+              learnedUnitIds={learnedIds}
               onExitCustom={() => cloreStation('stylo')}
               onQuitter={() => cloreStation('stylo')}
               onTerminer={(mIds) => {

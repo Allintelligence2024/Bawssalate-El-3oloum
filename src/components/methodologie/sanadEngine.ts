@@ -335,15 +335,142 @@ export function buildDefiSanad(draft: SanadDraft): DefiSanad {
   };
 }
 
-/** تقييم لمسة واحدة على كلمة داخل السند بالنسبة للمفتاح النشط. */
+export const MAX_HIGHLIGHT_WORDS = 6;
+export type WordSelectionInput = number | readonly number[] | null | undefined;
+export type SelectionMotsReason = 'empty' | 'too_long' | 'scattered' | 'too_broad' | 'miss' | 'ok';
+
+export interface SelectionMotsResult {
+  ok: boolean;
+  reason: SelectionMotsReason;
+  selectedIndexes: number[];
+  feedbackAr?: string;
+}
+
+export interface LectureSanadResult {
+  tapResults: Record<CleSanadId, SanadTapResult>;
+  deductionOk: boolean;
+  deductionFeedbackAr: string;
+  score: SanadScoreResult;
+  errorsAr: string[];
+}
+
+/** تطبيع أي إدخال تحديد (كلمة واحدة أو مصفوفة كلمات أو null) إلى مصفوفة مرتّبة بلا تكرار. */
+export function normalizeWordSelection(input: WordSelectionInput): number[] {
+  if (input === null || input === undefined) return [];
+  const rawList = typeof input === 'number' ? [input] : input;
+  const seen = new Set<number>();
+  for (const idx of rawList) {
+    if (typeof idx === 'number' && Number.isInteger(idx) && idx >= 0) {
+      seen.add(idx);
+    }
+  }
+  return [...seen].sort((a, b) => a - b);
+}
+
+/** هل الكلمة أداة ربط/حرف جر غير دلالي؟ */
+export function isSanadStopWord(word: string): boolean {
+  return SANAD_STOP_WORDS.has(normalizeSanadWord(word));
+}
+
+/**
+ * تقييم تحديد عبارة من 1 إلى 6 كلمات ضدّ مجال الدليل والكلمات النووية المقبولة.
+ * قواعد مضادّة للغش: لا تشتّت، لا تحديد واسع خارج المجال (> 1 كلمة غير أداة)، و>= 1 كلمة نووية.
+ */
+export function evaluerSelectionMots(
+  tokens: readonly SanadToken[],
+  selectedInput: WordSelectionInput,
+  span: readonly [number, number],
+  acceptedWordIndexes: readonly number[],
+): SelectionMotsResult {
+  const selectedIndexes = normalizeWordSelection(selectedInput);
+
+  if (selectedIndexes.length === 0) {
+    return {
+      ok: false,
+      reason: 'empty',
+      selectedIndexes,
+      feedbackAr: 'حدّد كلمة أو عبارة من النصّ أولًا.',
+    };
+  }
+
+  if (selectedIndexes.length > MAX_HIGHLIGHT_WORDS) {
+    return {
+      ok: false,
+      reason: 'too_long',
+      selectedIndexes,
+      feedbackAr: 'حدّدتَ أكثر من 6 كلمات — اختر عبارة دقيقة ومختصرة فقط.',
+    };
+  }
+
+  if (selectedIndexes.length >= 2) {
+    const minIdx = selectedIndexes[0];
+    const maxIdx = selectedIndexes[selectedIndexes.length - 1];
+    let hasBigGap = false;
+    for (let k = 0; k < selectedIndexes.length - 1; k += 1) {
+      if (selectedIndexes[k + 1] - selectedIndexes[k] > 3) {
+        hasBigGap = true;
+        break;
+      }
+    }
+    if (maxIdx - minIdx + 1 > 8 || hasBigGap) {
+      return {
+        ok: false,
+        reason: 'scattered',
+        selectedIndexes,
+        feedbackAr: 'اختر عبارة متّصلة (كلمات متجاورة) بدل كلمات متفرّقة في النص.',
+      };
+    }
+  }
+
+  const acceptedSet = new Set(acceptedWordIndexes);
+  const hitsCore = selectedIndexes.some((idx) => acceptedSet.has(idx));
+  if (!hitsCore) {
+    return {
+      ok: false,
+      reason: 'miss',
+      selectedIndexes,
+    };
+  }
+
+  let strayNonStopWords = 0;
+  for (const idx of selectedIndexes) {
+    const inSpan = idx >= span[0] && idx <= span[1];
+    if (inSpan) continue;
+    const tok = tokens[idx];
+    if (!tok || !isSanadStopWord(tok.clean)) {
+      strayNonStopWords += 1;
+    }
+  }
+
+  if (strayNonStopWords > 1) {
+    return {
+      ok: false,
+      reason: 'too_broad',
+      selectedIndexes,
+      feedbackAr: 'تظليلك يشمل كلمات خارج الدليل المطلوب — اجعله أدقّ حول العبارة المفتاحية.',
+    };
+  }
+
+  return {
+    ok: true,
+    reason: 'ok',
+    selectedIndexes,
+  };
+}
+
+/** تقييم لمسة أو عبارة (1–6 كلمات) على السند بالنسبة للمفتاح النشط (متوافق مع الاستخدام القديم). */
 export function evaluateSanadTap(
   defi: DefiSanad,
   cleId: CleSanadId,
-  wordIndex: number,
+  wordInput: WordSelectionInput,
 ): SanadTapResult {
   const cle = defi.cles[cleId];
+  const tokens = tokenizeSanad(defi.texteBrut);
+  const selected = normalizeWordSelection(wordInput);
+  const wordIndex = selected[0] ?? -1;
 
-  if (cle.acceptedWordIndexes.includes(wordIndex)) {
+  const selEval = evaluerSelectionMots(tokens, selected, cle.span, cle.acceptedWordIndexes);
+  if (selEval.ok) {
     return {
       status: 'correct',
       cleId,
@@ -352,8 +479,17 @@ export function evaluateSanadTap(
     };
   }
 
+  if (selEval.reason === 'too_long' || selEval.reason === 'scattered' || selEval.reason === 'too_broad') {
+    return {
+      status: 'miss',
+      cleId,
+      wordIndex,
+      feedbackAr: selEval.feedbackAr ?? cle.indiceAr,
+    };
+  }
+
   for (const piege of defi.piegesDecor) {
-    if (piege.wordIndexes.includes(wordIndex)) {
+    if (selected.some((idx) => piege.wordIndexes.includes(idx))) {
       return {
         status: 'decor',
         cleId,
@@ -366,7 +502,7 @@ export function evaluateSanadTap(
   for (const otherId of CLE_SANAD_ORDER) {
     if (otherId === cleId) continue;
     const other = defi.cles[otherId];
-    if (other.acceptedWordIndexes.includes(wordIndex)) {
+    if (selected.some((idx) => other.acceptedWordIndexes.includes(idx))) {
       return {
         status: 'other_key',
         cleId,
@@ -382,6 +518,46 @@ export function evaluateSanadTap(
     cleId,
     wordIndex,
     feedbackAr: cle.indiceAr,
+  };
+}
+
+/** تقييم كامل لقراءة السند يدعم الكلمة الواحدة والعبارات من 1 إلى 6 كلمات لكلّ عدسة. */
+export function evaluerLectureSanad(
+  defi: DefiSanad,
+  picks: Record<CleSanadId, WordSelectionInput>,
+  deductionIdx: 0 | 1 | 2,
+): LectureSanadResult {
+  const tapResults = {} as Record<CleSanadId, SanadTapResult>;
+  const foundCles: CleSanadId[] = [];
+  const errorsAr: string[] = [];
+
+  for (const cleId of CLE_SANAD_ORDER) {
+    const r = evaluateSanadTap(defi, cleId, picks[cleId]);
+    tapResults[cleId] = r;
+    if (r.status === 'correct') {
+      foundCles.push(cleId);
+    } else {
+      errorsAr.push(`${defi.cles[cleId].badgeAr}: ${r.feedbackAr}`);
+    }
+  }
+
+  const ded = evaluateSanadDeduction(defi, deductionIdx);
+  if (!ded.correct) {
+    errorsAr.push(`الاستنتاج: ${ded.feedbackAr}`);
+  }
+
+  const score = computeSanadScore({
+    foundCles,
+    wrongTaps: 0,
+    deductionCorrect: ded.correct,
+  });
+
+  return {
+    tapResults,
+    deductionOk: ded.correct,
+    deductionFeedbackAr: ded.feedbackAr,
+    score,
+    errorsAr,
   };
 }
 

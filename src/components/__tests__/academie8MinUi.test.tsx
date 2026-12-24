@@ -15,7 +15,7 @@ import ModuleTexteEtSchema from '../methodologie/ModuleTexteEtSchema';
 import ClozeBankGlobal from '../bac/ateliers/ClozeBankGlobal';
 import PlanSchemaBuilder from '../bac/ateliers/PlanSchemaBuilder';
 import { CLE_ERROR_LOG } from '../../utils/errorLog';
-import { DEFIS_POCHES_V2, GRAPH_DEFIS } from '../../data/methodologie/academie8Min';
+import { DEFIS_POCHES_V2, ENQUETE_DEFIS, GRAPH_DEFIS } from '../../data/methodologie/academie8Min';
 
 let root: Root | undefined;
 let zone: HTMLDivElement | undefined;
@@ -162,37 +162,21 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
     expect(document.querySelector('[data-testid="methodo-transfert-card"]')?.textContent).toContain('1/1');
   });
 
-  it('ModuleStyloRouge refonte verrouillée : accordéon doc أ→ب→ربط + preview + barème /2', () => {
-    monter(createElement(ModuleStyloRouge, { onQuitter: () => {} }));
-
-    act(() => {
-      (document.querySelector('[data-testid="stylo-ecran-zero-start-btn"]') as HTMLButtonElement).click();
-    });
+  it('ModuleStyloRouge refonte S3-B : mode banque M2 direct (3×3×3) + zéro vert avant verdict + transfert', () => {
+    monter(createElement(ModuleStyloRouge, { onQuitter: () => {}, customDefis: [ENQUETE_DEFIS[0]] }));
     expect(document.querySelector('[data-testid="stylo-doc-a"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="stylo-doc-b"]')).toBeNull();
 
     const click = (sel: string) => act(() => { (document.querySelector(sel) as HTMLButtonElement).click(); });
-
-    click('[data-testid="stylo-choix-0-1"]');
+    click('[data-testid="stylo-choix-0-0"]');
+    const resume1 = document.querySelector('[data-testid="stylo-etape1-resume"]')!;
+    expect(resume1.className).toContain('bg-sky-500/8');
+    expect(resume1.className).not.toContain('emerald');
     expect(document.querySelector('[data-testid="stylo-doc-b"]')).toBeTruthy();
-    expect(document.querySelector('[data-testid="stylo-feedback-error"]')).toBeNull();
     click('[data-testid="stylo-choix-1-0"]');
     click('[data-testid="stylo-choix-2-0"]');
-    expect(document.querySelector('[data-testid="stylo-preview"]')).toBeTruthy();
-
     click('[data-testid="stylo-validate-fix-btn"]');
-    const bareme = document.querySelector('[data-testid="stylo-bareme"]')?.textContent ?? '';
-    expect(bareme).toContain('/ 2.00');
-    expect(document.querySelector('[data-testid="stylo-feedback-error"]')).toBeTruthy();
-
-    act(() => {
-      (document.querySelector('[data-testid="stylo-feedback-error-compris-btn"]') as HTMLButtonElement).click();
-    });
-    click('[data-testid="stylo-etape1-resume"] button');
-    click('[data-testid="stylo-choix-0-0"]');
-    click('[data-testid="stylo-validate-fix-btn"]');
-    expect(document.querySelector('[data-testid="stylo-copy-complete"]')?.textContent).toContain('/ 2.00');
-    expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="stylo-bareme"]')?.textContent).toContain('/ 2.00');
   });
 
   it('ModuleTexteEtSchema refonte verrouillée : texte + schéma + correcteur + bonus', () => {

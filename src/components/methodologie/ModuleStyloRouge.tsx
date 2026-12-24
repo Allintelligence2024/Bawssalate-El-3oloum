@@ -1,32 +1,43 @@
-// Station 03 — اربط واستدلّ: enquête progressive (doc أ seul → doc ب dévoilé → ربط), pause relecture, barème /2.
+// Station 03 — اربط واستدلّ (Path B : 1 seule histoire scientifique · 2 étapes · 3 min)
+//   - Parcours standard : Step 1 = M1 PreuveDoc (1.50 ن) → Step 2 = M2 ou M3 sur le MÊME defi.enquete (2.00 ن) → total 3.50 ن
+//   - Mode banque (1 défi) : ouvre directement M2 sans intro (2.00 ن)
+//   - Zéro piège de revanche forcée : erreur journalisée discrètement dans errorSrs + errorLog, navigation toujours libre
 import { useMemo, useState } from 'react';
 import { trackBetaEvent } from '../../utils/betaTelemetry';
-import {
-  ENQUETE_DEFIS,
-  buildReasoningPreview,
-  evaluateReasoningChallenge,
-  type ResultatEnquete,
-  type DefiEnquete,
-} from '../../data/methodologie/academie8Min';
+import { ENQUETE_DEFIS, type DefiEnquete } from '../../data/methodologie/academie8Min';
+import { DEFIS_PREUVE_DOC } from '../../data/methodologie/preuveDocDefis';
 import {
   calculerPointsEssai,
   cloreErreursSiStationReussie,
   enregistrerCopieStylo,
   enregistrerErreurMethodo,
 } from '../../utils/methodoStore';
-import { sonApplaudissement, sonClic, sonFaux, sonJuste } from '../../utils/son';
-import { BdiLtr, ScientificText } from '../BdiLtr';
-import FocusShell from '../FocusShell';
 import {
-  ajouterALaRevanche,
-  creerEtatRevanche,
-  incrementerBoucleRevanche,
-  marquerRevancheReussie,
-  statutStationHonnnete,
-  type EtatRevanche,
-} from './MethodoSessionEngine';
-import { BandeauRevanche, BoutonAideStation, CarteTransfert, EncartAmbreRevanche } from './MethodoFeedback';
+  appliquerRotationResult,
+  chargerRotation,
+  pickRotatedChallenges,
+} from '../../utils/methodoRotation';
+import { sonApplaudissement, sonClic, sonFaux, sonJuste } from '../../utils/son';
+import { BdiLtr } from '../BdiLtr';
+import FocusShell from '../FocusShell';
+import { BoutonAideStation } from './MethodoFeedback';
 import { recordMistake } from '../../utils/errorSrs';
+import {
+  buildCorrecteurFromEnquete,
+  buildEquationRaisonnement,
+  evaluerEquationRaisonnement,
+  evaluerPreuveDoc,
+  evaluateCorrecteurRaisonnement,
+  formatCopieBacModele,
+  type DefiPreuveDoc,
+  type ReponsePreuveDocInput,
+  type ResultatCorrecteurRaisonnement,
+  type ResultatEquationRaisonnement,
+  type ResultatPreuveDoc,
+} from './raisonnementEngine';
+import EtapePreuveDoc from './EtapePreuveDoc';
+import EtapeEquationRaisonnement from './EtapeEquationRaisonnement';
+import EtapeCorrecteurRaisonnement from './EtapeCorrecteurRaisonnement';
 
 interface Props {
   onQuitter: () => void;
@@ -36,170 +47,304 @@ interface Props {
   onOuvrirBac2026?: () => void;
   onOuvrirCarnet?: () => void;
   customDefis?: readonly DefiEnquete[];
+  learnedUnitIds?: readonly string[];
+  /** Force M2 ou M3 à l'étape 2 (optionnel, utile pour les tests/captures). */
+  step2ModeOverride?: 'm2' | 'm3';
   skipIntro?: boolean;
   onExitCustom?: () => void;
   onCustomDefiComplete?: (defiId: string) => void;
 }
 
-const POINTS_MAX = 2.0;
+type StepKind = 'm1' | 'm2' | 'm3';
 
-export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivant, onOuvrirGps, onOuvrirBac2026, onOuvrirCarnet, customDefis, skipIntro, onExitCustom, onCustomDefiComplete }: Props) {
-  const [intro, setIntro] = useState(!(skipIntro || (customDefis && customDefis.length === 1)));
+export default function ModuleStyloRouge({
+  onQuitter,
+  onTerminer,
+  onModuleSuivant,
+  onOuvrirGps,
+  onOuvrirBac2026,
+  onOuvrirCarnet,
+  customDefis,
+  learnedUnitIds,
+  step2ModeOverride,
+  skipIntro,
+  onExitCustom,
+  onCustomDefiComplete,
+}: Props) {
+  const modeBanque = Boolean(customDefis && customDefis.length === 1);
+  const [intro, setIntro] = useState(!(skipIntro || modeBanque));
+
+  // Sélection d'une SEULE histoire scientifique (docA/docB lus une seule fois) + alternance M2/M3
+  const { preuveDefi, step2Kind } = useMemo(() => {
+    const rot = chargerRotation().preuve_doc ?? null;
+    const seenCount = rot?.seenIds?.length ?? 0;
+    const units = learnedUnitIds?.length
+      ? [...learnedUnitIds]
+      : ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11'];
+    const picked = pickRotatedChallenges({
+      pool: DEFIS_PREUVE_DOC.map((d) => ({ ...d, id: d.id, unitId: d.unitId })),
+      learnedUnitIds: units,
+      count: 1,
+      history: rot,
+    });
+    const activeDoc: DefiPreuveDoc = picked[0] ?? DEFIS_PREUVE_DOC[0];
+    const mode: 'm2' | 'm3' = step2ModeOverride ?? (seenCount % 2 === 0 ? 'm2' : 'm3');
+    return { preuveDefi: activeDoc, step2Kind: mode };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const steps: readonly StepKind[] = modeBanque ? ['m2'] : ['m1', step2Kind];
+  const totalMaxSession = modeBanque ? 2.0 : 3.5;
+
+  const [stepIdx, setStepIdx] = useState(0);
+  const stepKind: StepKind = steps[stepIdx] ?? steps[0];
+
+  // Même DefiEnquete que PreuveDoc en parcours standard ; défi unique en mode banque
+  const step2DefiSrc: DefiEnquete = modeBanque
+    ? (customDefis?.[0] ?? ENQUETE_DEFIS[0])
+    : preuveDefi.enquete;
+
+  const eq = useMemo(() => buildEquationRaisonnement(step2DefiSrc), [step2DefiSrc]);
+  const copieModele = useMemo(() => formatCopieBacModele(step2DefiSrc), [step2DefiSrc]);
+  const cor = useMemo(() => buildCorrecteurFromEnquete(step2DefiSrc), [step2DefiSrc]);
+
+  const activeId = stepKind === 'm1' ? preuveDefi.id : step2DefiSrc.id;
+  const activeUnitId = stepKind === 'm1' ? preuveDefi.unitId : (step2DefiSrc.unitId ?? preuveDefi.unitId);
+  const activeUnitLabel = stepKind === 'm1' ? preuveDefi.uniteLabel : step2DefiSrc.uniteLabel;
+
+  // États M1
+  const [m1Reponses, setM1Reponses] = useState<
+    [ReponsePreuveDocInput, ReponsePreuveDocInput, ReponsePreuveDocInput]
+  >([null, null, null]);
+  const [m1Resultat, setM1Resultat] = useState<ResultatPreuveDoc | null>(null);
+
+  // États M2
+  const [m2Ouverte, setM2Ouverte] = useState<1 | 2 | 3>(1);
+  const [m2Picks, setM2Picks] = useState<(number | null)[]>([null, null, null]);
+  const [m2Resultat, setM2Resultat] = useState<ResultatEquationRaisonnement | null>(null);
+
+  // États M3
+  const [m3Segs, setM3Segs] = useState<string[]>([]);
+  const [m3Note, setM3Note] = useState<number | null>(null);
+  const [m3Parfaite, setM3Parfaite] = useState(false);
+  const [m3Resultat, setM3Resultat] = useState<ResultatCorrecteurRaisonnement | null>(null);
+
+  // Session
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
-  const [index, setIndex] = useState(0);
-  const [enRevanche, setEnRevanche] = useState(false);
-  const [revancheEtat, setRevancheEtat] = useState<EtatRevanche>(() => creerEtatRevanche());
-  const [ouverte, setOuverte] = useState<1 | 2 | 3>(1);
-  const [choix, setChoix] = useState<(number | null)[]>([null, null, null]);
-  const [resultat, setResultat] = useState<ResultatEnquete | null>(null);
-  const [feedbackErr, setFeedbackErr] = useState<string | null>(null);
   const [validee, setValidee] = useState(false);
-  const [pointsActuel, setPointsActuel] = useState(0);
   const [pointsSession, setPointsSession] = useState(0);
   const [essaisRates, setEssaisRates] = useState(0);
-  const [aideUtilisee, setAideUtilisee] = useState(false);
+  const [hadError, setHadError] = useState(false);
   const [termine, setTermine] = useState(false);
 
-  const defis = customDefis?.length ? customDefis : ENQUETE_DEFIS;
-  const modeBanque = Boolean(customDefis?.length);
-  const defi = defis[index] ?? defis[0];
-  const preview = useMemo(() => buildReasoningPreview(defi, choix), [defi, choix]);
-  const toutChoisi = choix.every((c) => c !== null);
-  const statut = statutStationHonnnete(!aideUtilisee, aideUtilisee);
-
-  function choisir(etape: number, idx: number) {
-    sonClic();
-    setChoix((prev) => prev.map((c, i) => (i === etape ? idx : c)));
-    setResultat(null);
-    setFeedbackErr(null);
-    if (etape === 0) setOuverte(2);
-    else if (etape === 1) setOuverte(3);
-  }
-
-  function resetDefi() {
-    setChoix([null, null, null]);
-    setOuverte(1);
-    setResultat(null);
-    setFeedbackErr(null);
-    setValidee(false);
-    setPointsActuel(0);
-  }
-
-  function tester() {
-    if (validee || !toutChoisi) return;
-    const res = evaluateReasoningChallenge(defi, choix);
-    setResultat(res);
-    if (res.ok) {
-      sonJuste();
-      const pts = calculerPointsEssai(POINTS_MAX, essaisRates);
-      setPointsActuel(pts);
-      if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
-      setValidee(true);
-      setFeedbackErr(null);
-      enregistrerCopieStylo(defi.id, pts);
-      setMasteredIds((prev) => (prev.includes(defi.id) ? prev : [...prev, defi.id]));
-      onCustomDefiComplete?.(defi.id);
-      trackBetaEvent('station_step_result', { stationId: 'stylo', challengeId: defi.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: enRevanche, durationSec: 0 }, 'stylo');
-      if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
-      return;
-    }
-    sonFaux();
-    setEssaisRates((n) => n + 1);
-    setAideUtilisee(true);
-    if (!enRevanche) setRevancheEtat((r) => ajouterALaRevanche(r, defi.id));
-    setFeedbackErr(res.erreursPrecises[0] ?? 'راجع ربطك بالوثيقتين ثمّ أعد الاختبار.');
+  function logErreur(titre: string, detail: string) {
     enregistrerErreurMethodo({
-      id: `methodo-enquete-${defi.id}`,
-      uniteId: 'u6',
+      id: `methodo-enquete-${activeId}`,
+      uniteId: activeUnitId,
       competence: 'demarche',
-      sourceId: `enquete:${defi.id}`,
-      titre: `استدلال ناقص (${defi.uniteLabel})`,
-      detail: res.erreursPrecises.join(' '),
+      sourceId: `enquete:${activeId}`,
+      titre,
+      detail,
     });
     try {
       recordMistake({
-        id: `station:stylo:${defi.id}`, source: 'station', unitId: 'u6',
-        titleAr: `استدلال ناقص (${defi.uniteLabel})`,
-        mistakeSummaryAr: (res.erreursPrecises[0] ?? 'سلسلة الاستدلال ناقصة.').slice(0, 120),
+        id: `station:stylo:${activeId}`,
+        source: 'station',
+        unitId: activeUnitId,
+        titleAr: titre,
+        mistakeSummaryAr: detail.slice(0, 120),
         correctRuleAr: 'اربط بسندٍ من الوثيقتين ثم استنتج بسلسلة منطقية كاملة.',
-        questionPromptAr: 'ما أساس الاستدلال الصحيح في تحدي القلم الأحمر؟',
-        options: ['سند من الوثيقتين ← ربط ← استنتاج', 'رأي عام دون سند من الوثائق'], correctIndex: 0,
+        questionPromptAr: 'ما أساس الاستدلال الصحيح في محطّة اربط واستدلّ؟',
+        options: ['سند من الوثيقتين ← ربط ← استنتاج', 'رأي عام دون سند من الوثائق'],
+        correctIndex: 0,
       });
-    } catch { /* SRS best-effort */ }
+    } catch {
+      /* SRS best-effort */
+    }
   }
 
-  function forcerModele() {
-    setRevancheEtat((r) => incrementerBoucleRevanche(incrementerBoucleRevanche(r, defi.id), defi.id));
-    setAideUtilisee(true);
-    setPointsActuel(0);
-    const bons = defi.etapes.map((e) => e.choix.findIndex((c) => c.correct));
-    setChoix(bons);
-    setResultat(evaluateReasoningChallenge(defi, bons));
+  function resetCurrentStep(kind: StepKind) {
+    if (kind === 'm1') {
+      setM1Reponses([null, null, null]);
+      setM1Resultat(null);
+    } else if (kind === 'm2') {
+      setM2Picks([null, null, null]);
+      setM2Ouverte(1);
+      setM2Resultat(null);
+    } else {
+      setM3Segs([]);
+      setM3Note(null);
+      setM3Parfaite(false);
+      setM3Resultat(null);
+    }
+    setValidee(false);
+    setEssaisRates(0);
+  }
+
+  function validerM1() {
+    if (validee || m1Reponses.some((r) => r === null)) return;
+    const res = evaluerPreuveDoc(preuveDefi, m1Reponses);
+    setM1Resultat(res);
     setValidee(true);
-    if (enRevanche) setRevancheEtat((r) => marquerRevancheReussie(r, defi.id));
+    const pts = res.ok ? calculerPointsEssai(1.5, essaisRates) : res.score;
+    setPointsSession((p) => Number((p + pts).toFixed(2)));
+    try {
+      appliquerRotationResult(
+        chargerRotation(),
+        'preuve_doc',
+        [preuveDefi.id],
+        res.ok ? [preuveDefi.id] : [],
+      );
+    } catch {
+      /* rotation best-effort */
+    }
+    if (res.ok) {
+      sonJuste();
+      setMasteredIds((prev) => (prev.includes(preuveDefi.id) ? prev : [...prev, preuveDefi.id]));
+      trackBetaEvent(
+        'station_step_result',
+        { stationId: 'stylo', challengeId: preuveDefi.id, score: pts, maxScore: 1.5, passedFirstTry: essaisRates === 0, wentToRevenge: false, durationSec: 0 },
+        'stylo',
+      );
+    } else {
+      sonFaux();
+      setHadError(true);
+      logErreur(
+        `دليل ناقص (${preuveDefi.uniteLabel})`,
+        res.details.filter((d) => !d.ok).map((d) => d.diagnosticAr).join(' '),
+      );
+    }
+  }
+
+  function validerM2() {
+    if (validee || m2Picks.some((p) => p === null)) return;
+    const res = evaluerEquationRaisonnement(eq, m2Picks);
+    setM2Resultat(res);
+    setValidee(true);
+    const pts = res.ok ? calculerPointsEssai(2.0, essaisRates) : res.score;
+    setPointsSession((p) => Number((p + pts).toFixed(2)));
+    if (res.ok) {
+      sonJuste();
+      enregistrerCopieStylo(step2DefiSrc.id, pts);
+      setMasteredIds((prev) => (prev.includes(step2DefiSrc.id) ? prev : [...prev, step2DefiSrc.id]));
+      onCustomDefiComplete?.(step2DefiSrc.id);
+      trackBetaEvent(
+        'station_step_result',
+        { stationId: 'stylo', challengeId: step2DefiSrc.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: false, durationSec: 0 },
+        'stylo',
+      );
+    } else {
+      sonFaux();
+      setEssaisRates((n) => n + 1);
+      setHadError(true);
+      logErreur(
+        `استدلال ناقص (${step2DefiSrc.uniteLabel})`,
+        res.details.filter((d) => !d.ok).map((d) => d.diagnosticAr).join(' '),
+      );
+    }
+  }
+
+  function validerM3() {
+    if (validee || m3Note === null) return;
+    const res = evaluateCorrecteurRaisonnement(cor, m3Segs, m3Note, m3Parfaite);
+    setM3Resultat(res);
+    setValidee(true);
+    const pts = res.ok ? calculerPointsEssai(2.0, essaisRates) : res.score;
+    setPointsSession((p) => Number((p + pts).toFixed(2)));
+    if (res.ok) {
+      sonJuste();
+      enregistrerCopieStylo(step2DefiSrc.id, pts);
+      setMasteredIds((prev) => (prev.includes(step2DefiSrc.id) ? prev : [...prev, step2DefiSrc.id]));
+      trackBetaEvent(
+        'station_step_result',
+        { stationId: 'stylo', challengeId: step2DefiSrc.id, score: pts, maxScore: 2, passedFirstTry: essaisRates === 0, wentToRevenge: false, durationSec: 0 },
+        'stylo',
+      );
+    } else {
+      sonFaux();
+      setHadError(true);
+      logErreur(
+        `تصحيح استدلال ناقص (${step2DefiSrc.uniteLabel})`,
+        res.explications.join(' '),
+      );
+    }
   }
 
   function suivant() {
     sonClic();
-    if (enRevanche) {
-      const restants = revancheEtat.file;
-      if (restants.length > 0) {
-        const ni = defis.findIndex((d) => d.id === restants[0]);
-        if (ni >= 0) setIndex(ni);
-        setEssaisRates(0);
-        resetDefi();
-        return;
-      }
-      sonApplaudissement();
-      if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
-      cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (defis.length * POINTS_MAX)) * 100));
-      setTermine(true);
+    if (modeBanque) {
       onTerminer?.(masteredIds);
+      onExitCustom?.();
       return;
     }
-    if (index < defis.length - 1) {
-      setIndex((i) => i + 1);
-      setEssaisRates(0);
-      resetDefi();
-      return;
-    }
-    if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
-    if (revancheEtat.file.length > 0) {
-      const ni = defis.findIndex((d) => d.id === revancheEtat.file[0]);
-      if (ni >= 0) setIndex(ni);
-      setEnRevanche(true);
-      setEssaisRates(0);
-      resetDefi();
+    if (stepIdx < steps.length - 1) {
+      const nextIdx = stepIdx + 1;
+      setStepIdx(nextIdx);
+      resetCurrentStep(steps[nextIdx]);
       return;
     }
     sonApplaudissement();
-    if (modeBanque) { onTerminer?.(); onExitCustom?.(); return; }
-    cloreErreursSiStationReussie('stylo', Math.round((pointsSession / (defis.length * POINTS_MAX)) * 100));
+    cloreErreursSiStationReussie('stylo', Math.round((pointsSession / totalMaxSession) * 100));
     setTermine(true);
-    onTerminer?.();
+    onTerminer?.(masteredIds);
   }
 
   if (termine) {
     return (
-      <FocusShell titre="اربط واستدلّ" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={modeBanque ? (onExitCustom ?? onQuitter) : onQuitter} testId="module-stylo-rouge-done">
+      <FocusShell
+        titre="اربط واستدلّ"
+        progression={{ actuel: steps.length, total: steps.length, pct: 100 }}
+        onQuitter={onQuitter}
+        testId="module-stylo-rouge-done"
+      >
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
-          <p className="text-sm font-black text-[var(--studio-emerald)]">{aideUtilisee ? 'أُكملت بعد جولة الثأر' : statut}</p>
-          <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
-            القاعدة الذهبية: اقرأ (أ) ← اقرأ (ب) ← اربط بينهما دون قفز
+          <p className="text-sm font-black text-[var(--studio-emerald)]">
+            {hadError ? 'أُكملت — سُجّلت أخطاؤك للمراجعة الهادئة' : 'أُتقنت من المحاولة الأولى'}
           </p>
-          <p className="text-xs font-bold text-[var(--studio-ink-muted)]"><BdiLtr>{`${pointsSession.toFixed(2)} / 6.00`}</BdiLtr> ن</p>
+          <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
+            القاعدة الذهبية: أثبت الدليل من (أ) أو (ب) ← اربطهما للإجابة عن المشكل
+          </p>
+          <p className="text-xs font-bold text-[var(--studio-ink-muted)]">
+            <BdiLtr>{`${pointsSession.toFixed(2)} / ${totalMaxSession.toFixed(2)}`}</BdiLtr> ن
+          </p>
           {onOuvrirBac2026 && (
-            <button type="button" data-testid="stylo-bac2026-btn" onClick={() => { sonClic(); onOuvrirBac2026(); }} className="studio-cta-primary w-full px-4 text-sm">
-              <span>طبّق الآن على باك 2026</span><span aria-hidden="true">←</span>
+            <button
+              type="button"
+              data-testid="stylo-bac2026-btn"
+              onClick={() => {
+                sonClic();
+                onOuvrirBac2026();
+              }}
+              className="studio-cta-primary w-full px-4 text-sm"
+            >
+              <span>طبّق الآن على باك 2026</span>
+              <span aria-hidden="true">←</span>
             </button>
           )}
           {onModuleSuivant && (
-            <button type="button" data-testid="stylo-next-module-btn" onClick={() => { sonClic(); onModuleSuivant(); }} className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs">
-              <span>المحطّة التالية</span><span aria-hidden="true">←</span>
+            <button
+              type="button"
+              data-testid="stylo-next-module-btn"
+              onClick={() => {
+                sonClic();
+                onModuleSuivant();
+              }}
+              className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs"
+            >
+              <span>المحطّة التالية</span>
+              <span aria-hidden="true">←</span>
             </button>
           )}
           {!onModuleSuivant && onOuvrirGps && (
-            <button type="button" data-testid="stylo-open-gps-btn" onClick={() => { sonClic(); onOuvrirGps(); }} className="studio-btn-quiet w-full min-h-[44px] px-4 text-xs">
+            <button
+              type="button"
+              data-testid="stylo-open-gps-btn"
+              onClick={() => {
+                sonClic();
+                onOuvrirGps();
+              }}
+              className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs"
+            >
               افتح بوصلة تمرينك (GPS)
             </button>
           )}
@@ -208,188 +353,200 @@ export default function ModuleStyloRouge({ onQuitter, onTerminer, onModuleSuivan
     );
   }
 
+  const m1Ready = m1Reponses.every((r) => r !== null);
+  const m2Ready = m2Picks.every((p) => p !== null);
+  const m3Ready = m3Note !== null;
+
   const footer = validee ? (
-    <button type="button" data-testid="stylo-next-copy-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
-      <span>{enRevanche ? 'التالي في جولة الثأر' : index < defis.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
+    <button
+      type="button"
+      data-testid="stylo-next-copy-btn"
+      onClick={suivant}
+      className="studio-cta-primary w-full px-4 text-sm"
+    >
+      <span>{stepIdx < steps.length - 1 ? 'الخطوة التالية' : 'عرض النتيجة'}</span>
+      <span aria-hidden="true">←</span>
+    </button>
+  ) : stepKind === 'm1' ? (
+    <button
+      type="button"
+      data-testid="stylo-validate-fix-btn"
+      disabled={!m1Ready}
+      onClick={validerM1}
+      className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
+    >
+      <span>تحقّق</span>
+    </button>
+  ) : stepKind === 'm2' ? (
+    <button
+      type="button"
+      data-testid="stylo-validate-fix-btn"
+      disabled={!m2Ready}
+      onClick={validerM2}
+      className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
+    >
+      <span>تحقّق</span>
     </button>
   ) : (
-    <button type="button" data-testid="stylo-validate-fix-btn" disabled={!toutChoisi} onClick={tester} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
-      <span>اختبر منطقي</span>
+    <button
+      type="button"
+      data-testid="stylo-validate-fix-btn"
+      disabled={!m3Ready}
+      onClick={validerM3}
+      className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
+    >
+      <span>قارن مع المصحّح الرسمي</span>
     </button>
   );
 
-  const resume = (i: number) => {
-    const idx = choix[i];
-    return idx !== null ? defi.etapes[i].choix[idx].texte : '';
-  };
-
   return (
-    <FocusShell titre="اربط واستدلّ" progression={{ actuel: index + 1, total: defis.length }} onQuitter={onQuitter} footerAction={intro ? null : footer} testId="module-stylo-rouge">
-      <div className="space-y-3.5 pt-1">
+    <FocusShell
+      titre="اربط واستدلّ"
+      progression={{ actuel: stepIdx + 1, total: steps.length }}
+      onQuitter={modeBanque ? (onExitCustom ?? onQuitter) : onQuitter}
+      footerAction={intro ? null : footer}
+      testId="module-stylo-rouge"
+    >
+      <div className="space-y-3 pb-28 pt-1">
         {intro ? (
-          <section data-testid="stylo-ecran-zero" className="studio-card studio-enter space-y-3 p-5">
-            <p className="text-[11px] font-extrabold tracking-[0.16em] text-[var(--studio-ink-muted)]">الطريقة في 10 ثوانٍ</p>
-            <ul className="space-y-2 text-sm font-bold leading-relaxed text-[var(--studio-ink)]">
-              <li>1) اقرأ الشكل (أ) وحده ← استخرج منه فكرة واحدة فقط.</li>
-              <li>2) اقرأ الشكل (ب) وحده ← استخرج الآلية الجزيئية.</li>
-              <li>3) اربط (أ + ب) ← أجب عن المشكل (ومع الفرضيات: أكّد الصحيحة وانفِ الخاطئة).</li>
+          <section data-testid="stylo-ecran-zero" className="studio-card studio-enter space-y-3.5 p-5">
+            <h2 className="text-base font-black text-[var(--studio-ink)]">
+              اربط واستدلّ في 3 دقائق
+            </h2>
+            <ul className="space-y-2.5 text-[13px] font-bold leading-relaxed text-[var(--studio-ink)]">
+              <li>① أثبتها من الوثيقة: ظلّل الدليل الدقيق داخل (أ) أو (ب) (من كلمة إلى 6 كلمات).</li>
+              <li>② ركّب أو صحّح الاستدلال على نفس الوثيقتين دون إعادة القراءة.</li>
             </ul>
-            <button type="button" onClick={() => { sonClic(); setIntro(false); }} data-testid="stylo-ecran-zero-start-btn" className="studio-cta-primary min-h-[48px] w-full justify-center px-4 text-sm">
-              <span>فهمت الطريقة — ابدأ (3 تحدّيات)</span><span aria-hidden="true">←</span>
+            <button
+              type="button"
+              onClick={() => {
+                sonClic();
+                setIntro(false);
+              }}
+              data-testid="stylo-ecran-zero-start-btn"
+              className="studio-cta-primary min-h-[48px] w-full justify-center px-4 text-sm"
+            >
+              <span>ابدأ التمرين (خطوتان)</span>
+              <span aria-hidden="true">←</span>
             </button>
           </section>
         ) : (
           <>
-            <div className="space-y-2" data-testid="methodo-station-header">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
-                  تحدّي <BdiLtr>{index + 1}</BdiLtr> من <BdiLtr>3</BdiLtr> · خذ وقتك في التفكير
-                </p>
-                <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
-              </div>
-            </div>
-            <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
-              {defi.uniteLabel}
-            </span>
-            {(defi as { isMethodOnlyFallback?: boolean }).isMethodOnlyFallback && (
-              <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">تطبيق منهجي فقط — لا يتطلّب حفظ هذه الوحدة</p>
-            )}
-            {index === 0 && !enRevanche && (
-              <p data-testid="methodo-indice-defi1" className="text-[11px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
-                تلميح الطريقة: اقرأ الشكل (أ) أولًا، ولن يظهر الشكل (ب) حتى تختار فكرة (أ) — خذ وقتك في كلّ خطوة.
+            <div className="flex items-center justify-between gap-2" data-testid="methodo-station-header">
+              <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
+                {modeBanque
+                  ? 'تحدّي الوحدة · معادلة الاستدلال'
+                  : `الخطوة ${stepIdx + 1} من ${steps.length} · ${
+                      stepKind === 'm1'
+                        ? 'أثبتها من الوثيقة'
+                        : stepKind === 'm2'
+                          ? 'معادلة الاستدلال'
+                          : 'عَين المصحّح'
+                    }`}
               </p>
-            )}
-            {enRevanche && <BandeauRevanche restants={revancheEtat.file.length} />}
-
-            {/* bandeau المشكل fixe */}
-            <div data-testid="stylo-probleme" className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3.5 py-2.5">
-              <p className="text-[10px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]">المشكل العلمي</p>
-              <p className="mt-0.5 text-xs font-black leading-relaxed text-[var(--studio-ink)]"><ScientificText text={defi.probleme} /></p>
+              <BoutonAideStation
+                onOuvrirGps={onOuvrirGps}
+                onOuvrirCarnet={onOuvrirCarnet}
+                onRappelRegle={() => setIntro(true)}
+              />
             </div>
 
-            {/* ① الشكل أ */}
-            {choix[0] !== null && ouverte !== 1 ? (
-              <LigneEtape testId="stylo-etape1-resume" texte={`① من الشكل أ: ${resume(0)}`} onEdit={() => { sonClic(); setOuverte(1); }} />
-            ) : (
-              <section data-testid="stylo-etape1" className="studio-card studio-enter space-y-2.5 p-4">
-                <p className="text-xs font-black text-[var(--studio-emerald)]">① الشكل (أ)</p>
-                <p data-testid="stylo-doc-a" className="rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-xs font-bold leading-relaxed">
-                  <ScientificText text={defi.docA} />
-                </p>
-                <p className="text-xs font-extrabold text-[var(--studio-ink)]">{defi.etapes[0].question}</p>
-                <ChoixGroupe etape={0} defi={defi} choix={choix} disabled={validee} onChoisir={choisir} />
-              </section>
+            <span className="inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-black text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300">
+              {activeUnitLabel}
+            </span>
+
+            {stepKind === 'm1' && (
+              <>
+                <EtapePreuveDoc
+                  defi={preuveDefi}
+                  reponses={m1Reponses}
+                  onChangeReponses={setM1Reponses}
+                  resultat={m1Resultat}
+                />
+                {validee && m1Resultat && !m1Resultat.ok && (
+                  <button
+                    type="button"
+                    data-testid="stylo-optional-retry-btn"
+                    onClick={() => {
+                      sonClic();
+                      setM1Resultat(null);
+                      setValidee(false);
+                    }}
+                    className="studio-btn-quiet min-h-[42px] w-full text-xs font-extrabold"
+                  >
+                    أعد المحاولة
+                  </button>
+                )}
+              </>
             )}
 
-            {/* ② الشكل ب (dévoilé seulement après ①) */}
-            {choix[0] !== null &&
-              (choix[1] !== null && ouverte !== 2 ? (
-                <LigneEtape testId="stylo-etape2-resume" texte={`② من الشكل ب: ${resume(1)}`} onEdit={() => { sonClic(); setOuverte(2); }} />
-              ) : (
-                <section data-testid="stylo-etape2" className="studio-card studio-enter space-y-2.5 p-4">
-                  <p className="text-xs font-black text-[var(--studio-emerald)]">② الشكل (ب)</p>
-                  <p data-testid="stylo-doc-b" className="rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-xs font-bold leading-relaxed">
-                    <ScientificText text={defi.docB} />
-                  </p>
-                  <p className="text-xs font-extrabold text-[var(--studio-ink)]">{defi.etapes[1].question}</p>
-                  <ChoixGroupe etape={1} defi={defi} choix={choix} disabled={validee} onChoisir={choisir} />
-                </section>
-              ))}
-
-            {/* ③ الربط */}
-            {choix[0] !== null && choix[1] !== null && (
-              <section data-testid="stylo-etape3" className="studio-card studio-enter space-y-2.5 p-4">
-                <p className="text-xs font-black text-[var(--studio-emerald)]">③ اربط ① + ②</p>
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  <p className="rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11px] font-bold leading-relaxed">① {resume(0)}</p>
-                  <p className="rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11px] font-bold leading-relaxed">② {resume(1)}</p>
-                </div>
-                <p className="text-xs font-extrabold text-[var(--studio-ink)]">{defi.etapes[2].question}</p>
-                <ChoixGroupe etape={2} defi={defi} choix={choix} disabled={validee} onChoisir={choisir} />
-              </section>
-            )}
-
-            {/* Pause de relecture */}
-            {toutChoisi && (
-              <section data-testid="stylo-preview" className="rounded-xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3.5 py-3 text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
-                {preview}
-              </section>
-            )}
-
-            {resultat && (
-              <section data-testid="stylo-bareme" className="space-y-1.5 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3.5 text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
-                <p className="font-black">علامتك: <BdiLtr>{`${resultat.note.toFixed(2)} / 2.00`}</BdiLtr></p>
-                {resultat.details.map((d) => (
-                  <p key={d.etape}>{d.etape} (<BdiLtr>{`+${d.points.toFixed(2)} ن`}</BdiLtr>): {d.message}</p>
-                ))}
-              </section>
-            )}
-
-            {feedbackErr && !validee && <EncartAmbreRevanche texte={feedbackErr} testId="stylo-feedback-error" onCompris={() => setFeedbackErr(null)} />}
-
-            {validee && (
-              <CarteTransfert
-                titre="✍️ هكذا تضمن 2/2 في ورقة الباك"
-                copie={preview.replace('✍️ جوابك الجاهز للمصحّح: ', '')}
-                action={<p data-testid="stylo-copy-complete" className="font-extrabold text-[var(--studio-success-ink)]">✓ <BdiLtr>{`${pointsActuel.toFixed(2)} / 2.00`}</BdiLtr> ن</p>}
+            {stepKind === 'm2' && (
+              <EtapeEquationRaisonnement
+                eq={eq}
+                picks={m2Picks}
+                ouverte={m2Ouverte}
+                onChangeOuverte={setM2Ouverte}
+                onPick={(etape, idx) => {
+                  setM2Picks((prev) => prev.map((c, i) => (i === etape ? idx : c)));
+                  setM2Resultat(null);
+                  if (etape === 0) setM2Ouverte(2);
+                  else if (etape === 1) setM2Ouverte(3);
+                }}
+                resultat={m2Resultat}
+                validee={validee && Boolean(m2Resultat?.ok)}
+                copieModele={copieModele}
+                onRetry={() => {
+                  setM2Resultat(null);
+                  setValidee(false);
+                  setM2Ouverte(1);
+                }}
               />
             )}
 
-            {!validee && enRevanche && (
-              <button type="button" onClick={forcerModele} className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs">أرني الصياغة الكاملة (محاولة أخيرة)</button>
+            {stepKind === 'm3' && (
+              <>
+                <EtapeCorrecteurRaisonnement
+                  copie={cor}
+                  segmentsChoisis={m3Segs}
+                  noteChoisie={m3Note}
+                  declareParfaite={m3Parfaite}
+                  resultat={m3Resultat}
+                  onToggleSegment={(id) =>
+                    setM3Segs((prev) =>
+                      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+                    )
+                  }
+                  onToggleParfaite={() => {
+                    setM3Parfaite((v) => {
+                      const next = !v;
+                      if (next) {
+                        setM3Segs([]);
+                        setM3Note(2);
+                      }
+                      return next;
+                    });
+                  }}
+                  onChoisirNote={(n) => setM3Note(n)}
+                />
+                {validee && m3Resultat && !m3Resultat.ok && (
+                  <button
+                    type="button"
+                    data-testid="stylo-optional-retry-btn"
+                    onClick={() => {
+                      sonClic();
+                      setM3Resultat(null);
+                      setValidee(false);
+                    }}
+                    className="studio-btn-quiet min-h-[42px] w-full text-xs font-extrabold"
+                  >
+                    أعد المحاولة
+                  </button>
+                )}
+              </>
             )}
           </>
         )}
       </div>
     </FocusShell>
-  );
-}
-
-function LigneEtape({ testId, texte, onEdit }: { testId: string; texte: string; onEdit: () => void }) {
-  return (
-    <div data-testid={testId} className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] px-3 py-2">
-      <p className="min-w-0 flex-1 text-xs font-extrabold leading-relaxed text-[var(--studio-success-ink)]">{texte}</p>
-      <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[44px] shrink-0 px-3 text-[11px]">[تعديل]</button>
-    </div>
-  );
-}
-
-function ChoixGroupe({
-  etape,
-  defi,
-  choix,
-  disabled,
-  onChoisir,
-}: {
-  etape: number;
-  defi: (typeof ENQUETE_DEFIS)[number];
-  choix: (number | null)[];
-  disabled?: boolean;
-  onChoisir: (etape: number, idx: number) => void;
-}) {
-  return (
-    <div className="space-y-1.5" role="radiogroup" aria-label={`اختيار المرحلة ${etape + 1}`}>
-      {defi.etapes[etape].choix.map((c, i) => {
-        const sel = choix[etape] === i;
-        return (
-          <button
-            key={c.texte}
-            type="button"
-            role="radio"
-            aria-checked={sel}
-            data-testid={`stylo-choix-${etape}-${i}`}
-            disabled={disabled}
-            onClick={() => onChoisir(etape, i)}
-            className={`min-h-[48px] w-full rounded-xl border px-3 py-2 text-right text-xs font-extrabold leading-relaxed transition active:scale-[0.99] ${
-              sel
-                ? 'border-[var(--studio-brass)] bg-[var(--studio-brass-soft)] ring-1 ring-[var(--studio-brass-border)]'
-                : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)] hover:border-[var(--studio-brass)]'
-            }`}
-          >
-            <ScientificText text={c.texte} />
-          </button>
-        );
-      })}
-    </div>
   );
 }
