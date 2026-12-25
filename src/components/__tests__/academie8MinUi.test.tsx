@@ -15,7 +15,7 @@ import ModuleTexteEtSchema from '../methodologie/ModuleTexteEtSchema';
 import ClozeBankGlobal from '../bac/ateliers/ClozeBankGlobal';
 import PlanSchemaBuilder from '../bac/ateliers/PlanSchemaBuilder';
 import { CLE_ERROR_LOG } from '../../utils/errorLog';
-import { DEFIS_POCHES_V2, ENQUETE_DEFIS, GRAPH_DEFIS } from '../../data/methodologie/academie8Min';
+import { DEFIS_POCHES_V2, DEFIS_TEXTE_SCHEMA_V2, ENQUETE_DEFIS, GRAPH_DEFIS } from '../../data/methodologie/academie8Min';
 
 let root: Root | undefined;
 let zone: HTMLDivElement | undefined;
@@ -180,7 +180,7 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
   });
 
   it('ModuleTexteEtSchema refonte verrouillée : texte + schéma + correcteur + bonus', () => {
-    monter(createElement(ModuleTexteEtSchema, { onQuitter: () => {} }));
+    monter(createElement(ModuleTexteEtSchema, { onQuitter: () => {}, customDefis: DEFIS_TEXTE_SCHEMA_V2 }));
     act(() => {
       (document.querySelector('[data-testid="ts-ecran-zero-start-btn"]') as HTMLButtonElement).click();
     });

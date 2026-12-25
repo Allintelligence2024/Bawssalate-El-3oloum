@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+// Tests UI complets de la Station 04 refondue (Path B : المخطّط التحصيلي 2.00 ← النصّ العلمي 3.00 = 5.00 ن).
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import ModuleTexteEtSchema from './ModuleTexteEtSchema';
+import { DEFIS_SYNTHESE } from '../../data/methodologie/syntheseDefis';
+import { DEFIS_TEXTE_SCHEMA_V2 } from '../../data/methodologie/academie8Min';
+import { getShuffledProblemes, type SchemaSlotId } from './syntheseEngine';
+import { CLE_ERROR_LOG } from '../../utils/errorLog';
+
+let root: Root | undefined;
+let zone: HTMLDivElement | undefined;
+
+function monter(node: React.ReactElement) {
+  (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+  zone = document.createElement('div');
+  document.body.append(zone);
+  root = createRoot(zone);
+  act(() => {
+    root!.render(node);
+  });
+}
+
+function click(sel: string) {
+  const el = document.querySelector(sel) as HTMLButtonElement | null;
+  if (!el) throw new Error(`Element not found: ${sel}`);
+  act(() => {
+    el.click();
+  });
+}
+
+afterEach(async () => {
+  if (root) {
+    await act(async () => {
+      root!.unmount();
+    });
+  }
+  root = undefined;
+  zone?.remove();
+  zone = undefined;
+  localStorage.clear();
+});
+
+describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
+  it('parcourt Step 1 (شاهد المخطّط 2.00) → Step 2 (النصّ العلمي 3.00) sans vert avant verdict ni revanche forcée', () => {
+    const onTerminer = vi.fn();
+    monter(
+      createElement(ModuleTexteEtSchema, {
+        onQuitter: () => {},
+        onTerminer,
+        learnedUnitIds: ['u6'],
+      }),
+    );
+
+    // Écran zéro
+    expect(document.querySelector('[data-testid="synthese-ecran-zero"]')).toBeTruthy();
+    click('[data-testid="synthese-ecran-zero-start-btn"]');
+
+    // Step 1 : الخطوة 1 من 2 · المخطّط التحصيلي
+    expect(document.querySelector('[data-testid="methodo-station-header"]')?.textContent).toContain('الخطوة 1 من 2');
+    const defi = DEFIS_SYNTHESE.find((d) => d.unitId === 'u6')!;
+
+    // Zéro emerald avant تحقّق
+    expect(document.querySelector('[data-testid="schema-bilan-stage"]')?.innerHTML).not.toContain('emerald');
+    expect(document.querySelector('[data-testid="schema-title-reveal"]')).toBeNull();
+
+    // Remplir les 4 slots dans l'ordre exact (s1..s4) : 1 piège volontaire sur s1
+    const exact = {} as Record<SchemaSlotId, string>;
+    for (const br of defi.schema.branches) {
+      for (const n of br.noeuds) {
+        if (n.kind === 'slot') exact[n.slotId] = n.expectedChipId;
+      }
+    }
+    const trap = defi.schema.banqueEtiquettes.find((e) => e.estPiege)!;
+    click(`[data-testid="schema-chip-${trap.id}"]`); // s1 faux
+    click(`[data-testid="schema-chip-${exact.s2}"]`);
+    click(`[data-testid="schema-chip-${exact.s3}"]`);
+    click(`[data-testid="schema-chip-${exact.s4}"]`);
+
+    // Toujours zéro emerald avant تحقّق
+    expect(document.querySelector('[data-testid="schema-bilan-stage"]')?.innerHTML).not.toContain('emerald');
+
+    click('[data-testid="synthese-validate-btn"]');
+    expect(document.querySelector('[data-testid="schema-title-reveal"]')?.textContent).toContain(
+      defi.schema.titreScientifique,
+    );
+    expect(document.querySelector('[data-testid="schema-verdict"]')?.textContent).toContain('1.50 / 2.00');
+
+    // Erreur enregistrée avec le VRAI unitId ('u6')
+    const rawLog = localStorage.getItem(CLE_ERROR_LOG) ?? '[]';
+    expect(rawLog).toContain('"u6"');
+
+    // Navigation libre vers Step 2 (zéro revanche forcée !)
+    click('[data-testid="synthese-next-btn"]');
+    expect(document.querySelector('[data-testid="methodo-station-header"]')?.textContent).toContain('الخطوة 2 من 2');
+    expect(document.querySelector('[data-testid="texte-scientifique-stage"]')?.innerHTML).not.toContain('emerald');
+
+    // Rappel repliable 👁️ راجع المخطّط الصحيح (affiche toujours les bonnes réponses officielles, jamais le piège de Step 1)
+    expect(document.querySelector('[data-testid="texte-schema-recall"]')).toBeNull();
+    expect(document.querySelector('[data-testid="texte-toggle-schema-btn"]')?.textContent).toContain('راجع المخطّط الصحيح');
+    click('[data-testid="texte-toggle-schema-btn"]');
+    const recallText = document.querySelector('[data-testid="texte-schema-recall"]')?.textContent ?? '';
+    const expectedS1Text = defi.schema.banqueEtiquettes.find((e) => e.id === exact.s1)?.texteAr ?? '';
+    expect(recallText).toContain(expectedS1Text);
+    expect(recallText).not.toContain(trap.texteAr);
+    expect(recallText).toContain(defi.schema.titreScientifique);
+
+    // Choisir le bon problème et les 4 mots-clés
+    const sp = getShuffledProblemes(defi);
+    click(`[data-testid="texte-probleme-${sp.correctIndex}"]`);
+    click(`[data-testid="texte-chip-${defi.texte.expectedBlanks.t1}"]`);
+    click(`[data-testid="texte-chip-${defi.texte.expectedBlanks.t2}"]`);
+    click(`[data-testid="texte-chip-${defi.texte.expectedBlanks.t3}"]`);
+    click(`[data-testid="texte-chip-${defi.texte.expectedBlanks.t4}"]`);
+
+    // Toujours zéro emerald avant تحقّق
+    expect(document.querySelector('[data-testid="texte-scientifique-stage"]')?.innerHTML).not.toContain('emerald');
+
+    click('[data-testid="synthese-validate-btn"]');
+    const verdictXray = document.querySelector('[data-testid="texte-verdict-xray"]');
+    expect(verdictXray?.textContent).toContain('3.00 / 3.00');
+    const probRow = document.querySelector('[data-testid="texte-verdict-probleme-row"]');
+    expect(probRow?.textContent).toContain('المشكل العلمي الدقيق');
+    expect(probRow?.textContent).toContain('+1.00');
+    expect(document.querySelector('[data-testid="texte-modele-5sur5"]')).toBeTruthy();
+
+    // Fin directe avec total exact 4.50 / 5.00
+    click('[data-testid="synthese-next-btn"]');
+    expect(document.querySelector('[data-testid="module-texte-schema-done"]')?.textContent).toContain('4.50 / 5.00');
+    expect(onTerminer).toHaveBeenCalledTimes(1);
+  });
+
+  it('préserve le mode banque existant (customDefis)', () => {
+    monter(
+      createElement(ModuleTexteEtSchema, {
+        onQuitter: () => {},
+        customDefis: [DEFIS_TEXTE_SCHEMA_V2[0]],
+      }),
+    );
+    expect(document.querySelector('[data-testid="synthese-ecran-zero"]')).toBeNull();
+    expect(document.querySelector('[data-testid="ts-requis"]')).toBeTruthy();
+  });
+});

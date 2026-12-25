@@ -1,8 +1,8 @@
 // الشاشة الرئيسية المصفّاة لقسم «المنهجية»:
 //   1) كبسولة اختيار الوحدات المفعّلة (ProgressUnitsPicker)
 //   2) المحطّات الأربع (01 ← 04) بعدّادات حقيقية على الوحدات المفعّلة + حفظ masteredIds في الدوران
-//   3) بطاقتان: «رتّب الآلية (11 وحدة)» + «بنك التحدّيات حسب وحدتك (111 تحدّي)»
-//   4) صفّ أدوات الجيب الوحيد: «بوصلة التمرين (35 حالة)» + «قاموس الأفعال (26 فعلًا)»
+//   3) بطاقتان: «رتّب الآلية (11 وحدة)» + «بنك التحدّيات حسب وحدتك» (عدّاد ديناميكي)
+//   4) صفّ أدوات الجيب الوحيد: «بوصلة التمرين» (عدّاد ديناميكي) + «قاموس الأفعال (26 فعلًا)»
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouleSqueletteId } from '../../data/methodologie/academie8Min';
@@ -10,13 +10,15 @@ import {
   DEFIS_POCHES_V2,
   GRAPH_DEFIS,
   ENQUETE_DEFIS,
-  DEFIS_TEXTE_SCHEMA_V2,
+  GPS_DOCUMENTS,
+  GPS_VERBES,
+  gpsDocEstValidePourVerbe,
   type DefiPochesV2,
   type DefiGraphe,
   type DefiEnquete,
-  type DefiTexteSchemaV2,
 } from '../../data/methodologie/academie8Min';
 import { BANQUE_UNITES, lireProgressionBanque } from '../../data/methodologie/banqueUnitesMethodo';
+import { DEFIS_SYNTHESE } from '../../data/methodologie/syntheseDefis';
 import {
   EVENT_METHODO_V3_MAJ,
   chargerMethodoV3,
@@ -38,6 +40,14 @@ import ProgressUnitsPicker from './ProgressUnitsPicker';
 
 type StationId = 'poches' | 'squelette' | 'stylo' | 'texte_schema';
 
+const BANQUE_UNITES_COUNT = BANQUE_UNITES.length;
+const BANQUE_DEFIS_COUNT = BANQUE_UNITES.reduce((sum, u) => sum + u.defis.length, 0);
+const GPS_CAS_COUNT = GPS_VERBES.reduce(
+  (sum, v) =>
+    sum + GPS_DOCUMENTS.filter((d) => gpsDocEstValidePourVerbe(v.id, d.id)).length,
+  0,
+);
+
 function banqueDefis(engine: StationId): Array<Record<string, unknown> & { id: string; unitId?: string }> {
   return BANQUE_UNITES.flatMap((u) =>
     u.defis
@@ -55,7 +65,7 @@ function poolForStation(station: StationId): Array<{ id: string; unitId?: string
     case 'stylo':
       return [...ENQUETE_DEFIS, ...banqueDefis('stylo')];
     case 'texte_schema':
-      return [...DEFIS_TEXTE_SCHEMA_V2, ...banqueDefis('texte_schema')];
+      return [...DEFIS_SYNTHESE];
   }
 }
 
@@ -235,9 +245,9 @@ export default function MethodeExpressPanel({
       {
         id: 'texte_schema',
         num: '04',
-        titre: 'النصّ العلمي، المخطّط وعين المصحّح',
+        titre: 'النصّ العلمي والمخطّط',
         duree: '3 د',
-        desc: 'مقدّمة بمشكل، مخطّط مقارن، وتنقيط /2',
+        desc: 'مخطّط تحصيلي حقيقي ← تحويله لنصّ علمي 5/5',
       },
     ];
 
@@ -385,7 +395,7 @@ export default function MethodeExpressPanel({
         </div>
       </section>
 
-      {/* 2. رتّب الآلية (11 وحدة) + بنك التحدّيات حسب وحدتك (111 تحدّي) */}
+      {/* 2. رتّب الآلية + بنك التحدّيات حسب وحدتك (عدّاد ديناميكي) */}
       <section
         className="studio-enter grid grid-cols-1 gap-2.5 sm:grid-cols-2"
         style={{ '--studio-stagger': 2 } as React.CSSProperties}
@@ -402,7 +412,7 @@ export default function MethodeExpressPanel({
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-naskh text-sm font-black text-[var(--studio-ink)]">
-                رتّب الآلية (11 وحدة)
+                رتّب الآلية (<BdiLtr>{`${BANQUE_UNITES_COUNT}`}</BdiLtr> وحدة)
               </span>
               <span className="tnum shrink-0 text-[11px] font-bold text-[var(--studio-ink-muted)]">
                 1–2 د
@@ -426,10 +436,10 @@ export default function MethodeExpressPanel({
         >
           <div className="min-w-0 flex-1">
             <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">
-              بنك التحدّيات حسب وحدتك (111 تحدّي)
+              بنك التحدّيات حسب وحدتك (<BdiLtr>{`${BANQUE_DEFIS_COUNT}`}</BdiLtr> تحدّيًا)
             </p>
             <p className="mt-0.5 text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">
-              10 تحدّيات لكل وحدة (111 تحدّي) — بنفس محرّكات المحطّات.
+              <BdiLtr>{`${BANQUE_DEFIS_COUNT}`}</BdiLtr> تحدّيًا موزّعة على <BdiLtr>{`${BANQUE_UNITES_COUNT}`}</BdiLtr> وحدة — بنفس محرّكات المحطّات.
             </p>
           </div>
           <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
@@ -451,7 +461,7 @@ export default function MethodeExpressPanel({
           }}
           className="studio-btn-quiet min-h-[44px] justify-between px-3 text-[11px]"
         >
-          <span className="truncate">بوصلة التمرين (35 حالة)</span>
+          <span className="truncate">بوصلة التمرين (<BdiLtr>{`${GPS_CAS_COUNT}`}</BdiLtr> حالة)</span>
           <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
         </button>
         <button
@@ -546,7 +556,7 @@ export default function MethodeExpressPanel({
           )}
           {moduleActif === 'texte_schema' && (
             <ModuleTexteEtSchema
-              customDefis={getBatch('texte_schema') as unknown as DefiTexteSchemaV2[]}
+              learnedUnitIds={learnedIds}
               onExitCustom={() => cloreStation('texte_schema')}
               onQuitter={() => cloreStation('texte_schema')}
               onTerminer={(mIds) => {

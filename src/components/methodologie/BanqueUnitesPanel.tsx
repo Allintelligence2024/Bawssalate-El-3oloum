@@ -77,7 +77,7 @@ export default function BanqueUnitesPanel({ onFermer }: Props) {
           <div className="space-y-1">
             <p className="text-[11px] font-black text-[var(--studio-ink-muted)]">مسار إضافي هادئ</p>
             <h2 className="font-naskh text-lg font-black text-[var(--studio-ink)]">تدرّب أكثر حسب وحدتك</h2>
-            <p className="text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">10 تحدّيات لكل وحدة (111 تحدّي) — بنفس محرّكات المحطّات.</p>
+            <p className="text-xs font-medium leading-relaxed text-[var(--studio-ink-muted)]">{`${BANQUE_UNITES.reduce((sum, u) => sum + u.defis.length, 0)} تحدّيًا موزّعة على ${BANQUE_UNITES.length} وحدة — بنفس محرّكات المحطّات.`}</p>
           </div>
           <button type="button" data-testid="banque-close-btn" onClick={() => { sonClic(); onFermer(); }} className="studio-btn-quiet min-h-[44px] px-3 text-xs">رجوع</button>
         </div>
