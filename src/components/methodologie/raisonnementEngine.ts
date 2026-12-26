@@ -388,6 +388,105 @@ function buildXRayForDoc(
   return segments;
 }
 
+export interface DocClauseSegment {
+  index: number;
+  start: number;
+  end: number;
+  wordIndexes: number[];
+  text: string;
+}
+
+/**
+ * تقسيم آمن لنصّ الوثيقة (أ) أو (ب) إلى جمل/مقاطع قابلة للنقر بنقرة واحدة:
+ * - يحمي الأرقام العشرية (مثل 13.7, 8.1, 0.5) والاختصارات (و.إ.) من التقطيع الخاطئ.
+ * - إن بقي النصّ في جملة واحدة طويلة (> 18 كلمة)، يُقسَم أيضًا عند «،» أو «بينما/أمّا/في حين/بعد»
+ *   حتى يقدّم كل مقطع معطى تجريبيًا واضحًا (2 إلى 4 مقاطع).
+ */
+export function splitDocIntoClauses(docText: string): DocClauseSegment[] {
+  const tokens = tokenizeSanad(docText);
+  if (tokens.length === 0) return [];
+
+  const isDecimalOrAbbrev = (tok: SanadToken): boolean => {
+    // يحمي مثل 13.7 أو و.إ.
+    if (/\d\.\d/.test(tok.raw)) return true;
+    if (/و\.إ\.?/.test(tok.raw)) return true;
+    return false;
+  };
+
+  const endsStrongPunct = (tok: SanadToken): boolean => {
+    if (isDecimalOrAbbrev(tok)) return false;
+    return /[.؛:\n]$/.test(tok.raw);
+  };
+
+  const buildFromRanges = (ranges: Array<[number, number]>): DocClauseSegment[] =>
+    ranges
+      .filter(([a, b]) => b >= a)
+      .map(([start, end], index) => {
+        const wordIndexes: number[] = [];
+        for (let k = start; k <= end; k += 1) wordIndexes.push(k);
+        return {
+          index,
+          start,
+          end,
+          wordIndexes,
+          text: tokens.slice(start, end + 1).map((t) => t.raw).join(' '),
+        };
+      });
+
+  // المرحلة 1: التقطيع على علامات الجمل القوية
+  const strongRanges: Array<[number, number]> = [];
+  let segStart = 0;
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (endsStrongPunct(tokens[i]) && i < tokens.length - 1) {
+      strongRanges.push([segStart, i]);
+      segStart = i + 1;
+    }
+  }
+  strongRanges.push([segStart, tokens.length - 1]);
+
+  // المرحلة 2: إن كانت فقرة واحدة طويلة (> 18 كلمة) نُفصِل عند الفواصل/أدوات المقارنة
+  const splitLongRange = ([lo, hi]: [number, number]): Array<[number, number]> => {
+    if (hi - lo + 1 <= 18) return [[lo, hi]];
+    const sub: Array<[number, number]> = [];
+    let s = lo;
+    for (let i = lo; i < hi; i += 1) {
+      const tok = tokens[i];
+      const nextTok = tokens[i + 1];
+      const endsComma = /،$/.test(tok.raw);
+      const nextIsContrast =
+        nextTok &&
+        /^(?:بينما|أما|أمّا|في|بعد)$/.test(nextTok.clean) &&
+        !(nextTok.clean === 'في' && tokens[i + 2]?.clean !== 'حين');
+      if ((endsComma || nextIsContrast) && i - s + 1 >= 4 && hi - i >= 4) {
+        sub.push([s, i]);
+        s = i + 1;
+      }
+    }
+    sub.push([s, hi]);
+    return sub;
+  };
+
+  let finalRanges: Array<[number, number]> = [];
+  for (const r of strongRanges) {
+    finalRanges.push(...splitLongRange(r));
+  }
+  // ضمان ألا ينقسم إلى شظايا صغيرة جدًا (كلمة أو كلمتين فقط) إلا عند الضرورة
+  if (finalRanges.length > 1) {
+    const merged: Array<[number, number]> = [];
+    for (const r of finalRanges) {
+      const len = r[1] - r[0] + 1;
+      if (merged.length > 0 && len <= 2) {
+        merged[merged.length - 1] = [merged[merged.length - 1][0], r[1]];
+      } else {
+        merged.push(r);
+      }
+    }
+    finalRanges = merged;
+  }
+
+  return buildFromRanges(finalRanges);
+}
+
 /**
  * تقييم دفعة واحدة بعد ضغط التلميذ على «تحقّق» (صمت تام قبل التحقّق).
  * السلّم الرسمي ONEC بالـ 0.25 ن: 0.50 ن لكلّ ادّعاء صحيح → الأقصى 1.50 ن (ok: score >= 1.5).
@@ -449,11 +548,15 @@ export function evaluerPreuveDoc(
     const selected = normalizeWordSelection(
       rep.wordIndexes !== undefined ? rep.wordIndexes : rep.wordIndex,
     );
+    const clausesCount = splitDocIntoClauses(
+      aff.sourceAttendue === 'docA' ? defi.docA : defi.docB,
+    ).length;
     const selRes = evaluerSelectionMots(
       docTokens,
       selected,
       aff.span ?? [0, 0],
       aff.acceptedWordIndexes ?? [],
+      { unlimitedRange: true, maxRatio: clausesCount <= 1 ? 1 : 0.95 },
     );
 
     details.push({

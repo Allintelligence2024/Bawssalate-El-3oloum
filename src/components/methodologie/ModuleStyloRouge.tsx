@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { trackBetaEvent } from '../../utils/betaTelemetry';
 import { ENQUETE_DEFIS, type DefiEnquete } from '../../data/methodologie/academie8Min';
-import { DEFIS_PREUVE_DOC } from '../../data/methodologie/preuveDocDefis';
+import { DEFIS_PREUVE_DOC, getVisuelPreuveDoc, getVisuelPreuveDocB } from '../../data/methodologie/preuveDocDefis';
 import {
   calculerPointsEssai,
   cloreErreursSiStationReussie,
@@ -38,6 +38,7 @@ import {
 import EtapePreuveDoc from './EtapePreuveDoc';
 import EtapeEquationRaisonnement from './EtapeEquationRaisonnement';
 import EtapeCorrecteurRaisonnement from './EtapeCorrecteurRaisonnement';
+import DossierExerciceDrawer, { type DossierReponseItem, type DossierTabId } from './DossierExerciceDrawer';
 
 interface Props {
   onQuitter: () => void;
@@ -139,6 +140,25 @@ export default function ModuleStyloRouge({
   const [essaisRates, setEssaisRates] = useState(0);
   const [hadError, setHadError] = useState(false);
   const [termine, setTermine] = useState(false);
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const [dossierTab, setDossierTab] = useState<DossierTabId>('docs');
+
+  const activeVisuel = useMemo(
+    () => (modeBanque ? step2DefiSrc.visuel : (getVisuelPreuveDoc(preuveDefi.id) ?? step2DefiSrc.visuel)),
+    [modeBanque, preuveDefi.id, step2DefiSrc.visuel],
+  );
+  const activeVisuelB = useMemo(
+    () => (modeBanque ? undefined : getVisuelPreuveDocB(preuveDefi.id)),
+    [modeBanque, preuveDefi.id],
+  );
+
+  const step1VerifiedAnswers = useMemo<DossierReponseItem[]>(() => {
+    if (modeBanque || stepIdx === 0) return [];
+    return preuveDefi.affirmations.map((aff, i) => ({
+      titre: `ادّعاء ${i + 1} (${aff.sourceAttendue === 'docA' ? 'الشكل أ' : aff.sourceAttendue === 'docB' ? 'الشكل ب' : 'غير مُثبَت'})`,
+      texte: `${aff.texteAr} — ${aff.feedbackAr}`,
+    }));
+  }, [modeBanque, stepIdx, preuveDefi]);
 
   function logErreur(titre: string, detail: string) {
     enregistrerErreurMethodo({
@@ -447,11 +467,26 @@ export default function ModuleStyloRouge({
                           : 'عَين المصحّح'
                     }`}
               </p>
-              <BoutonAideStation
-                onOuvrirGps={onOuvrirGps}
-                onOuvrirCarnet={onOuvrirCarnet}
-                onRappelRegle={() => setIntro(true)}
-              />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <DossierExerciceDrawer
+                  open={dossierOpen}
+                  onOpenChange={setDossierOpen}
+                  defaultTab={dossierTab}
+                  hasBadge={step1VerifiedAnswers.length > 0}
+                  sanadText={stepKind === 'm1' ? preuveDefi.probleme : step2DefiSrc.probleme}
+                  visuel={activeVisuel}
+                  visuelB={activeVisuelB}
+                  docA={stepKind === 'm1' ? preuveDefi.docA : step2DefiSrc.docA}
+                  docB={stepKind === 'm1' ? preuveDefi.docB : step2DefiSrc.docB}
+                  reponsesValidees={step1VerifiedAnswers}
+                  reponsesTitre="الإثباتات المصحّحة من الخطوة 1"
+                />
+                <BoutonAideStation
+                  onOuvrirGps={onOuvrirGps}
+                  onOuvrirCarnet={onOuvrirCarnet}
+                  onRappelRegle={() => setIntro(true)}
+                />
+              </div>
             </div>
 
             <span className="inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-black text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300">
@@ -481,6 +516,22 @@ export default function ModuleStyloRouge({
                   </button>
                 )}
               </>
+            )}
+
+            {!modeBanque && stepIdx === 1 && (
+              <button
+                type="button"
+                data-testid="stylo-step2-dossier-banner"
+                onClick={() => {
+                  sonClic();
+                  setDossierTab('docs');
+                  setDossierOpen(true);
+                }}
+                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-black text-[var(--studio-ink)] dark:border-sky-400/35 dark:bg-sky-500/15"
+              >
+                <span>📎 افتح ملفّ التمرين (الوثيقة + إجابات الخطوة 1)</span>
+                <span aria-hidden="true">←</span>
+              </button>
             )}
 
             {stepKind === 'm2' && (

@@ -1,8 +1,8 @@
 // src/components/methodologie/EtapeTexteScientifique.tsx
-// الخطوة 2 من 2 — «حوّل المخطّط إلى نصّ علمي 5/5» (3.00 ن):
+// الخطوة 2 من 2 — «حوّل المخطّط إلى نصّ علمي 5/5» (2.50 ن):
 //   - زرّ مطويّ «👁️ راجع المخطّط الذي بنيتَه» لعرض مخطّط الخطوة 1 للقراءة فقط
-//   - ① المقدّمة والمشكل العلمي (+1.00 ن) · ② العرض (فقرتان مطابقتان لمساري المخطّط) · ③ الخاتمة (+2.00 ن)
-//   - صفر لون أخضر أو أحمر قبل «تحقّق»؛ بعد التحقّق: أشعّة X للعلامات (+1.00 / +0.50) + نموذج 5/5 كامل
+//   - ① المقدّمة والمشكل العلمي (+0.50 ن) · ② العرض (فقرتان مطابقتان لمساري المخطّط) · ③ الخاتمة (+2.00 ن)
+//   - صفر لون أخضر أو أحمر قبل «تحقّق»؛ بعد التحقّق: أشعّة X للعلامات (+0.50 / +0.50) + نموذج 5/5 كامل
 
 import { useMemo, useState } from 'react';
 import { BdiLtr, ScientificText } from '../BdiLtr';
@@ -197,7 +197,7 @@ export default function EtapeTexteScientifique({
         <ScientificText text={defi.texte.consigneCourte} />
       </p>
 
-      {/* ① المقدّمة والمشكل العلمي (1.00 ن) */}
+      {/* ① المقدّمة والمشكل العلمي (0.50 ن) */}
       <section className="studio-card space-y-2 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-black text-sky-700 dark:text-sky-300">① المقدّمة والمشكل العلمي</p>
@@ -209,11 +209,11 @@ export default function EtapeTexteScientifique({
                   : 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
               }`}
             >
-              <BdiLtr>{resultat.problemeOk ? '+1.00' : '0.00'}</BdiLtr> ن
+              <BdiLtr>{resultat.problemeOk ? '+0.50' : '0.00'}</BdiLtr> ن
             </span>
           ) : (
             <span className="text-[10.5px] font-bold text-[var(--studio-ink-muted)]">
-              <BdiLtr>1.00</BdiLtr> ن
+              <BdiLtr>0.50</BdiLtr> ن
             </span>
           )}
         </div>
@@ -351,7 +351,7 @@ export default function EtapeTexteScientifique({
                   {resultat.problemeOk ? '✓ المشكل العلمي الدقيق' : '✗ المشكل العلمي'}
                 </span>
                 <span className="shrink-0 font-extrabold">
-                  <BdiLtr>{resultat.problemeOk ? '+1.00' : '0.00'}</BdiLtr> ن
+                  <BdiLtr>{resultat.problemeOk ? '+0.50' : '0.00'}</BdiLtr> ن
                 </span>
               </div>
               {!resultat.problemeOk && (

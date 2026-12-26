@@ -1188,7 +1188,6 @@ export const VISUELS_PREUVE_DOC: Readonly<Record<string, DocumentSvtSpec>> = {
         ],
       },
     ],
-    noteBasAr: 'تبقى الريبوزومات البكتيرية سليمة وقادرة على قراءة ARNm إذا أُضيف جاهزًا.',
   },
 
   'pd-u2-hbs': {
@@ -1450,4 +1449,227 @@ export const VISUELS_PREUVE_DOC: Readonly<Record<string, DocumentSvtSpec>> = {
 
 export function getVisuelPreuveDoc(defiId: string): DocumentSvtSpec | undefined {
   return VISUELS_PREUVE_DOC[defiId];
+}
+
+/** الوثائق العلمية البصرية الثانية (الشكل ب · 11/11) المطابقة حرفيًا لمعطيات docB في DEFIS_PREUVE_DOC. */
+export const VISUELS_PREUVE_DOC_B: Readonly<Record<string, DocumentSvtSpec>> = {
+  'pd-u1-rifampicine': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): معطيات البنية الجزيئية لتوضّع الريفامبيسين',
+    colonnes: ['العنصر الجزيئي', 'الملاحظة البنيوية بوجود الريفامبيسين'],
+    lignes: [
+      {
+        enteteAr: 'موقع التثبّت',
+        cellules: ['إنزيم ARN بوليميراز البكتيري', 'يتثبّت داخل القناة الداخلية للإنزيم'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'سلسلة ARNm',
+        cellules: ['مرحلة الاستطالة', 'منع استطالة سلسلة ARNm الناتجة'],
+      },
+      {
+        enteteAr: 'الريبوزومات',
+        cellules: ['الترجمة عند إضافة ARNm جاهز', 'تبقى سليمة وقادرة على قراءة ARNm'],
+      },
+    ],
+  },
+
+  'pd-u2-hbs': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): مقارنة المظهر الخلوي للكريات الحمراء',
+    colonnes: ['كريات حمراء سليمة', 'كريات حاملة للألياف الصلبة'],
+    lignes: [
+      {
+        enteteAr: 'الشكل الخلوي',
+        cellules: ['قرصي مقعّر الوجهين', 'منجلي صلب'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'المرور عبر الشعيرات',
+        cellules: ['يسهّل مرورها في الشعيرات الدقيقة', 'يسبّب انسداد الشعيرات الدموية'],
+      },
+    ],
+  },
+
+  'pd-u3-inhibiteur': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): معطيات النموذج الجزيئي للإنزيم مع المركّب (X)',
+    colonnes: ['الخاصّية البنيوية', 'الملاحظة'],
+    lignes: [
+      {
+        enteteAr: 'المقارنة الفراغية',
+        cellules: ['المركّب (X) والركيزة', 'تماثل فراغي جزئي بينهما'],
+      },
+      {
+        enteteAr: 'موقع التثبّت',
+        cellules: ['التجويف داخل الموقع الفعّال', 'يتثبّتان بالتناوب داخل نفس التجويف'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'بنية الإنزيم',
+        cellules: ['السلامة الفراغية', 'دون إحداث تخريب للبنية'],
+      },
+    ],
+  },
+
+  'pd-u4-pd1': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): التفاعلات الغشائية بين الخلية السرطانية وLTc',
+    colonnes: ['في غياب Anti-PD1', 'بوجود الجسم المضاد Anti-PD1'],
+    lignes: [
+      {
+        enteteAr: 'المستقبل PD-1 على LTc',
+        cellules: ['يرتبط ببروتين PD-L1 الورمي', 'يُحجَب بواسطة Anti-PD1'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'إشارة إفراز البرفورين',
+        cellules: ['إرسال إشارة مثبّطة للإفراز', 'منع ارتباط PD-L1 بـ PD-1'],
+      },
+    ],
+  },
+
+  'pd-u5-gaba': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): فحص القنوات الشاردية عند تثبّت GABA',
+    colonnes: ['العنصر الغشائي', 'الحالة الملاحَظة'],
+    lignes: [
+      {
+        enteteAr: 'مستقبل GABA',
+        cellules: ['تثبّت GABA على مستقبله الغشائي', 'فتح قنوات شاردية نوعية'],
+      },
+      {
+        enteteAr: 'حركة شوارد Cl⁻',
+        cellules: ['نحو الهيولى بعد المشبكية', 'تسمح بمرور شوارد Cl⁻ وفق تدرّج تركيزها'],
+        accent: 'alerte',
+      },
+    ],
+  },
+
+  'pd-u6-dcmu': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): التحليل البنيوي لموقع تأثير مبيد DCMU',
+    colonnes: ['العنصر', 'التغيّر الملاحَظ بوجود DCMU'],
+    lignes: [
+      {
+        enteteAr: 'موقع QB في PSII',
+        cellules: ['موضع البلاستوكينون QB', 'يتوضّع DCMU مكانه'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'انتقال الإلكترونات',
+        cellules: ['نحو السلسلة التركيبية', 'ينقطع انتقال الإلكترونات'],
+      },
+      {
+        enteteAr: 'تألّق اليخضور',
+        cellules: ['الشدّة الضوئية المنبعثة', 'يزداد تألّق اليخضور'],
+      },
+    ],
+  },
+
+  'pd-u7-cyanure': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): موقع ارتباط السيانور في الغشاء الداخلي للميتوكوندري',
+    colonnes: ['الآلية الغشائية', 'الأثر الملاحَظ بوجود السيانور'],
+    lignes: [
+      {
+        enteteAr: 'المعقّد الرابع',
+        cellules: ['موقع الارتباط', 'يرتبط السيانور بالمعقّد الرابع'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'الإلكترونات نحو O₂',
+        cellules: ['المستقبل النهائي O₂', 'يُمنَع تسليم الإلكترونات إليه'],
+      },
+      {
+        enteteAr: 'ضخّ البروتونات H⁺',
+        cellules: ['نحو الفراغ بين الغشائين', 'يتوقّف ضخّ البروتونات H⁺'],
+      },
+    ],
+  },
+
+  'pd-u8-bilan-energetique': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): استجابة الخلية العضلية أثناء مجهود مكثّف',
+    colonnes: ['المؤشّر العضلي', 'الحالة أثناء المجهود المكثّف'],
+    lignes: [
+      {
+        enteteAr: 'إمداد O₂',
+        cellules: ['استهلاك متسارع للـ O₂', 'يظهر عجز مؤقت في إمداده'],
+      },
+      {
+        enteteAr: 'مصدر ATP الإضافي',
+        cellules: ['التخمّر اللبني', 'مصدر إضافي سريع للـ ATP'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'النشاط العضلي',
+        cellules: ['التقلّص العضلي', 'ضمان استمرار التقلّص العضلي'],
+      },
+    ],
+  },
+
+  'pd-u9-dorsale': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): تسجيل الحقل المغناطيسي عند تبرّد الماغما البازلتية',
+    colonnes: ['المرحلة الجيولوجية', 'الأثر المسجَّل في الصخر البازلتي'],
+    lignes: [
+      {
+        enteteAr: 'تحت نقطة كوري',
+        cellules: ['تبرّد الماغما البازلتية', 'تكتسب المعادن اتجاه الحقل السائد وقتها'],
+      },
+      {
+        enteteAr: 'كلّ انقلاب قطبي',
+        cellules: ['تتابع الانقلابات الأرضية', 'يُسجَّل كشريط جديد يتباعد نحو الجانبين'],
+        accent: 'alerte',
+      },
+    ],
+  },
+
+  'pd-u10-gutenberg': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة (ب): أوساط انتشار الموجتين الزلزاليتين P وS',
+    colonnes: ['الموجات P', 'الموجات S'],
+    lignes: [
+      {
+        enteteAr: 'الأوساط الصلبة',
+        cellules: ['تنتشر', 'تنتشر'],
+      },
+      {
+        enteteAr: 'الأوساط السائلة',
+        cellules: ['تنتشر', 'تُمتَصّ ولا تنتشر'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'الأوساط الغازية',
+        cellules: ['تنتشر', 'لا تنتشر'],
+      },
+    ],
+  },
+
+  'pd-u11-ophiolite': {
+    kind: 'barres',
+    titreAr: 'الوثيقة (ب): عمق انقطاع Moho تحت السلسلة والسهول المجاورة',
+    uniteAr: 'km',
+    maxY: 80,
+    groupes: [
+      {
+        labelAr: 'تحت السلسلة الجبلية',
+        barres: [
+          { labelAr: 'عمق Moho', valeur: 70, valeurAffichee: '70 km', couleur: 'bleu' },
+        ],
+      },
+      {
+        labelAr: 'تحت السهول المجاورة',
+        barres: [
+          { labelAr: 'عمق Moho', valeur: 30, valeurAffichee: '30 km', couleur: 'emeraude' },
+        ],
+      },
+    ],
+    noteBasAr: 'تعكس القيمة تحت السلسلة جذرًا قشريًا سميكًا.',
+  },
+};
+
+export function getVisuelPreuveDocB(defiId: string): DocumentSvtSpec | undefined {
+  return VISUELS_PREUVE_DOC_B[defiId];
 }

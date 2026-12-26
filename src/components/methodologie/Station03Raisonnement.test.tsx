@@ -10,6 +10,9 @@ import { DEFIS_PREUVE_DOC } from '../../data/methodologie/preuveDocDefis';
 import {
   buildCorrecteurFromEnquete,
   buildEquationRaisonnement,
+  evaluerPreuveDoc,
+  splitDocIntoClauses,
+  type ReponsePreuveDocInput,
 } from './raisonnementEngine';
 import { CLE_ERROR_LOG } from '../../utils/errorLog';
 
@@ -47,8 +50,37 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-describe('Station 03 — Path B (1 histoire · 2 étapes · multi-mots sans auto-saut)', () => {
-  it('enchaîne Step 1 (multi-mots sans auto-saut) → Step 2 M2 sur le MÊME probleme sans revanche forcée', () => {
+describe('Station 03 — Path B (1 histoire · 2 étapes · clauses cliquables 1 tap + Dossier)', () => {
+  it('splitDocIntoClauses protège les décimaux et 33/33 affirmations DEFIS_PREUVE_DOC sont résolubles en 1 tap', () => {
+    const sample = splitDocIntoClauses('تبلغ الكثافة 13.7 و 8.1 و.إ. بينما تهبط إلى 2.7 في المرحلة الثانية.');
+    expect(sample.some((c) => c.text.includes('13.7'))).toBe(true);
+    expect(sample.some((c) => c.text.includes('8.1'))).toBe(true);
+    expect(sample.some((c) => c.text.includes('2.7'))).toBe(true);
+
+    expect(DEFIS_PREUVE_DOC).toHaveLength(11);
+    for (const pd of DEFIS_PREUVE_DOC) {
+      const clausesA = splitDocIntoClauses(pd.docA);
+      const clausesB = splitDocIntoClauses(pd.docB);
+      expect(clausesA.length, `${pd.id} docA`).toBeGreaterThanOrEqual(1);
+      expect(clausesB.length, `${pd.id} docB`).toBeGreaterThanOrEqual(1);
+
+      const perfectReps = pd.affirmations.map((aff): ReponsePreuveDocInput => {
+        if (aff.sourceAttendue === 'unproven') return { source: 'unproven' };
+        const pool = aff.sourceAttendue === 'docA' ? clausesA : clausesB;
+        const target = pool.find((c) =>
+          aff.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end),
+        );
+        expect(target, `${pd.id}:${aff.id} aucun segment trouvé`).toBeDefined();
+        return { source: aff.sourceAttendue, wordIndexes: target!.wordIndexes };
+      });
+
+      const res = evaluerPreuveDoc(pd, perfectReps);
+      expect(res.score, `${pd.id} score`).toBe(1.5);
+      expect(res.ok, `${pd.id} ok`).toBe(true);
+    }
+  });
+
+  it('enchaîne Step 1 (clauses cliquables 1-à-1) → Step 2 M2 + DossierExerciceDrawer sur le MÊME probleme', () => {
     const onTerminer = vi.fn();
     monter(
       createElement(ModuleStyloRouge, {
@@ -64,39 +96,36 @@ describe('Station 03 — Path B (1 histoire · 2 étapes · multi-mots sans auto
 
     // Step 1 : الخطوة 1 من 2 · أثبتها من الوثيقة
     expect(document.querySelector('[data-testid="methodo-station-header"]')?.textContent).toContain('الخطوة 1 من 2');
+    expect(document.querySelector('[data-testid="preuve-claim-counter"]')?.textContent).toContain('1 من 3');
     const pd = DEFIS_PREUVE_DOC.find((d) => d.unitId === 'u1')!;
     expect(document.querySelector('[data-testid="preuve-doc-stage"]')?.innerHTML).not.toContain('emerald');
 
-    // Sélection multi-mots sans auto-saut sur l'affirmation ①
-    const aff0 = pd.affirmations[0];
-    if (aff0.sourceAttendue === 'unproven') {
-      click('[data-testid="preuve-unproven-btn"]');
-      expect(document.querySelector('[data-testid="preuve-tab-0"]')?.getAttribute('aria-selected')).toBe('true');
-    } else {
-      const [s0, s1] = aff0.span!;
-      for (let i = s0; i <= Math.min(s1, s0 + 2); i += 1) {
-        click(`[data-testid="preuve-${aff0.sourceAttendue}-word-${i}"]`);
+    const pickClauseFor = (affIdx: 0 | 1 | 2, forceWrong = false) => {
+      const aff = pd.affirmations[affIdx];
+      if (forceWrong) {
+        if (aff.sourceAttendue === 'unproven') click('[data-testid="preuve-docA-clause-0"]');
+        else click('[data-testid="preuve-unproven-btn"]');
+        return;
       }
-      // Toujours sur ① (zéro auto-saut !) + 1 seul badge ① fusionné
-      expect(document.querySelector('[data-testid="preuve-tab-0"]')?.getAttribute('aria-selected')).toBe('true');
-      expect(document.querySelectorAll('[data-testid="preuve-run-badge-0"]')).toHaveLength(1);
-    }
+      if (aff.sourceAttendue === 'unproven') {
+        click('[data-testid="preuve-unproven-btn"]');
+        return;
+      }
+      const clauses = splitDocIntoClauses(aff.sourceAttendue === 'docA' ? pd.docA : pd.docB);
+      const target = clauses.find((c) => aff.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end))!;
+      click(`[data-testid="preuve-${aff.sourceAttendue}-clause-${target.index}"]`);
+    };
+
+    pickClauseFor(0);
+    expect(document.querySelector('[data-testid="preuve-tab-0"]')?.getAttribute('aria-selected')).toBe('true');
+    click('[data-testid="preuve-next-claim-btn"]');
+    expect(document.querySelector('[data-testid="preuve-claim-counter"]')?.textContent).toContain('2 من 3');
 
     // Erreur volontaire sur ② pour vérifier : errorLog avec vrai unitId 'u1', navigation libre vers Step 2
+    pickClauseFor(1, true);
     click('[data-testid="preuve-next-claim-btn"]');
-    const aff1 = pd.affirmations[1];
-    if (aff1.sourceAttendue === 'unproven') {
-      click('[data-testid="preuve-docA-word-0"]');
-    } else {
-      click('[data-testid="preuve-unproven-btn"]');
-    }
-    click('[data-testid="preuve-next-claim-btn"]');
-    const aff2 = pd.affirmations[2];
-    if (aff2.sourceAttendue === 'unproven') {
-      click('[data-testid="preuve-unproven-btn"]');
-    } else {
-      click(`[data-testid="preuve-${aff2.sourceAttendue}-word-${aff2.acceptedWordIndexes![0]}"]`);
-    }
+    expect(document.querySelector('[data-testid="preuve-claim-counter"]')?.textContent).toContain('3 من 3');
+    pickClauseFor(2);
 
     click('[data-testid="stylo-validate-fix-btn"]');
     expect(document.querySelector('[data-testid="preuve-verdict"]')?.textContent).toContain('1.00 / 1.50');
@@ -108,6 +137,10 @@ describe('Station 03 — Path B (1 histoire · 2 étapes · multi-mots sans auto
     click('[data-testid="stylo-next-copy-btn"]');
     expect(document.querySelector('[data-testid="methodo-station-header"]')?.textContent).toContain('الخطوة 2 من 2');
     expect(document.querySelector('[data-testid="stylo-probleme"]')?.textContent).toContain(pd.probleme);
+    // Dossier accessible avec le visuel et les réponses de l'étape 1
+    click('[data-testid="stylo-step2-dossier-banner"]');
+    expect(document.querySelector('[data-testid="dossier-exercice-drawer"]')).not.toBeNull();
+    click('[data-testid="dossier-exercice-close"]');
 
     // M2 sur pd.enquete (même histoire !)
     const eq = buildEquationRaisonnement(pd.enquete);
@@ -135,8 +168,13 @@ describe('Station 03 — Path B (1 histoire · 2 étapes · multi-mots sans auto
     click('[data-testid="stylo-ecran-zero-start-btn"]');
     const pd = DEFIS_PREUVE_DOC.find((d) => d.unitId === 'u1')!;
     pd.affirmations.forEach((aff, i) => {
-      if (aff.sourceAttendue === 'unproven') click('[data-testid="preuve-unproven-btn"]');
-      else click(`[data-testid="preuve-${aff.sourceAttendue}-word-${aff.acceptedWordIndexes![0]}"]`);
+      if (aff.sourceAttendue === 'unproven') {
+        click('[data-testid="preuve-unproven-btn"]');
+      } else {
+        const clauses = splitDocIntoClauses(aff.sourceAttendue === 'docA' ? pd.docA : pd.docB);
+        const target = clauses.find((c) => aff.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end))!;
+        click(`[data-testid="preuve-${aff.sourceAttendue}-clause-${target.index}"]`);
+      }
       if (i < 2) click('[data-testid="preuve-next-claim-btn"]');
     });
     click('[data-testid="stylo-validate-fix-btn"]');

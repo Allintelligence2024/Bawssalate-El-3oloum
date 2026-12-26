@@ -92,16 +92,19 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
     click('[data-testid="poches-validate-btn"]');
     expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('/ 0.75');
     expect(document.querySelector('[data-testid="poches-feedback-ambre"]')).toBeTruthy();
-    expect(document.querySelector('[data-testid="poches-feedback-ambre"]')?.textContent).toContain('جولة الثأر');
+    expect(document.querySelector('[data-testid="poches-feedback-ambre"]')?.textContent).not.toContain('جولة الثأر');
+    expect(document.querySelector('[data-testid="poches-retry-btn"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="poches-continue-btn"]')).toBeTruthy();
     // X-Ray + plan visibles uniquement APRÈS تحقّق
     expect(document.querySelector('[data-testid="poches-xray-btn"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="poches-plan-post"]')?.textContent).toContain('قراءة القيم بالوحدة دون تفسير');
 
-    // Corriger le choix → 0.75/0.75 strict + carte transfert
+    // Corriger le choix → 0.75/0.75 strict + plan unique (sans carte dupliquée)
     click('[data-testid="poches-piege-c1"]');
     click('[data-testid="poches-validate-btn"]');
-    expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('0.75');
-    expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="poches-bareme"]')?.textContent).toContain('0.75 / 0.75');
+    expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeNull();
+    expect(document.querySelector('[data-testid="poches-plan-post"]')?.textContent).toContain('القاعدة الذهبية');
   });
 
   it('Module3Poches : tiroir مساعدة unique, sans perdre l état du défi', () => {

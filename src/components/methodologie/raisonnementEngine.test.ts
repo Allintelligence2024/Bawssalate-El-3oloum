@@ -184,17 +184,23 @@ describe('M1 — PreuveDoc (11/11 DEFIS_PREUVE_DOC u1..u11, geste unique)', () =
     multiReps[idxDocA] = { source: 'docA', wordIndexes: phrase };
     expect(evaluerPreuveDoc(defi, multiReps).ok).toBe(true);
 
-    // too_long (> 6 mots) => rejeté
-    const longReps = [...bonnesReponses];
-    longReps[idxDocA] = { source: 'docA', wordIndexes: [0, 1, 2, 3, 4, 5, 6] };
-    expect(evaluerPreuveDoc(defi, longReps).details[idxDocA].diagnosticAr).toContain('أكثر من 6 كلمات');
-
-    // scattered => rejeté
+    // Sélection d'une longue phrase/clause couvrant la cible => accepté (zéro limite rigide 6 mots)
+    const longValidReps = [...bonnesReponses];
     const coreA = affA.acceptedWordIndexes![0];
-    const farA = coreA + 10 < tokensA.length ? coreA + 10 : Math.max(0, coreA - 10);
-    const scatReps = [...bonnesReponses];
-    scatReps[idxDocA] = { source: 'docA', wordIndexes: [coreA, farA] };
-    expect(evaluerPreuveDoc(defi, scatReps).details[idxDocA].diagnosticAr).toContain('متّصلة');
+    const loValid = Math.max(0, coreA - 3);
+    const hiValid = Math.min(tokensA.length - 1, loValid + 7);
+    const validClause: number[] = [];
+    for (let i = loValid; i <= hiValid; i += 1) validClause.push(i);
+    longValidReps[idxDocA] = { source: 'docA', wordIndexes: validClause };
+    expect(evaluerPreuveDoc(defi, longValidReps).ok).toBe(true);
+
+    // Sélection de 100% du document (> 95%) => rejeté (garde-fou anti-triche)
+    const fullDocReps = [...bonnesReponses];
+    fullDocReps[idxDocA] = {
+      source: 'docA',
+      wordIndexes: Array.from({ length: tokensA.length }, (_, i) => i),
+    };
+    expect(evaluerPreuveDoc(defi, fullDocReps).details[idxDocA].ok).toBe(false);
   });
 
   it('rejette les brouillons invalides dans buildDefiPreuveDoc', () => {

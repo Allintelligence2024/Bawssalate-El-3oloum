@@ -76,7 +76,7 @@ export default function EtapeTriAnalyse({ defi, cartes, reponses, resultat, onRe
               </div>
               {validee && detail && (
                 <p className={`mt-2 text-[11px] font-bold leading-relaxed ${detail.ok ? 'text-[var(--studio-success-ink)]' : 'text-[var(--studio-danger-ink)]'}`}>
-                  <BdiLtr>{detail.ok ? '+0.25 ن' : '0.00 ن'}</BdiLtr> — {carte.whyAr}
+                  <BdiLtr>{detail.ok ? '+0.25' : '0.00'}</BdiLtr> ن — {carte.whyAr}
                 </p>
               )}
             </section>
@@ -87,7 +87,7 @@ export default function EtapeTriAnalyse({ defi, cartes, reponses, resultat, onRe
       {resultat && (
         <section data-testid="squelette-tri-bareme" className="space-y-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3.5 text-xs font-bold text-[var(--studio-ink)]">
           <p className="font-black">علامتك: <BdiLtr>{`${resultat.score.toFixed(2)} / 1.00`}</BdiLtr></p>
-          <p className="text-[11px] text-[var(--studio-ink-muted)]">كل بطاقة مصنّفة صحيحًا = <BdiLtr>0.25 ن</BdiLtr>.</p>
+          <p className="text-[11px] text-[var(--studio-ink-muted)]">كل بطاقة مصنّفة صحيحًا = <BdiLtr>0.25</BdiLtr> ن.</p>
         </section>
       )}
     </div>

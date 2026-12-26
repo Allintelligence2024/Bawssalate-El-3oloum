@@ -336,8 +336,15 @@ export function buildDefiSanad(draft: SanadDraft): DefiSanad {
 }
 
 export const MAX_HIGHLIGHT_WORDS = 6;
+export const SANAD_MAX_RATIO = 0.65;
 export type WordSelectionInput = number | readonly number[] | null | undefined;
 export type SelectionMotsReason = 'empty' | 'too_long' | 'scattered' | 'too_broad' | 'miss' | 'ok';
+
+export interface SelectionMotsOptions {
+  /** وضع النطاق غير المحدود (Station 1): بلا سقف 6 كلمات، فقط مانع غش > maxRatio من النصّ. */
+  unlimitedRange?: boolean;
+  maxRatio?: number;
+}
 
 export interface SelectionMotsResult {
   ok: boolean;
@@ -381,6 +388,7 @@ export function evaluerSelectionMots(
   selectedInput: WordSelectionInput,
   span: readonly [number, number],
   acceptedWordIndexes: readonly number[],
+  options?: SelectionMotsOptions,
 ): SelectionMotsResult {
   const selectedIndexes = normalizeWordSelection(selectedInput);
 
@@ -390,6 +398,35 @@ export function evaluerSelectionMots(
       reason: 'empty',
       selectedIndexes,
       feedbackAr: 'حدّد كلمة أو عبارة من النصّ أولًا.',
+    };
+  }
+
+  if (options?.unlimitedRange) {
+    const ratio = selectedIndexes.length / Math.max(1, tokens.length);
+    const maxRatio = options.maxRatio ?? SANAD_MAX_RATIO;
+    if (ratio > maxRatio) {
+      return {
+        ok: false,
+        reason: 'too_broad',
+        selectedIndexes,
+        feedbackAr: 'حدّدتَ معظم الفقرة — اختر الجملة أو العبارة المفتاحية فقط.',
+      };
+    }
+
+    const acceptedSet = new Set(acceptedWordIndexes);
+    const hitsCore = selectedIndexes.some((idx) => acceptedSet.has(idx));
+    if (!hitsCore) {
+      return {
+        ok: false,
+        reason: 'miss',
+        selectedIndexes,
+      };
+    }
+
+    return {
+      ok: true,
+      reason: 'ok',
+      selectedIndexes,
     };
   }
 
@@ -469,7 +506,9 @@ export function evaluateSanadTap(
   const selected = normalizeWordSelection(wordInput);
   const wordIndex = selected[0] ?? -1;
 
-  const selEval = evaluerSelectionMots(tokens, selected, cle.span, cle.acceptedWordIndexes);
+  const selEval = evaluerSelectionMots(tokens, selected, cle.span, cle.acceptedWordIndexes, {
+    unlimitedRange: true,
+  });
   if (selEval.ok) {
     return {
       status: 'correct',

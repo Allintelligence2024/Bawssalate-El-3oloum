@@ -5,6 +5,8 @@ import { DEFIS_SYNTHESE, getSyntheseByUnit } from '../../data/methodologie/synth
 import {
   SCHEMA_SLOT_IDS,
   TEXTE_BLANK_IDS,
+  TITRE_SLOT_IDS,
+  construireDefiTitreSchema,
   evaluerSchemaBilan,
   evaluerTexteScientifique,
   getShuffledProblemes,
@@ -13,6 +15,7 @@ import {
   parseTemplateSegments,
   type SchemaSlotId,
   type TexteBlankId,
+  type TitreSlotId,
 } from './syntheseEngine';
 
 const FORBIDDEN_PATTERNS: readonly RegExp[] = [
@@ -182,7 +185,54 @@ describe('DEFIS_SYNTHESE — invariants structurels (u1..u11, >= 89 cas)', () =>
 });
 
 describe('syntheseEngine — évaluation ONEC 5.00 / 5.00', () => {
-  it('évalue le schéma (2.00 ن) : parfait, piège, inversion et vide', () => {
+  it('construit un défi titre déterministe (3 blocs + 3 pièges) valide sur 100/100 DEFIS_SYNTHESE', () => {
+    const hasBalanced = (s: string) => {
+      let depth = 0;
+      for (const ch of s) {
+        if (ch === '(') depth += 1;
+        else if (ch === ')') {
+          depth -= 1;
+          if (depth < 0) return false;
+        }
+      }
+      return depth === 0;
+    };
+
+    for (const d of DEFIS_SYNTHESE) {
+      const td = construireDefiTitreSchema(d, DEFIS_SYNTHESE);
+      expect(td.banqueChips, `${d.id} 6 puces`).toHaveLength(6);
+      expect(td.blocsAttendus.t1.length, `${d.id} t1`).toBeGreaterThanOrEqual(10);
+      expect(td.blocsAttendus.t2.length, `${d.id} t2`).toBeGreaterThanOrEqual(6);
+      expect(td.blocsAttendus.t3.length, `${d.id} t3`).toBeGreaterThanOrEqual(6);
+
+      const expectedJoined = `${td.blocsAttendus.t1} ${td.blocsAttendus.t2} ${td.blocsAttendus.t3}`;
+      expect(expectedJoined, `${d.id} titreOfficiel`).toBe(td.titreOfficiel);
+      expect(
+        d.schema.titreScientifique.trim().replace(/[.۔]+$/g, '').trim(),
+        `${d.id} fidélité titre`,
+      ).toBe(expectedJoined);
+
+      const texts = td.banqueChips.map((c) => c.texteAr);
+      expect(new Set(texts).size, `${d.id} 6 puces distinctes`).toBe(6);
+
+      const traps = td.banqueChips.filter((c) => c.estPiege);
+      const trues = td.banqueChips.filter((c) => !c.estPiege);
+      expect(trues).toHaveLength(3);
+      expect(traps).toHaveLength(3);
+      for (const c of td.banqueChips) {
+        expect(hasBalanced(c.texteAr), `${d.id} parenthèses "${c.texteAr}"`).toBe(true);
+      }
+      for (const tr of traps) {
+        expect(tr.feedbackPiegeAr?.trim().length ?? 0, `${d.id} feedback piège`).toBeGreaterThanOrEqual(15);
+      }
+
+      // Déterministe
+      const td2 = construireDefiTitreSchema(d, DEFIS_SYNTHESE);
+      expect(td2.banqueChips.map((c) => c.id)).toEqual(td.banqueChips.map((c) => c.id));
+    }
+  });
+
+  it('évalue le schéma (2.50 ن avec titre) : parfait, piège titre, inversion et vide', () => {
     for (const d of DEFIS_SYNTHESE) {
       const exact = {} as Record<SchemaSlotId, string | null>;
       for (const br of d.schema.branches) {
@@ -190,68 +240,82 @@ describe('syntheseEngine — évaluation ONEC 5.00 / 5.00', () => {
           if (n.kind === 'slot') exact[n.slotId] = n.expectedChipId;
         }
       }
+      const td = construireDefiTitreSchema(d);
+      const exactTitre: Record<TitreSlotId, string | null> = { ...td.expectedChipIds };
 
-      const okRes = evaluerSchemaBilan(d, exact);
+      const okRes = evaluerSchemaBilan(d, exact, exactTitre);
       expect(okRes.ok).toBe(true);
-      expect(okRes.score).toBe(2);
-      expect(okRes.maxScore).toBe(2);
+      expect(okRes.score).toBe(2.5);
+      expect(okRes.maxScore).toBe(2.5);
+      expect(okRes.scoreBoxes).toBe(2);
+      expect(okRes.scoreTitre).toBe(0.5);
+      expect(okRes.titreResultat?.ok).toBe(true);
 
-      // Inversion s1 <-> s2
+      // Piège sur le titre => 2.00 / 2.50
+      const trapTitre = td.banqueChips.find((c) => c.estPiege)!;
+      const badTitreRes = evaluerSchemaBilan(d, exact, { ...exactTitre, t1: trapTitre.id });
+      expect(badTitreRes.ok).toBe(false);
+      expect(badTitreRes.score).toBe(2);
+      expect(badTitreRes.titreResultat?.ok).toBe(false);
+      expect(badTitreRes.titreResultat?.diagnosticAr).toBe(trapTitre.feedbackPiegeAr);
+
+      // Inversion s1 <-> s2 (avec titre juste) => 1.50 / 2.50
       const swapped: Record<SchemaSlotId, string | null> = {
         ...exact,
         s1: exact.s2,
         s2: exact.s1,
       };
-      const swapRes = evaluerSchemaBilan(d, swapped);
+      const swapRes = evaluerSchemaBilan(d, swapped, exactTitre);
       expect(swapRes.ok).toBe(false);
-      expect(swapRes.score).toBe(1);
+      expect(swapRes.score).toBe(1.5);
       expect(swapRes.details[0].diagnosticAr).toContain('موضع آخر');
 
-      // Piège en s1
+      // Piège en s1 (avec titre juste) => 2.00 / 2.50
       const trap = d.schema.banqueEtiquettes.find((e) => e.estPiege)!;
-      const trapRes = evaluerSchemaBilan(d, { ...exact, s1: trap.id });
+      const trapRes = evaluerSchemaBilan(d, { ...exact, s1: trap.id }, exactTitre);
       expect(trapRes.ok).toBe(false);
-      expect(trapRes.score).toBe(1.5);
+      expect(trapRes.score).toBe(2);
       expect(trapRes.details[0].diagnosticAr).toBe(trap.feedbackPiegeAr);
 
       // Vide
-      const emptyRes = evaluerSchemaBilan(d, { s1: null, s2: null, s3: null, s4: null });
+      const emptyRes = evaluerSchemaBilan(d, { s1: null, s2: null, s3: null, s4: null }, { t1: null, t2: null, t3: null });
       expect(emptyRes.score).toBe(0);
+      expect(TITRE_SLOT_IDS).toHaveLength(3);
     }
   });
 
-  it('évalue le texte scientifique (3.00 ن) : parfait, mauvais problème, piège et inversion', () => {
+  it('évalue le texte scientifique (2.50 ن) : parfait, mauvais problème, piège et inversion', () => {
     for (const d of DEFIS_SYNTHESE) {
       const sp = getShuffledProblemes(d);
       const exact: Record<TexteBlankId, string | null> = { ...d.texte.expectedBlanks };
 
       const okRes = evaluerTexteScientifique(d, sp.correctIndex, exact);
       expect(okRes.ok).toBe(true);
-      expect(okRes.score).toBe(3);
-      expect(okRes.maxScore).toBe(3);
+      expect(okRes.score).toBe(2.5);
+      expect(okRes.maxScore).toBe(2.5);
       expect(okRes.texteCompletModele.introduction).toContain(sp.options[sp.correctIndex]);
 
-      // Mauvais problème => 2.00 / 3.00
+      // Mauvais problème => 2.00 / 2.50
       const wrongProbIdx = (sp.correctIndex + 1) % 3;
       const wpRes = evaluerTexteScientifique(d, wrongProbIdx, exact);
       expect(wpRes.ok).toBe(false);
       expect(wpRes.problemeOk).toBe(false);
       expect(wpRes.score).toBe(2);
 
-      // Piège en t1 => 2.50 / 3.00
+      // Piège en t1 => 2.00 / 2.50
       const trap = d.texte.banqueMots.find((e) => e.estPiege)!;
       const trapRes = evaluerTexteScientifique(d, sp.correctIndex, { ...exact, t1: trap.id });
       expect(trapRes.ok).toBe(false);
-      expect(trapRes.score).toBe(2.5);
+      expect(trapRes.score).toBe(2);
       expect(trapRes.detailsBlanks[0].diagnosticAr).toBe(trap.feedbackPiegeAr);
 
-      // Inversion t1 <-> t2 => 2.00 / 3.00
+      // Inversion t1 <-> t2 => 1.50 / 2.50
       const swapRes = evaluerTexteScientifique(d, sp.correctIndex, {
         ...exact,
         t1: exact.t2,
         t2: exact.t1,
       });
-      expect(swapRes.score).toBe(2);
+      expect(swapRes.score).toBe(1.5);
       expect(swapRes.detailsBlanks[0].diagnosticAr).toContain('فراغًا آخر');
     }
   });

@@ -33,7 +33,7 @@ import {
   statutStationHonnnete,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauRevanche, BoutonAideStation, CarteTransfert } from './MethodoFeedback';
+import { BandeauRevanche, BoutonAideStation } from './MethodoFeedback';
 import { recordMistake } from '../../utils/errorSrs';
 import {
   appliquerRotationResult,
@@ -189,10 +189,7 @@ export default function Module3Poches({
       .filter((x): x is string => Boolean(x));
   }, [resultat, spec]);
 
-  const apercu = useMemo(
-    () => (lignesPlanPostValide.length > 0 ? lignesPlanPostValide.join(' ') : ''),
-    [lignesPlanPostValide],
-  );
+  const estSoumis = validee || (item.kind === 'consigne' && resultat !== null);
 
   function computeSessionPct(pts: number): number {
     if (totalMaxDefis <= 0) return 0;
@@ -406,14 +403,6 @@ export default function Module3Poches({
       resetDefi();
       return;
     }
-    if (revanche.file.length > 0) {
-      const ni = sessionItems.findIndex((d) => d.id === revanche.file[0]);
-      if (ni >= 0) setIndex(ni);
-      setPhase('revanche');
-      setEssaisRates(0);
-      resetDefi();
-      return;
-    }
     sonApplaudissement();
     cloreErreursSiStationReussie('poches', scorePct);
     setTermine(true);
@@ -483,23 +472,15 @@ export default function Module3Poches({
     );
   }
 
-  // زرّ إجراءات سفلي وحيد (لا زرّين متنافسين أبدًا)
-  const footer = validee ? (
+  // زرّ إجراءات سفلي وحيد (لا زرّين متنافسين أبدًا — صفر revanche forcée)
+  const footer = estSoumis ? (
     <button
       type="button"
       data-testid="poches-continue-btn"
       onClick={suivant}
       className="studio-cta-primary w-full px-4 text-sm"
     >
-      <span>
-        {enRevanche
-          ? 'التالي في جولة الثأر'
-          : index < totalCount - 1
-            ? 'التالي'
-            : revanche.file.length > 0
-              ? 'ابدأ جولة الثأر'
-              : 'إنهاء المحطّة'}
-      </span>
+      <span>{index < totalCount - 1 ? 'التالي' : 'إنهاء المحطّة'}</span>
       <span aria-hidden="true">←</span>
     </button>
   ) : item.kind === 'sanad' ? (
@@ -636,7 +617,7 @@ export default function Module3Poches({
                     <div
                       dir="rtl"
                       data-testid="poches-consigne-continue"
-                      className="rounded-lg bg-white px-3 py-3 dark:bg-slate-900"
+                      className="rounded-lg bg-white px-3 py-3 dark:border dark:border-emerald-800/50 dark:bg-[#122A23]"
                     >
                       <p className="font-naskh text-[15px] leading-[2] text-[var(--studio-ink)]">
                         {tokens.map((tok, ti) => {
@@ -754,7 +735,7 @@ export default function Module3Poches({
                   <div
                     dir="rtl"
                     data-testid="poches-consigne-verdict"
-                    className="rounded-lg bg-white px-3 py-3 dark:bg-slate-900"
+                    className="rounded-lg bg-white px-3 py-3 dark:border dark:border-emerald-800/50 dark:bg-[#122A23]"
                   >
                     <p className="font-naskh text-[15px] leading-[2] text-[var(--studio-ink)]">
                       {tokens.map((tok, ti) => {
@@ -801,44 +782,48 @@ export default function Module3Poches({
                   >
                     {resultat.strict ? (
                       <>
-                        <p className="font-black">سلم التنقيط الصارم · 0.25 ن</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-black">سلم التنقيط الصارم</p>
+                          <p className="font-black">
+                            <BdiLtr>{`${fmtStrict(resultat.strict.scoreTotal)} / ${fmtStrict(resultat.strict.maxTotal)}`}</BdiLtr> ن
+                          </p>
+                        </div>
                         {spec.requiredGroups.map((g) => {
                           const okG = resultat.strict!.groupesValides.includes(g.id);
                           return (
                             <p key={g.id}>
                               {okG ? '✓' : '✗'} «{g.labelAr}»{okG ? '' : ' (منسيّ)'}:{' '}
-                              <BdiLtr>{`${okG ? '+' : ''}${fmtStrict(okG ? 0.25 : 0)} ن`}</BdiLtr>
+                              <BdiLtr>{`${okG ? '+' : ''}${fmtStrict(okG ? 0.25 : 0)}`}</BdiLtr> ن
                             </p>
                           );
                         })}
                         {resultat.strict.noiseTokenIds.length > 0 && (
                           <p>
                             ✗ كلمات زائدة («{resultat.strict.noiseTokenIds.join('»، «')}»):{' '}
-                            <BdiLtr>{`−${fmtStrict(resultat.strict.noiseTokenIds.length * 0.25)} ن`}</BdiLtr>
+                            <BdiLtr>{`−${fmtStrict(resultat.strict.noiseTokenIds.length * 0.25)}`}</BdiLtr> ن
                           </p>
                         )}
                         <p>
                           {resultat.strict.scoreEtape2 > 0 ? '✓' : '✗'} كشف فخّ الورقة:{' '}
-                          <BdiLtr>{`${resultat.strict.scoreEtape2 > 0 ? '+' : ''}${fmtStrict(resultat.strict.scoreEtape2)} ن`}</BdiLtr>
+                          <BdiLtr>{`${resultat.strict.scoreEtape2 > 0 ? '+' : ''}${fmtStrict(resultat.strict.scoreEtape2)}`}</BdiLtr> ن
                         </p>
                         {resultat.strict.noiseTokenIds.length > 0 && (
                           <p className="text-[var(--studio-ink-muted)]">
                             سطّرتَ كلمات سياق لا تغيّر طريقة الجواب — القلم الفسفوري للأفعال والقيود فقط.
                           </p>
                         )}
-                        <p className="font-black">
-                          النقطة المستحقّة: <BdiLtr>{`${fmtStrict(resultat.strict.scoreTotal)} ن`}</BdiLtr> /{' '}
-                          <BdiLtr>{`${fmtStrict(resultat.strict.maxTotal)} ن`}</BdiLtr>
-                        </p>
                         {lignesPlanPostValide.length > 0 && (
                           <div
                             data-testid="poches-plan-post"
-                            className="mt-2 rounded-xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-2.5"
+                            className="mt-2 space-y-1 rounded-xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-2.5 dark:border-emerald-800/60 dark:bg-[#122A23]"
                           >
                             <p className="font-black">✍️ خطّة ورقتك في الباك</p>
                             {lignesPlanPostValide.map((l, i) => (
                               <p key={l}>{`${i + 1}) ${l}`}</p>
                             ))}
+                            <p className="pt-1 text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
+                              القاعدة الذهبية: {REGLE_OR_FIN}
+                            </p>
                           </div>
                         )}
                       </>
@@ -849,7 +834,7 @@ export default function Module3Poches({
                         </p>
                         {resultat.details.map((d) => (
                           <p key={d.etape}>
-                            {d.etape} (<BdiLtr>{`+${d.points.toFixed(2)} ن`}</BdiLtr>): {d.message}
+                            {d.etape} (<BdiLtr>{`+${d.points.toFixed(2)}`}</BdiLtr> ن): {d.message}
                           </p>
                         ))}
                       </>
@@ -876,25 +861,18 @@ export default function Module3Poches({
                       <p>زدتَ تسطير «{resultat.decoratifs.join('، ')}» وهو ليس خطوة مطلوبة.</p>
                     )}
                     <p>{item.defi.feedbackPiege}</p>
-                    <p className="font-black">🔥 جولة الثأر — صحّح اللي فاتك في جولة قصيرة بعد هذه المحطّة.</p>
+                    <button
+                      type="button"
+                      data-testid="poches-retry-btn"
+                      onClick={() => {
+                        sonClic();
+                        resetDefi();
+                      }}
+                      className="studio-btn-quiet mt-1 min-h-[40px] w-full px-3 text-xs font-extrabold"
+                    >
+                      أعد المحاولة (اختياري)
+                    </button>
                   </div>
-                )}
-
-                {validee && (
-                  <CarteTransfert
-                    titre="✍️ هكذا تضمن فهم التعليمة في 30 ثانية"
-                    copie={apercu.replace(/^✍️ خطّة ورقتك في الباك: /, '')}
-                    regleOr={REGLE_OR_FIN}
-                    action={
-                      <p className="font-extrabold text-[var(--studio-success-ink)]">
-                        ✓{' '}
-                        <BdiLtr>
-                          {`${pointsActuel.toFixed(2)} / ${(resultat?.maxScore ?? resultat?.strict?.maxTotal ?? 2).toFixed(2)}`}
-                        </BdiLtr>{' '}
-                        ن
-                      </p>
-                    }
-                  />
                 )}
 
                 {resultat && (

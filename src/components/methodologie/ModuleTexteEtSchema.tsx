@@ -1,5 +1,5 @@
 // Station 04 — المخطّط التحصيلي ⇄ النصّ العلمي 5/5 (Path B : 1 sujet · 2 étapes · 3 min)
-//   - Parcours standard (!customDefis?.length) : Étape 1 = EtapeSchemaBilan (2.00 ن) → Étape 2 = EtapeTexteScientifique (3.00 ن) = 5.00 ن
+//   - Parcours standard (!customDefis?.length) : Étape 1 = EtapeSchemaBilan (2.00 + 0.50 titre = 2.50 ن) → Étape 2 = EtapeTexteScientifique (2.50 ن) = 5.00 ن
 //   - Mode banque (customDefis?.length) : conserve le moteur existant DefiTexteSchemaV2 (avec vrai unitId corrigé)
 //   - Zéro revanche forcée bloquante : erreur journalisée discrètement dans errorSrs + errorLog, navigation toujours libre
 import { useMemo, useState } from 'react';
@@ -53,9 +53,11 @@ import {
   type ResultatTexteScientifique,
   type SchemaSlotId,
   type TexteBlankId,
+  type TitreSlotId,
 } from './syntheseEngine';
 import EtapeSchemaBilan from './EtapeSchemaBilan';
 import EtapeTexteScientifique from './EtapeTexteScientifique';
+import DossierExerciceDrawer from './DossierExerciceDrawer';
 
 export interface ModuleTexteEtSchemaProps {
   onQuitter: () => void;
@@ -76,6 +78,12 @@ const EMPTY_SCHEMA_SLOTS: Record<SchemaSlotId, string | null> = {
   s2: null,
   s3: null,
   s4: null,
+};
+
+const EMPTY_TITRE_SLOTS: Record<TitreSlotId, string | null> = {
+  t1: null,
+  t2: null,
+  t3: null,
 };
 
 const EMPTY_TEXTE_BLANKS: Record<TexteBlankId, string | null> = {
@@ -124,6 +132,8 @@ function SynthesePathB({
   const [step, setStep] = useState<1 | 2>(1);
   const [schemaPlacements, setSchemaPlacements] =
     useState<Record<SchemaSlotId, string | null>>(EMPTY_SCHEMA_SLOTS);
+  const [titrePlacements, setTitrePlacements] =
+    useState<Record<TitreSlotId, string | null>>(EMPTY_TITRE_SLOTS);
   const [schemaRes, setSchemaRes] = useState<ResultatSchemaBilan | null>(null);
 
   const [problemeIdx, setProblemeIdx] = useState<number | null>(null);
@@ -135,6 +145,16 @@ function SynthesePathB({
   const [pointsSession, setPointsSession] = useState(0);
   const [hadError, setHadError] = useState(false);
   const [termine, setTermine] = useState(false);
+
+  const correctedSchemaPlacements = useMemo(() => {
+    const out: Record<SchemaSlotId, string | null> = { s1: null, s2: null, s3: null, s4: null };
+    for (const br of defi.schema.branches) {
+      for (const n of br.noeuds) {
+        if (n.kind === 'slot') out[n.slotId] = n.expectedChipId;
+      }
+    }
+    return out;
+  }, [defi]);
 
   function logErreur(suffix: string, titre: string, detail: string) {
     enregistrerErreurMethodo({
@@ -164,7 +184,7 @@ function SynthesePathB({
 
   function validerStep1() {
     if (validee) return;
-    const res = evaluerSchemaBilan(defi, schemaPlacements);
+    const res = evaluerSchemaBilan(defi, schemaPlacements, titrePlacements);
     setSchemaRes(res);
     setValidee(true);
     setPointsSession((p) => Number((p + res.score).toFixed(2)));
@@ -172,16 +192,18 @@ function SynthesePathB({
       sonJuste();
       trackBetaEvent(
         'station_step_result',
-        { stationId: 'texte_schema', challengeId: `${defi.id}:schema`, score: res.score, maxScore: 2, passedFirstTry: true, wentToRevenge: false, durationSec: 0 },
+        { stationId: 'texte_schema', challengeId: `${defi.id}:schema`, score: res.score, maxScore: 2.5, passedFirstTry: true, wentToRevenge: false, durationSec: 0 },
         'texte_schema',
       );
     } else {
       sonFaux();
       setHadError(true);
+      const errParts = res.details.filter((d) => !d.ok).map((d) => d.diagnosticAr);
+      if (res.titreResultat && !res.titreResultat.ok) errParts.push(res.titreResultat.diagnosticAr);
       logErreur(
         'schema',
         `مخطّط تحصيلي ناقص (${defi.uniteLabel})`,
-        res.details.filter((d) => !d.ok).map((d) => d.diagnosticAr).join(' '),
+        errParts.join(' '),
       );
     }
   }
@@ -208,7 +230,7 @@ function SynthesePathB({
       sonJuste();
       trackBetaEvent(
         'station_step_result',
-        { stationId: 'texte_schema', challengeId: `${defi.id}:texte`, score: res.score, maxScore: 3, passedFirstTry: true, wentToRevenge: false, durationSec: 0 },
+        { stationId: 'texte_schema', challengeId: `${defi.id}:texte`, score: res.score, maxScore: 2.5, passedFirstTry: true, wentToRevenge: false, durationSec: 0 },
         'texte_schema',
       );
     } else {
@@ -285,7 +307,9 @@ function SynthesePathB({
     );
   }
 
-  const schemaReady = Object.values(schemaPlacements).every((v) => v !== null);
+  const schemaReady =
+    Object.values(schemaPlacements).every((v) => v !== null) &&
+    Object.values(titrePlacements).every((v) => v !== null);
   const texteReady = problemeIdx !== null && Object.values(textePlacements).every((v) => v !== null);
 
   const footer = validee ? (
@@ -357,11 +381,36 @@ function SynthesePathB({
               <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
                 {step === 1 ? 'الخطوة 1 من 2 · المخطّط التحصيلي' : 'الخطوة 2 من 2 · النصّ العلمي 5/5'}
               </p>
-              <BoutonAideStation
-                onOuvrirGps={onOuvrirGps}
-                onOuvrirCarnet={onOuvrirCarnet}
-                onRappelRegle={() => setIntro(true)}
-              />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <DossierExerciceDrawer
+                  defaultTab={step === 2 ? 'docs' : 'sanad'}
+                  hasBadge={step === 2}
+                  sanadText={`${defi.texte.introDebut}\n${defi.texte.consigneCourte}`}
+                  customVisualTitle={step === 2 ? `المخطّط التصحيحي الرسمي (${defi.schema.titreScientifique})` : undefined}
+                  customVisualNode={
+                    step === 2 ? (
+                      <EtapeSchemaBilan
+                        defi={defi}
+                        placements={correctedSchemaPlacements}
+                        onChangePlacements={() => {}}
+                        resultat={null}
+                        readOnly
+                      />
+                    ) : undefined
+                  }
+                  reponsesValidees={
+                    step === 2
+                      ? [{ titre: 'العنوان العلمي للمخطّط', texte: defi.schema.titreScientifique }]
+                      : []
+                  }
+                  reponsesTitre="مرجع الخطوة 1 الرسمي"
+                />
+                <BoutonAideStation
+                  onOuvrirGps={onOuvrirGps}
+                  onOuvrirCarnet={onOuvrirCarnet}
+                  onRappelRegle={() => setIntro(true)}
+                />
+              </div>
             </div>
 
             <span className="inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-black text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300">
@@ -374,6 +423,8 @@ function SynthesePathB({
                   defi={defi}
                   placements={schemaPlacements}
                   onChangePlacements={setSchemaPlacements}
+                  titrePlacements={titrePlacements}
+                  onChangeTitrePlacements={setTitrePlacements}
                   resultat={schemaRes}
                 />
                 {validee && schemaRes && !schemaRes.ok && (

@@ -1,6 +1,6 @@
 // src/components/methodologie/EtapeLectureSanad.tsx
-// واجهة تفاعلية «اقرأ السند بعين متفوّق» (Path B — تظليل عبارات 1 إلى 6 كلمات متّصلة):
-// - تظليل مستمرّ موحّد مع شارة واحدة فقط في بداية العبارة (لا تكرار للرقم على كل كلمة)
+// واجهة تفاعلية «اقرأ السند بعين متفوّق» (تحديد نطاق متّصل بنقرتين — بلا سقف 6 كلمات):
+// - النقرة 1 = بداية النطاق · النقرة 2 = نهاية النطاق ← شريط واحد متّصل مضمون
 // - لا قفز تلقائي بين ① → ② → ③ (التلميذ يتنقّل بالضغط أو بزرّ «التالي ←»)
 // - صفر لون أخضر أو أحمر قبل «تحقّق»، ثمّ كشف أشعّة X وتنقيط ONEC بالـ 0.25 ن
 
@@ -9,7 +9,6 @@ import { BdiLtr, ScientificText } from '../BdiLtr';
 import { sonClic } from '../../utils/son';
 import {
   CLE_SANAD_ORDER,
-  MAX_HIGHLIGHT_WORDS,
   buildSanadXRaySegments,
   evaluerLectureSanad as evaluerLectureSanadEngine,
   normalizeWordSelection,
@@ -139,8 +138,8 @@ export default function EtapeLectureSanad({
   onStandaloneValidate,
 }: EtapeLectureSanadProps) {
   const [activeLens, setActiveLens] = useState<CleSanadId>('domaine');
+  const [rangeStart, setRangeStart] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
-  const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [multi, setMulti] = useState<Record<CleSanadId, number[]>>(() => {
     const init: Record<CleSanadId, number[]> = {
       domaine: normalizeWordSelection(picks.domaine),
@@ -158,7 +157,7 @@ export default function EtapeLectureSanad({
       multiWordCache.set(defi, empty);
       setMulti(empty);
       setActiveLens('domaine');
-      setLimitNotice(null);
+      setRangeStart(null);
       setHintOpen(false);
     }
   }, [defi, picks.domaine, picks.facteur, picks.objectif]);
@@ -215,40 +214,57 @@ export default function EtapeLectureSanad({
   function handleWordTap(wordIndex: number) {
     if (validation) return;
     sonClic();
-    setLimitNotice(null);
 
-    const currentOwner = ownerByIndex.get(wordIndex);
     const next: Record<CleSanadId, number[]> = {
       domaine: [...multi.domaine],
       facteur: [...multi.facteur],
       objectif: [...multi.objectif],
     };
 
-    if (currentOwner === activeLens) {
-      // إزالة الكلمة من العدسة النشطة
-      next[activeLens] = next[activeLens].filter((x) => x !== wordIndex);
+    // النقرة 1: تثبيت بداية النطاق (كلمة واحدة مبدئيًا)
+    if (rangeStart === null) {
+      if (multi[activeLens].includes(wordIndex) && multi[activeLens].length > 0) {
+        // إعادة الضغط على نطاق مكتمل ← مسح العدسة لإعادة التحديد بسرعة
+        next[activeLens] = [];
+        setRangeStart(null);
+        commitMulti(next);
+        return;
+      }
+      for (const id of CLE_SANAD_ORDER) {
+        if (id !== activeLens) next[id] = next[id].filter((x) => x !== wordIndex);
+      }
+      next[activeLens] = [wordIndex];
+      setRangeStart(wordIndex);
       commitMulti(next);
       return;
     }
 
-    if (next[activeLens].length >= MAX_HIGHLIGHT_WORDS) {
-      setLimitNotice(`الحدّ الأقصى ${MAX_HIGHLIGHT_WORDS} كلمات — اختر عبارة مختصرة.`);
+    // إعادة الضغط على نفس كلمة البداية ← مسح
+    if (rangeStart === wordIndex) {
+      next[activeLens] = [];
+      setRangeStart(null);
+      commitMulti(next);
       return;
     }
 
-    // نقل الكلمة إن كانت ضمن عدسة أخرى
-    if (currentOwner) {
-      next[currentOwner] = next[currentOwner].filter((x) => x !== wordIndex);
+    // النقرة 2: بناء نطاق متّصل مضمون [min..max] بلا سقف 6 كلمات
+    const lo = Math.min(rangeStart, wordIndex);
+    const hi = Math.max(rangeStart, wordIndex);
+    const spanIndexes: number[] = [];
+    for (let idx = lo; idx <= hi; idx += 1) spanIndexes.push(idx);
+    const spanSet = new Set(spanIndexes);
+    for (const id of CLE_SANAD_ORDER) {
+      if (id !== activeLens) next[id] = next[id].filter((x) => !spanSet.has(x));
     }
-    next[activeLens] = [...next[activeLens], wordIndex].sort((a, b) => a - b);
+    next[activeLens] = spanIndexes;
+    setRangeStart(null);
     commitMulti(next);
-    // لا قفز تلقائي! التلميذ يختار متى ينتقل للعدسة التالية.
   }
 
   function handleClearLens(lensId: CleSanadId) {
     if (validation) return;
     sonClic();
-    setLimitNotice(null);
+    if (lensId === activeLens) setRangeStart(null);
     commitMulti({ ...multi, [lensId]: [] });
   }
 
@@ -256,8 +272,8 @@ export default function EtapeLectureSanad({
     if (validation) return;
     sonClic();
     setActiveLens(lensId);
+    setRangeStart(null);
     setHintOpen(false);
-    setLimitNotice(null);
   }
 
   function handleStandaloneSubmit() {
@@ -278,7 +294,7 @@ export default function EtapeLectureSanad({
       <section className="studio-card studio-enter space-y-2.5 p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-black text-[var(--studio-ink)]">
-            {validation ? 'أشعّة X على السند: خلاصة الـ 3 مفاتيح' : 'اقرأ السند الخام وظلّل 3 عبارات (1–6 كلمات)'}
+            {validation ? 'أشعّة X على السند: خلاصة الـ 3 مفاتيح' : 'اضغط على بداية العبارة ثم نهايتها (بلا حدّ للكلمات)'}
           </p>
           {!validation && (
             <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
@@ -291,7 +307,7 @@ export default function EtapeLectureSanad({
           <div
             dir="rtl"
             data-testid="sanad-raw-paragraph"
-            className="rounded-xl bg-white px-3.5 py-3.5 text-[15px] leading-[2.15] text-[var(--studio-ink)] dark:bg-slate-900/90"
+            className="rounded-xl bg-white px-3.5 py-3.5 text-[15px] leading-[2.15] text-[var(--studio-ink)] dark:border dark:border-emerald-800/50 dark:bg-[#122A23]"
           >
             <p className="font-naskh">
               {rawRuns.map((run, rIdx) => {
@@ -352,7 +368,7 @@ export default function EtapeLectureSanad({
           <div
             dir="rtl"
             data-testid="sanad-xray-paragraph"
-            className="rounded-xl bg-white px-3.5 py-3.5 text-[15px] leading-[2.15] dark:bg-slate-900/90"
+            className="rounded-xl bg-white px-3.5 py-3.5 text-[15px] leading-[2.15] dark:border dark:border-emerald-800/50 dark:bg-[#122A23]"
           >
             <p className="font-naskh">
               {xraySegments.map((seg, i) => {
@@ -363,7 +379,7 @@ export default function EtapeLectureSanad({
                       data-xray-kind={isFluff ? 'fluff' : seg.cleId}
                       className={
                         isFluff
-                          ? 'opacity-35 text-[var(--studio-ink-muted)] transition-opacity'
+                          ? 'opacity-75 text-slate-600 transition-opacity dark:text-emerald-50/85'
                           : `opacity-100 transition-opacity ${XRAY_KEY_STYLE[seg.cleId!]}`
                       }
                     >
@@ -460,12 +476,12 @@ export default function EtapeLectureSanad({
               </div>
             </div>
 
-            {limitNotice && (
+            {rangeStart !== null && (
               <p
-                data-testid="sanad-limit-notice"
-                className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-[11px] font-bold text-[var(--studio-ink)]"
+                data-testid="sanad-range-hint"
+                className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-[11px] font-bold text-[var(--studio-ink)] dark:border-sky-400/35 dark:bg-sky-400/12"
               >
-                {limitNotice}
+                اضغط على الكلمة الأخيرة لإكمال التحديد، أو أعد الضغط للمسح.
               </p>
             )}
 

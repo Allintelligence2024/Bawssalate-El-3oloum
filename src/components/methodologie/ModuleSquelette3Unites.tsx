@@ -44,6 +44,7 @@ import {
 } from './analyseComparerAdapters';
 import EtapeTriAnalyse from './EtapeTriAnalyse';
 import EtapeCorrecteurAnalyse from './EtapeCorrecteurAnalyse';
+import DossierExerciceDrawer, { type DossierReponseItem } from './DossierExerciceDrawer';
 
 interface Props {
   onQuitter: () => void;
@@ -95,7 +96,7 @@ export default function ModuleSquelette3Unites({
   const [hintM2, setHintM2] = useState(false);
 
   const defis = customDefis?.length ? customDefis : GRAPH_DEFIS;
-  const modeBanque = Boolean(customDefis?.length);
+  const modeBanque = Boolean(customDefis && customDefis.length === 1);
   const defi = defis[index] ?? defis[0];
   const mecanique: Mecanique = mecaniquePourIndex(index, defis.length);
   const phraseLive = useMemo(() => buildPhraseS02(defi, choix), [defi, choix]);
@@ -109,7 +110,13 @@ export default function ModuleSquelette3Unites({
   const toutRempliM2 = etape1Ok && etape2Ok && etape3Ok;
   const toutRempliM1 = cartesTri.length > 0 && cartesTri.every((c) => triReponses[c.id] === 'valide' || triReponses[c.id] === 'refuse');
 
-  const peutValider = !validee && (
+  const estSoumis = validee || (
+    mecanique === 'tri' ? triResultat !== null
+      : mecanique === 'correcteur' ? corrResultat !== null
+        : resultat !== null
+  );
+
+  const peutValider = !estSoumis && (
     mecanique === 'tri' ? toutRempliM1
       : mecanique === 'correcteur' ? corrNote !== null
         : toutRempliM2
@@ -295,14 +302,6 @@ export default function ModuleSquelette3Unites({
       return;
     }
     if (modeBanque) { onTerminer?.(masteredIds); onExitCustom?.(); return; }
-    if (revancheEtat.file.length > 0) {
-      const ni = defis.findIndex((d) => d.id === revancheEtat.file[0]);
-      if (ni >= 0) setIndex(ni);
-      setEnRevanche(true);
-      setEssaisRates(0);
-      resetDefi();
-      return;
-    }
     sonApplaudissement();
     cloreErreursSiStationReussie('squelette', Math.round((pointsSession / (defis.length * POINTS)) * 100));
     setTermine(true);
@@ -337,9 +336,9 @@ export default function ModuleSquelette3Unites({
     );
   }
 
-  const footer = validee ? (
+  const footer = estSoumis ? (
     <button type="button" data-testid="squelette-next-tour-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
-      <span>{enRevanche ? 'التالي في جولة الثأر' : index < defis.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
+      <span>{index < defis.length - 1 ? 'التحدّي التالي' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
     </button>
   ) : (
     <button type="button" data-testid="squelette-validate-btn" disabled={!peutValider} onClick={valider} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
@@ -354,6 +353,20 @@ export default function ModuleSquelette3Unites({
       : choix.tendanceId === 'stable'
         ? `ثبات عند ${choix.valeurStable || '?'} ${choix.unite || '?'}`
         : `${libelleTendance(defi, choix.tendanceId)} من ${choix.valeurDepart || '?'} إلى ${choix.valeurArrivee || '?'} ${choix.unite || '?'}`;
+
+  const dossierReponsesS2: DossierReponseItem[] = [];
+  if (etape1Ok) {
+    dossierReponsesS2.push({
+      titre: '① المجال المحدّد',
+      texte: defi.domaines.find((d) => d.id === choix.domaineId)?.label ?? String(choix.domaineId),
+    });
+  }
+  if (etape2Ok) {
+    dossierReponsesS2.push({
+      titre: '② القراءة الكمّية',
+      texte: resumeEtape2,
+    });
+  }
 
   return (
     <FocusShell titre="حلّل وقارن الوثائق" progression={{ actuel: index + 1, total: defis.length }} onQuitter={onQuitter} footerAction={intro ? null : footer} testId="module-squelette-3-unites">
@@ -372,7 +385,19 @@ export default function ModuleSquelette3Unites({
           <>
             <div className="flex items-center justify-between gap-2">
               <EnTeteStation nbDefis={defis.length} actuel={index + 1} total={defis.length} dureeEstimee="3 د" />
-              <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <DossierExerciceDrawer
+                  defaultTab="docs"
+                  sanadText={`${defi.uniteLabel}: ${defi.consigne}`}
+                  customVisualTitle="الوثيقة (المنحنى / الأعمدة)"
+                  customVisualNode={
+                    <CourbeInteractive defi={defi} domaineChoisi={choix.domaineId} onPickDomaine={() => {}} disabled />
+                  }
+                  reponsesValidees={dossierReponsesS2}
+                  reponsesTitre="القراءات المنجَزة في هذا التمرين"
+                />
+                <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
+              </div>
             </div>
             <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
               {defi.uniteLabel}
@@ -571,7 +596,19 @@ export default function ModuleSquelette3Unites({
               </div>
             )}
 
-            {feedbackErr && !validee && <EncartAmbreRevanche texte={feedbackErr} testId="squelette-feedback-error" onCompris={() => setFeedbackErr(null)} />}
+            {feedbackErr && !validee && (
+              <div className="space-y-2">
+                <EncartAmbreRevanche texte={feedbackErr} testId="squelette-feedback-error" onCompris={() => setFeedbackErr(null)} />
+                <button
+                  type="button"
+                  data-testid="squelette-retry-btn"
+                  onClick={() => { sonClic(); resetDefi(); }}
+                  className="studio-btn-quiet min-h-[42px] w-full px-4 text-xs font-extrabold"
+                >
+                  أعد المحاولة (اختياري)
+                </button>
+              </div>
+            )}
 
             {!validee && enRevanche && (
               <button type="button" onClick={forcerModele} className="studio-btn-quiet min-h-[44px] w-full px-4 text-xs">أرني الصيغة الصحيحة (محاولة أخيرة)</button>
@@ -630,7 +667,7 @@ function Pilule({ testId, actif, disabled, onClick, children }: { testId: string
       onClick={onClick}
       className={`min-h-[48px] min-w-[48px] rounded-full border px-3.5 text-sm font-extrabold transition active:scale-[0.97] ${
         actif
-          ? 'border-sky-600/60 bg-sky-500/12 text-[var(--studio-ink)] ring-2 ring-sky-500/25'
+          ? 'border-sky-600/60 bg-sky-500/12 text-[var(--studio-ink)] ring-2 ring-sky-500/25 dark:border-sky-400/50 dark:bg-sky-500/20 dark:text-sky-100'
           : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-sky-500/40'
       }`}
     >

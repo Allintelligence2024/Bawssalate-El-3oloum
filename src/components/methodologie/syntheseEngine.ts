@@ -43,9 +43,11 @@ function seededShuffle<T>(arr: readonly T[], seed: string): T[] {
 
 export type LayoutSchemaBilan = 'parallel' | 'compartments';
 export type SchemaSlotId = 's1' | 's2' | 's3' | 's4';
+export type TitreSlotId = 't1' | 't2' | 't3';
 export type TexteBlankId = 't1' | 't2' | 't3' | 't4';
 
 export const SCHEMA_SLOT_IDS: readonly SchemaSlotId[] = ['s1', 's2', 's3', 's4'] as const;
+export const TITRE_SLOT_IDS: readonly TitreSlotId[] = ['t1', 't2', 't3'] as const;
 export const TEXTE_BLANK_IDS: readonly TexteBlankId[] = ['t1', 't2', 't3', 't4'] as const;
 
 export interface NoeudSchemaFixe {
@@ -147,11 +149,42 @@ export interface DetailSchemaSlot {
   diagnosticAr: string;
 }
 
+export interface DetailTitreSlot {
+  slotId: TitreSlotId;
+  ok: boolean;
+  placedChipId: string | null;
+  expectedChipId: string;
+  expectedTexteAr: string;
+  diagnosticAr: string;
+}
+
+export interface ResultatTitreSchema {
+  ok: boolean;
+  points: number;
+  maxPoints: number;
+  titreOfficiel: string;
+  diagnosticAr: string;
+  details: readonly [DetailTitreSlot, DetailTitreSlot, DetailTitreSlot];
+}
+
+export interface DefiTitreSchema {
+  titreOfficiel: string;
+  blocsAttendus: Record<TitreSlotId, string>;
+  expectedChipIds: Record<TitreSlotId, string>;
+  /** 6 puces mélangées de façon déterministe : 3 justes + 3 pièges ONEC. */
+  banqueChips: readonly EtiquetteBanque[];
+}
+
 export interface ResultatSchemaBilan {
   score: number;
+  scoreBoxes: number;
+  maxScoreBoxes: number;
+  scoreTitre: number;
+  maxScoreTitre: number;
   maxScore: number;
   ok: boolean;
   details: readonly [DetailSchemaSlot, DetailSchemaSlot, DetailSchemaSlot, DetailSchemaSlot];
+  titreResultat?: ResultatTitreSchema;
 }
 
 export type TemplateSegment =
@@ -234,12 +267,201 @@ function collectSchemaSlots(defi: DefiSynthese): Record<SchemaSlotId, string> {
   return map as Record<SchemaSlotId, string>;
 }
 
+const TITRE_NATURE_PREFIX = 'مخطّط تحصيلي';
+
+const TITRE_NATURE_TRAPS: readonly string[] = [
+  'رسم تخطيطي تفسيري',
+  'منحنى بياني تجريبي',
+  'نصّ علمي ملخّص',
+];
+
+const TITRE_VAGUE_TRAPS: readonly string[] = [
+  'يوضّح التجربة ونتائجها',
+  'يشرح الدرس بصفة عامة',
+  'يعرض معطيات الوثيقة فقط',
+];
+
+const TITRE_FALLBACK_HORS_SUJET: ReadonlyArray<{ unitId: string; texteAr: string }> = [
+  { unitId: 'u1', texteAr: 'آلية التعبير المورّثي بين النواة والهيولى' },
+  { unitId: 'u2', texteAr: 'البنية الفراغية وروابط الجذور R للبروتين' },
+  { unitId: 'u3', texteAr: 'التخصّص النوعي للموقع الفعّال الإنزيمي' },
+  { unitId: 'u4', texteAr: 'تكاثر وتمايز الخلايا اللمفاوية LTc وLB' },
+  { unitId: 'u5', texteAr: 'إدماج الرسائل المشبكية على مستوى العصبون' },
+  { unitId: 'u6', texteAr: 'التفاعلات الكيموضوئية وإنتاج NADPH,H⁺' },
+  { unitId: 'u7', texteAr: 'الفسفرة التأكسدية وتدرّج البروتونات H⁺' },
+  { unitId: 'u9', texteAr: 'تناظر الشرائط المغناطيسية حول الظهرة' },
+  { unitId: 'u10', texteAr: 'انتشار الموجتين الزلزاليتين P وS في العمق' },
+  { unitId: 'u11', texteAr: 'تشكّل الجذر القشري تحت السلسلة الجبلية' },
+];
+
+function hasBalancedParens(s: string): boolean {
+  let depth = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    if (s[i] === '(') depth += 1;
+    else if (s[i] === ')') {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
 /**
- * تقييم المخطّط التحصيلي (الخطوة 1): +0.50 ن لكلّ خانة صحيحة (s1..s4) → الأقصى 2.00 ن.
+ * découpe le reste du titre (après « مخطّط تحصيلي ») en 2 blocs propres sans casser
+ * les mots, les parenthèses ni les expressions chimiques/numériques.
+ */
+function splitRestIntoTwoBalancedBlocks(rest: string): [string, string] {
+  const cleaned = rest.trim().replace(/[.\u06D4]+$/g, '').trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length < 2) {
+    const mid = Math.ceil(cleaned.length / 2);
+    return [cleaned.slice(0, mid).trim(), cleaned.slice(mid).trim()];
+  }
+
+  // Calcul des indices de coupure valides (parenthèses équilibrées et pas juste après un opérateur/préfixe court)
+  const totalLen = cleaned.length;
+  const target = totalLen / 2;
+  let bestSplit = -1;
+  let bestDist = Number.POSITIVE_INFINITY;
+
+  const isUnsafeJoiner = (w: string) =>
+    w === '=' || w === '+' || w === '-' || w === '–' || w === 'لـ' || w === 'الـ' || w === 'و' || w === 'أو' || w === 'في' || w === 'من' || w === 'على' || w === 'إلى' || w === 'عند';
+
+  let cursor = 0;
+  for (let i = 0; i < words.length - 1; i += 1) {
+    cursor += words[i].length + (i > 0 ? 1 : 0);
+    const left = words.slice(0, i + 1).join(' ');
+    const right = words.slice(i + 1).join(' ');
+    if (left.length < 6 || right.length < 6) continue;
+    if (!hasBalancedParens(left) || !hasBalancedParens(right)) continue;
+    const prevWord = words[i];
+    const nextWord = words[i + 1];
+    if (isUnsafeJoiner(prevWord) || nextWord === '=' || nextWord === '+' || /^[0-9]+$/.test(nextWord)) continue;
+    const dist = Math.abs(cursor - target);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestSplit = i + 1;
+    }
+  }
+
+  if (bestSplit === -1) {
+    // Secours: ignorer la préférence prépositionnelle mais garder les parenthèses équilibrées
+    for (let i = 0; i < words.length - 1; i += 1) {
+      const left = words.slice(0, i + 1).join(' ');
+      const right = words.slice(i + 1).join(' ');
+      if (left.length < 6 || right.length < 6) continue;
+      if (!hasBalancedParens(left) || !hasBalancedParens(right)) continue;
+      const dist = Math.abs(left.length - target);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestSplit = i + 1;
+      }
+    }
+  }
+
+  if (bestSplit === -1) {
+    bestSplit = Math.max(1, Math.floor(words.length / 2));
+  }
+
+  return [
+    words.slice(0, bestSplit).join(' ').trim(),
+    words.slice(bestSplit).join(' ').trim(),
+  ];
+}
+
+/**
+ * بنّاء عنوان المخطّط التحصيلي الحتمي (FNV-1a) على 100% من تحدّيات المحطّة 04 دون تعديل ملفات البيانات.
+ * ينتج 3 كتل صحيحة (t1..t3) + 3 فخاخ منهجية ONEC (6 بطاقات مخلوطة).
+ */
+export function construireDefiTitreSchema(
+  defi: DefiSynthese,
+  corpus?: readonly DefiSynthese[],
+): DefiTitreSchema {
+  const raw = defi.schema.titreScientifique.trim().replace(/[.\u06D4]+$/g, '').trim();
+  const hasPrefix = raw.startsWith(TITRE_NATURE_PREFIX);
+  const t1 = hasPrefix ? TITRE_NATURE_PREFIX : (raw.split(/\s+/).slice(0, 2).join(' ') || TITRE_NATURE_PREFIX);
+  const rest = hasPrefix ? raw.slice(TITRE_NATURE_PREFIX.length).trim() : raw.slice(t1.length).trim();
+  const [t2, t3] = splitRestIntoTwoBalancedBlocks(rest);
+
+  const seed = hashSeed(`${defi.id}:titre`);
+  const natureTrap = TITRE_NATURE_TRAPS[seed % TITRE_NATURE_TRAPS.length];
+  const vagueTrap = TITRE_VAGUE_TRAPS[(seed >>> 3) % TITRE_VAGUE_TRAPS.length];
+
+  const existingTexts = new Set([t1, t2, t3, natureTrap, vagueTrap]);
+
+  let horsSujetText = '';
+  if (corpus && corpus.length > 0) {
+    const others = corpus.filter((d) => d.unitId !== defi.unitId);
+    if (others.length > 0) {
+      for (let attempt = 0; attempt < others.length; attempt += 1) {
+        const candDefi = others[(seed + attempt * 7) % others.length];
+        const candRaw = candDefi.schema.titreScientifique.trim().replace(/[.\u06D4]+$/g, '').trim();
+        const candRest = candRaw.startsWith(TITRE_NATURE_PREFIX)
+          ? candRaw.slice(TITRE_NATURE_PREFIX.length).trim()
+          : candRaw;
+        const [c2, c3] = splitRestIntoTwoBalancedBlocks(candRest);
+        const pick = (attempt + (seed % 2)) % 2 === 0 ? c2 : c3;
+        if (pick.length >= 6 && hasBalancedParens(pick) && !existingTexts.has(pick)) {
+          horsSujetText = pick;
+          break;
+        }
+      }
+    }
+  }
+  if (!horsSujetText) {
+    const fallbacks = TITRE_FALLBACK_HORS_SUJET.filter(
+      (f) => f.unitId !== defi.unitId && !existingTexts.has(f.texteAr),
+    );
+    horsSujetText = (fallbacks[seed % Math.max(1, fallbacks.length)] ?? TITRE_FALLBACK_HORS_SUJET[0]).texteAr;
+  }
+
+  const chips: EtiquetteBanque[] = [
+    { id: `${defi.id}:t1`, texteAr: t1, estPiege: false },
+    { id: `${defi.id}:t2`, texteAr: t2, estPiege: false },
+    { id: `${defi.id}:t3`, texteAr: t3, estPiege: false },
+    {
+      id: `${defi.id}:trap-nature`,
+      texteAr: natureTrap,
+      estPiege: true,
+      feedbackPiegeAr:
+        'في منهجية الباكالوريا ONEC، يُعنَوَن المخطّط الشامل بعبارة «مخطّط تحصيلي» وليس رسمًا أو منحنى أو نصًّا.',
+    },
+    {
+      id: `${defi.id}:trap-vague`,
+      texteAr: vagueTrap,
+      estPiege: true,
+      feedbackPiegeAr:
+        'صياغة عامة غير علمية؛ يجب أن يسمّي عنوان المخطّط الظاهرة البيولوجية أو الجيولوجية بدقّة.',
+    },
+    {
+      id: `${defi.id}:trap-hors`,
+      texteAr: horsSujetText,
+      estPiege: true,
+      feedbackPiegeAr:
+        'هذه العبارة تخصّ وحدةً أو ظاهرةً أخرى ولا تطابق معطيات المخطّط التحصيلي الحالي.',
+    },
+  ];
+
+  return {
+    titreOfficiel: `${t1} ${t2} ${t3}`,
+    blocsAttendus: { t1, t2, t3 },
+    expectedChipIds: {
+      t1: `${defi.id}:t1`,
+      t2: `${defi.id}:t2`,
+      t3: `${defi.id}:t3`,
+    },
+    banqueChips: seededShuffle(chips, `${defi.id}:titre-chips`),
+  };
+}
+
+/**
+ * تقييم المخطّط التحصيلي (الخطوة 1):
+ * +0.50 ن لكلّ خانة صحيحة (s1..s4) + 0.50 ن لعنوان المخطّط (t1..t3) → الأقصى 2.50 ن.
  */
 export function evaluerSchemaBilan(
   defi: DefiSynthese,
   placements: Record<SchemaSlotId, string | null>,
+  titrePlacements?: Record<TitreSlotId, string | null>,
 ): ResultatSchemaBilan {
   const chipById = new Map(defi.schema.banqueEtiquettes.map((c) => [c.id, c]));
   const expectedBySlot = collectSchemaSlots(defi);
@@ -295,12 +517,86 @@ export function evaluerSchemaBilan(
     });
   }
 
-  const score = roundQuarter(details.reduce((s, d) => s + d.points, 0));
+  const scoreBoxes = roundQuarter(details.reduce((s, d) => s + d.points, 0));
+
+  let titreResultat: ResultatTitreSchema | undefined;
+  if (titrePlacements !== undefined) {
+    const titreDefi = construireDefiTitreSchema(defi);
+    const titreChipById = new Map(titreDefi.banqueChips.map((c) => [c.id, c]));
+    const titreDetails: DetailTitreSlot[] = [];
+    let firstTrapFeedback = '';
+
+    for (const slotId of TITRE_SLOT_IDS) {
+      const expectedChipId = titreDefi.expectedChipIds[slotId];
+      const expectedTexteAr = titreDefi.blocsAttendus[slotId];
+      const placedChipId = titrePlacements[slotId] ?? null;
+
+      if (!placedChipId) {
+        titreDetails.push({
+          slotId,
+          ok: false,
+          placedChipId: null,
+          expectedChipId,
+          expectedTexteAr,
+          diagnosticAr: 'مقطع فارغ من العنوان.',
+        });
+      } else if (placedChipId === expectedChipId) {
+        titreDetails.push({
+          slotId,
+          ok: true,
+          placedChipId,
+          expectedChipId,
+          expectedTexteAr,
+          diagnosticAr: 'صحيح وفي ترتيبه.',
+        });
+      } else {
+        const chip = titreChipById.get(placedChipId);
+        const fb = chip?.estPiege
+          ? (chip.feedbackPiegeAr ?? 'هذا المقطع فخّ منهجي غير مناسب لعنوان المخطّط.')
+          : 'مقطع صحيح لكنه في موضع آخر من ترتيب العنوان.';
+        if (!firstTrapFeedback && chip?.estPiege) firstTrapFeedback = fb;
+        titreDetails.push({
+          slotId,
+          ok: false,
+          placedChipId,
+          expectedChipId,
+          expectedTexteAr,
+          diagnosticAr: fb,
+        });
+      }
+    }
+
+    const titreOk = titreDetails.every((d) => d.ok);
+    const diagnosticAr = titreOk
+      ? 'عنوان علمي كامل ومطابق لمنهجية الباكالوريا.'
+      : firstTrapFeedback || titreDetails.find((d) => !d.ok)?.diagnosticAr || 'أعد ترتيب مقاطع العنوان العلمي بدقّة.';
+
+    titreResultat = {
+      ok: titreOk,
+      points: titreOk ? 0.5 : 0,
+      maxPoints: 0.5,
+      titreOfficiel: titreDefi.titreOfficiel,
+      diagnosticAr,
+      details: [titreDetails[0], titreDetails[1], titreDetails[2]],
+    };
+  }
+
+  const scoreTitre = titreResultat?.points ?? 0;
+  const maxScoreTitre = titreResultat ? 0.5 : 0;
+  const maxScoreBoxes = 2;
+  const maxScore = roundQuarter(maxScoreBoxes + maxScoreTitre);
+  const score = roundQuarter(scoreBoxes + scoreTitre);
+
   return {
     score,
-    maxScore: 2,
-    ok: score >= 2,
+    scoreBoxes,
+    maxScoreBoxes,
+    scoreTitre,
+    maxScoreTitre,
+    maxScore,
+    ok: score >= maxScore,
     details: [details[0], details[1], details[2], details[3]],
+    titreResultat,
   };
 }
 
@@ -336,8 +632,8 @@ function fillTemplate(
 
 /**
  * تقييم النصّ العلمي (الخطوة 2):
- * +1.00 ن للمشكل العلمي الصحيح (مقارنة بـ getShuffledProblemes(defi).correctIndex)
- * +0.50 ن لكلّ مصطلح علمي صحيح (t1..t4) → الأقصى 3.00 ن.
+ * +0.50 ن للمشكل العلمي الصحيح (مقارنة بـ getShuffledProblemes(defi).correctIndex)
+ * +0.50 ن لكلّ مصطلح علمي صحيح (t1..t4) → الأقصى 2.50 ن.
  */
 export function evaluerTexteScientifique(
   defi: DefiSynthese,
@@ -346,7 +642,7 @@ export function evaluerTexteScientifique(
 ): ResultatTexteScientifique {
   const shuffledProb = getShuffledProblemes(defi);
   const problemeOk = problemeIdx !== null && problemeIdx === shuffledProb.correctIndex;
-  const scoreProbleme = problemeOk ? 1 : 0;
+  const scoreProbleme = problemeOk ? 0.5 : 0;
   const problemeFeedbackAr =
     problemeIdx !== null && problemeIdx >= 0 && problemeIdx <= 2
       ? shuffledProb.feedbacks[problemeIdx]
@@ -417,14 +713,14 @@ export function evaluerTexteScientifique(
 
   return {
     scoreProbleme,
-    maxProbleme: 1,
+    maxProbleme: 0.5,
     problemeOk,
     problemeFeedbackAr,
     scoreBlanks,
     maxBlanks: 2,
     score,
-    maxScore: 3,
-    ok: score >= 3,
+    maxScore: 2.5,
+    ok: score >= 2.5,
     detailsBlanks: [detailsBlanks[0], detailsBlanks[1], detailsBlanks[2], detailsBlanks[3]],
     texteCompletModele,
   };

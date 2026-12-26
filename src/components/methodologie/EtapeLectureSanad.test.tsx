@@ -7,6 +7,7 @@ import EtapeLectureSanad, {
   type SanadValidationPayload,
 } from './EtapeLectureSanad';
 import { DEFIS_SANAD } from '../../data/methodologie/sanadDefis';
+import { evaluateSanadTap, tokenizeSanad } from './sanadEngine';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,8 +61,8 @@ afterEach(async () => {
   document.body.innerHTML = '';
 });
 
-describe('EtapeLectureSanad — multi-mots (1–6), zéro auto-saut, anti-triche et Rayon X', () => {
-  it('permet de surligner 3 mots consécutifs sous ① sans auto-saut, 1 badge fusionné, bloque le 7e mot', () => {
+describe('EtapeLectureSanad — sélection par plage en 2 clics (sans limite 6 mots) & anti-triche', () => {
+  it('sélectionne une plage contiguë de 8+ mots en 2 clics (zéro limite 6 mots), 1 badge fusionné', () => {
     const defi = DEFIS_SANAD[0]; // u1
     mount(0);
 
@@ -73,32 +74,26 @@ describe('EtapeLectureSanad — multi-mots (1–6), zéro auto-saut, anti-triche
       expect(w.className).not.toContain('rose');
     }
 
-    // Sélectionner 3 mots consécutifs dans domaine -> la loupe RESTE sur ① (zéro auto-saut !)
-    const [dStart, dEnd] = defi.cles.domaine.span;
-    const dPhrase: number[] = [];
-    for (let i = dStart; i <= Math.min(dEnd, dStart + 2); i += 1) dPhrase.push(i);
-    for (const idx of dPhrase) {
-      click(`[data-testid="sanad-word-${idx}"]`);
-    }
+    // 2 clics : début puis fin à +8 mots -> sélectionne toute la plage contiguë de 9 mots sans erreur de limite !
+    const dCore = defi.cles.domaine.acceptedWordIndexes[0];
+    const startIdx = Math.max(0, dCore - 2);
+    const endIdx = Math.min(words.length - 1, startIdx + 8);
+    click(`[data-testid="sanad-word-${startIdx}"]`);
+    expect(document.querySelector('[data-testid="sanad-range-hint"]')).not.toBeNull();
+    click(`[data-testid="sanad-word-${endIdx}"]`);
+    expect(document.querySelector('[data-testid="sanad-range-hint"]')).toBeNull();
     expect(document.querySelector('[data-testid="sanad-lens-domaine"]')?.getAttribute('aria-selected')).toBe('true');
     expect(document.querySelectorAll('[data-testid="sanad-run-badge-domaine"]')).toHaveLength(1);
+    const selectedCount = document.querySelectorAll('[data-testid^="sanad-word-"][aria-pressed="true"]').length;
+    expect(selectedCount).toBe(endIdx - startIdx + 1);
+    expect(selectedCount).toBeGreaterThanOrEqual(8);
 
-    // Tenter de sélectionner jusqu'à 7 mots -> le 7e est bloqué
-    const extraIdxs: number[] = [];
-    for (let i = 0; i < words.length && extraIdxs.length < 4; i += 1) {
-      if (!dPhrase.includes(i)) extraIdxs.push(i);
-    }
-    for (const idx of extraIdxs) click(`[data-testid="sanad-word-${idx}"]`);
-    expect(document.querySelector('[data-testid="sanad-limit-notice"]')?.textContent).toContain('6 كلمات');
-    // Retirer les mots en trop pour revenir à une phrase valide
-    for (const idx of extraIdxs.slice(0, 3)) click(`[data-testid="sanad-word-${idx}"]`);
-
-    // Passer manuellement à ② via le bouton التالي ←
+    // Passer manuellement à ② via التالي ←
     click('[data-testid="sanad-next-lens-btn"]');
     expect(document.querySelector('[data-testid="sanad-lens-facteur"]')?.getAttribute('aria-selected')).toBe('true');
     click(`[data-testid="sanad-word-${defi.cles.facteur.acceptedWordIndexes[0]}"]`);
-    // Toujours sur ②
-    expect(document.querySelector('[data-testid="sanad-lens-facteur"]')?.getAttribute('aria-selected')).toBe('true');
+    click('[data-testid="sanad-word-' + defi.cles.facteur.acceptedWordIndexes[0] + '"]'); // Re-tap clears
+    click(`[data-testid="sanad-word-${defi.cles.facteur.acceptedWordIndexes[0]}"]`);
 
     // Passer manuellement à ③
     click('[data-testid="sanad-next-lens-btn"]');
@@ -115,6 +110,25 @@ describe('EtapeLectureSanad — multi-mots (1–6), zéro auto-saut, anti-triche
     const xray = document.querySelector('[data-testid="sanad-xray-paragraph"]');
     expect(xray).not.toBeNull();
     expect(document.querySelector('[data-testid="sanad-verdict"]')?.textContent).toContain('1.00 / 1.00');
+  });
+
+  it('110/110 DEFIS_SANAD : une plage de 8–12 mots englobant la cible obtient correct, et 100% du texte est rejeté', () => {
+    expect(DEFIS_SANAD.length).toBeGreaterThanOrEqual(110);
+    for (const defi of DEFIS_SANAD) {
+      const toks = tokenizeSanad(defi.texteBrut);
+      const total = toks.length;
+      const allIdxs = Array.from({ length: total }, (_, i) => i);
+
+      for (const cleId of ['domaine', 'facteur', 'objectif'] as const) {
+        const core = defi.cles[cleId].acceptedWordIndexes[0];
+        const lo = Math.max(0, core - 4);
+        const hi = Math.min(total - 1, lo + 9); // 10 mots si possible
+        const range: number[] = [];
+        for (let i = lo; i <= hi; i += 1) range.push(i);
+        expect(evaluateSanadTap(defi, cleId, range).status, `${defi.id}:${cleId}`).toBe('correct');
+        expect(evaluateSanadTap(defi, cleId, allIdxs).status, `${defi.id}:${cleId}:100%`).toBe('miss');
+      }
+    }
   });
 
   it('un tap sur un mot de décor affiche son retour calme piegesDecor après تحقّق', () => {

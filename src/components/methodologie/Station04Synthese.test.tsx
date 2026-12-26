@@ -7,7 +7,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import ModuleTexteEtSchema from './ModuleTexteEtSchema';
 import { DEFIS_SYNTHESE } from '../../data/methodologie/syntheseDefis';
 import { DEFIS_TEXTE_SCHEMA_V2 } from '../../data/methodologie/academie8Min';
-import { getShuffledProblemes, type SchemaSlotId } from './syntheseEngine';
+import {
+  construireDefiTitreSchema,
+  getShuffledProblemes,
+  type SchemaSlotId,
+} from './syntheseEngine';
 import { CLE_ERROR_LOG } from '../../utils/errorLog';
 
 let root: Root | undefined;
@@ -45,7 +49,7 @@ afterEach(async () => {
 });
 
 describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
-  it('parcourt Step 1 (شاهد المخطّط 2.00) → Step 2 (النصّ العلمي 3.00) sans vert avant verdict ni revanche forcée', () => {
+  it('parcourt Step 1 (شاهد المخطّط 2.50 مع بنّاء العنوان) → Step 2 (النصّ العلمي 2.50) sans vert avant verdict ni revanche forcée', () => {
     const onTerminer = vi.fn();
     monter(
       createElement(ModuleTexteEtSchema, {
@@ -80,6 +84,13 @@ describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
     click(`[data-testid="schema-chip-${exact.s3}"]`);
     click(`[data-testid="schema-chip-${exact.s4}"]`);
 
+    // Remplir les 3 blocs du titre (avec 1 piège volontaire sur t1)
+    const td = construireDefiTitreSchema(defi);
+    const titleTrap = td.banqueChips.find((c) => c.estPiege)!;
+    click(`[data-testid="titre-chip-${titleTrap.id}"]`);
+    click(`[data-testid="titre-chip-${td.expectedChipIds.t2}"]`);
+    click(`[data-testid="titre-chip-${td.expectedChipIds.t3}"]`);
+
     // Toujours zéro emerald avant تحقّق
     expect(document.querySelector('[data-testid="schema-bilan-stage"]')?.innerHTML).not.toContain('emerald');
 
@@ -87,7 +98,11 @@ describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
     expect(document.querySelector('[data-testid="schema-title-reveal"]')?.textContent).toContain(
       defi.schema.titreScientifique,
     );
-    expect(document.querySelector('[data-testid="schema-verdict"]')?.textContent).toContain('1.50 / 2.00');
+    expect(document.querySelector('[data-testid="schema-verdict"]')?.textContent).toContain('1.50 / 2.50');
+    const titreRow = document.querySelector('[data-testid="schema-verdict-titre-row"]');
+    expect(titreRow?.textContent).toContain('عنوان المخطّط');
+    expect(titreRow?.textContent).toContain('0.00');
+    expect(titreRow?.textContent).toContain(titleTrap.feedbackPiegeAr ?? '');
 
     // Erreur enregistrée avec le VRAI unitId ('u6')
     const rawLog = localStorage.getItem(CLE_ERROR_LOG) ?? '[]';
@@ -121,15 +136,15 @@ describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
 
     click('[data-testid="synthese-validate-btn"]');
     const verdictXray = document.querySelector('[data-testid="texte-verdict-xray"]');
-    expect(verdictXray?.textContent).toContain('3.00 / 3.00');
+    expect(verdictXray?.textContent).toContain('2.50 / 2.50');
     const probRow = document.querySelector('[data-testid="texte-verdict-probleme-row"]');
     expect(probRow?.textContent).toContain('المشكل العلمي الدقيق');
-    expect(probRow?.textContent).toContain('+1.00');
+    expect(probRow?.textContent).toContain('+0.50');
     expect(document.querySelector('[data-testid="texte-modele-5sur5"]')).toBeTruthy();
 
-    // Fin directe avec total exact 4.50 / 5.00
+    // Fin directe avec total exact 4.00 / 5.00
     click('[data-testid="synthese-next-btn"]');
-    expect(document.querySelector('[data-testid="module-texte-schema-done"]')?.textContent).toContain('4.50 / 5.00');
+    expect(document.querySelector('[data-testid="module-texte-schema-done"]')?.textContent).toContain('4.00 / 5.00');
     expect(onTerminer).toHaveBeenCalledTimes(1);
   });
 

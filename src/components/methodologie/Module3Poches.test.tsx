@@ -127,7 +127,9 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
     expect(bareme).toContain('−0.25 ن');
     expect(document.querySelector('[data-testid="poches-plan-post"]')?.textContent).toContain('خطّة ورقتك في الباك');
     expect(document.querySelector('[data-testid="poches-xray-btn"]')).not.toBeNull();
-    expect(document.querySelector('[data-testid="poches-feedback-ambre"]')?.textContent).toContain('جولة الثأر');
+    expect(document.querySelector('[data-testid="poches-feedback-ambre"]')?.textContent).not.toContain('جولة الثأر');
+    expect(document.querySelector('[data-testid="poches-retry-btn"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="poches-continue-btn"]')).not.toBeNull();
     const stored = loadErrorSrs();
     expect(stored.some((x) => x.id === 'station:poches:poches-amanitine')).toBe(true);
   });
@@ -168,8 +170,11 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
     click('[data-testid="poches-piege-c1"]');
     click('[data-testid="poches-validate-btn"]');
     const bareme = document.querySelector('[data-testid="poches-bareme"]')?.textContent ?? '';
-    expect(bareme).toContain('0.75');
+    expect(bareme).toContain('0.75 / 0.75');
+    expect(bareme).not.toContain('· 0.25 ن');
     expect(document.querySelector('[data-testid="poches-feedback-ambre"]')).toBeNull();
-    expect(document.querySelector('[data-testid="methodo-transfert-card"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="methodo-transfert-card"]')).toBeNull();
+    expect(document.querySelector('[data-testid="poches-plan-post"]')?.textContent).toContain('القاعدة الذهبية');
+    expect(document.querySelector('[data-testid="poches-continue-btn"]')).not.toBeNull();
   });
 });

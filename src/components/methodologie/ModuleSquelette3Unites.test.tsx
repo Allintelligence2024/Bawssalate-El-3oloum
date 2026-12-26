@@ -67,4 +67,80 @@ describe('Station 02 barres — instruction, en-tête, valeurs centrées', () =>
       expect(t.querySelector('tspan')).toBeTruthy();
     }
   });
+
+  it('après soumission avec erreur partielle, le CTA passe à التالي (zéro blocage sur تحقّق) et avance jusqu’à la fin', () => {
+    const curare = GRAPH_DEFIS.find((d) => d.id === 'g-curare-ppse')!;
+    zone = document.createElement('div');
+    document.body.append(zone);
+    root = createRoot(zone);
+    let exited = false;
+    act(() => {
+      root!.render(createElement(ModuleSquelette3Unites, { onQuitter: () => {}, customDefis: [curare], onExitCustom: () => { exited = true; } }));
+    });
+
+    // Sélectionne volontairement un mauvais choix à l'étape 3 pour provoquer une erreur partielle
+    const firstDom = curare.domaines[0].id;
+    click(`[data-testid="squelette-domaine-${firstDom}"]`);
+    click('[data-testid="squelette-tendance-moins"]');
+    click('[data-testid="squelette-valeur-depart-0"]');
+    click('[data-testid="squelette-valeur-arrivee-0"]');
+    click('[data-testid="squelette-unite-0"]');
+    const wrongConcl = curare.conclusions?.findIndex((c) => !c.correct) ?? 1;
+    click(`[data-testid="squelette-conclusion-${wrongConcl}"]`);
+    click('[data-testid="squelette-validate-btn"]');
+
+    // Le bouton principal doit passer immédiatement à squelette-next-tour-btn (jamais coincé sur تحقّق)
+    expect(document.querySelector('[data-testid="squelette-validate-btn"]')).toBeNull();
+    const nextBtn = document.querySelector('[data-testid="squelette-next-tour-btn"]') as HTMLButtonElement | null;
+    expect(nextBtn).not.toBeNull();
+    expect(document.querySelector('[data-testid="squelette-retry-btn"]')).not.toBeNull();
+    act(() => { nextBtn!.click(); });
+    expect(exited).toBe(true);
+  });
+
+  it('une session de 3 défis (customDefis de longueur 3) affiche module-squelette-done au lieu de onExitCustom()', () => {
+    const trio = GRAPH_DEFIS.slice(0, 3);
+    expect(trio).toHaveLength(3);
+    zone = document.createElement('div');
+    document.body.append(zone);
+    root = createRoot(zone);
+    let exited = false;
+    act(() => {
+      root!.render(createElement(ModuleSquelette3Unites, {
+        onQuitter: () => {},
+        customDefis: trio,
+        skipIntro: true,
+        onExitCustom: () => { exited = true; },
+      }));
+    });
+
+    // Parcourir les 3 défis (tri, m2, correcteur) sans blocage
+    for (let idx = 0; idx < 3; idx += 1) {
+      const triBtns = document.querySelectorAll('[data-testid^="squelette-tri-"][data-testid$="-valide"]');
+      const corrParfaite = document.querySelector('[data-testid="squelette-corr-perfect-btn"]') as HTMLButtonElement | null;
+      if (triBtns.length > 0) {
+        triBtns.forEach((b) => act(() => { (b as HTMLButtonElement).click(); }));
+      } else if (corrParfaite) {
+        act(() => { corrParfaite.click(); });
+        const noteBtn = document.querySelector('[data-testid="squelette-corr-note-1"]') as HTMLButtonElement | null;
+        if (noteBtn) act(() => { noteBtn.click(); });
+      } else {
+        const d = trio[idx];
+        const firstDom = d.domaines[0].id;
+        click(`[data-testid="squelette-domaine-${firstDom}"]`);
+        const tendBtn = document.querySelector('[data-testid^="squelette-tendance-"]') as HTMLButtonElement | null;
+        if (tendBtn) act(() => { tendBtn.click(); });
+        click('[data-testid="squelette-valeur-depart-0"]');
+        click('[data-testid="squelette-valeur-arrivee-0"]');
+        click('[data-testid="squelette-unite-0"]');
+        const concl0 = document.querySelector('[data-testid="squelette-conclusion-0"]') as HTMLButtonElement | null;
+        if (concl0) act(() => { concl0.click(); });
+      }
+      click('[data-testid="squelette-validate-btn"]');
+      click('[data-testid="squelette-next-tour-btn"]');
+    }
+
+    expect(exited).toBe(false);
+    expect(document.querySelector('[data-testid="module-squelette-done"]')).not.toBeNull();
+  });
 });

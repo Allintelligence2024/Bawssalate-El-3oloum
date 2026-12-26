@@ -8,7 +8,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { DEFIS_PREUVE_DOC, VISUELS_PREUVE_DOC } from '../../data/methodologie/preuveDocDefis';
+import {
+  DEFIS_PREUVE_DOC,
+  VISUELS_PREUVE_DOC,
+  VISUELS_PREUVE_DOC_B,
+  getVisuelPreuveDocB,
+} from '../../data/methodologie/preuveDocDefis';
 import { ENQUETE_DEFIS } from '../../data/methodologie/academie8Min';
 import { ENQUETES_BAC } from '../../data/enquetesBac';
 import { BANQUE_UNITES } from '../../data/methodologie/banqueUnitesMethodo';
@@ -222,13 +227,22 @@ describe('VISUELS SVT (Vagues 1 + 2 + 3 + 4 + 5 = 49 documents) — BiDi, anti-f
     }
   });
 
-  it('isole NADH,H⁺, µmol·L⁻¹, N1 + N2, pH = 4, pH = 8 et (U, Th, K) chacun dans un seul <bdi dir="ltr">', () => {
-    for (const token of ['NADH,H⁺', 'µmol·L⁻¹', 'N1 + N2', 'pH = 4', 'pH = 8', '(U, Th, K)']) {
-      const container = renderNode(createElement('div', null, renderTextWithLtrTokens(`اختبار ${token} هنا`)));
+  it('isole NADH,H⁺, µmol·L⁻¹, N1 + N2, pH = 4, pH = 8 et (U, Th, K) chacun dans un seul <bdi dir="ltr"> avec style isolate explicite', () => {
+    for (const [sample, expected] of [
+      ['تنبيه N1 + N2 معًا', 'N1 + N2'],
+      ['pH = 4 (في الظلام)', 'pH = 4'],
+      ['pH = 8 (في الظلام)', 'pH = 8'],
+      ['اختبار NADH,H⁺ هنا', 'NADH,H⁺'],
+      ['انطلاق 8 µmol·L⁻¹ هنا', '8 µmol·L⁻¹'],
+      ['عناصر (U, Th, K) هنا', '(U, Th, K)'],
+    ] as const) {
+      const container = renderNode(createElement('div', null, renderTextWithLtrTokens(sample)));
       const bdis = [...container.querySelectorAll('bdi')];
-      expect(bdis, `${token} doit produire exactement 1 <bdi>`).toHaveLength(1);
-      expect(bdis[0].textContent).toBe(token);
+      expect(bdis, `${expected} doit produire exactement 1 <bdi>`).toHaveLength(1);
+      expect(bdis[0].textContent).toBe(expected);
       expect(bdis[0].getAttribute('dir')).toBe('ltr');
+      expect(bdis[0].style.direction).toBe('ltr');
+      expect(bdis[0].style.unicodeBidi).toBe('isolate');
       expect(bdis[0].className).toContain('whitespace-nowrap');
     }
   });
@@ -300,6 +314,39 @@ describe('VISUELS SVT (Vagues 1 + 2 + 3 + 4 + 5 = 49 documents) — BiDi, anti-f
         expect(serialized, `${id} fuite/spoil "${word}"`).not.toContain(word);
       }
     }
+  });
+
+  it('couvre les 11 visuelB (الشكل ب) sans spoil, sans < / >, sans note méta et les rend tous (= 60/60 visuels)', () => {
+    expect(DEFIS_PREUVE_DOC).toHaveLength(11);
+    for (const d of DEFIS_PREUVE_DOC) {
+      const vb = getVisuelPreuveDocB(d.id);
+      assertValidSpec(`${d.id}:B`, vb);
+      expect(VISUELS_PREUVE_DOC_B[d.id]).toBe(vb);
+      expect(vb.titreAr.startsWith('الوثيقة (ب):'), `${d.id}:B titreAr`).toBe(true);
+      const serialized = JSON.stringify(vb);
+      expect(serialized, `${d.id}:B < nu`).not.toContain('<');
+      expect(serialized, `${d.id}:B > nu`).not.toContain('>');
+      if (vb.noteBasAr) {
+        expect(vb.noteBasAr).not.toContain('فقط دون تفسير');
+        expect(vb.noteBasAr).not.toContain('الوثيقة (ب) فقط');
+      }
+      for (const forbidden of FORBIDDEN_SPOILERS) {
+        expect(serialized, `${d.id}:B spoiler/interdit: "${forbidden}"`).not.toContain(forbidden);
+      }
+      const container = renderNode(createElement(DocumentSvtVisuel, { spec: vb }));
+      const fig = container.querySelector('[data-testid="document-svt-visuel"]');
+      expect(fig, `${d.id}:B DOM`).toBeTruthy();
+      expect(fig?.getAttribute('data-visuel-kind')).toBe(vb.kind);
+    }
+
+    const all60: Array<{ id: string; spec: DocumentSvtSpec }> = [
+      ...DEFIS_PREUVE_DOC.map((d) => ({ id: d.id, spec: VISUELS_PREUVE_DOC[d.id] })),
+      ...DEFIS_PREUVE_DOC.map((d) => ({ id: `${d.id}:B`, spec: VISUELS_PREUVE_DOC_B[d.id] })),
+      ...ENQUETE_DEFIS.map((d) => ({ id: d.id, spec: d.visuel! })),
+      ...ENQUETES_BAC.map((e) => ({ id: e.id, spec: e.visuel! })),
+      ...getBanqueStyloSpecs(),
+    ];
+    expect(all60).toHaveLength(60);
   });
 
   it('ne contient aucune expression spoiler ni terme banni ONEC dans aucun des 49 visuels', () => {

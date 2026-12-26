@@ -10,18 +10,23 @@ import { BdiLtr, ScientificText } from '../BdiLtr';
 import { sonClic } from '../../utils/son';
 import {
   SCHEMA_SLOT_IDS,
+  TITRE_SLOT_IDS,
+  construireDefiTitreSchema,
   getShuffledSchemaChips,
   type BrancheSchema,
   type DefiSynthese,
   type NoeudSchema,
   type ResultatSchemaBilan,
   type SchemaSlotId,
+  type TitreSlotId,
 } from './syntheseEngine';
 
 export interface EtapeSchemaBilanProps {
   defi: DefiSynthese;
   placements: Record<SchemaSlotId, string | null>;
   onChangePlacements: (next: Record<SchemaSlotId, string | null>) => void;
+  titrePlacements?: Record<TitreSlotId, string | null>;
+  onChangeTitrePlacements?: (next: Record<TitreSlotId, string | null>) => void;
   resultat: ResultatSchemaBilan | null;
   /** وضع القراءة فقط (يُستعمل داخل «راجع المخطّط الذي بنيتَه» في الخطوة 2). */
   readOnly?: boolean;
@@ -33,6 +38,24 @@ const SLOT_NUM: Record<SchemaSlotId, string> = {
   s3: '③',
   s4: '④',
 };
+
+const TITRE_SLOT_LABELS: Record<TitreSlotId, { num: string; hint: string }> = {
+  t1: { num: '①', hint: 'نوع الوثيقة' },
+  t2: { num: '②', hint: 'الظاهرة والآلية' },
+  t3: { num: '③', hint: 'الإطار أو الشرط' },
+};
+
+function nextEmptyTitreSlot(
+  placements: Record<TitreSlotId, string | null>,
+  current: TitreSlotId,
+): TitreSlotId | null {
+  const curIdx = TITRE_SLOT_IDS.indexOf(current);
+  for (let offset = 1; offset <= TITRE_SLOT_IDS.length; offset += 1) {
+    const cand = TITRE_SLOT_IDS[(curIdx + offset) % TITRE_SLOT_IDS.length];
+    if (placements[cand] === null) return cand;
+  }
+  return null;
+}
 
 function nextEmptySlot(
   placements: Record<SchemaSlotId, string | null>,
@@ -50,17 +73,56 @@ export default function EtapeSchemaBilan({
   defi,
   placements,
   onChangePlacements,
+  titrePlacements,
+  onChangeTitrePlacements,
   resultat,
   readOnly = false,
 }: EtapeSchemaBilanProps) {
   const [activeSlot, setActiveSlot] = useState<SchemaSlotId>('s1');
+  const [activeTitreSlot, setActiveTitreSlot] = useState<TitreSlotId>('t1');
   const chips = useMemo(() => getShuffledSchemaChips(defi), [defi]);
   const chipById = useMemo(() => new Map(chips.map((c) => [c.id, c])), [chips]);
   const usedChipIds = useMemo(
     () => new Set(Object.values(placements).filter((v): v is string => v !== null)),
     [placements],
   );
+  const titreDefi = useMemo(() => construireDefiTitreSchema(defi), [defi]);
+  const titreChipById = useMemo(
+    () => new Map(titreDefi.banqueChips.map((c) => [c.id, c])),
+    [titreDefi],
+  );
+  const usedTitreChipIds = useMemo(
+    () =>
+      new Set(
+        titrePlacements
+          ? Object.values(titrePlacements).filter((v): v is string => v !== null)
+          : [],
+      ),
+    [titrePlacements],
+  );
   const locked = readOnly || Boolean(resultat);
+
+  function handleTitreSlotClick(slotId: TitreSlotId) {
+    if (locked || !titrePlacements || !onChangeTitrePlacements) return;
+    sonClic();
+    if (titrePlacements[slotId] !== null) {
+      onChangeTitrePlacements({ ...titrePlacements, [slotId]: null });
+    }
+    setActiveTitreSlot(slotId);
+  }
+
+  function handleTitreChipClick(chipId: string) {
+    if (locked || !titrePlacements || !onChangeTitrePlacements || usedTitreChipIds.has(chipId)) return;
+    sonClic();
+    const target: TitreSlotId =
+      titrePlacements[activeTitreSlot] === null
+        ? activeTitreSlot
+        : (nextEmptyTitreSlot(titrePlacements, activeTitreSlot) ?? activeTitreSlot);
+    const next = { ...titrePlacements, [target]: chipId };
+    onChangeTitrePlacements(next);
+    const nextEmpty = nextEmptyTitreSlot(next, target);
+    if (nextEmpty) setActiveTitreSlot(nextEmpty);
+  }
 
   function handleSlotClick(slotId: SchemaSlotId) {
     if (locked) return;
@@ -179,6 +241,10 @@ export default function EtapeSchemaBilan({
   }
 
   const filledCount = SCHEMA_SLOT_IDS.filter((id) => placements[id] !== null).length;
+  const titreFilledCount = titrePlacements
+    ? TITRE_SLOT_IDS.filter((id) => titrePlacements[id] !== null).length
+    : 0;
+  const hasTitleBuilder = Boolean(titrePlacements && onChangeTitrePlacements && !readOnly);
 
   return (
     <div className="space-y-3" data-testid="schema-bilan-stage">
@@ -273,6 +339,90 @@ export default function EtapeSchemaBilan({
         </section>
       )}
 
+      {/* بنّاء عنوان المخطّط الصحيح (0.50 ن) */}
+      {!locked && hasTitleBuilder && titrePlacements && (
+        <section
+          className={`studio-card space-y-2.5 p-3 transition dark:border-[#1F4A3D] dark:bg-[#122A23] ${
+            filledCount === 4 ? 'ring-1 ring-sky-500/40' : ''
+          }`}
+          data-testid="schema-title-builder"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11.5px] font-black text-[var(--studio-ink)]">
+              ② ابنِ عنوان المخطّط الصحيح (<BdiLtr>0.50</BdiLtr> ن)
+            </p>
+            <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
+              <BdiLtr>{`${titreFilledCount}/3`}</BdiLtr>
+            </span>
+          </div>
+
+          {/* الخانات الثلاث للعنوان */}
+          <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="ترتيب مقاطع العنوان">
+            {TITRE_SLOT_IDS.map((tid) => {
+              const placedId = titrePlacements[tid];
+              const placedChip = placedId ? titreChipById.get(placedId) : undefined;
+              const isActive = activeTitreSlot === tid;
+              const meta = TITRE_SLOT_LABELS[tid];
+              return (
+                <button
+                  key={tid}
+                  type="button"
+                  data-testid={`titre-slot-${tid}`}
+                  aria-pressed={Boolean(placedChip)}
+                  onClick={() => handleTitreSlotClick(tid)}
+                  className={`min-h-[40px] w-full rounded-xl border px-3 py-1.5 text-right text-[12px] font-extrabold leading-snug transition ${
+                    placedChip
+                      ? 'border-sky-500/60 bg-sky-500/18 text-[var(--studio-ink)] dark:border-sky-400/60 dark:bg-sky-400/20'
+                      : isActive
+                        ? 'border-dashed border-sky-500 bg-sky-500/10 text-sky-800 ring-1 ring-sky-500/30 dark:text-sky-200'
+                        : 'border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]'
+                  }`}
+                >
+                  <span className="me-1.5 text-[11px] font-black">{meta.num}</span>
+                  {placedChip ? (
+                    <ScientificText text={placedChip.texteAr} />
+                  ) : (
+                    <span className="opacity-80">{meta.hint}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* بنك المقاطع الـ 6 (3 صحيحة + 3 فخاخ منهجية ONEC) */}
+          <div className="space-y-1.5 pt-0.5" data-testid="titre-chips-bank">
+            <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
+              اختر مقطعًا للخانة{' '}
+              <span className="font-black text-sky-700 dark:text-sky-300">
+                {TITRE_SLOT_LABELS[activeTitreSlot].num}
+              </span>{' '}
+              (3 صحيحة + 3 فخاخ):
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {titreDefi.banqueChips.map((chip) => {
+                const used = usedTitreChipIds.has(chip.id);
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    data-testid={`titre-chip-${chip.id}`}
+                    disabled={used}
+                    onClick={() => handleTitreChipClick(chip.id)}
+                    className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-right text-[11.5px] font-extrabold leading-tight transition ${
+                      used
+                        ? 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)] opacity-40'
+                        : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)] text-[var(--studio-ink)] active:scale-[0.98]'
+                    }`}
+                  >
+                    <ScientificText text={chip.texteAr} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* حكم ONEC بعد التحقّق */}
       {resultat && !readOnly && (
         <section
@@ -306,6 +456,32 @@ export default function EtapeSchemaBilan({
                 {!d.ok && <p className="mt-0.5 text-[11px] font-bold">{d.diagnosticAr}</p>}
               </div>
             ))}
+
+            {resultat.titreResultat && (
+              <div
+                data-testid="schema-verdict-titre-row"
+                className={`rounded-lg border px-2.5 py-1.5 ${
+                  resultat.titreResultat.ok
+                    ? 'border-emerald-500/35 bg-emerald-500/10 dark:border-emerald-400/30 dark:bg-emerald-400/10'
+                    : 'border-amber-500/35 bg-amber-500/10 dark:border-amber-400/30 dark:bg-amber-400/10'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black">
+                    {resultat.titreResultat.ok ? '✓' : '✗'} عنوان المخطّط
+                  </span>
+                  <span className="shrink-0 font-extrabold">
+                    <BdiLtr>{resultat.titreResultat.ok ? '+0.50' : '0.00'}</BdiLtr> ن
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] font-bold">{resultat.titreResultat.diagnosticAr}</p>
+                {!resultat.titreResultat.ok && (
+                  <p className="mt-1 text-[11px] font-extrabold text-[var(--studio-ink)]">
+                    الصحيح: <ScientificText text={resultat.titreResultat.titreOfficiel} />
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}
