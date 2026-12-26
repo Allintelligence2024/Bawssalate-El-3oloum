@@ -25,6 +25,8 @@ export interface EtapePreuveDocProps {
     next: [ReponsePreuveDocInput, ReponsePreuveDocInput, ReponsePreuveDocInput],
   ) => void;
   resultat: ResultatPreuveDoc | null;
+  activeClaim?: 0 | 1 | 2;
+  onChangeActiveClaim?: (claim: 0 | 1 | 2) => void;
 }
 
 const CLAIM_NUMS = ['①', '②', '③'] as const;
@@ -75,8 +77,15 @@ export default function EtapePreuveDoc({
   reponses,
   onChangeReponses,
   resultat,
+  activeClaim: controlledActiveClaim,
+  onChangeActiveClaim,
 }: EtapePreuveDocProps) {
-  const [activeClaim, setActiveClaim] = useState<0 | 1 | 2>(0);
+  const [internalActiveClaim, setInternalActiveClaim] = useState<0 | 1 | 2>(0);
+  const activeClaim = controlledActiveClaim ?? internalActiveClaim;
+  const setActiveClaim = (next: 0 | 1 | 2) => {
+    if (controlledActiveClaim === undefined) setInternalActiveClaim(next);
+    onChangeActiveClaim?.(next);
+  };
 
   const clausesA = useMemo(() => splitDocIntoClauses(defi.docA), [defi.docA]);
   const clausesB = useMemo(() => splitDocIntoClauses(defi.docB), [defi.docB]);
@@ -157,7 +166,6 @@ export default function EtapePreuveDoc({
   const claimRep = reponses[activeClaim];
   const isUnprovenPicked = claimRep?.source === 'unproven';
   const filledCount = reponses.filter((r) => r !== null).length;
-  const nextClaimIdx = activeClaim < 2 ? ((activeClaim + 1) as 0 | 1 | 2) : null;
 
   return (
     <div className="space-y-3" data-testid="preuve-doc-stage">
@@ -171,10 +179,10 @@ export default function EtapePreuveDoc({
         </p>
       </div>
 
-      {/* بطاقة الادّعاء النشط (1 في كلّ لحظة — بدون تشتيت) */}
+      {/* بطاقة الادّعاء النشط — مثبّتة أعلى التمرير (sticky) لمنع الصعود والنزول المتكرّر */}
       {!resultat && (
         <section
-          className="studio-card studio-enter space-y-2.5 p-3.5"
+          className="sticky top-0 z-20 space-y-2 rounded-2xl border border-sky-500/35 bg-[var(--studio-surface)]/95 p-3 shadow-sm backdrop-blur-sm dark:border-sky-400/30 dark:bg-[#0D211B]/95"
           data-testid="preuve-claim-card"
         >
           <div className="flex items-center justify-between gap-2">
@@ -211,48 +219,31 @@ export default function EtapePreuveDoc({
             </div>
           </div>
 
-          <p className="text-[13.5px] font-extrabold leading-relaxed text-[var(--studio-ink)]">
+          <p className="text-[13px] font-extrabold leading-snug text-[var(--studio-ink)]">
             <span className="me-1 text-sky-700 dark:text-sky-300">{CLAIM_NUMS[activeClaim]}</span>
             <ScientificText text={claim.texteAr} />
           </p>
 
-          <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
-            اضغط على الجملة الدليل في (أ) أو (ب)، أو اختر:
-          </p>
-
-          <button
-            type="button"
-            data-testid="preuve-unproven-btn"
-            aria-pressed={isUnprovenPicked}
-            onClick={handleUnproven}
-            className={`min-h-[44px] w-full rounded-xl border px-3 py-2 text-xs font-extrabold transition ${
-              isUnprovenPicked
-                ? 'border-sky-600 bg-sky-500/18 text-[var(--studio-ink)] ring-1 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-500/22 dark:text-sky-100'
-                : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink)]'
-            }`}
-          >
-            🚫 غير مُثبَت / يناقض الوثيقة
-          </button>
-
-          {claimRep !== null && nextClaimIdx !== null && (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10.5px] font-bold text-[var(--studio-ink-muted)]">
+              {filledCount === 3
+                ? 'أجبتَ عن الادّعاءات الثلاثة — اضغط «تحقّق».'
+                : 'اضغط الدليل في (أ)/(ب)، أو:'}
+            </p>
             <button
               type="button"
-              data-testid="preuve-next-claim-btn"
-              onClick={() => {
-                sonClic();
-                setActiveClaim(nextClaimIdx);
-              }}
-              className="studio-cta-primary min-h-[44px] w-full px-4 text-xs"
+              data-testid="preuve-unproven-btn"
+              aria-pressed={isUnprovenPicked}
+              onClick={handleUnproven}
+              className={`min-h-[34px] shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                isUnprovenPicked
+                  ? 'border-sky-600 bg-sky-500/18 text-[var(--studio-ink)] ring-1 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-500/22 dark:text-sky-100'
+                  : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink)]'
+              }`}
             >
-              <span>الادّعاء التالي (<BdiLtr>{`${nextClaimIdx + 1}/3`}</BdiLtr>)</span>
-              <span aria-hidden="true">←</span>
+              🚫 غير مُثبَت
             </button>
-          )}
-          {filledCount === 3 && (
-            <p className="text-center text-[11px] font-extrabold text-sky-700 dark:text-sky-300">
-              أجبتَ عن الادّعاءات الثلاثة — اضغط «تحقّق» أسفل الشاشة.
-            </p>
-          )}
+          </div>
         </section>
       )}
 

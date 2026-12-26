@@ -97,6 +97,8 @@ describe('Station 03 — Path B (1 histoire · 2 étapes · clauses cliquables 1
     // Step 1 : الخطوة 1 من 2 · أثبتها من الوثيقة
     expect(document.querySelector('[data-testid="methodo-station-header"]')?.textContent).toContain('الخطوة 1 من 2');
     expect(document.querySelector('[data-testid="preuve-claim-counter"]')?.textContent).toContain('1 من 3');
+    // UX-1 : barre d'affirmation active sticky en haut du scroll + aucun bouton inline concurrent
+    expect(document.querySelector('[data-testid="preuve-claim-card"]')?.className).toContain('sticky');
     const pd = DEFIS_PREUVE_DOC.find((d) => d.unitId === 'u1')!;
     expect(document.querySelector('[data-testid="preuve-doc-stage"]')?.innerHTML).not.toContain('emerald');
 

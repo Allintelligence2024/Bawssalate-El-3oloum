@@ -148,7 +148,7 @@ export default function Mindmap({ etat, onFermer, onOuvrirItem }: Props) {
                 type="search"
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
-                placeholder="ابحث بدرس أو مصطلح أو وحدة (مثال: الاستنساخ، ATP، غوص)"
+                placeholder="ابحث بدرس أو مصطلح أو وحدة (مثال: الاستنساخ، الغوص، ATP)"
                 className="min-h-[44px] w-full rounded-xl border border-line bg-paper py-2 pl-3 pr-9 text-xs font-bold text-ink placeholder:font-medium placeholder:text-mute focus:border-forest focus:outline-none"
               />
             </label>

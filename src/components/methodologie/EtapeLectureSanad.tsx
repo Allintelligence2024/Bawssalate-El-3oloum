@@ -4,7 +4,7 @@
 // - لا قفز تلقائي بين ① → ② → ③ (التلميذ يتنقّل بالضغط أو بزرّ «التالي ←»)
 // - صفر لون أخضر أو أحمر قبل «تحقّق»، ثمّ كشف أشعّة X وتنقيط ONEC بالـ 0.25 ن
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import { sonClic } from '../../utils/son';
 import {
@@ -20,9 +20,9 @@ import {
 } from './sanadEngine';
 
 export interface SanadPicks {
-  domaine: number | null;
-  facteur: number | null;
-  objectif: number | null;
+  domaine: number | number[] | null;
+  facteur: number | number[] | null;
+  objectif: number | number[] | null;
 }
 
 export interface SanadValidationPayload {
@@ -67,35 +67,16 @@ const XRAY_BADGE_STYLE: Record<CleSanadId, string> = {
   objectif: 'text-emerald-700 dark:text-emerald-300',
 };
 
-// ذاكرة خفيفة للعبارات متعدّدة الكلمات دون تغيير توقيع Module3Poches.tsx.
-const multiWordCache = new WeakMap<DefiSanad, Record<CleSanadId, number[]>>();
-
 export function evaluerLectureSanad(
   defi: DefiSanad,
   picks: Record<CleSanadId, WordSelectionInput>,
   deductionIdx: 0 | 1 | 2,
 ): SanadValidationPayload {
-  const cached = multiWordCache.get(defi);
-  const resolved: Record<CleSanadId, WordSelectionInput> = {
-    domaine:
-      Array.isArray(picks.domaine)
-        ? picks.domaine
-        : (cached?.domaine?.length ? cached.domaine : picks.domaine),
-    facteur:
-      Array.isArray(picks.facteur)
-        ? picks.facteur
-        : (cached?.facteur?.length ? cached.facteur : picks.facteur),
-    objectif:
-      Array.isArray(picks.objectif)
-        ? picks.objectif
-        : (cached?.objectif?.length ? cached.objectif : picks.objectif),
-  };
-
-  const res = evaluerLectureSanadEngine(defi, resolved, deductionIdx);
+  const res = evaluerLectureSanadEngine(defi, picks, deductionIdx);
   const normalizedPicks: SanadPicks = {
-    domaine: normalizeWordSelection(resolved.domaine)[0] ?? null,
-    facteur: normalizeWordSelection(resolved.facteur)[0] ?? null,
-    objectif: normalizeWordSelection(resolved.objectif)[0] ?? null,
+    domaine: normalizeWordSelection(picks.domaine),
+    facteur: normalizeWordSelection(picks.facteur),
+    objectif: normalizeWordSelection(picks.objectif),
   };
 
   return {
@@ -111,9 +92,9 @@ export function evaluerLectureSanad(
 
 export function isSanadReady(picks: SanadPicks, deductionIdx: 0 | 1 | 2 | null): boolean {
   return (
-    picks.domaine !== null &&
-    picks.facteur !== null &&
-    picks.objectif !== null &&
+    normalizeWordSelection(picks.domaine).length > 0 &&
+    normalizeWordSelection(picks.facteur).length > 0 &&
+    normalizeWordSelection(picks.objectif).length > 0 &&
     deductionIdx !== null
   );
 }
@@ -140,22 +121,23 @@ export default function EtapeLectureSanad({
   const [activeLens, setActiveLens] = useState<CleSanadId>('domaine');
   const [rangeStart, setRangeStart] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
-  const [multi, setMulti] = useState<Record<CleSanadId, number[]>>(() => {
-    const init: Record<CleSanadId, number[]> = {
+  const deductionCardRef = useRef<HTMLElement | null>(null);
+  const multi = useMemo<Record<CleSanadId, number[]>>(
+    () => ({
       domaine: normalizeWordSelection(picks.domaine),
       facteur: normalizeWordSelection(picks.facteur),
       objectif: normalizeWordSelection(picks.objectif),
-    };
-    multiWordCache.set(defi, init);
-    return init;
-  });
+    }),
+    [picks.domaine, picks.facteur, picks.objectif],
+  );
 
   // إعادة التهيئة عند تبديل السند أو تصفير الاختيارات من المكوّن الأب
   useEffect(() => {
-    if (picks.domaine === null && picks.facteur === null && picks.objectif === null) {
-      const empty: Record<CleSanadId, number[]> = { domaine: [], facteur: [], objectif: [] };
-      multiWordCache.set(defi, empty);
-      setMulti(empty);
+    if (
+      normalizeWordSelection(picks.domaine).length === 0 &&
+      normalizeWordSelection(picks.facteur).length === 0 &&
+      normalizeWordSelection(picks.objectif).length === 0
+    ) {
       setActiveLens('domaine');
       setRangeStart(null);
       setHintOpen(false);
@@ -180,6 +162,13 @@ export default function EtapeLectureSanad({
   const allLensesPlaced = filledCount === 3;
   const nextLens = nextEmptyLens(multi, activeLens);
 
+  // تمرير هادئ نحو بطاقة التحقّق عند إكمال المفاتيح الثلاثة
+  useEffect(() => {
+    if (!validation && allLensesPlaced && deductionIdx === null) {
+      deductionCardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [validation, allLensesPlaced, deductionIdx]);
+
   const xraySegments = useMemo(
     () => (validation ? buildSanadXRaySegments(defi, CLE_SANAD_ORDER) : []),
     [defi, validation],
@@ -202,12 +191,10 @@ export default function EtapeLectureSanad({
   }, [tokens, ownerByIndex]);
 
   function commitMulti(next: Record<CleSanadId, number[]>) {
-    multiWordCache.set(defi, next);
-    setMulti(next);
     onChangePicks({
-      domaine: next.domaine[0] ?? null,
-      facteur: next.facteur[0] ?? null,
-      objectif: next.objectif[0] ?? null,
+      domaine: next.domaine.length > 0 ? next.domaine : null,
+      facteur: next.facteur.length > 0 ? next.facteur : null,
+      objectif: next.objectif.length > 0 ? next.objectif : null,
     });
   }
 
@@ -481,7 +468,7 @@ export default function EtapeLectureSanad({
                 data-testid="sanad-range-hint"
                 className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-[11px] font-bold text-[var(--studio-ink)] dark:border-sky-400/35 dark:bg-sky-400/12"
               >
-                اضغط على الكلمة الأخيرة لإكمال التحديد، أو أعد الضغط للمسح.
+                تمّ تحديد كلمة واحدة — اضغط كلمة أخيرة لتوسيع العبارة، أو انتقل للمفتاح التالي.
               </p>
             )}
 
@@ -499,6 +486,8 @@ export default function EtapeLectureSanad({
 
       {!validation && allLensesPlaced && (
         <section
+          ref={deductionCardRef}
+          id="sanad-deduction-card"
           data-testid="sanad-deduction-card"
           className="studio-card studio-enter space-y-2.5 p-4"
         >

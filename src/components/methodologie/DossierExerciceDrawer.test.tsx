@@ -50,25 +50,43 @@ describe('DossierExerciceDrawer', () => {
       (container.querySelector('[data-testid="dossier-exercice-btn"]') as HTMLButtonElement).click();
     });
 
-    expect(container.querySelector('[data-testid="dossier-exercice-drawer"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="dossier-tab-sanad"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="dossier-tab-docs"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="dossier-tab-answers"]')).not.toBeNull();
-
-    act(() => {
-      (container.querySelector('[data-testid="dossier-tab-docs"]') as HTMLButtonElement).click();
-    });
-    expect(container.querySelector('[data-testid="document-svt-visuel"]')).not.toBeNull();
-
-    act(() => {
-      (container.querySelector('[data-testid="dossier-tab-answers"]') as HTMLButtonElement).click();
-    });
-    expect(container.querySelector('[data-testid="dossier-panel-answers"]')?.textContent).toContain('نتيجة مصادَق عليها');
-
-    act(() => {
-      (container.querySelector('[data-testid="dossier-exercice-close"]') as HTMLButtonElement).click();
-    });
+    // P0-6 : rendu via createPortal dans document.body (hors du conteneur parent)
     expect(container.querySelector('[data-testid="dossier-exercice-drawer"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-exercice-drawer"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-tab-sanad"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-tab-docs"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-tab-answers"]')).not.toBeNull();
+
+    act(() => {
+      (document.body.querySelector('[data-testid="dossier-tab-docs"]') as HTMLButtonElement).click();
+    });
+    expect(document.body.querySelector('[data-testid="document-svt-visuel"]')).not.toBeNull();
+
+    act(() => {
+      (document.body.querySelector('[data-testid="dossier-tab-answers"]') as HTMLButtonElement).click();
+    });
+    expect(document.body.querySelector('[data-testid="dossier-panel-answers"]')?.textContent).toContain('نتيجة مصادَق عليها');
+
+    act(() => {
+      (document.body.querySelector('[data-testid="dossier-exercice-close"]') as HTMLButtonElement).click();
+    });
+    expect(document.body.querySelector('[data-testid="dossier-exercice-drawer"]')).toBeNull();
+  });
+
+  it('ferme le tiroir via la touche Escape', () => {
+    const container = renderNode(
+      createElement(DossierExerciceDrawer, {
+        sanadText: 'سند تجريبي',
+      }),
+    );
+    act(() => {
+      (container.querySelector('[data-testid="dossier-exercice-btn"]') as HTMLButtonElement).click();
+    });
+    expect(document.body.querySelector('[data-testid="dossier-exercice-drawer"]')).not.toBeNull();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(document.body.querySelector('[data-testid="dossier-exercice-drawer"]')).toBeNull();
   });
 
   it('masque l’onglet إجاباتي quand aucune réponse validée n’est fournie', () => {
@@ -80,8 +98,8 @@ describe('DossierExerciceDrawer', () => {
     act(() => {
       (container.querySelector('[data-testid="dossier-exercice-btn"]') as HTMLButtonElement).click();
     });
-    expect(container.querySelector('[data-testid="dossier-panel-sanad"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="dossier-tab-answers"]')).toBeNull();
-    expect(container.querySelector('[data-testid="dossier-tab-docs"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-panel-sanad"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-tab-answers"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="dossier-tab-docs"]')).toBeNull();
   });
 });

@@ -396,7 +396,7 @@ export const SYNTHESE_U7_DEFIS: readonly DefiSynthese[] = [
     schema: {
       layout: 'compartments',
       titreScientifique: 'مخطّط تحصيلي يبيّن آلية تشكّل تدرّج H⁺ وتركيب ATP عبر الكريات المذنّبة في الميتوكوندري.',
-      lienEntreCompartiments: 'pH الفراغ < pH المادة الأساسية',
+      lienEntreCompartiments: 'pH الفراغ أقلّ من pH المادة الأساسية',
       branches: [
         {
           id: 'u7-pho-grad',
@@ -472,7 +472,7 @@ export const SYNTHESE_U7_DEFIS: readonly DefiSynthese[] = [
         { id: 'u7-pho-wt3', texteAr: 'التحلّل السكري', estPiege: true, feedbackPiegeAr: 'تركيب ATP المقترن بأكسدة المرافقات وسيل H⁺ يُسمّى الفسفرة التأكسدية.' },
       ],
     },
-    regleOr: 'الميتوكوندري: pH الفراغ < pH المادة الأساسية ← سيل H⁺ يعود للمادة الأساسية عبر ATP سنتاز ← ATP.',
+    regleOr: 'الميتوكوندري: pH الفراغ أقلّ من pH المادة الأساسية ← سيل H⁺ يعود للمادة الأساسية عبر ATP سنتاز ← ATP.',
   },
 
   // 5) syn-u7-cyanure-complexe4 (parallel · 9 boîtes)

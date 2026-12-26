@@ -134,4 +134,16 @@ describe('evaluerCorrecteurAnalyse', () => {
     expect(noteOff.noteExacte).toBe(false);
     expect(noteOff.score).toBe(0.5);
   });
+
+  it('P0-1 : buildCorrecteurAnalyse ne code plus « الإنزيم » en dur sur des défis non enzymatiques', () => {
+    const nonEnz = ALL.filter((d) =>
+      d.unitId !== 'u3' && !d.id.startsWith('u3-') && d.id !== 'u2-anfinsen-ribonuclease' && !/إنزيم|انزيم|كمون|ريبونوكلياز/.test(`${d.consigne} ${d.sujetLabel}`),
+    );
+    expect(nonEnz.length).toBeGreaterThan(5);
+    for (const d of nonEnz) {
+      const corr = buildCorrecteurAnalyse(d);
+      const joined = corr.segments.map((s) => s.texte).join(' ');
+      expect(joined, `${d.id} (${d.unitId}) contient الإنزيم hardcodé`).not.toContain('الإنزيم');
+    }
+  });
 });

@@ -1514,7 +1514,7 @@ export const QCM_LECONS: Record<string, QcmDeLecon> = {
 
   amino_acid_behavior: {
     rappel: {
-      question: 'ماذا يحدث لشحنة حمض أميني في وسط حمضي (pH < pHi)؟',
+      question: 'ماذا يحدث لشحنة حمض أميني في وسط حمضي (pH أقلّ من pHi)؟',
       options: [
         'يكتسب بروتونات فتصبح شحنته الإجمالية موجبة',
         'يفقد بروتونات فتصبح شحنته الإجمالية سالبة',

@@ -890,7 +890,7 @@ export default function UnitStudioWorkspace({
                 اختبار جاهزية الفرض (<BdiLtr>10</BdiLtr> د)
               </h2>
               <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">
-                سؤال درس (<BdiLtr>5 ن</BdiLtr>) + سؤال وثيقة (<BdiLtr>5 ن</BdiLtr>) · كل خطأ يُسجَّل تلقائيًا للمراجعة
+                سؤال درس (<BdiLtr>5</BdiLtr> ن) + سؤال وثيقة (<BdiLtr>5</BdiLtr> ن) · كل خطأ يُسجَّل تلقائيًا للمراجعة
               </p>
             </div>
           </div>
@@ -941,7 +941,7 @@ export default function UnitStudioWorkspace({
                       {q.type === 'cours' ? 'السؤال 1 · استرجاع المعارف' : 'السؤال 2 · استغلال وثيقة'}
                     </span>
                     <span className="tnum text-[var(--studio-brass)]">
-                      <BdiLtr>{nb(q.bareme)} ن</BdiLtr>
+                      <BdiLtr>{nb(q.bareme)}</BdiLtr> ن
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs font-black leading-relaxed text-[var(--studio-ink)]">
@@ -988,7 +988,7 @@ export default function UnitStudioWorkspace({
                           : 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-200'
                       }`}
                     >
-                      {bon ? <>صحيح (<BdiLtr>+5 ن</BdiLtr>): </> : 'سُجّل في سجل الأخطاء — '}
+                      {bon ? <>صحيح (<BdiLtr>+5</BdiLtr> ن): </> : 'سُجّل في سجل الأخطاء — '}
                       {q.explication}
                     </p>
                   )}

@@ -120,6 +120,7 @@ export default function ModuleStyloRouge({
   const [m1Reponses, setM1Reponses] = useState<
     [ReponsePreuveDocInput, ReponsePreuveDocInput, ReponsePreuveDocInput]
   >([null, null, null]);
+  const [m1ActiveClaim, setM1ActiveClaim] = useState<0 | 1 | 2>(0);
   const [m1Resultat, setM1Resultat] = useState<ResultatPreuveDoc | null>(null);
 
   // États M2
@@ -136,7 +137,11 @@ export default function ModuleStyloRouge({
   // Session
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const [validee, setValidee] = useState(false);
-  const [pointsSession, setPointsSession] = useState(0);
+  const [scoresParDefi, setScoresParDefi] = useState<Record<string, number>>({});
+  const pointsSession = useMemo(
+    () => Number(Object.values(scoresParDefi).reduce((sum, v) => sum + v, 0).toFixed(2)),
+    [scoresParDefi],
+  );
   const [essaisRates, setEssaisRates] = useState(0);
   const [hadError, setHadError] = useState(false);
   const [termine, setTermine] = useState(false);
@@ -189,6 +194,7 @@ export default function ModuleStyloRouge({
   function resetCurrentStep(kind: StepKind) {
     if (kind === 'm1') {
       setM1Reponses([null, null, null]);
+      setM1ActiveClaim(0);
       setM1Resultat(null);
     } else if (kind === 'm2') {
       setM2Picks([null, null, null]);
@@ -210,7 +216,10 @@ export default function ModuleStyloRouge({
     setM1Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(1.5, essaisRates) : res.score;
-    setPointsSession((p) => Number((p + pts).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [`m1:${preuveDefi.id}`]: Math.max(prev[`m1:${preuveDefi.id}`] ?? 0, pts),
+    }));
     try {
       appliquerRotationResult(
         chargerRotation(),
@@ -245,7 +254,10 @@ export default function ModuleStyloRouge({
     setM2Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(2.0, essaisRates) : res.score;
-    setPointsSession((p) => Number((p + pts).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [`m2:${step2DefiSrc.id}`]: Math.max(prev[`m2:${step2DefiSrc.id}`] ?? 0, pts),
+    }));
     if (res.ok) {
       sonJuste();
       enregistrerCopieStylo(step2DefiSrc.id, pts);
@@ -273,7 +285,10 @@ export default function ModuleStyloRouge({
     setM3Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(2.0, essaisRates) : res.score;
-    setPointsSession((p) => Number((p + pts).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [`m3:${step2DefiSrc.id}`]: Math.max(prev[`m3:${step2DefiSrc.id}`] ?? 0, pts),
+    }));
     if (res.ok) {
       sonJuste();
       enregistrerCopieStylo(step2DefiSrc.id, pts);
@@ -311,6 +326,16 @@ export default function ModuleStyloRouge({
     setTermine(true);
     onTerminer?.(masteredIds);
   }
+
+  const m1Ready = m1Reponses.every((r) => r !== null);
+  const m1NextEmptyClaim = useMemo<0 | 1 | 2 | null>(() => {
+    if (m1Reponses[m1ActiveClaim] === null) return null;
+    for (let offset = 1; offset <= 2; offset += 1) {
+      const cand = ((m1ActiveClaim + offset) % 3) as 0 | 1 | 2;
+      if (m1Reponses[cand] === null) return cand;
+    }
+    return null;
+  }, [m1Reponses, m1ActiveClaim]);
 
   if (termine) {
     return (
@@ -376,7 +401,6 @@ export default function ModuleStyloRouge({
     );
   }
 
-  const m1Ready = m1Reponses.every((r) => r !== null);
   const m2Ready = m2Picks.every((p) => p !== null);
   const m3Ready = m3Note !== null;
 
@@ -391,15 +415,38 @@ export default function ModuleStyloRouge({
       <span aria-hidden="true">←</span>
     </button>
   ) : stepKind === 'm1' ? (
-    <button
-      type="button"
-      data-testid="stylo-validate-fix-btn"
-      disabled={!m1Ready}
-      onClick={validerM1}
-      className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
-    >
-      <span>تحقّق</span>
-    </button>
+    m1Ready ? (
+      <button
+        type="button"
+        data-testid="stylo-validate-fix-btn"
+        onClick={validerM1}
+        className="studio-cta-primary w-full px-4 text-sm"
+      >
+        <span>تحقّق</span>
+      </button>
+    ) : m1NextEmptyClaim !== null ? (
+      <button
+        type="button"
+        data-testid="preuve-next-claim-btn"
+        onClick={() => {
+          sonClic();
+          setM1ActiveClaim(m1NextEmptyClaim);
+        }}
+        className="studio-cta-primary w-full px-4 text-sm"
+      >
+        <span>الادّعاء التالي (<BdiLtr>{`${m1NextEmptyClaim + 1}/3`}</BdiLtr>)</span>
+        <span aria-hidden="true">←</span>
+      </button>
+    ) : (
+      <button
+        type="button"
+        data-testid="stylo-validate-fix-btn"
+        disabled
+        className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
+      >
+        <span>تحقّق</span>
+      </button>
+    )
   ) : stepKind === 'm2' ? (
     <button
       type="button"
@@ -430,7 +477,7 @@ export default function ModuleStyloRouge({
       footerAction={intro ? null : footer}
       testId="module-stylo-rouge"
     >
-      <div className="space-y-3 pb-28 pt-1">
+      <div className="space-y-3 pb-6 pt-1">
         {intro ? (
           <section data-testid="stylo-ecran-zero" className="studio-card studio-enter space-y-3.5 p-5">
             <h2 className="text-base font-black text-[var(--studio-ink)]">
@@ -500,6 +547,8 @@ export default function ModuleStyloRouge({
                   reponses={m1Reponses}
                   onChangeReponses={setM1Reponses}
                   resultat={m1Resultat}
+                  activeClaim={m1ActiveClaim}
+                  onChangeActiveClaim={setM1ActiveClaim}
                 />
                 {validee && m1Resultat && !m1Resultat.ok && (
                   <button

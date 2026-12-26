@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   ILLUSTRATIONS_LECONS,
   illustrationsParLecon,
@@ -21,7 +22,7 @@ import {
 import { SCHEMAS_SVT } from '../schemasSvt';
 import { TOUTES_LECONS, UNITES, uniteDeLecon } from '../programme';
 
-const racine = new URL('../../..', import.meta.url).pathname;
+const racine = fileURLToPath(new URL('../../..', import.meta.url));
 const dossierImages = join(racine, 'public/lecons/img');
 const PLAFOND_OCTETS = 150 * 1024;
 const REPARTITION_LEGACY: Record<string, number> = {

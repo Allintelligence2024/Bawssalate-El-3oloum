@@ -587,7 +587,7 @@ export const SYNTHESE_U3_DEFIS: readonly DefiSynthese[] = [
         },
         {
           id: 'u3-tmp-hot',
-          titreAr: 'حرارة مرتفعة جدًا (> 60°C)',
+          titreAr: 'حرارة مرتفعة جدًا (أكثر من 60°C)',
           ton: 'alerte',
           noeuds: [
             { kind: 'fixed', texteAr: 'اهتزاز حراري شديد للسلسلة', blocage: true },
@@ -627,7 +627,7 @@ export const SYNTHESE_U3_DEFIS: readonly DefiSynthese[] = [
           templateAr: 'عند درجات الحرارة المنخفضة تتباطأ {{t1}} فتقلّ فرص تشكّل المعقّد ES، لكنّ الروابط المثبّتة للبنية تبقى سليمة فيكون التوقّف {{t2}} عند العودة إلى 37°C.',
         },
         {
-          etiquetteBrancheAr: 'الحرارة المرتفعة (> 60°C)',
+          etiquetteBrancheAr: 'الحرارة المرتفعة (أكثر من 60°C)',
           templateAr: 'أمّا عند الحرارة المرتفعة فتُكسَر {{t3}} المثبّتة للبنية الفراغية فيتخرّب الموقع الفعّال، ممّا يسبّب فقدانًا {{t4}} للنشاط الإنزيمي حتى بعد التبريد.',
         },
       ],

@@ -94,6 +94,10 @@ describe('Station 02 barres — instruction, en-tête, valeurs centrées', () =>
     const nextBtn = document.querySelector('[data-testid="squelette-next-tour-btn"]') as HTMLButtonElement | null;
     expect(nextBtn).not.toBeNull();
     expect(document.querySelector('[data-testid="squelette-retry-btn"]')).not.toBeNull();
+    // P0-2 & P0-4 : zéro mensonge « جولة الثأر », [تعديل] masqué après soumission
+    expect(document.body.textContent ?? '').not.toContain('جولة الثأر');
+    const editBtns = Array.from(document.querySelectorAll('button')).filter((b) => b.textContent?.includes('[تعديل]'));
+    expect(editBtns).toHaveLength(0);
     act(() => { nextBtn!.click(); });
     expect(exited).toBe(true);
   });

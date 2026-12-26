@@ -8,8 +8,9 @@
 // plus aucune vidéo de 2 Mo dans `public/`.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const racine = new URL('../../', import.meta.url).pathname;
+const racine = fileURLToPath(new URL('../../', import.meta.url));
 const lire = (chemin: string) => readFileSync(racine + chemin, 'utf8');
 const poids = (chemin: string) => statSync(racine + chemin).size;
 

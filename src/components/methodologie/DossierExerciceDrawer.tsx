@@ -3,7 +3,9 @@
 // متوافق مع RTL على 390×844 ومع لوحة الوضع الداكن الموحّدة (#0D211B / #122A23 / #1F4A3D).
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { DocumentSvtSpec } from '../../data/methodologie/documentSvtTypes';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import { sonClic } from '../../utils/son';
 import { ScientificText } from '../BdiLtr';
 import DocumentSvtVisuel from './DocumentSvtVisuel';
@@ -97,6 +99,21 @@ export default function DossierExerciceDrawer({
     onOpenChange?.(next);
   };
 
+  useOverlayBackGuard(isOpen, () => setOpen(false));
+
+  useEffect(() => {
+    if (!isOpen || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sonClic();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   const tabs = useMemo(() => {
     const out: Array<{ id: DossierTabId; label: string }> = [];
     if (sanadText && sanadText.trim().length > 0) out.push({ id: 'sanad', label: 'السند' });
@@ -127,15 +144,7 @@ export default function DossierExerciceDrawer({
 
   if (tabs.length === 0) return null;
 
-  return (
-    <>
-      <DossierExerciceButton
-        onClick={() => setOpen(true)}
-        hasBadge={hasBadge || Boolean(reponsesValidees?.length)}
-        label={label}
-      />
-
-      {isOpen && (
+  const drawerNode = isOpen ? (
         <div
           dir="rtl"
           role="dialog"
@@ -268,7 +277,16 @@ export default function DossierExerciceDrawer({
             </div>
           </div>
         </div>
-      )}
+      ) : null;
+
+  return (
+    <>
+      <DossierExerciceButton
+        onClick={() => setOpen(true)}
+        hasBadge={hasBadge || Boolean(reponsesValidees?.length)}
+        label={label}
+      />
+      {drawerNode && (typeof document !== 'undefined' ? createPortal(drawerNode, document.body) : drawerNode)}
     </>
   );
 }

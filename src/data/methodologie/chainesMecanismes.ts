@@ -116,7 +116,7 @@ export const CHAINES_MECANISMES: ChaineMecanismeDefi[] = [
       { id: 'u7-s3', text: 'إرجاع المستقبل النهائي <bdi dir="ltr">O₂</bdi> واتحاده مع <bdi dir="ltr">H⁺</bdi> لتشكيل جزيئات <bdi dir="ltr">H₂O</bdi>' },
       { id: 'u7-s4', text: 'عودة <bdi dir="ltr">H⁺</bdi> عبر الكرية المذنّبة نحو الحشوة وفسفرة <bdi dir="ltr">ADP + Pi</bdi> إلى <bdi dir="ltr">ATP</bdi>' },
     ],
-    intrus: { id: 'u7-i', text: 'تحلّل الماء ضوئيًا وانطلاق غاز <bdi dir="ltr">O₂</bdi> داخل حشوة الميتوكوندري' },
+    intrus: { id: 'u7-i', text: 'تحلّل الماء ضوئيًا وانطلاق غاز <bdi dir="ltr">O₂</bdi> داخل المادة الأساسية للميتوكوندري' },
     explicationIntrus: 'الميتوكوندري تستهلك <bdi dir="ltr">O₂</bdi> وتنتج <bdi dir="ltr">H₂O</bdi>.',
     bacIdea: '<bdi dir="ltr">O₂</bdi> مستقبل نهائي للإلكترونات، والطاقة محفوظة في تدرّج <bdi dir="ltr">H⁺</bdi>.',
   },

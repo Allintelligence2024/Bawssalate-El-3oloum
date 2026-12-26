@@ -119,7 +119,7 @@ export const SANAD_U2: readonly DefiSanad[] = [
         'الشحنة الناتجة عن التأيّن هي أساس الهجرة الكهربائية.',
       ],
     },
-    regleOr: 'pH < pHi ← شحنة موجبة (نحو السالب) · pH > pHi ← شحنة سالبة (نحو الموجب) · pH = pHi ← تبقى في المنتصف.',
+    regleOr: 'pH أقلّ من pHi ← شحنة موجبة (نحو السالب) · pH أكبر من pHi ← شحنة سالبة (نحو الموجب) · pH = pHi ← تبقى في المنتصف.',
   }),
 
   // 03 — Drépanocytose HbS (correctIndex: 1)

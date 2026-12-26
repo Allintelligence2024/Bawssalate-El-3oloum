@@ -142,7 +142,11 @@ function SynthesePathB({
   const [texteRes, setTexteRes] = useState<ResultatTexteScientifique | null>(null);
 
   const [validee, setValidee] = useState(false);
-  const [pointsSession, setPointsSession] = useState(0);
+  const [scoresParDefi, setScoresParDefi] = useState<Record<string, number>>({});
+  const pointsSession = useMemo(
+    () => Number(Object.values(scoresParDefi).reduce((sum, v) => sum + v, 0).toFixed(2)),
+    [scoresParDefi],
+  );
   const [hadError, setHadError] = useState(false);
   const [termine, setTermine] = useState(false);
 
@@ -187,7 +191,10 @@ function SynthesePathB({
     const res = evaluerSchemaBilan(defi, schemaPlacements, titrePlacements);
     setSchemaRes(res);
     setValidee(true);
-    setPointsSession((p) => Number((p + res.score).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      schema: Math.max(prev.schema ?? 0, res.score),
+    }));
     if (res.ok) {
       sonJuste();
       trackBetaEvent(
@@ -213,7 +220,10 @@ function SynthesePathB({
     const res = evaluerTexteScientifique(defi, problemeIdx, textePlacements);
     setTexteRes(res);
     setValidee(true);
-    setPointsSession((p) => Number((p + res.score).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      texte: Math.max(prev.texte ?? 0, res.score),
+    }));
     const total = Number(((schemaRes?.score ?? 0) + res.score).toFixed(2));
     enregistrerEtapeTexteSchema(defi.id, total);
     try {
@@ -352,7 +362,7 @@ function SynthesePathB({
       footerAction={intro ? null : footer}
       testId="module-texte-schema"
     >
-      <div className="space-y-3 pb-28 pt-1">
+      <div className="space-y-3 pb-6 pt-1">
         {intro ? (
           <section data-testid="synthese-ecran-zero" className="studio-card studio-enter space-y-3.5 p-5">
             <h2 className="text-base font-black text-[var(--studio-ink)]">
@@ -433,7 +443,6 @@ function SynthesePathB({
                     data-testid="synthese-optional-retry-btn"
                     onClick={() => {
                       sonClic();
-                      setPointsSession((p) => Number(Math.max(0, p - schemaRes.score).toFixed(2)));
                       setSchemaRes(null);
                       setValidee(false);
                     }}
@@ -460,7 +469,6 @@ function SynthesePathB({
                     data-testid="synthese-optional-retry-btn"
                     onClick={() => {
                       sonClic();
-                      setPointsSession((p) => Number(Math.max(0, p - texteRes.score).toFixed(2)));
                       setTexteRes(null);
                       setValidee(false);
                     }}
@@ -699,8 +707,8 @@ function LegacyModuleTexteEtSchema({
     return (
       <FocusShell titre="النصّ العلمي، المخطّط وعين المصحّح" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={onExitCustom ?? onQuitter} testId="module-texte-schema-done">
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
-          <p className="text-sm font-black text-[var(--studio-emerald)]">{aideUtilisee ? 'أُكملت بعد جولة الثأر' : statut}</p>
-          <p className="text-xs font-bold text-[var(--studio-ink-muted)]"><BdiLtr>{`${pointsSession.toFixed(2)} ن`}</BdiLtr></p>
+          <p className="text-sm font-black text-[var(--studio-emerald)]">{aideUtilisee ? 'أُكملت — راجع الأخطاء لتثبيتها' : statut}</p>
+          <p className="text-xs font-bold text-[var(--studio-ink-muted)]"><BdiLtr>{pointsSession.toFixed(2)}</BdiLtr> ن</p>
           {onOuvrirBac2026 && (
             <button type="button" data-testid="ts-bac2026-btn" onClick={() => { sonClic(); onOuvrirBac2026(); }} className="studio-cta-primary w-full px-4 text-sm">
               <span>طبّق الآن على باك 2026</span><span aria-hidden="true">←</span>
@@ -746,7 +754,7 @@ function LegacyModuleTexteEtSchema({
 
   return (
     <FocusShell titre="النصّ العلمي، المخطّط وعين المصحّح" progression={{ actuel: bonusOuvert ? defis.length : index + 1, total: defis.length }} onQuitter={onExitCustom ?? onQuitter} footerAction={intro ? null : footer} testId="module-texte-schema">
-      <div className="space-y-3.5 pb-28 pt-1">
+      <div className="space-y-3.5 pb-6 pt-1">
         {intro ? (
           <section data-testid="ts-ecran-zero" className="studio-card studio-enter space-y-3 p-5">
             <p className="text-[11px] font-extrabold tracking-[0.16em] text-[var(--studio-ink-muted)]">الطريقة في 10 ثوانٍ</p>
@@ -843,6 +851,7 @@ function LegacyModuleTexteEtSchema({
                         testId={`ts-etape${i + 1}-resume`}
                         texte={`${etape.titre}: ${etape.choix[choix[i] ?? 0].texte}`}
                         onEdit={() => { sonClic(); setOuverte((i + 1) as 1 | 2 | 3); }}
+                        validee={validee}
                       />
                     );
                   }
@@ -933,11 +942,13 @@ function LegacyModuleTexteEtSchema({
   );
 }
 
-function LigneEtape({ testId, texte, onEdit }: { testId: string; texte: string; onEdit: () => void }) {
+function LigneEtape({ testId, texte, onEdit, validee = false }: { testId: string; texte: string; onEdit: () => void; validee?: boolean }) {
   return (
     <div data-testid={testId} className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/8 px-3 py-2">
       <p className="min-w-0 flex-1 text-xs font-extrabold leading-relaxed text-[var(--studio-ink)]">{texte}</p>
-      <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[44px] shrink-0 px-3 text-[11px]">[تعديل]</button>
+      {!validee && (
+        <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[44px] shrink-0 px-3 text-[11px]">[تعديل]</button>
+      )}
     </div>
   );
 }

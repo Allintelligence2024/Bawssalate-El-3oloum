@@ -18,6 +18,8 @@ import {
   type DefiEnquete,
 } from '../../data/methodologie/academie8Min';
 import { BANQUE_UNITES, lireProgressionBanque } from '../../data/methodologie/banqueUnitesMethodo';
+import { DEFIS_PREUVE_DOC } from '../../data/methodologie/preuveDocDefis';
+import { DEFIS_SANAD } from '../../data/methodologie/sanadDefis';
 import { DEFIS_SYNTHESE } from '../../data/methodologie/syntheseDefis';
 import {
   EVENT_METHODO_V3_MAJ,
@@ -56,16 +58,44 @@ function banqueDefis(engine: StationId): Array<Record<string, unknown> & { id: s
   );
 }
 
+function dedupeById<T extends { id: string }>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
+function playablePoolForStation(station: StationId): Array<{ id: string; unitId?: string }> {
+  switch (station) {
+    case 'poches':
+      return dedupeById([...DEFIS_POCHES_V2, ...banqueDefis('poches')]);
+    case 'squelette':
+      return dedupeById([...GRAPH_DEFIS, ...banqueDefis('squelette')]);
+    case 'stylo':
+      return dedupeById([...ENQUETE_DEFIS, ...banqueDefis('stylo')]);
+    case 'texte_schema':
+      return dedupeById([...DEFIS_SYNTHESE]);
+  }
+}
+
 function poolForStation(station: StationId): Array<{ id: string; unitId?: string }> {
   switch (station) {
     case 'poches':
-      return [...DEFIS_POCHES_V2, ...banqueDefis('poches')];
+      return dedupeById([...DEFIS_SANAD, ...DEFIS_POCHES_V2, ...banqueDefis('poches')]);
     case 'squelette':
-      return [...GRAPH_DEFIS, ...banqueDefis('squelette')];
+      return dedupeById([...GRAPH_DEFIS, ...banqueDefis('squelette')]);
     case 'stylo':
-      return [...ENQUETE_DEFIS, ...banqueDefis('stylo')];
+      return dedupeById([
+        ...DEFIS_PREUVE_DOC.map((d) => ({ id: d.id, unitId: d.unitId })),
+        ...ENQUETE_DEFIS,
+        ...banqueDefis('stylo'),
+      ]);
     case 'texte_schema':
-      return [...DEFIS_SYNTHESE];
+      return dedupeById([...DEFIS_SYNTHESE]);
   }
 }
 
@@ -74,8 +104,9 @@ function masteredIdsForStation(
   etatMethodo: EtatMethodoV3,
   banqueProg: Record<string, true>,
   rotationMastered: readonly string[],
+  extraMastered: readonly string[] = [],
 ): Set<string> {
-  const out = new Set<string>(rotationMastered);
+  const out = new Set<string>([...rotationMastered, ...extraMastered]);
   for (const [id, done] of Object.entries(banqueProg)) {
     if (done) out.add(id);
   }
@@ -148,7 +179,7 @@ export default function MethodeExpressPanel({
     const cached = batchCacheRef.current[station];
     if (cached && cached.tick === batchTick) return cached.items;
     const picked = pickRotatedChallenges({
-      pool: poolForStation(station),
+      pool: playablePoolForStation(station),
       learnedUnitIds: learnedIds,
       count: 3,
       history: chargerRotation()[station] ?? null,
@@ -257,11 +288,18 @@ export default function MethodeExpressPanel({
     const list = meta.map((m) => {
       const pool = poolForStation(m.id);
       const inScope = pool.filter((d) => d.unitId !== undefined && learnedSet.has(d.unitId));
+      const extraMastered =
+        m.id === 'poches'
+          ? (rotationState.sanad?.masteredIds ?? [])
+          : m.id === 'stylo'
+            ? (rotationState.preuve_doc?.masteredIds ?? [])
+            : [];
       const masteredSet = masteredIdsForStation(
         m.id,
         etatMethodo,
         banqueProg,
         rotationState[m.id]?.masteredIds ?? [],
+        extraMastered,
       );
       const maitrises = inScope.filter((d) => masteredSet.has(d.id)).length;
       const total = inScope.length;

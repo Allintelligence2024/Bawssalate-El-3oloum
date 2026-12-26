@@ -150,16 +150,17 @@ describe('Académie 10 min Anti-Hasard — tests UI interactifs', () => {
     expect(bareme).toContain('0.25');
     expect(document.querySelector('[data-testid="squelette-feedback-error"]')).toBeTruthy();
 
+    expect(document.querySelector('[data-testid="squelette-feedback-error"]')?.textContent ?? '').not.toContain('جولة الثأر');
     act(() => {
-      (document.querySelector('[data-testid="squelette-feedback-error-compris-btn"]') as HTMLButtonElement).click();
+      (document.querySelector('[data-testid="squelette-retry-btn"]') as HTMLButtonElement).click();
     });
-    // Reprendre ① via [تعديل], choisir le bon domaine, compléter ② en تناقص 100→0
-    click('[data-testid="squelette-etape1-resume"] button');
+    // Après أعد المحاولة, choisir le bon domaine, compléter ② en تناقص 100→0 et ③
     click('[data-testid="squelette-domaine-apres"]');
     click('[data-testid="squelette-tendance-baisse"]');
     click('[data-testid="squelette-valeur-depart-0"]');
     click('[data-testid="squelette-valeur-arrivee-2"]');
     click('[data-testid="squelette-unite-0"]');
+    click('[data-testid="squelette-conclusion-0"]');
     click('[data-testid="squelette-validate-btn"]');
     expect(document.querySelector('[data-testid="squelette-feedback-ok"]')).toBeTruthy();
     expect(document.querySelector('[data-testid="methodo-transfert-card"]')?.textContent).toContain('1/1');

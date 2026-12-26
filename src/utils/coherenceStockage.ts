@@ -28,11 +28,15 @@ export function reinitialiserEtatPerime(): void { perime = false; }
 /** Peut lever une erreur si le stockage ne peut être relu : l'appelant doit alors refuser l'opération. */
 export function verifierCoherence(): boolean {
   if (perime) return false;
-  for (const [cle, attendue] of references) {
-    if (localStorage.getItem(cle) !== attendue) {
-      marquerEtatPerime();
-      return false;
+  try {
+    for (const [cle, attendue] of references) {
+      if (localStorage.getItem(cle) !== attendue) {
+        marquerEtatPerime();
+        return false;
+      }
     }
+  } catch {
+    return false;
   }
   return true;
 }

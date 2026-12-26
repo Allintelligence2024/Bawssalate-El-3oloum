@@ -308,7 +308,7 @@ export const SYNTHESE_U6_DEFIS: readonly DefiSynthese[] = [
     schema: {
       layout: 'compartments',
       titreScientifique: 'مخطّط تحصيلي يبيّن آلية تشكّل تدرّج H⁺ وتركيب ATP عبر الكريات المذنّبة في التيلاكويد.',
-      lienEntreCompartiments: 'تراكم H⁺ بالتجويف ← pH التجويف < pH الحشوة',
+      lienEntreCompartiments: 'تراكم H⁺ بالتجويف ← pH التجويف أقلّ من pH الحشوة',
       branches: [
         {
           id: 'u6-atp-grad',
@@ -384,7 +384,7 @@ export const SYNTHESE_U6_DEFIS: readonly DefiSynthese[] = [
         { id: 'u6-atp-wt3', texteAr: 'عملية إرجاع APG', estPiege: true, feedbackPiegeAr: 'تحويل ADP + Pi إلى ATP بفضل سيل H⁺ يُسمّى الفسفرة الضوئية.' },
       ],
     },
-    regleOr: 'في التيلاكويد: pH التجويف < pH الحشوة ← سيل H⁺ يخرج نحو الحشوة عبر ATP سنتاز ← تركيب ATP بالحشوة.',
+    regleOr: 'في التيلاكويد: pH التجويف أقلّ من pH الحشوة ← سيل H⁺ يخرج نحو الحشوة عبر ATP سنتاز ← تركيب ATP بالحشوة.',
   },
 
   // 4) syn-u6-cycle-calvin (compartments · 8 boîtes)

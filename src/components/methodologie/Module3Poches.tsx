@@ -12,8 +12,10 @@ import {
   type ResultatPoches,
   type DefiPochesV2,
 } from '../../data/methodologie/academie8Min';
-import { DEFIS_SANAD } from '../../data/methodologie/sanadDefis';
-import type { DefiSanad } from './sanadEngine';
+import {
+  DEFIS_SANAD,
+} from '../../data/methodologie/sanadDefis';
+import { normalizeWordSelection, type DefiSanad } from './sanadEngine';
 import {
   calculerPointsEssai,
   cloreErreursSiStationReussie,
@@ -153,15 +155,19 @@ export default function Module3Poches({
   const [sanadDeductionIdx, setSanadDeductionIdx] = useState<0 | 1 | 2 | null>(null);
   const [sanadValidation, setSanadValidation] = useState<SanadValidationPayload | null>(null);
 
-  // حالة تحدّي التعليمة (Consigne)
-  const [surlignes, setSurlignes] = useState<string[]>([]);
+  // حالة تحدّي التعليمة (Consigne) — نخزّن الفهارس لتفادي تظليل الكلمات المكرّرة معًا
+  const [surlignesIndices, setSurlignesIndices] = useState<number[]>([]);
   const [etape1Confirmee, setEtape1Confirmee] = useState(false);
   const [piegeChoisi, setPiegeChoisi] = useState<string | null>(null);
   const [resultat, setResultat] = useState<ResultatPoches | null>(null);
 
   const [validee, setValidee] = useState(false);
   const [pointsActuel, setPointsActuel] = useState(0);
-  const [pointsSession, setPointsSession] = useState(0);
+  const [scoresParDefi, setScoresParDefi] = useState<Record<string, number>>({});
+  const pointsSession = useMemo(
+    () => Number(Object.values(scoresParDefi).reduce((sum, v) => sum + v, 0).toFixed(2)),
+    [scoresParDefi],
+  );
   const [essaisRates, setEssaisRates] = useState(0);
   const [aideUtilisee, setAideUtilisee] = useState(false);
   const [revanche, setRevanche] = useState<EtatRevanche>(() => creerEtatRevanche());
@@ -179,7 +185,15 @@ export default function Module3Poches({
   const requiredTokenSet = useMemo(() => new Set(spec.requiredGroups.flatMap((g) => [...g.tokenIds])), [spec]);
   const toleratedSet = useMemo(() => new Set(spec.toleratedTokenIds), [spec]);
   const toutRempliConsigne = etape1Confirmee && piegeChoisi !== null;
+  const sanadAllLensesPlaced =
+    normalizeWordSelection(sanadPicks.domaine).length > 0 &&
+    normalizeWordSelection(sanadPicks.facteur).length > 0 &&
+    normalizeWordSelection(sanadPicks.objectif).length > 0;
   const sanadPret = isSanadReady(sanadPicks, sanadDeductionIdx);
+  const surlignesTokensUniques = useMemo(
+    () => [...new Set(surlignesIndices.map((idx) => tokens[idx]).filter((t): t is string => Boolean(t)))],
+    [surlignesIndices, tokens],
+  );
 
   const lignesPlanPostValide = useMemo(() => {
     if (!resultat?.strict) return [] as string[];
@@ -200,7 +214,7 @@ export default function Module3Poches({
     setSanadPicks(EMPTY_PICKS);
     setSanadDeductionIdx(null);
     setSanadValidation(null);
-    setSurlignes([]);
+    setSurlignesIndices([]);
     setEtape1Confirmee(false);
     setPiegeChoisi(null);
     setResultat(null);
@@ -208,10 +222,10 @@ export default function Module3Poches({
     setPointsActuel(0);
   }
 
-  function basculerToken(tok: string) {
+  function basculerToken(tokIndex: number) {
     if (validee) return;
     sonClic();
-    setSurlignes((p) => (p.includes(tok) ? p.filter((x) => x !== tok) : [...p, tok]));
+    setSurlignesIndices((p) => (p.includes(tokIndex) ? p.filter((x) => x !== tokIndex) : [...p, tokIndex]));
     setResultat(null);
   }
 
@@ -230,7 +244,10 @@ export default function Module3Poches({
       sonJuste();
       const pts = calculerPointsEssai(payload.score.maxTotal, essaisRates);
       setPointsActuel(pts);
-      if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
+      setScoresParDefi((prev) => ({
+        ...prev,
+        [item.id]: Math.max(prev[item.id] ?? 0, pts),
+      }));
       setValidee(true);
       enregistrerCartePoche(item.id, pts, payload.score.maxTotal);
       onCustomDefiComplete?.(item.id);
@@ -255,7 +272,10 @@ export default function Module3Poches({
     sonFaux();
     const pts = payload.score.scoreTotal;
     setPointsActuel(pts);
-    if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [item.id]: Math.max(prev[item.id] ?? 0, pts),
+    }));
     setEssaisRates((n) => n + 1);
     setAideUtilisee(true);
     setValidee(true);
@@ -294,18 +314,22 @@ export default function Module3Poches({
       jetons: [],
       blocs: [],
       amorceIdx: null,
-      segmentsSurlignes: surlignes,
+      segmentsSurlignes: surlignesTokensUniques,
       choixPiegeId: piegeChoisi,
     });
     setResultat(res);
     const realUnitId = item.unitId;
+    const maxTotalRes = res.maxScore ?? res.strict?.maxTotal ?? 2;
+    const scorePartiel = res.strict?.scoreTotal ?? res.score ?? 0;
 
     if (res.ok) {
       sonJuste();
-      const maxTotalRes = res.maxScore ?? res.strict?.maxTotal ?? 2;
       const pts = calculerPointsEssai(maxTotalRes, essaisRates);
       setPointsActuel(pts);
-      if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
+      setScoresParDefi((prev) => ({
+        ...prev,
+        [defi.id]: Math.max(prev[defi.id] ?? 0, pts),
+      }));
       setValidee(true);
       enregistrerCartePoche(defi.id, pts, maxTotalRes);
       onCustomDefiComplete?.(defi.id);
@@ -328,6 +352,11 @@ export default function Module3Poches({
     }
 
     sonFaux();
+    setPointsActuel(scorePartiel);
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [defi.id]: Math.max(prev[defi.id] ?? 0, scorePartiel),
+    }));
     setEssaisRates((n) => n + 1);
     setAideUtilisee(true);
     if (!enRevanche) setRevanche((r) => ajouterALaRevanche(r, defi.id));
@@ -363,8 +392,11 @@ export default function Module3Poches({
     setAideUtilisee(true);
     setPointsActuel(0);
     const bonsTokens = spec.requiredGroups.flatMap((g) => [...g.tokenIds]);
+    const bonsIndices = tokens
+      .map((t, idx) => (bonsTokens.includes(t) ? idx : -1))
+      .filter((idx) => idx >= 0);
     const bonChoix = item.defi.choixPiege?.find((c) => c.correct)?.id ?? null;
-    setSurlignes(bonsTokens);
+    setSurlignesIndices(bonsIndices);
     setEtape1Confirmee(true);
     setPiegeChoisi(bonChoix);
     setResultat(
@@ -431,7 +463,7 @@ export default function Module3Poches({
       >
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
           <p className="text-sm font-black text-[var(--studio-emerald)]">
-            {aideUtilisee ? 'أُكملت بعد جولة الثأر' : statut === 'متقَنة' ? 'متقَنة' : statut}
+            {aideUtilisee ? 'أُكملت — راجع الأخطاء لتثبيتها' : 'متقَنة من المحاولة الأولى'}
           </p>
           <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
             القاعدة الذهبية: {REGLE_OR_FIN}
@@ -484,20 +516,34 @@ export default function Module3Poches({
       <span aria-hidden="true">←</span>
     </button>
   ) : item.kind === 'sanad' ? (
-    <button
-      type="button"
-      data-testid="sanad-validate-btn"
-      disabled={!sanadPret}
-      onClick={validerSanad}
-      className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
-    >
-      <span>تحقّق</span>
-    </button>
+    sanadAllLensesPlaced && sanadDeductionIdx === null ? (
+      <button
+        type="button"
+        data-testid="sanad-scroll-deduction-btn"
+        onClick={() => {
+          sonClic();
+          document.getElementById('sanad-deduction-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+        }}
+        className="studio-cta-primary w-full px-4 text-sm"
+      >
+        <span>أكمل سؤال التحقّق ↓</span>
+      </button>
+    ) : (
+      <button
+        type="button"
+        data-testid="sanad-validate-btn"
+        disabled={!sanadPret}
+        onClick={validerSanad}
+        className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
+      >
+        <span>تحقّق</span>
+      </button>
+    )
   ) : !etape1Confirmee ? (
     <button
       type="button"
       data-testid="poches-confirmer-surlignage-btn"
-      disabled={surlignes.length === 0}
+      disabled={surlignesIndices.length === 0}
       onClick={() => {
         sonClic();
         setEtape1Confirmee(true);
@@ -527,7 +573,7 @@ export default function Module3Poches({
       footerAction={intro ? null : footer}
       testId="module-3-poches"
     >
-      <div className="space-y-3.5 pb-28 pt-1">
+      <div className="space-y-3.5 pb-6 pt-1">
         {intro ? (
           <section data-testid="poches-ecran-zero" className="studio-card studio-enter space-y-3.5 p-5">
             <p className="text-[11px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]">
@@ -604,7 +650,8 @@ export default function Module3Poches({
                 {etape1Confirmee ? (
                   <LigneEtape
                     testId="poches-etape1-resume"
-                    texte={`① سطّرتَ ${formatCompteurMots(surlignes.length)}`}
+                    texte={`① سطّرتَ ${formatCompteurMots(surlignesIndices.length)}`}
+                    estSoumis={estSoumis}
                     onEdit={() => {
                       sonClic();
                       setEtape1Confirmee(false);
@@ -621,7 +668,7 @@ export default function Module3Poches({
                     >
                       <p className="font-naskh text-[15px] leading-[2] text-[var(--studio-ink)]">
                         {tokens.map((tok, ti) => {
-                          const actif = surlignes.includes(tok);
+                          const actif = surlignesIndices.includes(ti);
                           const estRequis = requiredTokenSet.has(tok);
                           const estTolere = toleratedSet.has(tok);
                           let cls = actif
@@ -652,7 +699,7 @@ export default function Module3Poches({
                                 data-testid={`poches-token-${ti}`}
                                 aria-pressed={actif}
                                 disabled={validee || Boolean(resultat)}
-                                onClick={() => basculerToken(tok)}
+                                onClick={() => basculerToken(ti)}
                                 className={cls}
                               >
                                 <ScientificText text={tok} />
@@ -666,17 +713,17 @@ export default function Module3Poches({
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <p data-testid="poches-compteur" className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
-                        {surlignes.length > 0
-                          ? `سطّرتَ ${formatCompteurMots(surlignes.length)}`
+                        {surlignesIndices.length > 0
+                          ? `سطّرتَ ${formatCompteurMots(surlignesIndices.length)}`
                           : 'انقر على الكلمات التي تحدّد طريقة الإجابة والمطلوب في الباك'}
                       </p>
-                      {surlignes.length > 0 && (
+                      {surlignesIndices.length > 0 && (
                         <button
                           type="button"
                           data-testid="poches-effacer-btn"
                           onClick={() => {
                             sonClic();
-                            setSurlignes([]);
+                            setSurlignesIndices([]);
                             setResultat(null);
                           }}
                           className="text-[11px] font-bold text-[var(--studio-ink-muted)] underline underline-offset-2"
@@ -739,7 +786,7 @@ export default function Module3Poches({
                   >
                     <p className="font-naskh text-[15px] leading-[2] text-[var(--studio-ink)]">
                       {tokens.map((tok, ti) => {
-                        const actif = surlignes.includes(tok);
+                        const actif = surlignesIndices.includes(ti);
                         const estRequis = requiredTokenSet.has(tok);
                         const estTolere = toleratedSet.has(tok);
                         let cls = 'rounded px-0.5';
@@ -906,7 +953,7 @@ export default function Module3Poches({
 }
 
 /** ملخّص المرحلة 1 بلون محايد/أزرق هادئ — صفر أخضر قبل «تحقّق». */
-function LigneEtape({ testId, texte, onEdit }: { testId: string; texte: string; onEdit: () => void }) {
+function LigneEtape({ testId, texte, onEdit, estSoumis = false }: { testId: string; texte: string; onEdit: () => void; estSoumis?: boolean }) {
   return (
     <div
       data-testid={testId}
@@ -915,9 +962,11 @@ function LigneEtape({ testId, texte, onEdit }: { testId: string; texte: string; 
       <p className="min-w-0 flex-1 text-xs font-extrabold leading-relaxed text-[var(--studio-ink)]">
         {texte}
       </p>
-      <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[40px] shrink-0 px-3 text-[11px]">
-        [تعديل]
-      </button>
+      {!estSoumis && (
+        <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[40px] shrink-0 px-3 text-[11px]">
+          [تعديل]
+        </button>
+      )}
     </div>
   );
 }

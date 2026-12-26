@@ -22,7 +22,7 @@ const ENGINE_LABEL: Record<BanqueDefi['engine'], string> = {
   poches: 'اقرأ التعليمة',
   squelette: 'حلّل الوثيقة',
   stylo: 'اربط واستدلّ',
-  texte_schema: 'عيّن المصحّح',
+  texte_schema: 'النصّ العلمي والمخطّط',
 };
 
 export default function BanqueUnitesPanel({ onFermer }: Props) {

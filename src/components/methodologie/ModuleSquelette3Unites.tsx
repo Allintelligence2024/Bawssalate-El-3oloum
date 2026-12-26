@@ -28,7 +28,7 @@ import {
   marquerRevancheReussie,
   type EtatRevanche,
 } from './MethodoSessionEngine';
-import { BandeauInstruction, BandeauRevanche, BoutonAideStation, CarteTransfert, EcranZeroMethode, EnTeteStation, EncartAmbreRevanche, IndiceDefi1 } from './MethodoFeedback';
+import { BandeauInstruction, BandeauRevanche, BoutonAideStation, CarteTransfert, EcranZeroMethode, EnTeteStation, IndiceDefi1 } from './MethodoFeedback';
 import { recordMistake } from '../../utils/errorSrs';
 import {
   buildCorrecteurAnalyse,
@@ -89,7 +89,11 @@ export default function ModuleSquelette3Unites({
   const [feedbackErr, setFeedbackErr] = useState<string | null>(null);
   const [validee, setValidee] = useState(false);
   const [pointsActuel, setPointsActuel] = useState(0);
-  const [pointsSession, setPointsSession] = useState(0);
+  const [scoresParDefi, setScoresParDefi] = useState<Record<string, number>>({});
+  const pointsSession = useMemo(
+    () => Number(Object.values(scoresParDefi).reduce((sum, v) => sum + v, 0).toFixed(2)),
+    [scoresParDefi],
+  );
   const [essaisRates, setEssaisRates] = useState(0);
   const [aideUtilisee, setAideUtilisee] = useState(false);
   const [termine, setTermine] = useState(false);
@@ -160,7 +164,10 @@ export default function ModuleSquelette3Unites({
     sonJuste();
     const pts = calculerPointsEssai(score, essaisRates);
     setPointsActuel(pts);
-    if (!enRevanche) setPointsSession((p) => Number((p + pts).toFixed(2)));
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [defi.id]: Math.max(prev[defi.id] ?? 0, pts),
+    }));
     setValidee(true);
     setFeedbackErr(null);
     enregistrerTourSquelette(defi.id, defi.id, index === defis.length - 1, pts);
@@ -202,6 +209,11 @@ export default function ModuleSquelette3Unites({
       if (!toutRempliM1) return;
       const res = evaluerTriAnalyse(cartesTri, triReponses);
       setTriResultat(res);
+      setScoresParDefi((prev) => ({
+        ...prev,
+        [defi.id]: Math.max(prev[defi.id] ?? 0, res.score),
+      }));
+      setPointsActuel(res.score);
       if (res.ok) { marquerSucces(POINTS); return; }
       const faux = res.details.filter((d) => !d.ok).length;
       marquerEchec(`صنّفتَ ${faux} بطاقة/بطاقات تصنيفًا خاطئًا — راجع القاعدة ثمّ أعد المحاولة.`);
@@ -211,6 +223,11 @@ export default function ModuleSquelette3Unites({
       if (corrNote === null || !correcteur) return;
       const res = evaluerCorrecteurAnalyse(correcteur, corrSegments, corrNote, corrParfaite);
       setCorrResultat(res);
+      setScoresParDefi((prev) => ({
+        ...prev,
+        [defi.id]: Math.max(prev[defi.id] ?? 0, res.score),
+      }));
+      setPointsActuel(res.score);
       if (res.ok) { marquerSucces(POINTS); return; }
       const msg = !res.segmentsExact
         ? 'لم ترصد كل الأخطاء بدقة (أو حدّدت جملة سليمة).'
@@ -222,6 +239,11 @@ export default function ModuleSquelette3Unites({
     if (!toutRempliM2) return;
     const res = validerStation02(defi, choix);
     setResultat(res);
+    setScoresParDefi((prev) => ({
+      ...prev,
+      [defi.id]: Math.max(prev[defi.id] ?? 0, res.score),
+    }));
+    setPointsActuel(res.score);
     if (res.ok) { marquerSucces(POINTS); return; }
     marquerEchec(res.erreursPrecises[0] ?? 'راجع القطعة المضيّئة في جملتك ثمّ أعد التحقّق.');
   }
@@ -308,7 +330,7 @@ export default function ModuleSquelette3Unites({
     onTerminer?.(masteredIds);
   }
 
-  const statut = !aideUtilisee ? 'متقَنة' : 'أُكملت بعد جولة الثأر';
+  const statut = !aideUtilisee ? 'متقَنة من المحاولة الأولى' : 'أُكملت — راجع الأخطاء لتثبيتها';
   const tendances = defi.tendancesChoix ?? [
     { id: 'stable', label: 'ثبات →' },
     { id: 'baisse', label: 'تناقص ↘' },
@@ -370,7 +392,7 @@ export default function ModuleSquelette3Unites({
 
   return (
     <FocusShell titre="حلّل وقارن الوثائق" progression={{ actuel: index + 1, total: defis.length }} onQuitter={onQuitter} footerAction={intro ? null : footer} testId="module-squelette-3-unites">
-      <div className="space-y-3.5 pt-1 pb-28 sm:pb-24">
+      <div className="space-y-3.5 pt-1 pb-6">
         {intro ? (
           <EcranZeroMethode
             titre="حلّل وقارن الوثائق"
@@ -409,9 +431,7 @@ export default function ModuleSquelette3Unites({
             {mecanique === 'construire' && <IndiceDefi1 visible={index === 0 && !enRevanche} texte="اختر المجال أولًا، ثمّ الأرقام والوحدة، ثمّ الاستنتاج — وستُبنى جملتك تلقائيًا." />}
             {enRevanche && <BandeauRevanche restants={revancheEtat.file.length} />}
 
-            {mecanique === 'construire' && (
-              <p className="text-xs font-bold text-[var(--studio-ink)]"><ScientificText text={defi.consigne} /></p>
-            )}
+            <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]"><ScientificText text={defi.consigne} /></p>
 
             {mecanique === 'tri' && (
               <EtapeTriAnalyse
@@ -470,7 +490,7 @@ export default function ModuleSquelette3Unites({
                 )}
 
                 {etape1Ok && ouverte !== 1 ? (
-                  <LigneEtape testId="squelette-etape1-resume" texte={`① المجال: ${defi.domaines.find((d) => d.id === choix.domaineId)?.labelCourt ?? choix.domaineId}`} onEdit={() => { sonClic(); setOuverte(1); }} validee={validee} />
+                  <LigneEtape testId="squelette-etape1-resume" texte={`① المجال: ${defi.domaines.find((d) => d.id === choix.domaineId)?.labelCourt ?? choix.domaineId}`} onEdit={() => { sonClic(); setOuverte(1); }} validee={estSoumis} />
                 ) : (
                   <section data-testid="squelette-etape1">
                     <p className="mb-1.5 text-xs font-black text-[var(--studio-ink)]">{instructionEtape1}</p>
@@ -485,7 +505,7 @@ export default function ModuleSquelette3Unites({
                 )}
 
                 {etape1Ok && (etape2Ok && ouverte !== 2 ? (
-                  <LigneEtape testId="squelette-etape2-resume" texte={`② القراءة: ${resumeEtape2}`} onEdit={() => { sonClic(); setOuverte(2); }} validee={validee} />
+                  <LigneEtape testId="squelette-etape2-resume" texte={`② القراءة: ${resumeEtape2}`} onEdit={() => { sonClic(); setOuverte(2); }} validee={estSoumis} />
                 ) : (
                   <section data-testid="squelette-etape2">
                     <p className="mb-1.5 text-xs font-black text-[var(--studio-ink)]">② حدّد اتّجاه التغيّر والقيم والوحدة</p>
@@ -573,7 +593,7 @@ export default function ModuleSquelette3Unites({
                     </p>
                     {resultat.details.map((d) => (
                       <p key={d.piece}>
-                        {d.piece} (<BdiLtr>{`+${d.points.toFixed(2)} ن`}</BdiLtr>): {d.message}
+                        {d.piece} (<BdiLtr>{`+${d.points.toFixed(2)}`}</BdiLtr> ن): {d.message}
                       </p>
                     ))}
                   </section>
@@ -584,7 +604,7 @@ export default function ModuleSquelette3Unites({
                     titre="✍️ هكذا تضمن 1/1 في ورقة الباك"
                     copie={phraseLive}
                     regleOr={defi.regleOr}
-                    action={<p data-testid="squelette-feedback-ok" className="font-extrabold text-[var(--studio-success-ink)]">✓ <BdiLtr>{`+${pointsActuel.toFixed(2)} ن`}</BdiLtr> — <BdiLtr>1.00 / 1</BdiLtr></p>}
+                    action={<p data-testid="squelette-feedback-ok" className="font-extrabold text-[var(--studio-success-ink)]">✓ <BdiLtr>{`+${pointsActuel.toFixed(2)}`}</BdiLtr> ن — <BdiLtr>1.00 / 1</BdiLtr></p>}
                   />
                 )}
               </>
@@ -597,8 +617,13 @@ export default function ModuleSquelette3Unites({
             )}
 
             {feedbackErr && !validee && (
-              <div className="space-y-2">
-                <EncartAmbreRevanche texte={feedbackErr} testId="squelette-feedback-error" onCompris={() => setFeedbackErr(null)} />
+              <div
+                role="alert"
+                data-testid="squelette-feedback-error"
+                className="space-y-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-3 text-xs font-bold leading-relaxed text-[var(--studio-ink)] dark:border-amber-400/30 dark:bg-amber-400/10"
+              >
+                <p className="font-black">قريب! راجع هذه النقطة لتضمن العلامة الكاملة</p>
+                <p>{feedbackErr}</p>
                 <button
                   type="button"
                   data-testid="squelette-retry-btn"
@@ -638,7 +663,9 @@ function LigneEtape({ testId, texte, onEdit, validee }: { testId: string; texte:
   return (
     <div data-testid={testId} className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3 py-2 ${validee ? 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)]' : 'border-sky-500/35 bg-sky-500/8'}`}>
       <p className={`text-xs font-extrabold ${validee ? 'text-[var(--studio-success-ink)]' : 'text-[var(--studio-ink)]'}`}>{texte}</p>
-      <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[44px] shrink-0 px-3 text-[11px]">[تعديل]</button>
+      {!validee && (
+        <button type="button" onClick={onEdit} className="studio-btn-quiet min-h-[44px] shrink-0 px-3 text-[11px]">[تعديل]</button>
+      )}
     </div>
   );
 }

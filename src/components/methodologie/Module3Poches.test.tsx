@@ -177,4 +177,21 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
     expect(document.querySelector('[data-testid="poches-plan-post"]')?.textContent).toContain('القاعدة الذهبية');
     expect(document.querySelector('[data-testid="poches-continue-btn"]')).not.toBeNull();
   });
+
+  it('UX-2 : un clic sur un mot dupliqué dans la consigne ne surligne que l’index cliqué', () => {
+    const defi = DEFIS_POCHES_V2[0];
+    const counts = new Map<string, number>();
+    defi.consigneJetons.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1));
+    const dupToken = [...counts.entries()].find(([, n]) => n >= 2)?.[0];
+    if (!dupToken) return;
+    const indices = defi.consigneJetons
+      .map((t, i) => (t === dupToken ? i : -1))
+      .filter((i) => i >= 0);
+    expect(indices.length).toBeGreaterThanOrEqual(2);
+
+    monter({ customDefis: [defi] });
+    click(`[data-testid="poches-token-${indices[0]}"]`);
+    expect(document.querySelector(`[data-testid="poches-token-${indices[0]}"]`)?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector(`[data-testid="poches-token-${indices[1]}"]`)?.getAttribute('aria-pressed')).toBe('false');
+  });
 });

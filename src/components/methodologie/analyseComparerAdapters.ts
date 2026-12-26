@@ -240,9 +240,10 @@ function tendancePhrase(defi: DefiGraphe): { texte: string; mauvaiseSansUnite: s
   const sansUnite = t === 'stable'
     ? clean(`في المجال ${dom} تبقى ${defi.sujetLabel} ثابتة عند ${dep}.`)
     : clean(`في المجال ${dom} ${verbe} ${defi.sujetLabel} من ${dep} إلى ${arr}.`);
-  const interp = t === 'stable'
-    ? clean(`هذا يفسَّر بثبات النشاط لأنّ الإنزيم لم يتأثر.`)
-    : clean(`هذا يفسَّر بتغيّر نشاط الإنزيم لأنّ الظروف أثّرت عليه.`);
+  const piege = pickPiegeInterpretation(defi).texte;
+  const interp = piege && !/إنزيم/.test(piege)
+    ? piege
+    : clean(`هذا يفسَّر بتغيّر الآلية الداخلية لأنّ ظروف الوسط أثّرت مباشرةً على ${defi.sujetLabel}.`);
   const conclusionRep = t === 'stable'
     ? clean(`إذن القيمة بقيت ${dep} ${u} كما هي.`)
     : clean(`إذن القيمة انتقلت من ${dep} ${u} إلى ${arr} ${u}.`);

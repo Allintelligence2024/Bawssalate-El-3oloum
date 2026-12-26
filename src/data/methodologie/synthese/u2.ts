@@ -312,7 +312,7 @@ export const SYNTHESE_U2_DEFIS: readonly DefiSynthese[] = [
       branches: [
         {
           id: 'u2-amp-ac',
-          titreAr: 'وسط حمضي (pH < pHi)',
+          titreAr: 'وسط حمضي (pH أقلّ من pHi)',
           ton: 'normal',
           noeuds: [
             { kind: 'fixed', texteAr: 'وفرة البروتونات H⁺ في الوسط' },
@@ -323,7 +323,7 @@ export const SYNTHESE_U2_DEFIS: readonly DefiSynthese[] = [
         },
         {
           id: 'u2-amp-ba',
-          titreAr: 'وسط قاعدي (pH > pHi)',
+          titreAr: 'وسط قاعدي (pH أكبر من pHi)',
           ton: 'alerte',
           noeuds: [
             { kind: 'fixed', texteAr: 'نقص البروتونات H⁺ في الوسط' },
@@ -359,12 +359,12 @@ export const SYNTHESE_U2_DEFIS: readonly DefiSynthese[] = [
       ],
       paragraphes: [
         {
-          etiquetteBrancheAr: 'الوسط الحمضي (pH < pHi)',
-          templateAr: 'في الوسط الحمضي (pH < pHi) يكتسب الحمض الأميني بروتونًا H⁺ على وظيفته الأمينية فيسلك سلوك {{t1}}، ويحمل شحنة موجبة تجعله يهاجر نحو {{t2}}.',
+          etiquetteBrancheAr: 'الوسط الحمضي (pH أقلّ من pHi)',
+          templateAr: 'في الوسط الحمضي (pH أقلّ من pHi) يكتسب الحمض الأميني بروتونًا H⁺ على وظيفته الأمينية فيسلك سلوك {{t1}}، ويحمل شحنة موجبة تجعله يهاجر نحو {{t2}}.',
         },
         {
-          etiquetteBrancheAr: 'الوسط القاعدي (pH > pHi)',
-          templateAr: 'أمّا في الوسط القاعدي (pH > pHi) فيفقد بروتونًا H⁺ من وظيفته الكربوكسيلية فيسلك سلوك {{t3}}، فيحمل شحنة سالبة ويهاجر نحو القطب الموجب.',
+          etiquetteBrancheAr: 'الوسط القاعدي (pH أكبر من pHi)',
+          templateAr: 'أمّا في الوسط القاعدي (pH أكبر من pHi) فيفقد بروتونًا H⁺ من وظيفته الكربوكسيلية فيسلك سلوك {{t3}}، فيحمل شحنة سالبة ويهاجر نحو القطب الموجب.',
         },
       ],
       conclusionTemplateAr: 'وهكذا يفسّر وجود وظيفتين قابلتين للتأيّن {{t4}} للأحماض الأمينية عند تغيّر pH الوسط.',
@@ -380,11 +380,11 @@ export const SYNTHESE_U2_DEFIS: readonly DefiSynthese[] = [
         { id: 'u2-amp-w3', texteAr: 'الحمض', estPiege: false },
         { id: 'u2-amp-w4', texteAr: 'الخاصّية الحمقلية', estPiege: false },
         { id: 'u2-amp-wt1', texteAr: 'نقطة التعادل pHi', estPiege: true, feedbackPiegeAr: 'السلوك المزدوج (قاعدة في الحمضي وحمض في القاعدي) يُسمّى الخاصّية الحمقلية.' },
-        { id: 'u2-amp-wt2', texteAr: 'القطب الموجب', estPiege: true, feedbackPiegeAr: 'الحمض الأميني الموجب الشحنة (pH < pHi) يُجذب نحو القطب السالب (−).' },
+        { id: 'u2-amp-wt2', texteAr: 'القطب الموجب', estPiege: true, feedbackPiegeAr: 'الحمض الأميني الموجب الشحنة (pH أقلّ من pHi) يُجذب نحو القطب السالب (−).' },
         { id: 'u2-amp-wt3', texteAr: 'البنية الرابعية', estPiege: true, feedbackPiegeAr: 'هذه الخاصّية كهربائية متعلّقة بتأيّن الوظائف ولا تخصّ البنية الرابعية.' },
       ],
     },
-    regleOr: 'pH < pHi ← سلوك قاعدة (+) ← القطب السالب؛ pH > pHi ← سلوك حمض (−) ← القطب الموجب.',
+    regleOr: 'pH أقلّ من pHi ← سلوك قاعدة (+) ← القطب السالب؛ pH أكبر من pHi ← سلوك حمض (−) ← القطب الموجب.',
   },
 
   // 4) syn-u2-electrophorese-aa (parallel · 9 boîtes)

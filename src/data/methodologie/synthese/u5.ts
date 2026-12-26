@@ -499,7 +499,7 @@ export const SYNTHESE_U5_DEFIS: readonly DefiSynthese[] = [
         },
         {
           id: 'u5-som-stop',
-          titreAr: 'محصّلة دون العتبة (< −50 mV)',
+          titreAr: 'محصّلة دون العتبة (أقلّ من −50 mV)',
           ton: 'alerte',
           noeuds: [
             { kind: 'fixed', texteAr: 'تزامن PPSE مع PPSI مثبّط', blocage: true },
@@ -539,7 +539,7 @@ export const SYNTHESE_U5_DEFIS: readonly DefiSynthese[] = [
           templateAr: 'يجري العصبون المحرّك {{t1}} لمختلف الكمونات الواردة إليه على مستوى {{t2}}، فإذا بلغت المحصّلة عتبة زوال الاستقطاب يتولّد {{t3}} ينتشر نحو العضلة.',
         },
         {
-          etiquetteBrancheAr: 'محصّلة دون العتبة (< −50 mV)',
+          etiquetteBrancheAr: 'محصّلة دون العتبة (أقلّ من −50 mV)',
           templateAr: 'أمّا عند تزامن كمونات منبّهة PPSE مع مثبّطة PPSI، فإنّ المحصّلة الجبرية تبقى دون العتبة فلا تنفتح قنوات Na⁺ الفولطية ولا تتولّد رسالة عصبية.',
         },
       ],
@@ -560,7 +560,7 @@ export const SYNTHESE_U5_DEFIS: readonly DefiSynthese[] = [
         { id: 'u5-som-wt3', texteAr: 'كمون الراحة', estPiege: true, feedbackPiegeAr: 'القدرة على الجمع الجبري للكمونات واتّخاذ قرار الاستجابة تُسمّى الإدماج العصبي.' },
       ],
     },
-    regleOr: 'تجميع فضائي (مشابك متزامنة) + زمني (متتالية بنفس المشبك) في SI ← ≥ العتبة (كمون عمل) أو < العتبة (كبح).',
+    regleOr: 'تجميع فضائي (مشابك متزامنة) + زمني (متتالية بنفس المشبك) في SI ← ≥ العتبة (كمون عمل) أو أقلّ من العتبة (كبح).',
   },
 
   // 6) syn-u5-curare (parallel · 9 boîtes)

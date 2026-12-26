@@ -25,13 +25,21 @@ function Bloc({ titre, children }: { titre: string; children: React.ReactNode })
 }
 
 export default function AtelierDesign() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(
-    () => (localStorage.getItem('design_theme') as 'light' | 'dark') ?? 'light'
-  );
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return (localStorage.getItem('design_theme') as 'light' | 'dark') ?? 'light';
+    } catch {
+      return 'light';
+    }
+  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('design_theme', theme);
+    try {
+      localStorage.setItem('design_theme', theme);
+    } catch {
+      // تخزين غير متاح (تصفّح خاصّ أو تجاوز السعة)
+    }
   }, [theme]);
 
   return (
