@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { Figure } from '../../data/figuresSujets';
 import type { BacFigureEntry } from '../../utils/bacFigures';
 import { nb } from '../../utils/dates';
+import { ScientificText } from '../BdiLtr';
 import FigureBac from './FigureBac';
 import FigureSujet from '../FigureSujet';
 
@@ -30,7 +31,7 @@ export default function PinnedFigureBar({ items, onUnpin, onOpenZoom }: Props) {
     <div
       data-testid="pinned-figure-bar"
       dir="rtl"
-      className="sticky top-0 z-30 -mx-1 rounded-2xl border border-emerald-500/45 bg-[#fbfaf3] px-2.5 py-2 shadow-md dark:border-emerald-400/35 dark:bg-[#f4f1e6] dark:brightness-[0.92]"
+      className="sticky top-0 z-30 -mx-1 rounded-2xl border border-[var(--studio-emerald)]/40 bg-[var(--studio-surface)] px-2.5 py-2 shadow-md dark:border-[#1F4A3D] dark:bg-[#0D211B]"
     >
       <div className="flex items-center justify-between gap-2 pb-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
@@ -46,8 +47,8 @@ export default function PinnedFigureBar({ items, onUnpin, onOpenZoom }: Props) {
                   onClick={() => setActiveIdx(idx)}
                   className={`min-h-[32px] shrink-0 rounded-lg border px-2.5 text-[11px] font-extrabold transition ${
                     actif
-                      ? 'border-[#1f4d3a] bg-[#1f4d3a] text-white'
-                      : 'border-slate-300 bg-white text-[#1f2a24]'
+                      ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald)] text-white'
+                      : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink)] dark:border-[#1F4A3D] dark:bg-[#122A23]'
                   }`}
                 >
                   وثيقة {nb(idx + 1)}
@@ -55,8 +56,8 @@ export default function PinnedFigureBar({ items, onUnpin, onOpenZoom }: Props) {
               );
             })
           ) : (
-            <span className="truncate text-[11px] font-extrabold text-[#1f4d3a]">
-              {current.labelAr}
+            <span className="truncate text-[11px] font-extrabold text-[var(--studio-emerald)]">
+              <ScientificText text={current.labelAr} />
             </span>
           )}
         </div>
@@ -66,7 +67,7 @@ export default function PinnedFigureBar({ items, onUnpin, onOpenZoom }: Props) {
             type="button"
             data-testid="pinned-fig-zoom-btn"
             onClick={onOpenZoom}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-extrabold text-[#1f2a24] hover:border-[#1f4d3a]"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2 text-[11px] font-extrabold text-[var(--studio-ink)] hover:border-[var(--studio-emerald)] dark:border-[#1F4A3D] dark:bg-[#122A23]"
           >
             <span aria-hidden="true">🔍</span>
             <span>تكبير</span>
@@ -75,7 +76,7 @@ export default function PinnedFigureBar({ items, onUnpin, onOpenZoom }: Props) {
             type="button"
             data-testid="pinned-fig-unpin-btn"
             onClick={onUnpin}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-emerald-700/40 bg-emerald-700 px-2.5 text-[11px] font-extrabold text-white"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--studio-emerald)] bg-[var(--studio-emerald)] px-2.5 text-[11px] font-extrabold text-white"
           >
             <span aria-hidden="true">📌</span>
             <span>مثبّتة · إلغاء</span>
@@ -83,7 +84,7 @@ export default function PinnedFigureBar({ items, onUnpin, onOpenZoom }: Props) {
         </div>
       </div>
 
-      <div className="max-h-[26vh] overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 [&_img]:mx-auto [&_img]:max-h-[22vh] [&_img]:w-auto [&_svg]:mx-auto [&_svg]:max-h-[22vh] [&_svg]:w-auto">
+      <div className="max-h-[26vh] overflow-auto rounded-xl border border-[var(--studio-border)] bg-[#F7F9F8] p-1.5 dark:border-emerald-800/60 dark:bg-[#E4ECE7] [&_img]:mx-auto [&_img]:max-h-[22vh] [&_img]:w-auto [&_img]:dark:brightness-[0.90] [&_img]:dark:contrast-[1.04] [&_svg]:mx-auto [&_svg]:max-h-[22vh] [&_svg]:w-auto [&_svg]:dark:brightness-[0.90] [&_svg]:dark:contrast-[1.04]">
         {current.kind === 'webp' ? (
           <FigureBac figure={current.data} />
         ) : (

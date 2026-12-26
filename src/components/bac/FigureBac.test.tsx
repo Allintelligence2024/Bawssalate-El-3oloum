@@ -46,7 +46,8 @@ describe('FigureBac', () => {
 
     const open = host.querySelector('[data-testid="figurebac-open"]') as HTMLButtonElement;
     expect(open).toBeTruthy();
-    expect(open.className).toContain('bg-white');
+    expect(open.className).toContain('bg-[#F7F9F8]');
+    expect(open.className).toContain('dark:bg-[#E4ECE7]');
     expect(open.className).not.toContain('invert');
 
     act(() => { open.click(); });

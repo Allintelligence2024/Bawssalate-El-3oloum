@@ -1,8 +1,10 @@
 // عرض وثائق الموضوع (رسوم أصلية عالية الدقّة وجداول رسمية) — يعمل 100% دون اتّصال ويدعم RTL.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ZoomIn } from 'lucide-react';
 import type { Figure, SerieFigure } from '../data/figuresSujets';
 import { nb } from '../utils/dates';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import { ScientificText } from './BdiLtr';
 import { renderSchemaBacOfficiel } from './SchemasBacOfficiels';
 
@@ -493,14 +495,17 @@ export default function FigureSujet({
 }) {
   const [zoomOuvert, setZoomOuvert] = useState(false);
 
+  const fermerZoom = useCallback(() => setZoomOuvert(false), []);
+  useOverlayBackGuard(zoomOuvert, fermerZoom);
+
   useEffect(() => {
     if (!zoomOuvert) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setZoomOuvert(false);
+      if (e.key === 'Escape') fermerZoom();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [zoomOuvert]);
+  }, [zoomOuvert, fermerZoom]);
 
   const schemaOfficiel = renderSchemaBacOfficiel(figure.schema);
   const schemaEl =
@@ -525,14 +530,14 @@ export default function FigureSujet({
   return (
     <figure
       data-testid={`bac-figure-${figure.cle}`}
-      className={`rounded-xl border border-line bg-paper ${compact ? 'p-2' : 'p-3'}`}
+      className={`rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] dark:border-[#1F4A3D] dark:bg-[#122A23] ${compact ? 'p-2' : 'p-3'}`}
     >
-      <figcaption className="line-clamp-2 text-[11.5px] font-bold leading-snug text-forest-deep">
+      <figcaption className="line-clamp-2 text-[11.5px] font-bold leading-snug text-[var(--studio-ink)]">
         <ScientificText text={figure.titre} />
       </figcaption>
 
       {interactiveTargets?.length ? (
-        <div className={`fond-schema-clair mt-1.5 block w-full overflow-hidden rounded-lg bg-white p-1 ${compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''}`}>
+        <div className={`mt-1.5 block w-full overflow-hidden rounded-lg border border-[var(--studio-border)] bg-[#F7F9F8] p-1 dark:border-emerald-800/60 dark:bg-[#E4ECE7] [&_svg]:dark:brightness-[0.90] [&_svg]:dark:contrast-[1.04] ${compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''}`}>
           {dessin}
         </div>
       ) : (
@@ -540,7 +545,7 @@ export default function FigureSujet({
           type="button"
           onClick={() => setZoomOuvert(true)}
           aria-label={`تكبير الوثيقة: ${figure.titre}`}
-          className={`fond-schema-clair mt-1.5 block w-full overflow-hidden rounded-lg bg-cream/60 p-1 text-start transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-forest ${
+          className={`mt-1.5 block w-full overflow-hidden rounded-lg border border-[var(--studio-border)] bg-[#F7F9F8] p-1 text-start transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-[var(--studio-emerald)] dark:border-emerald-800/60 dark:bg-[#E4ECE7] [&_svg]:dark:brightness-[0.90] [&_svg]:dark:contrast-[1.04] ${
             compact ? 'max-h-[165px] [&_svg]:mx-auto [&_svg]:max-h-[155px] [&_svg]:w-auto' : ''
           }`}
         >
@@ -557,45 +562,46 @@ export default function FigureSujet({
           data-testid={`bac-figure-zoom-${figure.cle}`}
           onClick={() => setZoomOuvert(true)}
           aria-label="تكبير الوثيقة"
-          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line bg-cream px-2 text-[11px] font-bold text-ink-soft transition-colors hover:border-forest/40 hover:text-forest"
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2 text-[11px] font-bold text-[var(--studio-ink)] transition-colors hover:border-[var(--studio-emerald)]/40 hover:text-[var(--studio-emerald)] dark:border-[#1F4A3D] dark:bg-[#0D211B]"
         >
           <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
           <span>تكبير الوثيقة</span>
         </button>
       </div>
 
-      {zoomOuvert && (
+      {zoomOuvert && typeof document !== 'undefined' && createPortal(
         <div
           dir="rtl"
           role="dialog"
           aria-modal="true"
           aria-label={figure.titre}
           data-testid="bac-figure-zoom-modal"
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 p-3 backdrop-blur-[1px]"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setZoomOuvert(false);
+            if (e.target === e.currentTarget) fermerZoom();
           }}
         >
-          <div className="max-h-[92dvh] w-full max-w-2xl overflow-auto rounded-2xl border border-line bg-paper p-3.5 shadow-2xl">
-            <div className="flex items-start justify-between gap-2 border-b border-line pb-2.5">
-              <p className="min-w-0 flex-1 text-xs font-extrabold leading-relaxed text-forest-deep">
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-auto rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3.5 shadow-2xl dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+            <div className="flex items-start justify-between gap-2 border-b border-[var(--studio-border)] pb-2.5 dark:border-[#1F4A3D]">
+              <p className="min-w-0 flex-1 text-xs font-extrabold leading-relaxed text-[var(--studio-ink)]">
                 <ScientificText text={figure.titre} />
               </p>
               <button
                 type="button"
-                onClick={() => setZoomOuvert(false)}
+                onClick={fermerZoom}
                 aria-label="إغلاق التكبير"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-ink-soft hover:text-ink"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)] dark:border-[#1F4A3D] dark:bg-[#122A23]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="fond-schema-clair mt-3 touch-pinch-zoom overflow-auto rounded-xl bg-cream/60 p-2">
+            <div className="mt-3 touch-pinch-zoom overflow-auto rounded-xl border border-[var(--studio-border)] bg-[#F7F9F8] p-2 dark:border-emerald-800/60 dark:bg-[#E4ECE7] [&_svg]:dark:brightness-[0.90] [&_svg]:dark:contrast-[1.04]">
               {dessin}
             </div>
             <Legende figure={figure} />
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </figure>
   );
