@@ -112,8 +112,12 @@ function masteredIdsForStation(
   }
   if (station === 'poches') etatMethodo.pochesReussies.forEach((id) => out.add(id));
   else if (station === 'squelette') etatMethodo.squeletteToursReussis.forEach((id) => out.add(id));
-  else if (station === 'stylo') etatMethodo.styloCopiesCorrigees.forEach((id) => out.add(id));
-  else etatMethodo.texteEtSchemaEtapes.forEach((id) => out.add(id));
+  else if (station === 'stylo') {
+    etatMethodo.styloCopiesCorrigees.forEach((id) => {
+      out.add(id);
+      if (id.endsWith('-enq')) out.add(id.slice(0, -4));
+    });
+  } else etatMethodo.texteEtSchemaEtapes.forEach((id) => out.add(id));
   return out;
 }
 
@@ -293,7 +297,9 @@ export default function MethodeExpressPanel({
           ? (rotationState.sanad?.masteredIds ?? [])
           : m.id === 'stylo'
             ? (rotationState.preuve_doc?.masteredIds ?? [])
-            : [];
+            : m.id === 'texte_schema'
+              ? (rotationState.synthese?.masteredIds ?? [])
+              : [];
       const masteredSet = masteredIdsForStation(
         m.id,
         etatMethodo,

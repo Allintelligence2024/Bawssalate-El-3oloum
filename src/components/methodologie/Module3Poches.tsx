@@ -112,7 +112,7 @@ export default function Module3Poches({
   onExitCustom,
   onCustomDefiComplete,
 }: Props) {
-  const { selectionXRay: xraySel, ouvrirXRay, fermerXRay } = useXRayConsigneSheet();
+  const { selectionXRay: xraySel, ouvrirXRay, fermerXRay } = useXRayConsigneSheet({ freeMode: true });
   const modeBanque = Boolean(customDefis && customDefis.length === 1);
 
   // تثبيت الزوج المختار طوال الجلسة حتى لا يُعاد الترتيب عند تحديث localStorage أثناء الحلّ.

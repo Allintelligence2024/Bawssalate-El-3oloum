@@ -38,10 +38,8 @@ import {
 } from './MethodoSessionEngine';
 import {
   BandeauInstruction,
-  BandeauRevanche,
   BoutonAideStation,
   CarteTransfert,
-  EncartAmbreRevanche,
   IndiceDefi1,
 } from './MethodoFeedback';
 import { recordMistake } from '../../utils/errorSrs';
@@ -142,10 +140,10 @@ function SynthesePathB({
   const [texteRes, setTexteRes] = useState<ResultatTexteScientifique | null>(null);
 
   const [validee, setValidee] = useState(false);
-  const [scoresParDefi, setScoresParDefi] = useState<Record<string, number>>({});
+  const [stepScores, setStepScores] = useState<{ s1: number; s2: number }>({ s1: 0, s2: 0 });
   const pointsSession = useMemo(
-    () => Number(Object.values(scoresParDefi).reduce((sum, v) => sum + v, 0).toFixed(2)),
-    [scoresParDefi],
+    () => Number((stepScores.s1 + stepScores.s2).toFixed(2)),
+    [stepScores],
   );
   const [hadError, setHadError] = useState(false);
   const [termine, setTermine] = useState(false);
@@ -191,10 +189,7 @@ function SynthesePathB({
     const res = evaluerSchemaBilan(defi, schemaPlacements, titrePlacements);
     setSchemaRes(res);
     setValidee(true);
-    setScoresParDefi((prev) => ({
-      ...prev,
-      schema: Math.max(prev.schema ?? 0, res.score),
-    }));
+    setStepScores((s) => ({ ...s, s1: Math.min(2.5, res.score) }));
     if (res.ok) {
       sonJuste();
       trackBetaEvent(
@@ -220,18 +215,18 @@ function SynthesePathB({
     const res = evaluerTexteScientifique(defi, problemeIdx, textePlacements);
     setTexteRes(res);
     setValidee(true);
-    setScoresParDefi((prev) => ({
-      ...prev,
-      texte: Math.max(prev.texte ?? 0, res.score),
-    }));
+    setStepScores((s) => ({ ...s, s2: Math.min(2.5, res.score) }));
     const total = Number(((schemaRes?.score ?? 0) + res.score).toFixed(2));
-    enregistrerEtapeTexteSchema(defi.id, total);
+    const estMaitrise = total >= 3.5 || (Boolean(schemaRes?.ok) && res.ok);
+    if (estMaitrise) {
+      enregistrerEtapeTexteSchema(defi.id, total);
+    }
     try {
       appliquerRotationResult(
         chargerRotation(),
         'synthese',
         [defi.id],
-        res.ok && Boolean(schemaRes?.ok) ? [defi.id] : [],
+        estMaitrise ? [defi.id] : [],
       );
     } catch {
       /* rotation best-effort */
@@ -264,7 +259,7 @@ function SynthesePathB({
     sonApplaudissement();
     cloreErreursSiStationReussie('texte_schema', Math.round((pointsSession / 5) * 100));
     setTermine(true);
-    onTerminer?.(schemaRes?.ok && texteRes?.ok ? [defi.id] : []);
+    onTerminer?.(pointsSession >= 3.5 || (schemaRes?.ok && texteRes?.ok) ? [defi.id] : []);
   }
 
   if (termine) {
@@ -369,7 +364,7 @@ function SynthesePathB({
               من المخطّط التحصيلي إلى النصّ العلمي <BdiLtr>5/5</BdiLtr>
             </h2>
             <ul className="space-y-2.5 text-[13px] font-bold leading-relaxed text-[var(--studio-ink)]">
-              <li>① أكمل 4 خانات مفتاحية في مخطّط بكالوريا حقيقي (مساران أو حجرتان).</li>
+              <li>① أكمل 4 خانات في مخطّط بكالوريا حقيقي وابنِ عنوانه العلمي (<BdiLtr>0.50</BdiLtr> ن).</li>
               <li>② حوّل نفس المخطّط مباشرةً إلى نصّ علمي <BdiLtr>5/5</BdiLtr> بوضع المشكل والمصطلحات المفتاحية.</li>
             </ul>
             <button
@@ -525,9 +520,21 @@ function LegacyModuleTexteEtSchema({
   const [termine, setTermine] = useState(false);
 
   const defis = customDefis?.length ? customDefis : DEFIS_TEXTE_SCHEMA_V2;
+  const modeBanqueUnique = Boolean(customDefis && customDefis.length === 1);
   const defi = defis[index] ?? defis[0];
   const defiUnitId = defi.unitId ?? 'u1';
   const estCorrecteur = defi.type === 'correcteur';
+  const isAtrazineSchema =
+    defi.type === 'schema' &&
+    (defi.id.includes('atraz') || defi.requis.includes('أترازين') || defi.requis.includes('QB'));
+  const totalMaxLegacy = useMemo(
+    () =>
+      defis.reduce(
+        (sum, d) => sum + (d.type === 'correcteur' ? 2.0 : d.etapes.reduce((s, e) => s + e.points, 0)),
+        0,
+      ),
+    [defis],
+  );
   const apercu = useMemo(() => buildApercuTexte(defi, choix), [defi, choix]);
   const toutChoisi = estCorrecteur ? noteChoisie !== null : choix.every((c) => c !== null);
   const statut = statutStationHonnnete(!aideUtilisee, aideUtilisee);
@@ -657,10 +664,13 @@ function LegacyModuleTexteEtSchema({
     setPointsActuel(0);
     if (estCorrecteur) {
       const faults = (defi.segmentsCopie ?? []).filter((s) => s.cout > 0).map((s) => s.id);
-      setDeclareParfaite(false);
+      const declareParf = faults.length === 0;
+      const evalReelle = evaluerCorrecteur(defi, faults, 0, declareParf);
+      const noteReelle = evalReelle.noteReelle;
+      setDeclareParfaite(declareParf);
       setSegmentsChoisis(faults);
-      setNoteChoisie(1.0);
-      setResultatCorr(evaluerCorrecteur(defi, faults, 1.0, false));
+      setNoteChoisie(noteReelle);
+      setResultatCorr(evaluerCorrecteur(defi, faults, noteReelle, declareParf));
     } else {
       const bons = defi.etapes.map((e) => e.choix.findIndex((c) => c.correct));
       setChoix(bons);
@@ -672,6 +682,14 @@ function LegacyModuleTexteEtSchema({
 
   function suivant() {
     sonClic();
+    if (modeBanqueUnique) {
+      const pct = totalMaxLegacy > 0 ? Math.round((pointsSession / totalMaxLegacy) * 100) : 0;
+      cloreErreursSiStationReussie('texte_schema', pct);
+      setTermine(true);
+      onTerminer?.(masteredIds);
+      onExitCustom?.();
+      return;
+    }
     if (enRevanche) {
       const restants = revancheEtat.file;
       if (restants.length > 0) {
@@ -687,14 +705,6 @@ function LegacyModuleTexteEtSchema({
     }
     if (index < defis.length - 1) {
       setIndex((i) => i + 1);
-      setEssaisRates(0);
-      resetDefi();
-      return;
-    }
-    if (revancheEtat.file.length > 0) {
-      const ni = defis.findIndex((d) => d.id === revancheEtat.file[0]);
-      if (ni >= 0) setIndex(ni);
-      setEnRevanche(true);
       setEssaisRates(0);
       resetDefi();
       return;
@@ -726,7 +736,7 @@ function LegacyModuleTexteEtSchema({
 
   const footer = bonusOuvert ? (
     bonusRevele ? (
-      <button type="button" data-testid="ts-bonus-finish-btn" onClick={() => { sonApplaudissement(); cloreErreursSiStationReussie('texte_schema', 100); setTermine(true); onTerminer?.(masteredIds); onExitCustom?.(); }} className="studio-cta-primary w-full px-4 text-sm">
+      <button type="button" data-testid="ts-bonus-finish-btn" onClick={() => { sonApplaudissement(); const pct = totalMaxLegacy > 0 ? Math.round((pointsSession / totalMaxLegacy) * 100) : 0; cloreErreursSiStationReussie('texte_schema', pct); setTermine(true); onTerminer?.(masteredIds); onExitCustom?.(); }} className="studio-cta-primary w-full px-4 text-sm">
         <span>إنهاء المحطّة</span><span aria-hidden="true">←</span>
       </button>
     ) : (
@@ -736,7 +746,7 @@ function LegacyModuleTexteEtSchema({
     )
   ) : validee ? (
     <button type="button" data-testid="ts-next-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
-      <span>{enRevanche ? 'التالي في جولة الثأر' : index < defis.length - 1 ? 'التحدّي التالي' : revancheEtat.file.length > 0 ? 'ابدأ جولة الثأر' : 'إلى تمرين الورقة والقلم'}</span><span aria-hidden="true">←</span>
+      <span>{modeBanqueUnique ? 'إنهاء المحطّة' : index < defis.length - 1 ? 'التالي' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
     </button>
   ) : (
     <button type="button" data-testid="ts-compare-btn" disabled={!toutChoisi} onClick={valider} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
@@ -819,13 +829,12 @@ function LegacyModuleTexteEtSchema({
               visible={index === 0 && !enRevanche}
               texte="ابنِ النصّ العلمي جزءًا بجزء (مقدّمة ← عرض ← خاتمة)، ثمّ اقرأ نصّك كاملًا قبل الضغط على «تحقّق»."
             />
-            {enRevanche && <BandeauRevanche restants={revancheEtat.file.length} />}
 
             <p data-testid="ts-requis" className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3.5 py-2.5 text-xs font-black leading-relaxed text-[var(--studio-ink)]">
               المطلوب: <ScientificText text={defi.requis} />
             </p>
 
-            {defi.type === 'schema' && <SchemaApercu choix={choix} />}
+            {isAtrazineSchema && <SchemaApercu choix={choix} />}
 
             {estCorrecteur ? (
               <CorrecteurDefi
@@ -913,7 +922,34 @@ function LegacyModuleTexteEtSchema({
               </section>
             )}
 
-            {feedbackErr && !validee && <EncartAmbreRevanche texte={feedbackErr} testId="ts-feedback-error" onCompris={() => setFeedbackErr(null)} />}
+            {feedbackErr && !validee && (
+              <div
+                role="alert"
+                data-testid="ts-feedback-error"
+                className="space-y-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-3 text-xs font-bold leading-relaxed text-[var(--studio-ink)] dark:border-amber-400/30 dark:bg-amber-400/10"
+              >
+                <p className="font-black">قريب! راجع هذه النقطة لتضمن العلامة الكاملة</p>
+                <p>{feedbackErr}</p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    data-testid="ts-optional-retry-btn"
+                    onClick={() => { sonClic(); resetDefi(); }}
+                    className="studio-btn-quiet min-h-[42px] flex-1 px-4 text-xs font-extrabold"
+                  >
+                    أعد المحاولة (اختياري)
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="ts-skip-next-btn"
+                    onClick={suivant}
+                    className="studio-btn-quiet min-h-[42px] flex-1 px-4 text-xs font-extrabold"
+                  >
+                    {modeBanqueUnique || index >= defis.length - 1 ? 'إنهاء المحطّة' : 'التالي'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {validee && !estCorrecteur && (
               <CarteTransfert

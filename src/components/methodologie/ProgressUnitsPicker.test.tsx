@@ -48,4 +48,23 @@ describe('ProgressUnitsPicker', () => {
     expect(appliques.length).toBeGreaterThan(0);
     expect(appliques[appliques.length - 1]).toContain('u5');
   });
+
+  it('se monte en portal dans document.body et se ferme avec la touche Escape', () => {
+    zone = document.createElement('div');
+    document.body.append(zone);
+    root = createRoot(zone);
+    act(() => {
+      root!.render(createElement(ProgressUnitsPicker, {}));
+    });
+
+    click('[data-testid="progress-units-pill"]');
+    const backdrop = document.querySelector('[data-testid="progress-units-backdrop"]');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop?.parentElement).toBe(document.body);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(document.querySelector('[data-testid="progress-units-sheet"]')).toBeNull();
+  });
 });

@@ -398,4 +398,40 @@ describe('sanadEngine — multi-word highlighting anti-cheat (1–6 words)', () 
     expect(full.score.isMastered).toBe(true);
     expect(full.score.scoreTotal).toBe(1);
   });
+
+  it('anti-triche doux (unlimitedRange) : accepte 10-12 mots honnêtes, refuse >45% ou chevauchement d’une autre clé', () => {
+    const defi = DEFIS_SANAD[0];
+    const tokens = tokenizeSanad(defi.texteBrut);
+    const cle = defi.cles.domaine;
+    const core = cle.acceptedWordIndexes[0];
+
+    // Sélection honnête de 10 mots contenant le mot-noyau sans dépasser 45% du texte
+    const startHonest = Math.max(0, Math.min(core, tokens.length - 10));
+    const honest10 = Array.from({ length: 10 }, (_, k) => startHonest + k);
+    const honestRes = evaluerSelectionMots(tokens, honest10, cle.span, cle.acceptedWordIndexes, {
+      unlimitedRange: true,
+    });
+    expect(honestRes.ok).toBe(true);
+
+    // Sélection > 45% du texte refusée calmement
+    const tooManyCount = Math.floor(tokens.length * 0.45) + 2;
+    const tooMany = Array.from({ length: tooManyCount }, (_, k) => k);
+    const broadRes = evaluerSelectionMots(tokens, tooMany, cle.span, cle.acceptedWordIndexes, {
+      unlimitedRange: true,
+    });
+    expect(broadRes.ok).toBe(false);
+    expect(broadRes.reason).toBe('too_broad');
+
+    // Sélection dépassant spanLen + 5 et englobant un mot-noyau d'une autre clé
+    const otherCore = defi.cles.facteur.acceptedWordIndexes[0];
+    const lo = Math.min(core, otherCore);
+    const hi = Math.max(core, otherCore);
+    const spanLen = cle.span[1] - cle.span[0] + 1;
+    if (hi - lo + 1 > spanLen + 5 && (hi - lo + 1) / tokens.length <= 0.45) {
+      const overlap = Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
+      const overlapRes = evaluateSanadTap(defi, 'domaine', overlap);
+      expect(overlapRes.status).toBe('miss');
+      expect(overlapRes.feedbackAr).toContain('مفتاح آخر');
+    }
+  });
 });

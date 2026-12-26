@@ -287,7 +287,7 @@ const TITRE_FALLBACK_HORS_SUJET: ReadonlyArray<{ unitId: string; texteAr: string
   { unitId: 'u3', texteAr: 'التخصّص النوعي للموقع الفعّال الإنزيمي' },
   { unitId: 'u4', texteAr: 'تكاثر وتمايز الخلايا اللمفاوية LTc وLB' },
   { unitId: 'u5', texteAr: 'إدماج الرسائل المشبكية على مستوى العصبون' },
-  { unitId: 'u6', texteAr: 'التفاعلات الكيموضوئية وإنتاج NADPH,H⁺' },
+  { unitId: 'u6', texteAr: 'التفاعلات الكيميوضوئية وإنتاج NADPH,H⁺' },
   { unitId: 'u7', texteAr: 'الفسفرة التأكسدية وتدرّج البروتونات H⁺' },
   { unitId: 'u9', texteAr: 'تناظر الشرائط المغناطيسية حول الظهرة' },
   { unitId: 'u10', texteAr: 'انتشار الموجتين الزلزاليتين P وS في العمق' },

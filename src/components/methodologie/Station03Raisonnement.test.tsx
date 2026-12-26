@@ -202,4 +202,110 @@ describe('Station 03 — Path B (1 histoire · 2 étapes · clauses cliquables 1
     expect(document.querySelector('[data-testid="stylo-ecran-zero"]')).toBeNull();
     expect(document.querySelector('[data-testid="equation-raisonnement-stage"]')).toBeTruthy();
   });
+
+  it('retry M1 et M2 : zéro deadlock M2 (تحقّق réapparaît) et score final <= 3.50', () => {
+    monter(
+      createElement(ModuleStyloRouge, {
+        onQuitter: () => {},
+        learnedUnitIds: ['u1'],
+        step2ModeOverride: 'm2',
+      }),
+    );
+
+    click('[data-testid="stylo-ecran-zero-start-btn"]');
+    const pd = DEFIS_PREUVE_DOC.find((d) => d.unitId === 'u1')!;
+
+    // M1 : erreur volontaire puis retry puis réussite
+    pd.affirmations.forEach((aff, i) => {
+      if (i === 0) {
+        if (aff.sourceAttendue === 'unproven') click('[data-testid="preuve-docA-clause-0"]');
+        else click('[data-testid="preuve-unproven-btn"]');
+      } else if (aff.sourceAttendue === 'unproven') {
+        click('[data-testid="preuve-unproven-btn"]');
+      } else {
+        const clauses = splitDocIntoClauses(aff.sourceAttendue === 'docA' ? pd.docA : pd.docB);
+        const target = clauses.find((c) => aff.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end))!;
+        click(`[data-testid="preuve-${aff.sourceAttendue}-clause-${target.index}"]`);
+      }
+      if (i < 2) click('[data-testid="preuve-next-claim-btn"]');
+    });
+    click('[data-testid="stylo-validate-fix-btn"]');
+    expect(document.querySelector('[data-testid="stylo-optional-retry-btn"]')).toBeTruthy();
+    click('[data-testid="stylo-optional-retry-btn"]');
+    // Corriger l'affirmation 0
+    click('[data-testid="preuve-tab-0"]');
+    const aff0 = pd.affirmations[0];
+    if (aff0.sourceAttendue === 'unproven') {
+      click('[data-testid="preuve-unproven-btn"]');
+    } else {
+      const clauses = splitDocIntoClauses(aff0.sourceAttendue === 'docA' ? pd.docA : pd.docB);
+      const target = clauses.find((c) => aff0.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end))!;
+      click(`[data-testid="preuve-${aff0.sourceAttendue}-clause-${target.index}"]`);
+    }
+    click('[data-testid="stylo-validate-fix-btn"]');
+    click('[data-testid="stylo-next-copy-btn"]');
+
+    // M2 : erreur volontaire puis clic sur une autre option -> تحقّق réapparaît immédiatement
+    const eq = buildEquationRaisonnement(pd.enquete);
+    const wrongIdx0 = (eq.etapes[0].correctIndex + 1) % 3;
+    click(`[data-testid="stylo-choix-0-${wrongIdx0}"]`);
+    click(`[data-testid="stylo-choix-1-${eq.etapes[1].correctIndex}"]`);
+    click(`[data-testid="stylo-choix-2-${eq.etapes[2].correctIndex}"]`);
+    click('[data-testid="stylo-validate-fix-btn"]');
+    expect(document.querySelector('[data-testid="stylo-next-copy-btn"]')).toBeTruthy();
+
+    // Modifier choix 0 sans cliquer retry : ouvrir [تعديل] puis changer → تحقّق doit réapparaître (zéro deadlock)
+    const editBtn0 = document.querySelector('[data-testid="stylo-etape1-resume"] button') as HTMLButtonElement | null;
+    expect(editBtn0).not.toBeNull();
+    act(() => { editBtn0!.click(); });
+    click(`[data-testid="stylo-choix-0-${eq.etapes[0].correctIndex}"]`);
+    const recheckBtn = document.querySelector('[data-testid="stylo-validate-fix-btn"]') as HTMLButtonElement | null;
+    expect(recheckBtn).not.toBeNull();
+    expect(recheckBtn?.textContent).toContain('تحقّق');
+    expect(recheckBtn?.disabled).toBe(false);
+    click('[data-testid="stylo-validate-fix-btn"]');
+
+    // Fin : score strictement <= 3.50
+    click('[data-testid="stylo-next-copy-btn"]');
+    const doneText = document.querySelector('[data-testid="module-stylo-rouge-done"]')?.textContent ?? '';
+    const match = doneText.match(/(\d+\.\d{2})\s*\/\s*3\.50/);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeLessThanOrEqual(3.5);
+  });
+
+  it('M3 : choisir une note < 2 après avoir coché سليمة تمامًا (2/2) décoche m3Parfaite', () => {
+    monter(
+      createElement(ModuleStyloRouge, {
+        onQuitter: () => {},
+        learnedUnitIds: ['u1'],
+        step2ModeOverride: 'm3',
+      }),
+    );
+
+    click('[data-testid="stylo-ecran-zero-start-btn"]');
+    const pd = DEFIS_PREUVE_DOC.find((d) => d.unitId === 'u1')!;
+    pd.affirmations.forEach((aff, i) => {
+      if (aff.sourceAttendue === 'unproven') {
+        click('[data-testid="preuve-unproven-btn"]');
+      } else {
+        const clauses = splitDocIntoClauses(aff.sourceAttendue === 'docA' ? pd.docA : pd.docB);
+        const target = clauses.find((c) => aff.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end))!;
+        click(`[data-testid="preuve-${aff.sourceAttendue}-clause-${target.index}"]`);
+      }
+      if (i < 2) click('[data-testid="preuve-next-claim-btn"]');
+    });
+    click('[data-testid="stylo-validate-fix-btn"]');
+    click('[data-testid="stylo-next-copy-btn"]');
+
+    // Cocher سليمة تمامًا (2/2)
+    click('[data-testid="stylo-corr-perfect-btn"]');
+    expect(document.querySelector('[data-testid="stylo-corr-perfect-btn"]')?.getAttribute('aria-pressed')).toBe('true');
+
+    // Choisir 1.50 / 2 -> doit décocher m3Parfaite
+    const note150 = document.querySelector('[data-testid="stylo-corr-note-1_5"]') as HTMLButtonElement | null;
+    const anyLowerNote = note150 ?? (document.querySelector('[data-testid^="stylo-corr-note-"]:not([data-testid="stylo-corr-note-2"])') as HTMLButtonElement);
+    expect(anyLowerNote).not.toBeNull();
+    act(() => { anyLowerNote.click(); });
+    expect(document.querySelector('[data-testid="stylo-corr-perfect-btn"]')?.getAttribute('aria-pressed')).toBe('false');
+  });
 });

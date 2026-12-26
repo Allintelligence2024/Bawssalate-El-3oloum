@@ -194,4 +194,27 @@ describe('Module3Poches — Station 01 (Sanad → Sanad → Consigne) + modeBanq
     expect(document.querySelector(`[data-testid="poches-token-${indices[0]}"]`)?.getAttribute('aria-pressed')).toBe('true');
     expect(document.querySelector(`[data-testid="poches-token-${indices[1]}"]`)?.getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('X-Ray dans Station 1 s’ouvre gratuitement même si le quota est épuisé, en portal dans document.body, et se ferme avec Escape', () => {
+    // Épuiser volontairement le quota X-Ray quotidien
+    const today = new Date().toISOString().slice(0, 10);
+    localStorage.setItem('boussole_xray_usage_v1', JSON.stringify({ date: today, count: 99 }));
+
+    monter({ customDefis: [DEFIS_POCHES_V2[0]] });
+    click('[data-testid="poches-token-0"]');
+    click('[data-testid="poches-token-10"]');
+    click('[data-testid="poches-confirmer-surlignage-btn"]');
+    click('[data-testid="poches-piege-c1"]');
+    click('[data-testid="poches-validate-btn"]');
+
+    click('[data-testid="poches-xray-btn"]');
+    const sheet = document.querySelector('[data-testid="xray-bottom-sheet"]');
+    expect(sheet).not.toBeNull();
+    expect(sheet?.parentElement).toBe(document.body);
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(document.querySelector('[data-testid="xray-bottom-sheet"]')).toBeNull();
+  });
 });

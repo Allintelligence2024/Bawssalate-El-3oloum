@@ -17,6 +17,7 @@ import {
   CHOIX_VIDE_S02,
   etape2Complete,
   libelleTendance,
+  tendanceAttendue,
   validerStation02,
   type ChoixStation02,
   type ResultatStation02,
@@ -270,11 +271,7 @@ export default function ModuleSquelette3Unites({
         : defi.type === 'double'
           ? (defi.domaines[1] ?? defi.domaines[0])?.id ?? null
           : (defi.domaines.find((d) => d.tendanceAttendue !== 'stable') ?? defi.domaines[defi.domaines.length - 1])?.id ?? null;
-      const tendanceId = defi.type === 'barres'
-        ? (defi.tendancesChoix?.find((t) => t.id === 'moins')?.id ?? 'moins')
-        : defi.type === 'double'
-          ? (defi.tendancesChoix?.find((t) => ['v', 'pic', 'montee_descente', 'hausse_baisse'].includes(t.id))?.id ?? defi.tendancesChoix?.[0]?.id ?? 'v')
-          : (defi.domaines.find((d) => d.id === domaineId)?.tendanceAttendue ?? 'baisse');
+      const tendanceId = tendanceAttendue(defi, domaineId);
       const ref = defi.domaines.find((d) => d.id === 'temoin') ?? defi.domaines[0];
       const cmp = defi.domaines.find((d) => d.id !== ref?.id) ?? defi.domaines[1] ?? defi.domaines[0];
       const d0 = defi.domaines[0];

@@ -120,12 +120,20 @@ describe('EtapeLectureSanad — sélection par plage en 2 clics (sans limite 6 m
       const allIdxs = Array.from({ length: total }, (_, i) => i);
 
       for (const cleId of ['domaine', 'facteur', 'objectif'] as const) {
-        const core = defi.cles[cleId].acceptedWordIndexes[0];
+        const cle = defi.cles[cleId];
+        const core = cle.acceptedWordIndexes[0];
+        const otherCores = (['domaine', 'facteur', 'objectif'] as const)
+          .filter((id) => id !== cleId)
+          .flatMap((id) => defi.cles[id].acceptedWordIndexes);
+        const spanLen = cle.span[1] - cle.span[0] + 1;
         const lo = Math.max(0, core - 4);
         const hi = Math.min(total - 1, lo + 9); // 10 mots si possible
         const range: number[] = [];
         for (let i = lo; i <= hi; i += 1) range.push(i);
-        expect(evaluateSanadTap(defi, cleId, range).status, `${defi.id}:${cleId}`).toBe('correct');
+        const overlapsOther = range.length > spanLen + 5 && range.some((idx) => otherCores.includes(idx));
+        expect(evaluateSanadTap(defi, cleId, range).status, `${defi.id}:${cleId}`).toBe(
+          overlapsOther ? 'miss' : 'correct',
+        );
         expect(evaluateSanadTap(defi, cleId, allIdxs).status, `${defi.id}:${cleId}:100%`).toBe('miss');
       }
     }

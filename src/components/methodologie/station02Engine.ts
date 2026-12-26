@@ -58,7 +58,29 @@ export function domaineAttendu(defi: DefiGraphe): string {
 }
 
 export function tendanceAttendue(defi: DefiGraphe, domaineId: string | null): string {
-  if (defi.type === 'barres') return defi.tendancesChoix?.find((t) => t.id === 'moins')?.id ?? defi.tendancesChoix?.[0]?.id ?? 'moins';
+  if (defi.type === 'barres') {
+    const ref = domaineTemoin(defi);
+    const cmp = domaineCompare(defi);
+    const refRaw = normaliserNombre(ref?.valeurAttendue ?? ref?.valeurDepartAttendue ?? '');
+    const cmpRaw = normaliserNombre(cmp?.valeurAttendue ?? cmp?.valeurArriveeAttendue ?? '');
+    const refNum = refRaw === '' ? Number.NaN : Number(refRaw);
+    const cmpNum = cmpRaw === '' ? Number.NaN : Number(cmpRaw);
+    const hasNums = Number.isFinite(refNum) && Number.isFinite(cmpNum);
+    const expectedDir: 'hausse' | 'stable' | 'baisse' =
+      cmp?.tendanceAttendue === 'hausse' || (hasNums && cmpNum > refNum)
+        ? 'hausse'
+        : cmp?.tendanceAttendue === 'stable' || (hasNums && cmpNum === refNum)
+          ? 'stable'
+          : 'baisse';
+    const candidates =
+      expectedDir === 'hausse'
+        ? ['plus', 'hausse', 'superieur']
+        : expectedDir === 'stable'
+          ? ['egal', 'stable']
+          : ['moins', 'baisse', 'inferieur'];
+    const fallback = expectedDir === 'hausse' ? 'hausse' : expectedDir === 'stable' ? 'stable' : 'moins';
+    return defi.tendancesChoix?.find((t) => candidates.includes(t.id))?.id ?? fallback;
+  }
   if (defi.type === 'double') return defi.tendancesChoix?.find((t) => ['v','pic','montee_descente','hausse_baisse'].includes(t.id))?.id ?? defi.tendancesChoix?.[0]?.id ?? 'v';
   const d = defi.domaines.find((x) => x.id === domaineId);
   return d?.tendanceAttendue ?? defi.domaines[0]?.tendanceAttendue ?? 'baisse';

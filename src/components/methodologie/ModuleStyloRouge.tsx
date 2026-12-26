@@ -137,10 +137,10 @@ export default function ModuleStyloRouge({
   // Session
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const [validee, setValidee] = useState(false);
-  const [scoresParDefi, setScoresParDefi] = useState<Record<string, number>>({});
+  const [stepScores, setStepScores] = useState<{ m1: number; step2: number }>({ m1: 0, step2: 0 });
   const pointsSession = useMemo(
-    () => Number(Object.values(scoresParDefi).reduce((sum, v) => sum + v, 0).toFixed(2)),
-    [scoresParDefi],
+    () => Number((stepScores.m1 + stepScores.step2).toFixed(2)),
+    [stepScores],
   );
   const [essaisRates, setEssaisRates] = useState(0);
   const [hadError, setHadError] = useState(false);
@@ -216,10 +216,7 @@ export default function ModuleStyloRouge({
     setM1Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(1.5, essaisRates) : res.score;
-    setScoresParDefi((prev) => ({
-      ...prev,
-      [`m1:${preuveDefi.id}`]: Math.max(prev[`m1:${preuveDefi.id}`] ?? 0, pts),
-    }));
+    setStepScores((s) => ({ ...s, m1: Math.min(1.5, pts) }));
     try {
       appliquerRotationResult(
         chargerRotation(),
@@ -240,6 +237,7 @@ export default function ModuleStyloRouge({
       );
     } else {
       sonFaux();
+      setEssaisRates((n) => n + 1);
       setHadError(true);
       logErreur(
         `دليل ناقص (${preuveDefi.uniteLabel})`,
@@ -254,13 +252,17 @@ export default function ModuleStyloRouge({
     setM2Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(2.0, essaisRates) : res.score;
-    setScoresParDefi((prev) => ({
-      ...prev,
-      [`m2:${step2DefiSrc.id}`]: Math.max(prev[`m2:${step2DefiSrc.id}`] ?? 0, pts),
-    }));
+    setStepScores((s) => ({ ...s, step2: Math.min(2.0, pts) }));
     if (res.ok) {
       sonJuste();
       enregistrerCopieStylo(step2DefiSrc.id, pts);
+      if (!modeBanque) {
+        try {
+          appliquerRotationResult(chargerRotation(), 'stylo', [step2DefiSrc.id], [step2DefiSrc.id]);
+        } catch {
+          /* rotation best-effort */
+        }
+      }
       setMasteredIds((prev) => (prev.includes(step2DefiSrc.id) ? prev : [...prev, step2DefiSrc.id]));
       onCustomDefiComplete?.(step2DefiSrc.id);
       trackBetaEvent(
@@ -285,13 +287,17 @@ export default function ModuleStyloRouge({
     setM3Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(2.0, essaisRates) : res.score;
-    setScoresParDefi((prev) => ({
-      ...prev,
-      [`m3:${step2DefiSrc.id}`]: Math.max(prev[`m3:${step2DefiSrc.id}`] ?? 0, pts),
-    }));
+    setStepScores((s) => ({ ...s, step2: Math.min(2.0, pts) }));
     if (res.ok) {
       sonJuste();
       enregistrerCopieStylo(step2DefiSrc.id, pts);
+      if (!modeBanque) {
+        try {
+          appliquerRotationResult(chargerRotation(), 'stylo', [step2DefiSrc.id], [step2DefiSrc.id]);
+        } catch {
+          /* rotation best-effort */
+        }
+      }
       setMasteredIds((prev) => (prev.includes(step2DefiSrc.id) ? prev : [...prev, step2DefiSrc.id]));
       trackBetaEvent(
         'station_step_result',
@@ -300,6 +306,7 @@ export default function ModuleStyloRouge({
       );
     } else {
       sonFaux();
+      setEssaisRates((n) => n + 1);
       setHadError(true);
       logErreur(
         `تصحيح استدلال ناقص (${step2DefiSrc.uniteLabel})`,
@@ -484,7 +491,7 @@ export default function ModuleStyloRouge({
               اربط واستدلّ في 3 دقائق
             </h2>
             <ul className="space-y-2.5 text-[13px] font-bold leading-relaxed text-[var(--studio-ink)]">
-              <li>① أثبتها من الوثيقة: ظلّل الدليل الدقيق داخل (أ) أو (ب) (من كلمة إلى 6 كلمات).</li>
+              <li>① أثبتها من الوثيقة: اضغط مباشرةً على الجملة الدليل في (أ) أو (ب) بنقرة واحدة (أو اختر غير مُثبَت).</li>
               <li>② ركّب أو صحّح الاستدلال على نفس الوثيقتين دون إعادة القراءة.</li>
             </ul>
             <button
@@ -591,6 +598,9 @@ export default function ModuleStyloRouge({
                 onChangeOuverte={setM2Ouverte}
                 onPick={(etape, idx) => {
                   setM2Picks((prev) => prev.map((c, i) => (i === etape ? idx : c)));
+                  if (!m2Resultat?.ok) {
+                    setValidee(false);
+                  }
                   setM2Resultat(null);
                   if (etape === 0) setM2Ouverte(2);
                   else if (etape === 1) setM2Ouverte(3);
@@ -629,7 +639,10 @@ export default function ModuleStyloRouge({
                       return next;
                     });
                   }}
-                  onChoisirNote={(n) => setM3Note(n)}
+                  onChoisirNote={(n) => {
+                    setM3Note(n);
+                    if (n < 2) setM3Parfaite(false);
+                  }}
                 />
                 {validee && m3Resultat && !m3Resultat.ok && (
                   <button

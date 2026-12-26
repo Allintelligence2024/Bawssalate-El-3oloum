@@ -181,4 +181,73 @@ describe('Zéro hardcoding — défi barres synthétique arbitraire', () => {
     expect(piege.ok).toBe(false);
     expect(piege.erreursPrecises.join(' ')).toContain('أعمدة وليست زمنًا');
   });
+
+  it('valide une barre traitée SUPÉRIEURE au témoin (plus/hausse) et refuse moins', () => {
+    const defi: any = {
+      id: 'g-barres-hausse',
+      uniteLabel: 'test',
+      consigne: 'قارن.',
+      type: 'barres',
+      courbe: [],
+      points: [],
+      ruptureAttendueId: 'p-temoin',
+      tendanceAttendue: 'hausse',
+      valeurDepartAttendue: '12',
+      valeurArriveeAttendue: '48',
+      uniteAttendue: 'و.إ',
+      choixValeurs: ['12', '48'],
+      choixUnites: ['و.إ', 'mg'],
+      regleOr: 'r',
+      sujetLabel: 'نشاط',
+      domaines: [
+        { id: 'temoin', label: 'الشاهد', labelCourt: 'شاهد (12)', tendanceAttendue: 'stable', valeurAttendue: '12', valeurDepartAttendue: '12', valeurArriveeAttendue: '12' },
+        { id: 'traite', label: 'المعالج', labelCourt: 'معالج (48)', tendanceAttendue: 'hausse', valeurAttendue: '48', valeurDepartAttendue: '12', valeurArriveeAttendue: '48' },
+      ],
+      axeXLabel: 'الحالة',
+      axeYLabel: 'نشاط',
+      yMin: 0,
+      yMax: 60,
+      graduationsY: [0, 30, 60],
+      courbeValeurs: [
+        { x: 18, val: 12, etiquette: '12' },
+        { x: 82, val: 48, etiquette: '48' },
+      ],
+      etiquettesX: [
+        { x: 18, label: 'الشاهد' },
+        { x: 82, label: 'المعالج' },
+      ],
+      tendancesChoix: [
+        { id: 'moins', label: 'أقلّ من الشاهد' },
+        { id: 'plus', label: 'أكبر من الشاهد' },
+      ],
+      conclusions: [
+        { texte: 'المعالجة ترفع النشاط.', correct: true },
+        { texte: 'النشاط 48 بدل 12.', correct: false, feedback: 'تكرار.' },
+      ],
+    };
+
+    const okRes = validerStation02(defi, {
+      ...CHOIX_VIDE_S02,
+      domaineId: 'temoin',
+      tendanceId: 'plus',
+      valeurDepart: '12',
+      valeurArrivee: '48',
+      unite: 'و.إ',
+      conclusionIdx: 0,
+    });
+    expect(okRes.score).toBe(1);
+    expect(okRes.ok).toBe(true);
+
+    const wrongRes = validerStation02(defi, {
+      ...CHOIX_VIDE_S02,
+      domaineId: 'temoin',
+      tendanceId: 'moins',
+      valeurDepart: '12',
+      valeurArrivee: '48',
+      unite: 'و.إ',
+      conclusionIdx: 0,
+    });
+    expect(wrongRes.ok).toBe(false);
+    expect(wrongRes.details.find((d) => d.piece.startsWith('②'))?.points).toBe(0);
+  });
 });

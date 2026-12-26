@@ -481,6 +481,9 @@ export function splitDocIntoClauses(docText: string): DocClauseSegment[] {
         merged.push(r);
       }
     }
+    if (merged.length > 1 && merged[0][1] - merged[0][0] + 1 <= 2) {
+      merged.splice(0, 2, [merged[0][0], merged[1][1]]);
+    }
     finalRanges = merged;
   }
 

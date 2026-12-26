@@ -11,6 +11,7 @@ import {
   evaluerPreuveDoc,
   evaluateCorrecteurRaisonnement,
   formatCopieBacModele,
+  splitDocIntoClauses,
   type ReponsePreuveDocInput,
 } from './raisonnementEngine';
 import { tokenizeSanad } from './sanadEngine';
@@ -421,5 +422,13 @@ describe('Audit scientifique ONEC 3AS — DEFIS_PREUVE_DOC', () => {
     for (const snip of nadphSnippets) {
       expect(snip).toContain('H⁺');
     }
+  });
+
+  it('splitDocIntoClauses fusionne un mini-titre de <= 2 mots en tête avec la clause suivante', () => {
+    const clauses = splitDocIntoClauses('التجربة: يرتفع تركيز الأكسجين في الوسط المضاء ثم يستقر عند قيمة عظمى.');
+    expect(clauses.length).toBeGreaterThanOrEqual(1);
+    expect(clauses[0].wordIndexes.length).toBeGreaterThan(2);
+    expect(clauses[0].text).toContain('التجربة:');
+    expect(clauses[0].text).toContain('يرتفع');
   });
 });

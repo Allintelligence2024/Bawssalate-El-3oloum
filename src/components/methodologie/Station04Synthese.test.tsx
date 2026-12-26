@@ -158,4 +158,32 @@ describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
     expect(document.querySelector('[data-testid="synthese-ecran-zero"]')).toBeNull();
     expect(document.querySelector('[data-testid="ts-requis"]')).toBeTruthy();
   });
+
+  it('mode banque (1 défi non-Atrazine) n’affiche NI SchemaApercu Atrazine NI جولة الثأر NI ts-bonus-card', () => {
+    const nonAtrazineDefi = {
+      ...DEFIS_TEXTE_SCHEMA_V2[0],
+      id: 'banque-u10-geologie-schema',
+      unitId: 'u10',
+      uniteLabel: 'بنية الكرة الأرضية',
+      type: 'schema' as const,
+      requis: 'أكمل مخطّط انتشار الموجات الزلزالية في الأعماق.',
+    };
+    monter(
+      createElement(ModuleTexteEtSchema, {
+        onQuitter: () => {},
+        customDefis: [nonAtrazineDefi],
+      }),
+    );
+
+    expect(document.querySelector('[data-testid="ts-schema-apercu"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('جولة الثأر');
+
+    click('[data-testid="ts-choix-0-0"]');
+    click('[data-testid="ts-choix-1-0"]');
+    click('[data-testid="ts-choix-2-0"]');
+    click('[data-testid="ts-compare-btn"]');
+    click('[data-testid="ts-next-btn"]');
+    expect(document.querySelector('[data-testid="ts-bonus-card"]')).toBeNull();
+    expect(document.querySelector('[data-testid="module-texte-schema-done"]')).not.toBeNull();
+  });
 });

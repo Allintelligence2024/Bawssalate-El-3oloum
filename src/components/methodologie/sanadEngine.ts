@@ -336,7 +336,7 @@ export function buildDefiSanad(draft: SanadDraft): DefiSanad {
 }
 
 export const MAX_HIGHLIGHT_WORDS = 6;
-export const SANAD_MAX_RATIO = 0.65;
+export const SANAD_MAX_RATIO = 0.45;
 export type WordSelectionInput = number | readonly number[] | null | undefined;
 export type SelectionMotsReason = 'empty' | 'too_long' | 'scattered' | 'too_broad' | 'miss' | 'ok';
 
@@ -509,6 +509,22 @@ export function evaluateSanadTap(
   const selEval = evaluerSelectionMots(tokens, selected, cle.span, cle.acceptedWordIndexes, {
     unlimitedRange: true,
   });
+  const spanLen = cle.span[1] - cle.span[0] + 1;
+  if (selEval.ok && selected.length > spanLen + 5) {
+    for (const otherId of CLE_SANAD_ORDER) {
+      if (otherId === cleId) continue;
+      const other = defi.cles[otherId];
+      if (selected.some((idx) => other.acceptedWordIndexes.includes(idx))) {
+        return {
+          status: 'miss',
+          cleId,
+          wordIndex,
+          otherCleId: otherId,
+          feedbackAr: 'حدّدتَ جزءًا واسعًا يتداخل مع مفتاح آخر — اجعل العبارة أدقّ.',
+        };
+      }
+    }
+  }
   if (selEval.ok) {
     return {
       status: 'correct',

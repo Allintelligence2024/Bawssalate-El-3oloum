@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import {
   chargerClassProgress,
   formatLearnedLabel,
@@ -26,6 +28,18 @@ export default function ProgressUnitsPicker({ onApplique }: Props) {
     return nums.length > 0 ? Math.max(...nums) : 3;
   });
   const [customIds, setCustomIds] = useState<string[]>(() => getEffectiveLearnedUnits());
+
+  const fermer = useCallback(() => setOuvert(false), []);
+  useOverlayBackGuard(ouvert, fermer);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') fermer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [ouvert, fermer]);
 
   const label = useMemo(() => formatLearnedLabel(effective), [effective]);
   const previewIds = mode === 'up_to' ? UNIT_ORDER.slice(0, maxUnit) : sortUnitIds(customIds);
@@ -71,9 +85,24 @@ export default function ProgressUnitsPicker({ onApplique }: Props) {
         <span className="shrink-0 text-[var(--studio-emerald)]">· تعديل</span>
       </button>
 
-      {ouvert && (
-        <div className="fixed inset-0 z-[85] overflow-y-auto bg-black/45" dir="rtl" role="dialog" aria-modal="true" aria-label="أين وصلتَ في القسم؟">
-          <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-end px-4 py-5 sm:justify-center">
+      {ouvert && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[120] overflow-y-auto bg-black/50 backdrop-blur-[1px]"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          aria-label="أين وصلتَ في القسم؟"
+          data-testid="progress-units-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) fermer();
+          }}
+        >
+          <div
+            className="mx-auto flex min-h-dvh max-w-md flex-col justify-end px-4 py-5 sm:justify-center"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) fermer();
+            }}
+          >
             <div className="studio-card space-y-4 p-4 sm:p-5" data-testid="progress-units-sheet">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -84,7 +113,7 @@ export default function ProgressUnitsPicker({ onApplique }: Props) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setOuvert(false)}
+                  onClick={fermer}
                   aria-label="إغلاق"
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)]"
                 >
@@ -155,7 +184,8 @@ export default function ProgressUnitsPicker({ onApplique }: Props) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
