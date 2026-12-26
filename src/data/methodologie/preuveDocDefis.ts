@@ -7,6 +7,7 @@ import {
   buildDefiPreuveDoc,
   type DefiPreuveDoc,
 } from '../../components/methodologie/raisonnementEngine';
+import type { DocumentSvtSpec } from './documentSvtTypes';
 
 export const DEFIS_PREUVE_DOC: readonly DefiPreuveDoc[] = [
   // ── U1 · تركيب البروتين ───────────────────────────────────────────────────
@@ -1157,4 +1158,296 @@ export const DEFIS_PREUVE_DOC: readonly DefiPreuveDoc[] = [
 /** استرجاع تحدّي «أثبتها من الوثيقة» لوحدة محدّدة ('u1'..'u11'). */
 export function getPreuveDocByUnit(unitId: string): DefiPreuveDoc | undefined {
   return DEFIS_PREUVE_DOC.find((d) => d.unitId === unitId);
+}
+
+/** الوثائق العلمية البصرية (11/11) المطابقة حرفيًا لمعطيات وأرقام docA / docB في DEFIS_PREUVE_DOC. */
+export const VISUELS_PREUVE_DOC: Readonly<Record<string, DocumentSvtSpec>> = {
+  'pd-u1-rifampicine': {
+    kind: 'barres',
+    titreAr: 'الوثيقة (أ): أثر الريفامبيسين على تركيب ARNm والبروتين',
+    sousTitreAr: 'القياس خلال ساعة مقارنةً بالبكتيريا الشاهدة',
+    uniteAr: '%',
+    maxY: 100,
+    legende: [
+      { labelAr: 'نسبة تركيب ARNm', couleur: 'bleu' },
+      { labelAr: 'نسبة تركيب البروتين', couleur: 'ambre' },
+    ],
+    groupes: [
+      {
+        labelAr: 'بكتيريا شاهدة',
+        barres: [
+          { labelAr: 'ARNm', valeur: 100, valeurAffichee: '100%', couleur: 'bleu' },
+          { labelAr: 'البروتين', valeur: 100, valeurAffichee: '100%', couleur: 'ambre' },
+        ],
+      },
+      {
+        labelAr: 'بوجود الريفامبيسين',
+        barres: [
+          { labelAr: 'ARNm', valeur: 6, valeurAffichee: '6%', couleur: 'bleu' },
+          { labelAr: 'البروتين', valeur: 8, valeurAffichee: '8%', couleur: 'ambre' },
+        ],
+      },
+    ],
+    noteBasAr: 'تبقى الريبوزومات البكتيرية سليمة وقادرة على قراءة ARNm إذا أُضيف جاهزًا.',
+  },
+
+  'pd-u2-hbs': {
+    kind: 'tableau',
+    titreAr: 'الوثيقة: مقارنة بين الهيموغلوبين الطبيعي HbA والطافر HbS',
+    colonnes: ['HbA (طبيعي)', 'HbS (طافر)'],
+    lignes: [
+      {
+        enteteAr: 'الحمض الأميني 6 (β)',
+        cellules: ['الغلوتاميك', 'الفالين'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'الخاصّية الكيميائية',
+        cellules: ['قطبي', 'كاره للماء'],
+      },
+      {
+        enteteAr: 'عند نقص O₂',
+        cellules: ['جزيئات ذائبة منفصلة', 'تجمّع على شكل ألياف صلبة'],
+        accent: 'alerte',
+      },
+      {
+        enteteAr: 'شكل الكرية الحمراء',
+        cellules: ['قرصي مقعّر الوجهين', 'منجلي صلب يسدّ الشعيرات'],
+      },
+    ],
+    noteBasAr: 'الاستبدال يقع في الموضع السادس من السلسلة بيتا فقط.',
+  },
+
+  'pd-u3-inhibiteur': {
+    kind: 'courbe',
+    titreAr: 'الوثيقة (أ): تطوّر السرعة الابتدائية Vi بدلالة تركيز الركيزة [S]',
+    sousTitreAr: 'مقارنة الشاهد مع وجود المركّب المثبّط (X)',
+    axeX: { labelAr: 'تركيز الركيزة [S]', unite: 'و.إ', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] },
+    axeY: { labelAr: 'السرعة Vi', unite: 'و.إ', min: 0, max: 140, ticks: [0, 40, 80, 120] },
+    baselineY: { y: 120, labelCourt: 'Vmax = 120' },
+    series: [
+      {
+        id: 'temoin',
+        labelAr: 'شاهد (غياب X)',
+        couleur: 'bleu',
+        points: [
+          [0, 0],
+          [10, 62],
+          [20, 90],
+          [35, 108],
+          [55, 117],
+          [80, 120],
+          [100, 120],
+        ],
+      },
+      {
+        id: 'avec-x',
+        labelAr: 'بوجود المركّب (X)',
+        couleur: 'ambre',
+        style: 'pointille',
+        points: [
+          [0, 0],
+          [10, 22],
+          [25, 48],
+          [45, 76],
+          [65, 98],
+          [85, 114],
+          [100, 120],
+        ],
+      },
+    ],
+  },
+
+  'pd-u4-pd1': {
+    kind: 'barres',
+    titreAr: 'الوثيقة (أ): نسبة تدمير الخلايا السرطانية الحاملة لـ PD-L1',
+    uniteAr: '%',
+    maxY: 100,
+    groupes: [
+      {
+        labelAr: 'شاهد: LTc + خلايا ورمية (PD-L1)',
+        barres: [
+          { labelAr: 'تدمير الورم', valeur: 14, valeurAffichee: '14%', couleur: 'ambre' },
+        ],
+      },
+      {
+        labelAr: 'مع جسم مضاد Anti-PD1',
+        barres: [
+          { labelAr: 'تدمير الورم', valeur: 82, valeurAffichee: '82%', couleur: 'emeraude' },
+        ],
+      },
+    ],
+  },
+
+  'pd-u5-gaba': {
+    kind: 'courbe',
+    titreAr: 'الوثيقة (أ): تسجيل كمون الغشاء بعد المشبكي إثر حقن GABA',
+    axeX: { labelAr: 'الزمن', unite: 'ms', min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+    axeY: { labelAr: 'كمون الغشاء', unite: 'mV', min: -82, max: -66, ticks: [-80, -78, -74, -70] },
+    baselineY: { y: -70, labelCourt: '-70 mV' },
+    marqueurs: [{ x: 3, labelCourt: '+GABA', couleur: 'ambre' }],
+    series: [
+      {
+        id: 'vm',
+        labelAr: 'كمون الغشاء بعد المشبكي',
+        couleur: 'bleu',
+        points: [
+          [0, -70],
+          [2, -70],
+          [3, -70],
+          [4, -75],
+          [5, -78],
+          [6.5, -76],
+          [8, -72],
+          [10, -70],
+        ],
+      },
+    ],
+  },
+
+  'pd-u6-dcmu': {
+    kind: 'courbe',
+    titreAr: 'الوثيقة (أ): سرعة انطلاق O₂ في معلّق صانعات خضراء مضاء',
+    axeX: { labelAr: 'الزمن', unite: 'min', min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+    axeY: { labelAr: 'انطلاق O₂', unite: 'µmol·L⁻¹', min: 0, max: 220, ticks: [0, 50, 100, 150, 190] },
+    marqueurs: [{ x: 4, labelCourt: '+DCMU', couleur: 'rose' }],
+    series: [
+      {
+        id: 'o2-rate',
+        labelAr: 'سرعة انطلاق O₂',
+        couleur: 'emeraude',
+        points: [
+          [0, 190],
+          [2, 190],
+          [4, 190],
+          [5, 85],
+          [6.5, 22],
+          [8, 8],
+          [10, 8],
+        ],
+      },
+    ],
+    noteBasAr: 'يهبط انطلاق O₂ من 190 إلى 8 µmol·L⁻¹ ويتوقّف إرجاع NADP⁺ رغم استمرار الإضاءة.',
+  },
+
+  'pd-u7-cyanure': {
+    kind: 'courbe',
+    titreAr: 'الوثيقة (أ): تطوّر تركيز [O₂] في معلّق ميتوكوندريات معزولة',
+    sousTitreAr: 'بوجود البيروفات وADP وPi ثمّ حقن السيانور (CN⁻)',
+    axeX: { labelAr: 'الزمن', unite: 'min', min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+    axeY: { labelAr: 'تركيز O₂', unite: 'و.إ', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] },
+    marqueurs: [{ x: 5, labelCourt: '+CN⁻', couleur: 'rose' }],
+    series: [
+      {
+        id: 'o2-conc',
+        labelAr: 'تركيز [O₂] في الوسط',
+        couleur: 'bleu',
+        points: [
+          [0, 95],
+          [1.5, 82],
+          [3, 68],
+          [4.5, 55],
+          [5, 50],
+          [6.5, 50],
+          [8.5, 50],
+          [10, 50],
+        ],
+      },
+    ],
+    noteBasAr: 'بعد حقن السيانور يستقرّ تركيز O₂ ثابتًا ويتوقّف إنتاج ATP.',
+  },
+
+  'pd-u8-bilan-energetique': {
+    kind: 'barres',
+    titreAr: 'الوثيقة (أ): مقارنة المردود الطاقوي (ATP / مول غلوكوز)',
+    uniteAr: 'ATP',
+    maxY: 42,
+    groupes: [
+      {
+        labelAr: 'التنفّس الخلوي (بوجود O₂)',
+        barres: [
+          { labelAr: 'ATP', valeur: 38, valeurAffichee: '38 ATP', couleur: 'emeraude' },
+        ],
+      },
+      {
+        labelAr: 'التخمّر اللبني (بغياب O₂)',
+        barres: [
+          { labelAr: 'ATP', valeur: 2, valeurAffichee: '2 ATP', couleur: 'ambre' },
+        ],
+      },
+    ],
+  },
+
+  'pd-u9-dorsale': {
+    kind: 'couches_bandes',
+    orientation: 'symetrique',
+    titreAr: 'الوثيقة (أ): الشرائط المغناطيسية المتناظرة على جانبي محور الظهرة',
+    axeCentralAr: 'محور الظهرة',
+    flecheDirectionAr: 'تزايد عمر البازلت',
+    bandes: [
+      { signe: 1, largeurRel: 1.2, ageLabelCourt: 'حديث' },
+      { signe: -1, largeurRel: 1.0 },
+      { signe: 1, largeurRel: 1.3 },
+      { signe: -1, largeurRel: 1.1 },
+      { signe: 1, largeurRel: 1.4, ageLabelCourt: 'أقدم' },
+    ],
+    noteBasAr: 'تناظر الشذوذ الموجب (+) والسالب (−) مع ازدياد عمر البازلت بالابتعاد نحو القارتين.',
+  },
+
+  'pd-u10-gutenberg': {
+    kind: 'courbe',
+    titreAr: 'الوثيقة (أ): تغيّرات سرعة الموجتين P وS بدلالة العمق',
+    sousTitreAr: 'انقطاع غوتنبرغ عند 2900 km',
+    axeX: { labelAr: 'العمق', unite: 'km', min: 0, max: 5000, ticks: [0, 1000, 2000, 2900, 4000, 5000] },
+    axeY: { labelAr: 'السرعة', unite: 'km/s', min: 0, max: 16, ticks: [0, 4, 8, 12, 16] },
+    marqueurs: [{ x: 2900, labelCourt: '2900 km', couleur: 'rose' }],
+    series: [
+      {
+        id: 'ondes-p',
+        labelAr: 'الموجات P',
+        couleur: 'bleu',
+        points: [
+          [0, 6.2],
+          [700, 10.6],
+          [1500, 12.1],
+          [2300, 13.1],
+          [2899, 13.7],
+          [2901, 8.1],
+          [3800, 9.3],
+          [5000, 10.3],
+        ],
+      },
+      {
+        id: 'ondes-s',
+        labelAr: 'الموجات S',
+        couleur: 'rose',
+        style: 'pointille',
+        points: [
+          [0, 3.6],
+          [700, 5.9],
+          [1500, 6.6],
+          [2300, 7.0],
+          [2900, 7.3],
+        ],
+      },
+    ],
+  },
+
+  'pd-u11-ophiolite': {
+    kind: 'couches_bandes',
+    orientation: 'vertical',
+    titreAr: 'الوثيقة (أ): التتابع الصخري لمعقّد الأفيوليت في قمم السلسلة',
+    flecheHautAr: 'أعلى',
+    flecheBasAr: 'عمق',
+    couches: [
+      { id: 'rad', nomAr: 'رسوبيات بحرية (راديولاريت)', detailCourtAr: 'رسوبيات بحرية عميقة', couleur: 'ambre', hauteurRel: 0.9 },
+      { id: 'baz', nomAr: 'بازلت وسادي (Pillow-lavas)', detailCourtAr: 'تبرّد تحت الماء', couleur: 'bleu', hauteurRel: 1.1 },
+      { id: 'gab', nomAr: 'غابرو', detailCourtAr: 'معادن تحوّل HP–BT (غلوكوفان / لوسونيت)', couleur: 'violet', hauteurRel: 1.1 },
+      { id: 'per', nomAr: 'بيريدوتيت', detailCourtAr: 'قاعدة برنسية', couleur: 'emeraude', hauteurRel: 1.2 },
+    ],
+  },
+};
+
+export function getVisuelPreuveDoc(defiId: string): DocumentSvtSpec | undefined {
+  return VISUELS_PREUVE_DOC[defiId];
 }

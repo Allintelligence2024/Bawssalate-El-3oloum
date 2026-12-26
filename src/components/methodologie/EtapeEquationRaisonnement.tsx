@@ -8,6 +8,9 @@
 import { useState } from 'react';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import { sonClic } from '../../utils/son';
+import { ENQUETE_DEFIS } from '../../data/methodologie/academie8Min';
+import type { DocumentSvtSpec } from '../../data/methodologie/documentSvtTypes';
+import DocumentSvtVisuel from './DocumentSvtVisuel';
 import type {
   EquationRaisonnement,
   ResultatEquationRaisonnement,
@@ -50,7 +53,7 @@ export function DocConditionsCard({ label, text, testId }: DocConditionsCardProp
 }
 
 export interface EtapeEquationRaisonnementProps {
-  eq: EquationRaisonnement;
+  eq: EquationRaisonnement & { visuel?: DocumentSvtSpec };
   picks: readonly (number | null)[];
   ouverte: 1 | 2 | 3;
   onChangeOuverte: (step: 1 | 2 | 3) => void;
@@ -73,6 +76,7 @@ export default function EtapeEquationRaisonnement({
   onRetry,
 }: EtapeEquationRaisonnementProps) {
   const [aideOuverte, setAideOuverte] = useState(false);
+  const enqueteVisuel = eq.visuel ?? ENQUETE_DEFIS.find((d) => d.id === eq.id)?.visuel;
 
   const resume = (i: number) => {
     const idx = picks[i];
@@ -93,6 +97,9 @@ export default function EtapeEquationRaisonnement({
           <ScientificText text={eq.probleme} />
         </p>
       </div>
+
+      {/* الوثيقة العلمية البصرية للـ ENQUETE_DEFIS (حيث تتوفّر) */}
+      {enqueteVisuel && <DocumentSvtVisuel spec={enqueteVisuel} />}
 
       {/* من أين أبدأ؟ */}
       <div className="space-y-1.5">

@@ -1936,6 +1936,8 @@ export interface EtapeEnquete {
   choix: readonly [ChoixEnquete, ChoixEnquete, ChoixEnquete];
 }
 
+import type { DocumentSvtSpec } from './documentSvtTypes';
+
 export interface DefiEnquete {
   id: string;
   uniteLabel: string;
@@ -1943,6 +1945,7 @@ export interface DefiEnquete {
   probleme: string;
   docA: string;
   docB: string;
+  visuel?: DocumentSvtSpec;
   etapes: readonly [EtapeEnquete, EtapeEnquete, EtapeEnquete];
 }
 
@@ -1956,6 +1959,32 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
       'بكتيريا شاهدة: نسبة ARNm = 100% · نسبة تركيب البروتين = 100% | مع التتراسيكلين: نسبة ARNm = 100% · نسبة تركيب البروتين = 5%.',
     docB:
       'يتثبّت التتراسيكلين على تحت الوحدة الصغرى للريبوزوم البكتيري فيغلق الموقع A ويمنع توضّع معقّدات (ARNt–حمض أميني).',
+    visuel: {
+      kind: 'barres',
+      titreAr: 'الوثيقة (أ): أثر التتراسيكلين على تركيب ARNm والبروتين',
+      uniteAr: '%',
+      maxY: 100,
+      legende: [
+        { labelAr: 'نسبة ARNm', couleur: 'bleu' },
+        { labelAr: 'نسبة تركيب البروتين', couleur: 'ambre' },
+      ],
+      groupes: [
+        {
+          labelAr: 'بكتيريا شاهدة',
+          barres: [
+            { labelAr: 'ARNm', valeur: 100, valeurAffichee: '100%', couleur: 'bleu' },
+            { labelAr: 'البروتين', valeur: 100, valeurAffichee: '100%', couleur: 'ambre' },
+          ],
+        },
+        {
+          labelAr: 'بوجود التتراسيكلين',
+          barres: [
+            { labelAr: 'ARNm', valeur: 100, valeurAffichee: '100%', couleur: 'bleu' },
+            { labelAr: 'البروتين', valeur: 5, valeurAffichee: '5%', couleur: 'ambre' },
+          ],
+        },
+      ],
+    },
     etapes: [
       {
         question: 'ماذا يثبت الشكل (أ) وحده؟',
@@ -2026,6 +2055,42 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
       'حالة شاهدة: تواتر كمونات عمل عابر ← تقلّص ثمّ استرخاء | مع المبيد: تواتر مستمرّ لكمونات العمل بعد المشبكية ← تشنّج عضلي دائم.',
     docB:
       'يرتبط المبيد تساهميًا بالموقع الفعّال لإنزيم AChE (المسؤول عن تفكيك الأستيل كولين) فيعطّل نشاطه.',
+    visuel: {
+      kind: 'courbe',
+      titreAr: 'الوثيقة (أ): تطوّر تواتر كمونات العمل بعد المشبكية',
+      axeX: { labelAr: 'الزمن', unite: 'و.إ', min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+      axeY: { labelAr: 'تواتر كمونات العمل', unite: 'و.إ', min: 0, max: 100, ticks: [0, 50, 100] },
+      marqueurs: [{ x: 2, labelCourt: 'Stim.', couleur: 'bleu' }],
+      series: [
+        {
+          id: 'temoin',
+          labelAr: 'حالة شاهدة (عابر)',
+          couleur: 'bleu',
+          points: [
+            [0, 5],
+            [2, 5],
+            [3, 82],
+            [4.5, 25],
+            [6, 5],
+            [10, 5],
+          ],
+        },
+        {
+          id: 'pesticide',
+          labelAr: 'بوجود المبيد (مستمرّ)',
+          couleur: 'rose',
+          style: 'pointille',
+          points: [
+            [0, 5],
+            [2, 5],
+            [3, 85],
+            [5, 85],
+            [7.5, 85],
+            [10, 85],
+          ],
+        },
+      ],
+    },
     etapes: [
       {
         question: 'ماذا يثبت الشكل (أ) وحده؟',
@@ -2096,6 +2161,32 @@ export const ENQUETE_DEFIS: readonly DefiEnquete[] = [
       'في الدم: Anti-Aβ يزيل صفائح Aβ من 100% إلى 0%. أمّا في المخ: تشكّل المعقّدات والبلعمة ≈ 0% مع Anti-Aβ، وتصل إلى ≈ 100% مع الجسم المعدّل ATV-Aβ.',
     docB:
       'يحمل الجسمان موقعي تثبيت Aβ في الجزء المتغيّر؛ ويتميّز ATV-Aβ بموقع إضافي في الجزء الثابت يرتبط بمستقبل TfR على جدار الوعاء الدموي (اقتناص في حويصل ثمّ إطراح داخل المخ).',
+    visuel: {
+      kind: 'barres',
+      titreAr: 'الوثيقة (أ): فعالية إزالة / بلعمة صفائح Aβ حسب الوسط',
+      uniteAr: '%',
+      maxY: 100,
+      groupes: [
+        {
+          labelAr: 'الدم · جسم مضاد Anti-Aβ',
+          barres: [
+            { labelAr: 'إزالة Aβ', valeur: 100, valeurAffichee: '100%', couleur: 'emeraude' },
+          ],
+        },
+        {
+          labelAr: 'المخ · جسم مضاد Anti-Aβ',
+          barres: [
+            { labelAr: 'البلعمة', valeur: 0, valeurAffichee: '≈0%', couleur: 'rose' },
+          ],
+        },
+        {
+          labelAr: 'المخ · جسم معدّل ATV-Aβ',
+          barres: [
+            { labelAr: 'البلعمة', valeur: 100, valeurAffichee: '≈100%', couleur: 'bleu' },
+          ],
+        },
+      ],
+    },
     etapes: [
       {
         question: 'ماذا يثبت الشكل (أ) وحده؟',

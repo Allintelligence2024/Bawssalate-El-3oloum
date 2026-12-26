@@ -18,6 +18,7 @@ import { Clock } from 'lucide-react';
 import { choisirEnqueteExamBlanc, type EnqueteBac } from '../data/enquetesBac';
 import FocusShell from './FocusShell';
 import { BdiLtr } from './BdiLtr';
+import DocumentSvtVisuel from './methodologie/DocumentSvtVisuel';
 
 interface Props {
   etat: Etat;
@@ -381,6 +382,12 @@ export default function ExamBlanc({
         <div className="space-y-3">
           <h2 className="font-naskh text-lg font-black">{enquete.titre}</h2>
           <p className="text-xs leading-relaxed text-mute">{enquete.situation}</p>
+
+          {enquete.visuel && (
+            <div className="mt-3">
+              <DocumentSvtVisuel spec={enquete.visuel} />
+            </div>
+          )}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-paper p-4">

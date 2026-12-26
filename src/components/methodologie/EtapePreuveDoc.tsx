@@ -9,6 +9,8 @@ import { useMemo, useState } from 'react';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import { sonClic } from '../../utils/son';
 import { MAX_HIGHLIGHT_WORDS, normalizeWordSelection, tokenizeSanad } from './sanadEngine';
+import { getVisuelPreuveDoc } from '../../data/methodologie/preuveDocDefis';
+import DocumentSvtVisuel from './DocumentSvtVisuel';
 import type {
   DefiPreuveDoc,
   ReponsePreuveDocInput,
@@ -88,6 +90,7 @@ export default function EtapePreuveDoc({
 
   const tokensA = useMemo(() => tokenizeSanad(defi.docA), [defi.docA]);
   const tokensB = useMemo(() => tokenizeSanad(defi.docB), [defi.docB]);
+  const visuel = useMemo(() => getVisuelPreuveDoc(defi.id), [defi.id]);
 
   function buildOwnerMap(docId: 'docA' | 'docB') {
     const map = new Map<number, number>();
@@ -278,6 +281,9 @@ export default function EtapePreuveDoc({
           <ScientificText text={defi.probleme} />
         </p>
       </div>
+
+      {/* الوثيقة العلمية البصرية (4 قوالب: courbe / barres / tableau / couches_bandes) */}
+      {visuel && <DocumentSvtVisuel spec={visuel} />}
 
       {/* الشكل (أ) والشكل (ب) مضغوطان في الأعلى */}
       <div className="space-y-2">

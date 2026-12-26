@@ -5,6 +5,7 @@
 import type { Etat, ReviewMetadata } from '../types';
 import type { QcmLecon } from '../data/qcmLecons';
 import { UNITE_PAR_ID } from './programme';
+import type { DocumentSvtSpec } from './methodologie/documentSvtTypes';
 
 export type EtapeEnqueteBac = {
   question: string;
@@ -24,6 +25,7 @@ export interface EnqueteBac {
   question: string;
   doc1: { titre: string; contenu: string };
   doc2: { titre: string; contenu: string };
+  visuel?: DocumentSvtSpec;
   etapes: [EtapeEnqueteBac, EtapeEnqueteBac, EtapeEnqueteBac, EtapeEnqueteBac];
   conclusion: string;
   erreur: string;
@@ -49,6 +51,17 @@ export const ENQUETES_BAC: EnqueteBac[] = [
       titre: 'الوثيقة 2 · تجربة Ruben و Kamen (1941)',
       contenu:
         'تُزوَّد طحالب خضراء بماء مُوسَّم بالنظير الثقيل المستقر للأكسجين (H₂¹⁸O) وبثاني أكسيد كربون عادي: يكشف مطياف الكتلة أن الأكسجين المنطلق غني بـ ¹⁸O. في تجربة مقابلة، يُوسَّم ثاني أكسيد الكربون (C¹⁸O₂) ويُستعمل ماء عادي: الأكسجين المنطلق لا يحتوي ¹⁸O.',
+    },
+    visuel: {
+      kind: 'tableau',
+      titreAr: 'ملخّص تجريبي: شروط انطلاق الغاز ووسم الأكسجين (¹⁸O)',
+      colonnes: ['الشروط التجريبية', 'النتيجة المسجّلة'],
+      lignes: [
+        { enteteAr: 'Hill · ضوء + ماء', cellules: ['صانعات + مستقبل e⁻', 'انطلاق فقاعات غاز'] },
+        { enteteAr: 'Hill · ظلام / غياب ماء', cellules: ['شروط ناقصة', 'لا ينطلق أي غاز'] },
+        { enteteAr: 'Ruben · ماء مُوسَّم', cellules: ['H₂¹⁸O + CO₂', 'O₂ غني بـ ¹⁸O'], accent: 'alerte' },
+        { enteteAr: 'Ruben · CO₂ مُوسَّم', cellules: ['H₂O + C¹⁸O₂', 'O₂ خالٍ من ¹⁸O'] },
+      ],
     },
     etapes: [
       {
@@ -130,6 +143,32 @@ export const ENQUETES_BAC: EnqueteBac[] = [
       contenu:
         'عند تزويد هذا الوسط بأحماض أمينية موسومة وATP وARNm ناضج جاهز، يبقى دمج الأحماض الأمينية في سلاسل ببتيدية مرتفعًا وثابتًا (حوالي 95٪) سواء في غياب α-أمانيتين أو عند إضافته بتركيز 10 ميكروغرام/مل.',
     },
+    visuel: {
+      kind: 'barres',
+      titreAr: 'مقارنة دمج اليوريدين (U*) والأحماض الأمينية حسب الوسط',
+      uniteAr: '%',
+      maxY: 100,
+      legende: [
+        { labelAr: 'دمج U* (النواة)', couleur: 'bleu' },
+        { labelAr: 'دمج الأحماض الأمينية (ARNm جاهز)', couleur: 'emeraude' },
+      ],
+      groupes: [
+        {
+          labelAr: 'شاهد (بلا سمّ)',
+          barres: [
+            { labelAr: 'U*', valeur: 100, valeurAffichee: '100%', couleur: 'bleu' },
+            { labelAr: 'أحماض أمينية', valeur: 95, valeurAffichee: '≈95%', couleur: 'emeraude' },
+          ],
+        },
+        {
+          labelAr: 'مع α-أمانيتين (10 µg/mL)',
+          barres: [
+            { labelAr: 'U*', valeur: 5, valeurAffichee: 'أقلّ من 5%', couleur: 'bleu' },
+            { labelAr: 'أحماض أمينية', valeur: 95, valeurAffichee: '≈95%', couleur: 'emeraude' },
+          ],
+        },
+      ],
+    },
     etapes: [
       {
         question: 'ما المعلومة المستخرجة من الوثيقة 1؟',
@@ -209,6 +248,38 @@ export const ENQUETES_BAC: EnqueteBac[] = [
       titre: 'الوثيقة 2 · نسبة تشكّل المعقّد إنزيم-ركيزة (ES) وشحنة جذور الموقع الفعّال',
       contenu:
         'عند pH = 7 تحمل الجذور الحامضية والقاعدية في الموقع الفعّال شحناتها الملائمة وتبلغ نسبة تشكّل المعقّد (ES) نحو 98٪. عند pH = 4 تتأين المجموعات الوظيفية بشكل مغاير (اكتساب بروتونات H⁺) فتنهبط نسبة تشكّل المعقّد (ES) إلى 18٪.',
+    },
+    visuel: {
+      kind: 'barres',
+      titreAr: 'السرعة الابتدائية وتشكّل المعقّد (ES) بدلالة pH',
+      uniteAr: '%',
+      maxY: 100,
+      legende: [
+        { labelAr: 'السرعة الابتدائية', couleur: 'bleu' },
+        { labelAr: 'نسبة تشكّل (ES)', couleur: 'ambre' },
+      ],
+      groupes: [
+        {
+          labelAr: 'pH = 4',
+          barres: [
+            { labelAr: 'السرعة', valeur: 20, valeurAffichee: '20%', couleur: 'bleu' },
+            { labelAr: 'ES', valeur: 18, valeurAffichee: '18%', couleur: 'ambre' },
+          ],
+        },
+        {
+          labelAr: 'pH = 7',
+          barres: [
+            { labelAr: 'السرعة', valeur: 100, valeurAffichee: '100%', couleur: 'bleu' },
+            { labelAr: 'ES', valeur: 98, valeurAffichee: '98%', couleur: 'ambre' },
+          ],
+        },
+        {
+          labelAr: 'pH = 10',
+          barres: [
+            { labelAr: 'السرعة', valeur: 15, valeurAffichee: '15%', couleur: 'bleu' },
+          ],
+        },
+      ],
     },
     etapes: [
       {
@@ -290,6 +361,26 @@ export const ENQUETES_BAC: EnqueteBac[] = [
       contenu:
         'توضع LT4 المحسّسة في الغرفة العلوية وLB المحسّسة في الغرفة السفلية ويفصلهما غشاء يسمح بمرور الجزيئات الذائبة فقط ويمنع التماس الخلوي المباشر: يبلغ عدد الخلايا البلازمية في الغرفة السفلية 1010 خلية/10⁶ ويُكشف في الوسط عن جزيئة الأنترلوكين 2 (IL2).',
     },
+    visuel: {
+      kind: 'barres',
+      titreAr: 'عدد الخلايا البلازمية المنتجة للأجسام المضادّة (غرفة ماربروك)',
+      uniteAr: 'خلية / 10⁶',
+      maxY: 1100,
+      groupes: [
+        {
+          labelAr: 'LB وحدها + GRM',
+          barres: [{ labelAr: 'بلازمية', valeur: 72, valeurAffichee: '72', couleur: 'ambre' }],
+        },
+        {
+          labelAr: 'LB + LT4 معًا',
+          barres: [{ labelAr: 'بلازمية', valeur: 960, valeurAffichee: '960', couleur: 'bleu' }],
+        },
+        {
+          labelAr: 'LB / غشاء / LT4',
+          barres: [{ labelAr: 'بلازمية', valeur: 1010, valeurAffichee: '1010', couleur: 'emeraude' }],
+        },
+      ],
+    },
     etapes: [
       {
         question: 'ما المعلومة المستخرجة من الوثيقة 1؟',
@@ -369,6 +460,31 @@ export const ENQUETES_BAC: EnqueteBac[] = [
       titre: 'الوثيقة 2 · تتبّع حركة شوارد الكلور (Cl⁻) عبر مستقبلات GABA القنوية',
       contenu:
         'بتقنية رقاقة الغشاء (Patch-Clamp)، يؤدّي تثبّت جزيئتي GABA على المستقبل القنوي الغشائي إلى انفتاح القناة ودخول شوارد Cl⁻ السالبة نحو هيولى العصبون بعد المشبكي. عند إضافة مادة البيكروتوكسين (تسدّ قناة Cl⁻)، ينعدم فرط الاستقطاب رغم وجود GABA.',
+    },
+    visuel: {
+      kind: 'courbe',
+      titreAr: 'تسجيل الكمون الغشائي بعد المشبكي إثر حقن GABA',
+      axeX: { labelAr: 'الزمن', unite: 'ms', min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+      axeY: { labelAr: 'كمون الغشاء', unite: 'mV', min: -82, max: -66, ticks: [-80, -78, -74, -70] },
+      baselineY: { y: -70, labelCourt: '-70 mV' },
+      marqueurs: [{ x: 3, labelCourt: '+GABA', couleur: 'ambre' }],
+      series: [
+        {
+          id: 'vm-gaba',
+          labelAr: 'كمون الغشاء بعد المشبكي',
+          couleur: 'bleu',
+          points: [
+            [0, -70],
+            [2, -70],
+            [3, -70],
+            [4, -75],
+            [5, -78],
+            [6.5, -76],
+            [8, -72],
+            [10, -70],
+          ],
+        },
+      ],
     },
     etapes: [
       {

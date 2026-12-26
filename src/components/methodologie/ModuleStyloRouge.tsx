@@ -104,7 +104,10 @@ export default function ModuleStyloRouge({
     ? (customDefis?.[0] ?? ENQUETE_DEFIS[0])
     : preuveDefi.enquete;
 
-  const eq = useMemo(() => buildEquationRaisonnement(step2DefiSrc), [step2DefiSrc]);
+  const eq = useMemo(() => {
+    const base = buildEquationRaisonnement(step2DefiSrc);
+    return step2DefiSrc.visuel ? { ...base, visuel: step2DefiSrc.visuel } : base;
+  }, [step2DefiSrc]);
   const copieModele = useMemo(() => formatCopieBacModele(step2DefiSrc), [step2DefiSrc]);
   const cor = useMemo(() => buildCorrecteurFromEnquete(step2DefiSrc), [step2DefiSrc]);
 

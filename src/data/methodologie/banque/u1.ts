@@ -15,6 +15,32 @@ export const BANQUE_U1: BanqueDefi[] = [
       "probleme": "كيف تسبّب طفرة نقطية إنتاج بروتين قصير غير وظيفي رغم سلامة طول الـ ARNm؟",
       "docA": "شخص سليم: طول ARNm = 100% · طول البروتين = 100% (وظيفي) | شخص مريض: طول ARNm = 100% · طول البروتين = 35% (غير وظيفي).",
       "docB": "مقارنة تتابع السلسلة الناسخة للـ ADN تُظهر استبدال نيكليوتيدة واحدة تحوّل الرامزة الموافقة في ARNm إلى رامزة التوقّف UAA في الثلث الأول من الخيط.",
+      "visuel": {
+        "kind": "barres",
+        "titreAr": "الوثيقة (أ): مقارنة طول ARNm وطول البروتين (سليم مقابل مريض)",
+        "uniteAr": "%",
+        "maxY": 100,
+        "legende": [
+          { "labelAr": "طول ARNm", "couleur": "bleu" },
+          { "labelAr": "طول البروتين", "couleur": "ambre" }
+        ],
+        "groupes": [
+          {
+            "labelAr": "شخص سليم (وظيفي)",
+            "barres": [
+              { "labelAr": "ARNm", "valeur": 100, "valeurAffichee": "100%", "couleur": "bleu" },
+              { "labelAr": "البروتين", "valeur": 100, "valeurAffichee": "100%", "couleur": "ambre" }
+            ]
+          },
+          {
+            "labelAr": "شخص مريض (غير وظيفي)",
+            "barres": [
+              { "labelAr": "ARNm", "valeur": 100, "valeurAffichee": "100%", "couleur": "bleu" },
+              { "labelAr": "البروتين", "valeur": 35, "valeurAffichee": "35%", "couleur": "ambre" }
+            ]
+          }
+        ]
+      },
       "etapes": [
         {
           "question": "ماذا يثبت الشكل (أ) وحده؟",
@@ -664,6 +690,32 @@ export const BANQUE_U1: BanqueDefi[] = [
       "probleme": "لماذا ينخفض كلٌّ من الـ ARNm والبروتين مع الريفامبيسين عند البكتيريا؟",
       "docA": "بدون ريفامبيسين: ARNm = 100% · بروتين = 100% | مع الريفامبيسين: ARNm = 5% · بروتين = 5%.",
       "docB": "الريفامبيسين يرتبط بـ ARN بوليميراز البكتيري فيمنع بدء الاستنساخ، فلا تتكوّن نسخ ARNm جديدة.",
+      "visuel": {
+        "kind": "barres",
+        "titreAr": "الوثيقة (أ): أثر الريفامبيسين على ARNm والبروتين عند البكتيريا",
+        "uniteAr": "%",
+        "maxY": 100,
+        "legende": [
+          { "labelAr": "ARNm", "couleur": "bleu" },
+          { "labelAr": "بروتين", "couleur": "ambre" }
+        ],
+        "groupes": [
+          {
+            "labelAr": "بدون ريفامبيسين",
+            "barres": [
+              { "labelAr": "ARNm", "valeur": 100, "valeurAffichee": "100%", "couleur": "bleu" },
+              { "labelAr": "بروتين", "valeur": 100, "valeurAffichee": "100%", "couleur": "ambre" }
+            ]
+          },
+          {
+            "labelAr": "مع الريفامبيسين",
+            "barres": [
+              { "labelAr": "ARNm", "valeur": 5, "valeurAffichee": "5%", "couleur": "bleu" },
+              { "labelAr": "بروتين", "valeur": 5, "valeurAffichee": "5%", "couleur": "ambre" }
+            ]
+          }
+        ]
+      },
       "etapes": [
         {
           "question": "ماذا يثبت الشكل (أ) وحده؟",
