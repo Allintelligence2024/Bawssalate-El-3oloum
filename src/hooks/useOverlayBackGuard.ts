@@ -111,6 +111,11 @@ function retirerDeLaPile(token: number): void {
   detacherEcouteurCapacitorSiVide();
 }
 
+/** هل توجد واجهة عائمة/فرعية نشطة في المكدّس الحالي؟ يُستخدم لحارس زرّ الرجوع الجذري في App.tsx. */
+export function hasActiveOverlays(): boolean {
+  return pileOverlays.length > 0;
+}
+
 /** للاختبارات فقط: إعادة تصفير المكدّس والمستمع بين الاختبارات المعزولة. */
 export function _reinitialiserPileOverlays(): void {
   pileOverlays.length = 0;

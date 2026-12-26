@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Capacitor & application classes (minimal safe keep rules for release builds)
+-keep class com.getcapacitor.** { *; }
+-keep class com.bousala.ouloum.** { *; }

@@ -3,7 +3,10 @@
 // كل الحالة في localStorage. لا خادم، لا تحليلات، لا تبعات ثقيلة.
 
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { BookMarked } from 'lucide-react';
+import { hasActiveOverlays } from './hooks/useOverlayBackGuard';
 import { lazyAvecReessai } from './utils/lazyRetry';
 import type {
   BilanExamen,
@@ -422,6 +425,9 @@ function AppInterne() {
   blocageRef.current = blocageRestauration;
   const [repriseVisible, setRepriseVisible] = useState(true);
   const [onglet, setOnglet] = useState<Onglet>('principal');
+  const [toastSortieVisible, setToastSortieVisible] = useState(false);
+  const dernierRetourAccueilRef = useRef<number>(0);
+  const minuteurToastSortieRef = useRef<number | null>(null);
   // Les تدريبات sont un sous-écran : la barre de retour renvoie à la porte d'origine.
   const [origineExercices, setOrigineExercices] = useState<'principal' | 'masari' | 'tadarobati' | 'ana'>('tadarobati');
   const [vueExercices, setVueExercices] = useState<'liste' | 'ateliers'>('liste');
@@ -440,6 +446,68 @@ function AppInterne() {
     // En jsdom (tests) scrollY vaut toujours 0 : on n'appelle rien.
     if (window.scrollY > 0) remonterEnHaut(window, 'auto');
   }, [onglet]);
+
+  const ongletRef = useRef(onglet);
+  ongletRef.current = onglet;
+  const modeRef = useRef<Mode | null>(null);
+
+  // زرّ الرجوع المادّي الجذري في Android: لا يعمل إلا إذا كانت مكدّسات النوافذ/الواجهات العائمة فارغة.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let actif = true;
+    let handle: { remove: () => Promise<void> | void } | null = null;
+
+    const gererRetourRacine = () => {
+      if (hasActiveOverlays()) return;
+      if (modeRef.current !== null) {
+        setMode(null);
+        return;
+      }
+      if (ongletRef.current !== 'principal') {
+        setOnglet('principal');
+        remonterEnHaut(window, 'auto');
+        return;
+      }
+      const maintenant = Date.now();
+      if (maintenant - dernierRetourAccueilRef.current < 2000) {
+        if (minuteurToastSortieRef.current !== null) {
+          window.clearTimeout(minuteurToastSortieRef.current);
+          minuteurToastSortieRef.current = null;
+        }
+        setToastSortieVisible(false);
+        void CapacitorApp.exitApp();
+        return;
+      }
+      dernierRetourAccueilRef.current = maintenant;
+      setToastSortieVisible(true);
+      if (minuteurToastSortieRef.current !== null) {
+        window.clearTimeout(minuteurToastSortieRef.current);
+      }
+      minuteurToastSortieRef.current = window.setTimeout(() => {
+        setToastSortieVisible(false);
+        minuteurToastSortieRef.current = null;
+      }, 2000);
+    };
+
+    void CapacitorApp.addListener('backButton', gererRetourRacine)
+      .then((h) => {
+        if (!actif) {
+          void h.remove();
+          return;
+        }
+        handle = h;
+      })
+      .catch(() => {});
+
+    return () => {
+      actif = false;
+      if (minuteurToastSortieRef.current !== null) {
+        window.clearTimeout(minuteurToastSortieRef.current);
+        minuteurToastSortieRef.current = null;
+      }
+      if (handle) void handle.remove();
+    };
+  }, []);
   const allerAccueilHaut = () => {
     const plan = planRetourAccueilHero(onglet, Boolean(mode));
     if (plan.doitFermerModes) {
@@ -471,6 +539,7 @@ function AppInterne() {
     }
     return null;
   });
+  modeRef.current = mode;
   const [ouverteLecon, setOuverteLecon] = useState<string | null>(null);
   // قراءة الدرس مُفروضة: لا تُفتح بوّابة المرحلة 1 قبل فتح القارئ وإغلاقه فعلًا
   const [leconLue, setLeconLue] = useState(false);
@@ -2357,6 +2426,17 @@ function AppInterne() {
       )}
       {pret && <MiniLecteurAudio enModePleinEcran={false} />}
       {pret && <BandeauMiseAJourPwa masque={Boolean(mode)} />}
+      {toastSortieVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4"
+        >
+          <span className="rounded-full bg-slate-900/90 px-4 py-2 text-xs font-extrabold text-white shadow-lg">
+            اضغط مرّة أخرى للخروج
+          </span>
+        </div>
+      )}
       </>
     </div>
     {noeudModalPassBac}

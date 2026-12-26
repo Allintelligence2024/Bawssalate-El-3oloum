@@ -140,7 +140,6 @@ export default function SujetsOfficiels({
   onReparerCibleBoussole,
   onTravailEffectue,
 }: Props) {
-  useOverlayBackGuard(true, onFermer);
   void maitriseSujets;
   void onPasseOutreSujet;
   void onOuvrirBriques;
@@ -185,6 +184,10 @@ export default function SujetsOfficiels({
     }
     return cible;
   });
+
+  // ترتيب LIFO: إغلاق الموضوع المفتوح أوّلًا عند زرّ الرجوع المادّي في Android، ثمّ إغلاق الشاشة عند الضغط الثاني.
+  useOverlayBackGuard(true, onFermer);
+  useOverlayBackGuard(sujetId !== null, () => setSujetId(null));
 
   useEffect(() => {
     if (passActif && sujetVerrouilleDemande) {

@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import { ArrowDown, ArrowUp, CheckCircle2, AlertCircle, RotateCcw, X } from 'lucide-react';
 import { CHAINES_MECANISMES, type ChaineMecanismeDefi } from '../../data/methodologie/chainesMecanismes';
 import { UNITE_PAR_ID } from '../../data/programme';
@@ -89,6 +90,7 @@ function pickChain(unitId?: string, learnedUnitIds?: string[]): ChaineMecanismeD
 }
 
 export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, learnedUnitIds, onTerminer, onFermer }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const [chain, setChain] = useState<ChaineMecanismeDefi>(() => {
     const byId = chainIdInitiale ? CHAINES_MECANISMES.find((c) => c.id === chainIdInitiale) : undefined;
     return byId ?? pickChain(uniteInitiale, learnedUnitIds);

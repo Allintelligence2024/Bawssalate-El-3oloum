@@ -2,6 +2,7 @@
 // مع كراس الأفعال الأدائية (26). صفر حالة زومبي، صفر ورشات قديمة مكرّرة.
 
 import { useState } from 'react';
+import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import type { FauteCarnet } from '../types';
 import type { BoussoleAttemptEvent } from '../types/boussoleBridge';
 import type { Qualite } from '../utils/srs';
@@ -60,6 +61,7 @@ export default function Methodologie({
   vueInitiale,
   onOuvrirSujetBacCible,
 }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const [carnetOuvert, setCarnetOuvert] = useState(vueInitiale === 'verbes');
   const moduleInitial = resoudreModuleInitial(vueInitiale);
   const ongletTexteSchemaInitial = vueInitiale === 'schema' ? 'schema' : 'texte';

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
 import {
   BANQUE_DOMAINES,
   BANQUE_UNITES,
@@ -26,6 +27,7 @@ const ENGINE_LABEL: Record<BanqueDefi['engine'], string> = {
 };
 
 export default function BanqueUnitesPanel({ onFermer }: Props) {
+  useOverlayBackGuard(true, onFermer);
   const [domaineId, setDomaineId] = useState<'d1' | 'd2' | 'd3'>('d1');
   const [uniteId, setUniteId] = useState<string>('u1');
   const [progression, setProgression] = useState<Record<string, true>>(() => lireProgressionBanque());

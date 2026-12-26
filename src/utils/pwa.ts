@@ -1,4 +1,5 @@
 // تسجيل عامل الخدمة (PWA يدوية) وإدارة التحديثات المتحكَّم فيها
+import { Capacitor } from '@capacitor/core';
 import { CLE_DATA_SAVER } from './dataSaver';
 
 let workerEnAttente: ServiceWorker | null = null;
@@ -129,6 +130,21 @@ export function prechaufferImagesUniteActive(uniteForcee?: string): void {
 }
 
 export function enregistrerServiceWorker(): void {
+  if (Capacitor.isNativePlatform()) {
+    // في تطبيق Android/iOS الأصلي، الملفّات مدمجة محليًّا داخل APK ولا نحتاج عامل خدمة.
+    // نُنظّف بهدوء أيّ تسجيل قديم لتفادي بقاء كاش عالق بعد تحديث التطبيق.
+    try {
+      if ('serviceWorker' in navigator && typeof navigator.serviceWorker?.getRegistrations === 'function') {
+        void navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+      }
+    } catch {
+      // تجاهل
+    }
+    return;
+  }
   if (!('serviceWorker' in navigator)) return;
   if (import.meta.env.DEV) return; // في التطوير لا يسجّل (Hot Module Replacement)
 
