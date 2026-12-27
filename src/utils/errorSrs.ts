@@ -8,8 +8,8 @@ export interface ErrorSrsItem {
   mistakeSummaryAr: string; // ce qui a été raté (1 ligne)
   correctRuleAr: string; // la règle/idée Bac à retenir (1 ligne)
   questionPromptAr: string; // mini-duel de rappel (45s)
-  options: [string, string]; // 2 choix courts et crédibles (1 piège, 1 juste)
-  correctIndex: 0 | 1;
+  options: [string, string] | [string, string, string]; // 2 ou 3 choix courts et crédibles (pièges + juste)
+  correctIndex: 0 | 1 | 2;
   box: 1 | 2 | 3; // Box 1 = J+2, Box 2 = J+7, Box 3 = Maîtrisée (J+21)
   nextDueAt: number; // timestamp ms
   lastFailedAt: number;
@@ -55,8 +55,10 @@ function safeParse<T>(raw: string | null): T | null {
   }
 }
 
-function isValidOptionPair(v: unknown): v is [string, string] {
-  return Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string' && v[0].trim().length > 0 && v[1].trim().length > 0;
+function isValidOptionList(v: unknown): v is [string, string] | [string, string, string] {
+  if (!Array.isArray(v)) return false;
+  if (v.length !== 2 && v.length !== 3) return false;
+  return v.every((opt) => typeof opt === 'string' && opt.trim().length > 0);
 }
 
 function normalizeBox(v: unknown): 1 | 2 | 3 {
@@ -73,10 +75,14 @@ function normalizeItem(raw: unknown): ErrorSrsItem | null {
   const correctRuleAr = typeof r.correctRuleAr === 'string' ? r.correctRuleAr.trim() : '';
   const questionPromptAr = typeof r.questionPromptAr === 'string' ? r.questionPromptAr.trim() : '';
   const options = r.options;
-  const correctIndex = r.correctIndex === 1 ? 1 : r.correctIndex === 0 ? 0 : null;
+  if (!isValidOptionList(options)) return null;
+  const correctIndex =
+    r.correctIndex === 0 || r.correctIndex === 1 || (r.correctIndex === 2 && options.length === 3)
+      ? r.correctIndex
+      : null;
   if (!id || !titleAr || !mistakeSummaryAr || !correctRuleAr || !questionPromptAr) return null;
   if (source !== 'station' && source !== 'unit_bank' && source !== 'doc_bac' && source !== 'bac' && source !== 'chaine') return null;
-  if (!isValidOptionPair(options) || correctIndex === null) return null;
+  if (correctIndex === null) return null;
   const box = normalizeBox(r.box);
   const nextDueAt = typeof r.nextDueAt === 'number' && Number.isFinite(r.nextDueAt) ? r.nextDueAt : 0;
   const lastFailedAt = typeof r.lastFailedAt === 'number' && Number.isFinite(r.lastFailedAt) ? r.lastFailedAt : 0;
@@ -89,7 +95,7 @@ function normalizeItem(raw: unknown): ErrorSrsItem | null {
     mistakeSummaryAr,
     correctRuleAr,
     questionPromptAr,
-    options: [options[0], options[1]],
+    options: options.length === 3 ? [options[0], options[1], options[2]] : [options[0], options[1]],
     correctIndex,
     box,
     nextDueAt,

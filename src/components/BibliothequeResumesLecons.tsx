@@ -229,13 +229,13 @@ export default function BibliothequeResumesLecons() {
       <div
         role="group"
         aria-label="تصفية الملخّصات حسب الوحدة"
-        className="mt-3 flex flex-wrap gap-1.5"
+        className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"
           onClick={() => setUniteActive('toutes')}
           aria-pressed={uniteActive === 'toutes'}
-          className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
             uniteActive === 'toutes'
               ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
               : 'border border-line bg-cream text-ink-soft hover:border-emerald-500/40 dark:border-[#1F4A3D] dark:bg-[#122A23]'
@@ -249,7 +249,7 @@ export default function BibliothequeResumesLecons() {
             type="button"
             onClick={() => setUniteActive(unite.id)}
             aria-pressed={uniteActive === unite.id}
-            className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+            className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
               uniteActive === unite.id
                 ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
                 : 'border border-line bg-cream text-ink-soft hover:border-emerald-500/40 dark:border-[#1F4A3D] dark:bg-[#122A23]'

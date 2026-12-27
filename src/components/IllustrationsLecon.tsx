@@ -198,7 +198,7 @@ export default function IllustrationsLecon({ lessonId, unitId, compacte = false 
       <p className="eyebrow">وثائق الدرس ومخططاته</p>
       {contientSchemaCree && (
         <p className="mt-1 text-[11px] leading-relaxed text-mute">
-          اضغط على الأرقام لاستكشاف البيانات أو استعمل زرّ «إخفاء الأرقام · اختبر نفسك» للمراجعة السريعة.
+          اضغط على أي رقم لاستكشاف البيان، أو انتقل إلى «اختبر نفسك (بطاقات)» لحفظ البيانات بذكاء.
         </p>
       )}
       {etat === 'erreur' && (

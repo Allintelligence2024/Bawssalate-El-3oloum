@@ -34,7 +34,7 @@ export function LeconStepperHeader({
       dir="rtl"
       className="rounded-2xl border border-line bg-paper p-3 shadow-xs dark:border-[#1F4A3D] dark:bg-[#0D211B]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p
             data-testid="lecon-step-indicator"

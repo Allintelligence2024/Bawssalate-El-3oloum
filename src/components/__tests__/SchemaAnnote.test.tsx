@@ -47,7 +47,7 @@ describe('VisuelAnnote — image muette + pastilles numérotées', () => {
     const illustration = avecAnnotations('u3-specificite.webp');
     const zone = await rendre(<VisuelAnnote illustration={illustration} />);
 
-    const pastilles = [...zone.querySelectorAll('span[style]')].filter((s) =>
+    const pastilles = [...zone.querySelectorAll('button[style], span[style]')].filter((s) =>
       /left:\s*[\d.]+%/.test(s.getAttribute('style') ?? ''),
     );
     expect(pastilles).toHaveLength(illustration.annotations!.length);
@@ -184,7 +184,8 @@ describe('SchemaAnnoteBloc — Lot E1-A Spotlight & Flashcards → errorSrs', ()
     expect(saved).toHaveLength(1);
     expect(saved[0].id).toBe(`schema:${illustration.id}:item-${sorted[0].num}`);
     expect(saved[0].unitId).toBe('u3');
-    expect(saved[0].options).toHaveLength(2);
+    expect(saved[0].options).toHaveLength(3);
+    expect(new Set(saved[0].options).size).toBe(3);
     expect(saved[0].options[saved[0].correctIndex]).toBe(sorted[0].labelAr);
     expect(localStorage.getItem(ERROR_SRS_KEY)).not.toBeNull();
 

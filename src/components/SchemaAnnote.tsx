@@ -35,17 +35,42 @@ function construireDuelSrs(
   toutes: AnnotationSchema[],
   unitId?: string,
 ) {
-  const autres = toutes.filter((a) => a.num !== item.num && a.labelAr.trim() !== item.labelAr.trim());
-  const distracteur =
-    autres.length > 0
-      ? autres[item.num % autres.length].labelAr
-      : 'بنية أخرى في المخطّط';
+  const cible = item.labelAr.trim();
+  const vus = new Set<string>([cible]);
+  const autresDistincts: string[] = [];
+  for (const a of toutes) {
+    const label = a.labelAr.trim();
+    if (a.num !== item.num && label.length > 0 && !vus.has(label)) {
+      vus.add(label);
+      autresDistincts.push(label);
+    }
+  }
 
-  const correctEnPremier = item.num % 2 === 0;
-  const options: [string, string] = correctEnPremier
-    ? [item.labelAr, distracteur]
-    : [distracteur, item.labelAr];
-  const correctIndex: 0 | 1 = correctEnPremier ? 0 : 1;
+  let options: [string, string] | [string, string, string];
+  let correctIndex: 0 | 1 | 2;
+
+  if (autresDistincts.length >= 2) {
+    const i1 = item.num % autresDistincts.length;
+    const i2 = (i1 + 1 + (item.num % Math.max(1, autresDistincts.length - 1))) % autresDistincts.length;
+    const d1 = autresDistincts[i1];
+    const d2 = autresDistincts[i2 === i1 ? (i1 + 1) % autresDistincts.length : i2];
+    const pos = item.num % 3;
+    if (pos === 0) {
+      options = [item.labelAr, d1, d2];
+      correctIndex = 0;
+    } else if (pos === 1) {
+      options = [d1, item.labelAr, d2];
+      correctIndex = 1;
+    } else {
+      options = [d1, d2, item.labelAr];
+      correctIndex = 2;
+    }
+  } else {
+    const distracteur = autresDistincts[0] ?? 'بنية أخرى في المخطّط';
+    const correctEnPremier = item.num % 2 === 0;
+    options = correctEnPremier ? [item.labelAr, distracteur] : [distracteur, item.labelAr];
+    correctIndex = correctEnPremier ? 0 : 1;
+  }
 
   return {
     id: `schema:${illustration.id}:item-${item.num}`,
@@ -60,29 +85,33 @@ function construireDuelSrs(
   };
 }
 
-/** Pastille : un chiffre lisible, jamais un glyphe décoratif (rendu identique partout). */
+/** Pastille : cercle compact 18px (20px sur sm+) qui ne masque pas la structure biologique. */
 function stylePastille(
   variante: Variante,
   surlignee: boolean,
   modeQuiz = false,
 ): string {
   const base =
-    'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full ' +
-    'border-2 font-bold shadow-md transition-all duration-150';
-  const taille =
-    variante === 'zoom'
-      ? 'h-7 w-7 text-[13px] sm:h-8 sm:w-8 sm:text-sm'
-      : 'h-6 w-6 text-[11px] sm:h-7 sm:w-7 sm:text-xs';
+    'flex items-center justify-center rounded-full border-[1.5px] font-bold leading-none shadow-sm transition-all duration-150';
 
   if (modeQuiz) {
     if (surlignee) {
-      return `${base} ${taille} z-10 scale-125 border-amber-200 bg-emerald-700 text-white ring-4 ring-amber-400/80 animate-pulse motion-reduce:animate-none`;
+      const tailleActive =
+        variante === 'zoom'
+          ? 'h-5 w-5 text-[11px] sm:h-[22px] sm:w-[22px] sm:text-xs'
+          : 'h-[18px] w-[18px] text-[10px] sm:h-[20px] sm:w-[20px]';
+      return `${base} ${tailleActive} scale-115 border-white bg-emerald-600 text-white ring-[3px] ring-amber-400/85`;
     }
-    return `${base} ${taille} scale-90 border-on-primary/60 bg-forest-deep/65 text-on-primary/80 opacity-35`;
+    return `${base} h-[16px] w-[16px] text-[9px] border-white/75 bg-forest-deep/70 text-white/90 opacity-45`;
   }
 
-  return `${base} ${taille} border-on-primary bg-forest-deep text-on-primary ring-1 ring-forest-deep/40 ${
-    surlignee ? 'z-10 scale-125 ring-2 ring-emerald-400' : ''
+  const taille =
+    variante === 'zoom'
+      ? 'h-5 w-5 text-[11px] sm:h-[22px] sm:w-[22px] sm:text-xs'
+      : 'h-[18px] w-[18px] text-[10px] sm:h-[20px] sm:w-[20px]';
+
+  return `${base} ${taille} border-white bg-forest-deep text-white ${
+    surlignee ? 'scale-110 ring-2 ring-emerald-400/70' : ''
   }`;
 }
 
@@ -132,27 +161,34 @@ export function VisuelAnnote({
       />
       {annotations.length > 0 && numerosVisibles && (
         <span dir="ltr" aria-hidden="true" className="pointer-events-none absolute inset-0 block">
-          {annotations.map((a) => (
-            <span
-              key={a.num}
-              style={{ left: `${a.x}%`, top: `${a.y}%` }}
-              className={`${stylePastille(variante, actif === a.num, modeQuiz)} ${
-                interactif ? 'pointer-events-auto cursor-pointer' : ''
-              }`}
-              onMouseEnter={interactif ? () => onActif!(a.num) : undefined}
-              onMouseLeave={interactif ? () => onActif!(null) : undefined}
-              onClick={
-                interactif
-                  ? (e) => {
-                      e.stopPropagation();
-                      onActif!(a.num);
-                    }
-                  : undefined
-              }
-            >
-              {a.num}
-            </span>
-          ))}
+          {annotations.map((a) => {
+            const surlignee = actif === a.num;
+            return (
+              <button
+                key={a.num}
+                type="button"
+                tabIndex={-1}
+                style={{ left: `${a.x}%`, top: `${a.y}%` }}
+                className={`absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center border-0 bg-transparent p-0 ${
+                  surlignee ? 'z-10' : 'z-0'
+                } ${interactif ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
+                onMouseEnter={interactif ? () => onActif!(a.num) : undefined}
+                onMouseLeave={interactif ? () => onActif!(null) : undefined}
+                onClick={
+                  interactif
+                    ? (e) => {
+                        e.stopPropagation();
+                        onActif!(a.num);
+                      }
+                    : undefined
+                }
+              >
+                <span className={stylePastille(variante, surlignee, modeQuiz)}>
+                  {a.num}
+                </span>
+              </button>
+            );
+          })}
         </span>
       )}
     </span>
