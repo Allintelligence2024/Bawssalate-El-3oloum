@@ -1406,6 +1406,7 @@ export interface DefiGraphe {
   id: string;
   uniteLabel: string;
   unitId?: string;
+  sanad?: string;
   consigne: string;
   type: 'courbe' | 'barres' | 'double';
   courbe: readonly { x: number; y: number }[];
@@ -1438,6 +1439,7 @@ export const GRAPH_DEFIS: readonly DefiGraphe[] = [
     id: 'g-p53a',
     unitId: 'u7',
     uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 2',
+    sanad: 'ينظّم البروتين P53A استقرار المادة الوراثية واستجابة الخلية للإجهاد التأكسدي بتدخل المرافق الإنزيمي NAD⁺. لفهم ديناميكية هذا التنظيم، قيس تغيّر كميته داخل خلايا موضوعة في وسط غنيّ بـ NAD⁺.',
     consigne: 'حلّل منحنى كمية P53A بدلالة الزمن مع NAD⁺.',
     type: 'courbe',
     courbe: [{ x: 8, y: 22 }, { x: 38, y: 22 }, { x: 55, y: 45 }, { x: 72, y: 45 }, { x: 92, y: 85 }],
@@ -1486,6 +1488,7 @@ export const GRAPH_DEFIS: readonly DefiGraphe[] = [
     id: 'g-curare-ppse',
     unitId: 'u5',
     uniteLabel: 'الوحدة 5 · الاتصال العصبي (نموذج باك)',
+    sanad: 'يؤمّن المشبك العصبي–العضلي انتقال الرسالة العصبية بفضل المبلّغ الكيميائي الأستيل كولين، ممّا يولّد كمونًا بعد مشبكي تنبيهي (PPSE). لدراسة تأثير الكورار، سُجّلت سعة هذا الكمون في غيابه وفي وجوده.',
     consigne: 'قارن سعة PPSE بين المشبك العادي والمشبك مع الكورار.',
     type: 'barres',
     courbe: [{ x: 15, y: 15 }, { x: 50, y: 15 }, { x: 50, y: 85 }, { x: 85, y: 85 }],
@@ -1534,6 +1537,7 @@ export const GRAPH_DEFIS: readonly DefiGraphe[] = [
     id: 'g-mais',
     unitId: 'u6',
     uniteLabel: 'باك 2026 · الموضوع 1 · التمرين 3 (ب)',
+    sanad: 'تعتمد نباتات الذرة على التركيب الضوئي لتثبيت غاز CO₂ وإنتاج المادة العضوية اللازمة لنموّها. لتقييم تأثير مبيد الأعشاب الأترازين على هذه الوظيفة، توبِعت وتيرة امتصاص CO₂ بعد المعالجة به.',
     consigne: 'حلّل منحنى امتصاص CO₂ عند الذرة بعد المعالجة بالأترازين.',
     type: 'double',
     courbe: [{ x: 5, y: 30 }, { x: 45, y: 75 }, { x: 70, y: 75 }, { x: 95, y: 45 }],
@@ -2626,6 +2630,7 @@ export interface DefiPochesV2 {
   id: string;
   uniteLabel: string;
   unitId?: string;
+  sanad?: string;
   consigneJetons: readonly string[];
   requiredTokens: readonly string[];
   optionalContextTokens: readonly string[];
@@ -2687,6 +2692,7 @@ export const DEFIS_POCHES_V2: readonly DefiPochesV2[] = [
     id: 'poches-botox',
     unitId: 'u5',
     uniteLabel: 'الوحدة 5 · الاتصال العصبي',
+    sanad: 'سمّ البوتوكس بروتين بكتيري يؤثّر على النقل المشبكي العصبي–العضلي. أُجريت تجارب لفهم سبب ارتخاء العضلة بعد الحقن به وإمكانية توظيفه طبيًّا.',
     consigneJetons: ['باستغلال', 'معطيات', 'الوثيقة', '(2)', 'ومكتسباتك،', 'اشرح', 'سبب', 'شلل', 'العضلة', 'عند', 'الحقن', 'بسمّ', 'البوتوكس،', 'ثمّ', 'اقترح', 'استعمالًا', 'طبيًّا', 'مفيدًا', 'لهذه', 'المادة.'],
     requiredTokens: ['باستغلال معطيات الوثيقة (2)', 'اشرح', 'ثمّ اقترح'],
     optionalContextTokens: [],
@@ -2731,6 +2737,7 @@ export const DEFIS_POCHES_V2: readonly DefiPochesV2[] = [
     id: 'poches-ltc',
     unitId: 'u4',
     uniteLabel: 'الوحدة 4 · المناعة',
+    sanad: 'تتصدّى الخلايا اللمفاوية التائية السامة (LTc) للخلايا السرطانية عبر التعرّف المزدوج. لكن بعض الأورام تفلت من المراقبة المناعية رغم وجود هذه الخلايا.',
     consigneJetons: ['باستغلال', 'الشكلين', '(أ)', 'و(ب)', 'من', 'الوثيقة', '(2)،', 'صادق', 'على', 'صحّة', 'إحدى', 'الفرضيتين', 'المقترحتين', 'لتفسير', 'إفلات', 'الخلايا', 'السرطانية', 'من', 'الجهاز', 'المناعي.'],
     requiredTokens: ['باستغلال الشكلين (أ) و(ب)', 'صادق على صحّة إحدى الفرضيتين'],
     optionalContextTokens: [],

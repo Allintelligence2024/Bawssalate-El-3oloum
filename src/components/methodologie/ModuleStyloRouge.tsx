@@ -39,6 +39,7 @@ import EtapePreuveDoc from './EtapePreuveDoc';
 import EtapeEquationRaisonnement from './EtapeEquationRaisonnement';
 import EtapeCorrecteurRaisonnement from './EtapeCorrecteurRaisonnement';
 import DossierExerciceDrawer, { type DossierReponseItem, type DossierTabId } from './DossierExerciceDrawer';
+import SanadContextCard from './SanadContextCard';
 
 interface Props {
   onQuitter: () => void;
@@ -160,7 +161,7 @@ export default function ModuleStyloRouge({
   const step1VerifiedAnswers = useMemo<DossierReponseItem[]>(() => {
     if (modeBanque || stepIdx === 0) return [];
     return preuveDefi.affirmations.map((aff, i) => ({
-      titre: `ادّعاء ${i + 1} (${aff.sourceAttendue === 'docA' ? 'الشكل أ' : aff.sourceAttendue === 'docB' ? 'الشكل ب' : 'غير مُثبَت'})`,
+      titre: `المعلومة ${i + 1} (${aff.sourceAttendue === 'docA' ? 'الشكل أ' : aff.sourceAttendue === 'docB' ? 'الشكل ب' : 'ما ذكرتهاش الوثيقتين'})`,
       texte: `${aff.texteAr} — ${aff.feedbackAr}`,
     }));
   }, [modeBanque, stepIdx, preuveDefi]);
@@ -211,8 +212,13 @@ export default function ModuleStyloRouge({
   }
 
   function validerM1() {
-    if (validee || m1Reponses.some((r) => r === null)) return;
-    const res = evaluerPreuveDoc(preuveDefi, m1Reponses);
+    if (validee || m1Reponses.every((r) => r === null)) return;
+    const normalized = m1Reponses.map((r) => r ?? { source: 'unproven' as const }) as [
+      ReponsePreuveDocInput,
+      ReponsePreuveDocInput,
+      ReponsePreuveDocInput,
+    ];
+    const res = evaluerPreuveDoc(preuveDefi, normalized);
     setM1Resultat(res);
     setValidee(true);
     const pts = res.ok ? calculerPointsEssai(1.5, essaisRates) : res.score;
@@ -334,15 +340,8 @@ export default function ModuleStyloRouge({
     onTerminer?.(masteredIds);
   }
 
-  const m1Ready = m1Reponses.every((r) => r !== null);
-  const m1NextEmptyClaim = useMemo<0 | 1 | 2 | null>(() => {
-    if (m1Reponses[m1ActiveClaim] === null) return null;
-    for (let offset = 1; offset <= 2; offset += 1) {
-      const cand = ((m1ActiveClaim + offset) % 3) as 0 | 1 | 2;
-      if (m1Reponses[cand] === null) return cand;
-    }
-    return null;
-  }, [m1Reponses, m1ActiveClaim]);
+  const m1FilledCount = m1Reponses.filter((r) => r !== null).length;
+  const m1Ready = m1FilledCount >= 1;
 
   if (termine) {
     return (
@@ -422,38 +421,25 @@ export default function ModuleStyloRouge({
       <span aria-hidden="true">←</span>
     </button>
   ) : stepKind === 'm1' ? (
-    m1Ready ? (
+    <div className="space-y-1.5">
+      {m1FilledCount >= 1 && m1FilledCount < 3 && (
+        <p
+          data-testid="preuve-partial-reminder"
+          className="text-center text-[11px] font-bold leading-snug text-[var(--studio-ink-muted)]"
+        >
+          ربطتَ <BdiLtr>{`${m1FilledCount}`}</BdiLtr> من <BdiLtr>3</BdiLtr> — اللي خلّيتها فارغة تتّحسب «ما ذكرتهاش الوثيقتين».
+        </p>
+      )}
       <button
         type="button"
         data-testid="stylo-validate-fix-btn"
+        disabled={!m1Ready}
         onClick={validerM1}
-        className="studio-cta-primary w-full px-4 text-sm"
-      >
-        <span>تحقّق</span>
-      </button>
-    ) : m1NextEmptyClaim !== null ? (
-      <button
-        type="button"
-        data-testid="preuve-next-claim-btn"
-        onClick={() => {
-          sonClic();
-          setM1ActiveClaim(m1NextEmptyClaim);
-        }}
-        className="studio-cta-primary w-full px-4 text-sm"
-      >
-        <span>الادّعاء التالي (<BdiLtr>{`${m1NextEmptyClaim + 1}/3`}</BdiLtr>)</span>
-        <span aria-hidden="true">←</span>
-      </button>
-    ) : (
-      <button
-        type="button"
-        data-testid="stylo-validate-fix-btn"
-        disabled
         className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45"
       >
         <span>تحقّق</span>
       </button>
-    )
+    </div>
   ) : stepKind === 'm2' ? (
     <button
       type="button"
@@ -491,7 +477,7 @@ export default function ModuleStyloRouge({
               اربط واستدلّ في 3 دقائق
             </h2>
             <ul className="space-y-2.5 text-[13px] font-bold leading-relaxed text-[var(--studio-ink)]">
-              <li>① أثبتها من الوثيقة: اضغط مباشرةً على الجملة الدليل في (أ) أو (ب) بنقرة واحدة (أو اختر غير مُثبَت).</li>
+              <li>① أثبتها من الوثيقة: اضغط مباشرةً على الجملة اللي تثبت المعلومة في (أ) ولا (ب) — وإذا ما لقيتهاش، خلّيها فارغة.</li>
               <li>② ركّب أو صحّح الاستدلال على نفس الوثيقتين دون إعادة القراءة.</li>
             </ul>
             <button
@@ -518,7 +504,7 @@ export default function ModuleStyloRouge({
                         ? 'أثبتها من الوثيقة'
                         : stepKind === 'm2'
                           ? 'معادلة الاستدلال'
-                          : 'عَين المصحّح'
+                          : 'صحّح ورقة تلميذ'
                     }`}
               </p>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -527,7 +513,13 @@ export default function ModuleStyloRouge({
                   onOpenChange={setDossierOpen}
                   defaultTab={dossierTab}
                   hasBadge={step1VerifiedAnswers.length > 0}
-                  sanadText={stepKind === 'm1' ? preuveDefi.probleme : step2DefiSrc.probleme}
+                  sanadText={
+                    stepKind === 'm1'
+                      ? (preuveDefi.sanad ? `${preuveDefi.sanad}\n\nالمشكل العلمي: ${preuveDefi.probleme}` : preuveDefi.probleme)
+                      : !modeBanque && preuveDefi.sanad
+                        ? `${preuveDefi.sanad}\n\nالمشكل العلمي: ${step2DefiSrc.probleme}`
+                        : step2DefiSrc.probleme
+                  }
                   visuel={activeVisuel}
                   visuelB={activeVisuelB}
                   docA={stepKind === 'm1' ? preuveDefi.docA : step2DefiSrc.docA}
@@ -549,6 +541,9 @@ export default function ModuleStyloRouge({
 
             {stepKind === 'm1' && (
               <>
+                {preuveDefi.sanad && (
+                  <SanadContextCard texte={preuveDefi.sanad} defaultOpen={true} />
+                )}
                 <EtapePreuveDoc
                   defi={preuveDefi}
                   reponses={m1Reponses}
@@ -575,24 +570,31 @@ export default function ModuleStyloRouge({
             )}
 
             {!modeBanque && stepIdx === 1 && (
-              <button
-                type="button"
-                data-testid="stylo-step2-dossier-banner"
-                onClick={() => {
-                  sonClic();
-                  setDossierTab('docs');
-                  setDossierOpen(true);
-                }}
-                className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-black text-[var(--studio-ink)] dark:border-sky-400/35 dark:bg-sky-500/15"
-              >
-                <span>📎 افتح ملفّ التمرين (الوثيقة + إجابات الخطوة 1)</span>
-                <span aria-hidden="true">←</span>
-              </button>
+              <div className="space-y-2">
+                {preuveDefi.sanad && (
+                  <SanadContextCard texte={preuveDefi.sanad} defaultOpen={false} label="تذكير بالسند" />
+                )}
+                <button
+                  type="button"
+                  data-testid="stylo-step2-dossier-banner"
+                  onClick={() => {
+                    sonClic();
+                    setDossierTab('docs');
+                    setDossierOpen(true);
+                  }}
+                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-black text-[var(--studio-ink)] dark:border-sky-400/35 dark:bg-sky-500/15"
+                >
+                  <span>📎 افتح ملفّ التمرين (الوثيقة + إجابات الخطوة 1)</span>
+                  <span aria-hidden="true">←</span>
+                </button>
+              </div>
             )}
 
             {stepKind === 'm2' && (
               <EtapeEquationRaisonnement
                 eq={eq}
+                visuelA={activeVisuel}
+                visuelB={activeVisuelB}
                 picks={m2Picks}
                 ouverte={m2Ouverte}
                 onChangeOuverte={setM2Ouverte}
@@ -620,6 +622,8 @@ export default function ModuleStyloRouge({
               <>
                 <EtapeCorrecteurRaisonnement
                   copie={cor}
+                  visuelA={activeVisuel}
+                  visuelB={activeVisuelB}
                   segmentsChoisis={m3Segs}
                   noteChoisie={m3Note}
                   declareParfaite={m3Parfaite}

@@ -48,6 +48,7 @@ import EtapeLectureSanad, {
   type SanadPicks,
   type SanadValidationPayload,
 } from './EtapeLectureSanad';
+import SanadContextCard from './SanadContextCard';
 
 interface Props {
   onQuitter: () => void;
@@ -644,6 +645,15 @@ export default function Module3Poches({
                   <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
                     تطبيق منهجي فقط — لا يتطلّب حفظ هذه الوحدة
                   </p>
+                )}
+
+                {/* سياق التمرين (السند) للتعليمات التي تشير إلى وثيقة أو جدول */}
+                {item.defi.sanad && (
+                  <SanadContextCard
+                    texte={item.defi.sanad}
+                    defaultOpen={true}
+                    label="سياق التمرين (السند)"
+                  />
                 )}
 
                 {/* ① القلم الفسفوري */}

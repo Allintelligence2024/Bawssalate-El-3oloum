@@ -22,15 +22,6 @@ function monter(node: React.ReactElement) {
 
 const click = (el: Element | null) => act(() => { (el as HTMLButtonElement | null)?.click(); });
 
-function cardButton(label: string, match: string): HTMLButtonElement | null {
-  const btns = Array.from(document.querySelectorAll('button')).filter((b) => (b.textContent ?? '').trim() === label);
-  for (const b of btns) {
-    const card = b.closest('div')?.parentElement;
-    if (card?.textContent?.includes(match)) return b;
-  }
-  return null;
-}
-
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 afterEach(async () => {
   if (root) await act(async () => { root!.unmount(); });
@@ -56,49 +47,68 @@ describe('shuffleChainCards — anti-identité', () => {
   });
 });
 
-describe('DefiChaineMecanismes — verdict, retry, SRS', () => {
-  it('bouton désactivé avant 4 cartes, aucune couleur verdict avant تحقّق, mauvais ordre → 🔥 + SRS, puis réussite après retry', () => {
+describe('DefiChaineMecanismes — parcours 2 étapes dans FocusShell, verdict calme, SRS', () => {
+  it('Étape 1 (0 bouton رتّب, 1 clic = intrus) → Étape 2 (ordre 1→4, retrait 1 tap, validation FocusShell, zéro 🔥 أعد الترتيب)', () => {
     const chain = CHAINES_MECANISMES.find((c) => c.id === 'chain-u5-synapse')!;
     monter(createElement(DefiChaineMecanismes, { chainIdInitiale: chain.id, onFermer: () => {} }));
 
-    const validateBtn = () => Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('تحقّق من الترتيب')) as HTMLButtonElement;
+    expect(document.querySelector('[data-testid="defi-chaine-mecanismes"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="chaine-step-1"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="chaine-step-2"]')).toBeNull();
+    // Zéro bouton رتّب empilé à l'étape 1
+    expect(Array.from(document.querySelectorAll('button')).filter((b) => (b.textContent ?? '').trim() === 'رتّب')).toHaveLength(0);
+
+    const validateBtn = () => document.querySelector('[data-testid="chaine-validate-btn"]') as HTMLButtonElement;
     expect(validateBtn()).toBeTruthy();
     expect(validateBtn().disabled).toBe(true);
-    expect(zone!.innerHTML).not.toContain('border-emerald');
-    expect(zone!.innerHTML).not.toContain('bg-rose');
+    expect(document.body.innerHTML).not.toContain('border-emerald');
+    expect(document.body.innerHTML).not.toContain('bg-rose');
 
-    // Mauvais intrus : une vraie étape (première étape)
-    const firstStepText = chain.steps[0].text.replace(/<[^>]+>/g, '').slice(0, 18);
-    click(cardButton('دخيل', firstStepText));
-    // Mauvais ordre : afficher les cartes restantes dans l'ordre d'écran (anti-identité ⇒ ≠ correct)
+    // Mauvais intrus : une vraie étape (1 clic passe directement à l'étape 2)
+    click(document.querySelector(`[data-testid="chaine-card-${chain.steps[0].id}"]`));
+    expect(document.querySelector('[data-testid="chaine-step-2"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="chaine-intrus-banner"]')).toBeTruthy();
+
+    // Retirer l'intrus avec تغيير revient à l'étape 1
+    click(document.querySelector('[data-testid="chaine-change-intrus-btn"]'));
+    expect(document.querySelector('[data-testid="chaine-step-1"]')).toBeTruthy();
+
+    // Re-choisir un mauvais intrus + ajouter puis retirer une étape en 1 tap
+    click(document.querySelector(`[data-testid="chaine-card-${chain.steps[0].id}"]`));
+    const remainingBtns = () => Array.from(document.querySelectorAll('[data-testid^="chaine-remaining-"]')) as HTMLButtonElement[];
+    click(remainingBtns()[0]);
+    const placedBefore = document.querySelectorAll('[data-testid^="chaine-placed-"]');
+    expect(placedBefore).toHaveLength(1);
+    click(placedBefore[0]);
+    expect(document.querySelectorAll('[data-testid^="chaine-placed-"]')).toHaveLength(0);
+
+    // Placer les 4 restantes puis valider (erreur -> verdict calme, SRS, zéro 🔥 أعد الترتيب)
     for (let i = 0; i < 4; i++) {
-      const b = Array.from(document.querySelectorAll('button')).find((x) => (x.textContent ?? '').trim() === 'رتّب');
-      if (!b) break;
-      click(b);
+      const rem = remainingBtns()[0];
+      if (!rem) break;
+      click(rem);
     }
     expect(validateBtn().disabled).toBe(false);
     click(validateBtn());
 
-    const retry = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.includes('أعد الترتيب'));
+    expect(document.querySelector('[data-testid="chaine-verdict"]')).toBeTruthy();
+    expect(document.body.textContent ?? '').not.toContain('🔥 أعد الترتيب');
+    const retry = document.querySelector('[data-testid="chaine-optional-retry-btn"]') as HTMLButtonElement | null;
     expect(retry).toBeTruthy();
     const stored = loadErrorSrs();
     expect(stored.some((x) => x.id === `chain:${chain.id}`)).toBe(true);
 
-    // Retry : vider puis réussir avec le bon intrus + le bon ordre u5
-    click(retry!);
-    const intrusSlice = chain.intrus.text.replace(/<[^>]+>/g, '').slice(0, 18);
-    click(cardButton('دخيل', intrusSlice));
-    const orderSlices = [
-      'وصول كمون العمل',
-      'وهجرة الحويصلات',
-      'تثبّت ACh على مستقبلاته',
-      'تدفّق داخلي',
-    ];
-    for (const slice of orderSlices) click(cardButton('رتّب', slice));
+    // Retry : bon intrus + bon ordre u5
+    click(retry);
+    click(document.querySelector(`[data-testid="chaine-card-${chain.intrus.id}"]`));
+    for (const s of chain.steps) {
+      click(document.querySelector(`[data-testid="chaine-remaining-${s.id}"]`));
+    }
     expect(validateBtn().disabled).toBe(false);
     click(validateBtn());
     expect(document.body.textContent).toContain('فكرة الباك');
     expect(document.body.textContent).toContain(chain.bacIdea.replace(/<[^>]+>/g, ''));
+    expect(document.querySelector('[data-testid="chaine-next-btn"]')).toBeTruthy();
   });
 });
 

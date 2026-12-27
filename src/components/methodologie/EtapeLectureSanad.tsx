@@ -458,7 +458,7 @@ export default function EtapeLectureSanad({
                   }}
                   className="rounded-lg px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-500/10 dark:text-sky-300"
                 >
-                  💡 وجّهني
+                  💡 منين نبدا؟
                 </button>
               </div>
             </div>
@@ -468,7 +468,7 @@ export default function EtapeLectureSanad({
                 data-testid="sanad-range-hint"
                 className="rounded-lg border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-[11px] font-bold text-[var(--studio-ink)] dark:border-sky-400/35 dark:bg-sky-400/12"
               >
-                تمّ تحديد كلمة واحدة — اضغط كلمة أخيرة لتوسيع العبارة، أو انتقل للمفتاح التالي.
+                راك حدّدت كلمة وحدة — إذا حبيت جملة كاملة اضغط على آخر كلمة، وإذا تكفيك انتقل للي بعدها.
               </p>
             )}
 

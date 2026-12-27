@@ -55,7 +55,8 @@ import {
 } from './syntheseEngine';
 import EtapeSchemaBilan from './EtapeSchemaBilan';
 import EtapeTexteScientifique from './EtapeTexteScientifique';
-import DossierExerciceDrawer from './DossierExerciceDrawer';
+import DossierExerciceDrawer, { type DossierReponseItem } from './DossierExerciceDrawer';
+import SanadContextCard from './SanadContextCard';
 
 export interface ModuleTexteEtSchemaProps {
   onQuitter: () => void;
@@ -157,6 +158,27 @@ function SynthesePathB({
     }
     return out;
   }, [defi]);
+
+  const step2ReponsesValidees = useMemo<DossierReponseItem[]>(() => {
+    if (step !== 2) return [];
+    const chipMap = new Map(defi.schema.banqueEtiquettes.map((c) => [c.id, c.texteAr]));
+    const slotNums: Record<SchemaSlotId, string> = { s1: '①', s2: '②', s3: '③', s4: '④' };
+    const slotOrder: SchemaSlotId[] = ['s1', 's2', 's3', 's4'];
+    const items: DossierReponseItem[] = [
+      { titre: 'العنوان العلمي للمخطّط', texte: defi.schema.titreScientifique },
+    ];
+    for (const sid of slotOrder) {
+      const expectedId = correctedSchemaPlacements[sid];
+      const expectedLabel = expectedId ? (chipMap.get(expectedId) ?? expectedId) : '—';
+      const userPlacedId = schemaPlacements[sid];
+      const isCorrect = Boolean(expectedId && userPlacedId === expectedId);
+      items.push({
+        titre: `${slotNums[sid]} فكرة أساسية من المخطّط ${isCorrect ? '✓' : ''}`.trim(),
+        texte: isCorrect ? expectedLabel : `الصحيح المعتمد: ${expectedLabel}`,
+      });
+    }
+    return items;
+  }, [step, defi, correctedSchemaPlacements, schemaPlacements]);
 
   function logErreur(suffix: string, titre: string, detail: string) {
     enregistrerErreurMethodo({
@@ -403,11 +425,7 @@ function SynthesePathB({
                       />
                     ) : undefined
                   }
-                  reponsesValidees={
-                    step === 2
-                      ? [{ titre: 'العنوان العلمي للمخطّط', texte: defi.schema.titreScientifique }]
-                      : []
-                  }
+                  reponsesValidees={step2ReponsesValidees}
                   reponsesTitre="مرجع الخطوة 1 الرسمي"
                 />
                 <BoutonAideStation
@@ -424,6 +442,12 @@ function SynthesePathB({
 
             {step === 1 ? (
               <>
+                <SanadContextCard
+                  label="السند والتعليمة"
+                  texte={defi.texte.introDebut}
+                  consigne={defi.texte.consigneCourte}
+                  defaultOpen={true}
+                />
                 <EtapeSchemaBilan
                   defi={defi}
                   placements={schemaPlacements}
@@ -586,7 +610,7 @@ function LegacyModuleTexteEtSchema({
       setAideUtilisee(true);
       if (!enRevanche) setRevancheEtat((r) => ajouterALaRevanche(r, defi.id));
       const msg = res.fautesManquees.length > 0
-        ? 'فاتتك قطعة تُنقِص العلامة — أعد قراءة النسخة مقطعًا مقطعًا بعين المصحّح.'
+        ? 'فاتتك قطعة تُنقِص العلامة — أعد قراءة النسخة مقطعًا مقطعًا كمصحّح الباك.'
         : res.fauxPositifs.length > 0
           ? 'اخترتَ مقطعًا سليمًا: لا تخترع خطأً، والورقة فيها أخطاء محدّدة فقط.'
           : `علامتك ${noteChoisie.toFixed(2)} مقابل الرسمية ${res.noteReelle.toFixed(2)} — راجع التفصيل أدناه.`;
@@ -596,7 +620,7 @@ function LegacyModuleTexteEtSchema({
         uniteId: defiUnitId,
         competence: 'documents',
         sourceId: `correcteur:${defi.id}`,
-        titre: `عين المصحّح (${defi.uniteLabel})`,
+        titre: `صحّح ورقة تلميذ (${defi.uniteLabel})`,
         detail: res.explications.join(' '),
       });
       try {
@@ -604,10 +628,10 @@ function LegacyModuleTexteEtSchema({
           id: `station:texte_schema:${defi.id}`,
           source: 'station',
           unitId: defiUnitId,
-          titleAr: `عين المصحّح (${defi.uniteLabel})`,
+          titleAr: `صحّح ورقة تلميذ (${defi.uniteLabel})`,
           mistakeSummaryAr: (res.explications[0] ?? msg).slice(0, 120),
           correctRuleAr: 'عيّن المصحّح يقرأ مقطعًا مقطعًا: خطأ محدّد فقط، بلا اختراع أخطاء.',
-          questionPromptAr: 'كيف يتصرّف عين المصحّح مع مقطع سليم؟',
+          questionPromptAr: 'كيف يتصرّف من يصحّح ورقة تلميذ مع مقطع سليم؟',
           options: ['لا يخترع خطأً غير موجود', 'يضيف خطأً لينقّص العلامة'],
           correctIndex: 0,
         });
@@ -715,7 +739,7 @@ function LegacyModuleTexteEtSchema({
 
   if (termine) {
     return (
-      <FocusShell titre="النصّ العلمي، المخطّط وعين المصحّح" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={onExitCustom ?? onQuitter} testId="module-texte-schema-done">
+      <FocusShell titre="النصّ العلمي، المخطّط وصحّح ورقة تلميذ" progression={{ actuel: 3, total: 3, pct: 100 }} onQuitter={onExitCustom ?? onQuitter} testId="module-texte-schema-done">
         <section className="studio-card studio-enter space-y-4 p-5 text-center">
           <p className="text-sm font-black text-[var(--studio-emerald)]">{aideUtilisee ? 'أُكملت — راجع الأخطاء لتثبيتها' : statut}</p>
           <p className="text-xs font-bold text-[var(--studio-ink-muted)]"><BdiLtr>{pointsSession.toFixed(2)}</BdiLtr> ن</p>
@@ -763,7 +787,7 @@ function LegacyModuleTexteEtSchema({
         : '③ اختر ثم اضغط تحقّق بعد قراءة ورقتك';
 
   return (
-    <FocusShell titre="النصّ العلمي، المخطّط وعين المصحّح" progression={{ actuel: bonusOuvert ? defis.length : index + 1, total: defis.length }} onQuitter={onExitCustom ?? onQuitter} footerAction={intro ? null : footer} testId="module-texte-schema">
+    <FocusShell titre="النصّ العلمي، المخطّط وصحّح ورقة تلميذ" progression={{ actuel: bonusOuvert ? defis.length : index + 1, total: defis.length }} onQuitter={onExitCustom ?? onQuitter} footerAction={intro ? null : footer} testId="module-texte-schema">
       <div className="space-y-3.5 pb-6 pt-1">
         {intro ? (
           <section data-testid="ts-ecran-zero" className="studio-card studio-enter space-y-3 p-5">
@@ -771,7 +795,7 @@ function LegacyModuleTexteEtSchema({
             <ul className="space-y-2 text-sm font-bold leading-relaxed text-[var(--studio-ink)]">
               <li>1) النصّ العلمي (5 ن): مقدّمة تنتهي بسؤال مشكل (؟) ← عرض يوظّف معطيات التمرين ← خاتمة.</li>
               <li>2) المخطّط التحصيلي (2 ن): إطارات نصّية + أسهم سببية + عمودان (شاهد | حالة) + عنوان مؤطّر (بلا رسم تشريحي).</li>
-              <li>3) عين المصحّح: راجع ورقتك بحثًا عن المعلومة العلمية الناقصة أو المشكل المفقود.</li>
+              <li>3) صحّح ورقة تلميذ: تخيّل روحك مصحّح الباك وخرّج الأخطاء والمشكل الناقص.</li>
             </ul>
             <button type="button" onClick={() => { sonClic(); setIntro(false); }} data-testid="ts-ecran-zero-start-btn" className="studio-cta-primary min-h-[48px] w-full justify-center px-4 text-sm">
               <span>فهمت الطريقة — ابدأ</span><span aria-hidden="true">←</span>
@@ -818,7 +842,31 @@ function LegacyModuleTexteEtSchema({
                 <p className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
                   تحدّي <BdiLtr>{`${index + 1} / ${defis.length}`}</BdiLtr> · خذ وقتك في التفكير
                 </p>
-                <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <DossierExerciceDrawer
+                    defaultTab="sanad"
+                    sanadText={defi.requis}
+                    customVisualTitle={isAtrazineSchema ? 'المخطّط المرجعي' : undefined}
+                    customVisualNode={isAtrazineSchema ? <SchemaApercu choix={choix} /> : undefined}
+                    reponsesValidees={
+                      !estCorrecteur
+                        ? defi.etapes
+                            .slice(0, 2)
+                            .map((etape, i) => {
+                              const picked = choix[i];
+                              if (picked === null || picked === undefined) return null;
+                              return {
+                                titre: etape.titre,
+                                texte: etape.choix[picked]?.texte ?? '',
+                              };
+                            })
+                            .filter((x): x is DossierReponseItem => Boolean(x))
+                        : []
+                    }
+                    reponsesTitre="الخطوات التي أنجزتها"
+                  />
+                  <BoutonAideStation onOuvrirGps={onOuvrirGps} onOuvrirCarnet={onOuvrirCarnet} onRappelRegle={() => setIntro(true)} />
+                </div>
               </div>
             </div>
             <span className="inline-flex rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
@@ -1047,7 +1095,7 @@ function CorrecteurDefi({
   const notes = defi.notesProposees ?? [0.5, 1.0, 1.5, 2.0];
   return (
     <section data-testid="ts-correcteur" className="studio-card studio-enter space-y-2.5 p-4">
-      <p className="text-xs font-black text-[var(--studio-emerald)]">① افتح عين المصحّح — المس كلّ مقطع خاطئ أو ناقص</p>
+      <p className="text-xs font-black text-[var(--studio-emerald)]">① صحّح ورقة تلميذ — المس كلّ مقطع خاطئ أو ناقص</p>
       <div className="space-y-1.5" data-testid="ts-segments">
         {segs.map((seg) => {
           const sel = segmentsChoisis.includes(seg.id) && !declareParfaite;

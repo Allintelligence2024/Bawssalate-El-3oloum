@@ -121,43 +121,73 @@ export default function EtapePreuveDoc({
     onChangeReponses(next);
   }
 
+  function handleClearClaim() {
+    if (resultat) return;
+    sonClic();
+    const next: [ReponsePreuveDocInput, ReponsePreuveDocInput, ReponsePreuveDocInput] = [
+      reponses[0],
+      reponses[1],
+      reponses[2],
+    ];
+    next[activeClaim] = null;
+    onChangeReponses(next);
+  }
+
   function renderClauseList(docId: 'docA' | 'docB', clauses: readonly DocClauseSegment[]) {
     return (
-      <div
-        data-testid={docId === 'docA' ? 'preuve-doc-a' : 'preuve-doc-b'}
-        className="space-y-1.5"
-      >
-        {clauses.map((clause) => {
-          const owners: number[] = [];
-          reponses.forEach((rep, ci) => {
-            if (clauseMatchesRep(clause, rep, docId)) owners.push(ci);
-          });
-          const pickedByActive = owners.includes(activeClaim);
-          const pickedByOther = owners.some((ci) => ci !== activeClaim);
-          return (
-            <button
-              key={`${defi.id}-${docId}-c-${clause.index}`}
-              type="button"
-              data-testid={`preuve-${docId}-clause-${clause.index}`}
-              aria-pressed={pickedByActive}
-              onClick={() => handleClauseTap(docId, clause)}
-              className={`font-naskh w-full rounded-lg border px-2.5 py-2 text-right text-[13px] leading-[1.75] transition ${
-                pickedByActive
-                  ? 'border-sky-600 bg-sky-500/18 font-extrabold text-[var(--studio-ink)] ring-1 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-500/22 dark:text-sky-100'
-                  : pickedByOther
-                    ? 'border-sky-500/35 bg-sky-500/8 font-bold text-[var(--studio-ink)]'
-                    : 'border-[var(--studio-border)] bg-[var(--studio-surface)] font-medium text-[var(--studio-ink)] hover:border-sky-500/40'
-              }`}
-            >
-              {owners.length > 0 && (
-                <span className="me-1.5 inline-flex items-center gap-0.5 text-[11px] font-black text-sky-700 dark:text-sky-300">
-                  {owners.map((ci) => CLAIM_NUMS[ci]).join('')}
+      <div className="space-y-1.5">
+        <p className="text-[10.5px] font-extrabold text-[var(--studio-ink-muted)]">
+          اضغط على الجملة الدليل:
+        </p>
+        <div
+          data-testid={docId === 'docA' ? 'preuve-doc-a' : 'preuve-doc-b'}
+          className="space-y-1.5"
+        >
+          {clauses.map((clause) => {
+            const owners: number[] = [];
+            reponses.forEach((rep, ci) => {
+              if (clauseMatchesRep(clause, rep, docId)) owners.push(ci);
+            });
+            const pickedByActive = owners.includes(activeClaim);
+            const pickedByOther = owners.some((ci) => ci !== activeClaim);
+            const isSelected = owners.length > 0;
+            return (
+              <button
+                key={`${defi.id}-${docId}-c-${clause.index}`}
+                type="button"
+                data-testid={`preuve-${docId}-clause-${clause.index}`}
+                aria-pressed={pickedByActive}
+                onClick={() => handleClauseTap(docId, clause)}
+                className={`font-naskh flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-right text-[13px] leading-[1.75] transition active:scale-[0.99] ${
+                  pickedByActive
+                    ? 'border-sky-600 bg-sky-500/18 font-extrabold text-[var(--studio-ink)] ring-1 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-500/22 dark:text-sky-100'
+                    : pickedByOther
+                      ? 'border-sky-500/40 bg-sky-500/10 font-bold text-[var(--studio-ink)]'
+                      : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)]/60 font-medium text-[var(--studio-ink)] hover:border-sky-500/50 hover:bg-sky-500/5'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-black transition ${
+                    isSelected
+                      ? 'border-sky-600 bg-sky-600 text-white dark:border-sky-400 dark:bg-sky-500'
+                      : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)]'
+                  }`}
+                >
+                  {isSelected ? '✓' : '○'}
                 </span>
-              )}
-              <ScientificText text={clause.text} />
-            </button>
-          );
-        })}
+                <span className="min-w-0 flex-1">
+                  {owners.length > 0 && (
+                    <span className="me-1.5 inline-flex items-center gap-0.5 text-[11px] font-black text-sky-700 dark:text-sky-300">
+                      {owners.map((ci) => CLAIM_NUMS[ci]).join('')}
+                    </span>
+                  )}
+                  <ScientificText text={clause.text} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   }
@@ -187,9 +217,9 @@ export default function EtapePreuveDoc({
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-black text-[var(--studio-ink)]" data-testid="preuve-claim-counter">
-              الادّعاء <BdiLtr>{`${activeClaim + 1}`}</BdiLtr> من <BdiLtr>3</BdiLtr>
+              المعلومة <BdiLtr>{`${activeClaim + 1}`}</BdiLtr> من <BdiLtr>3</BdiLtr>
             </p>
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="الادّعاءات الثلاثة">
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="المعلومات الثلاث">
               {([0, 1, 2] as const).map((i) => {
                 const isActive = activeClaim === i;
                 const filled = reponses[i] !== null;
@@ -216,6 +246,17 @@ export default function EtapePreuveDoc({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                data-testid="preuve-next-claim-btn"
+                onClick={() => {
+                  sonClic();
+                  setActiveClaim(((activeClaim + 1) % 3) as 0 | 1 | 2);
+                }}
+                className="min-h-[28px] shrink-0 rounded-full border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-2.5 text-[10.5px] font-black text-[var(--studio-ink)] transition hover:border-sky-500/45"
+              >
+                المعلومة التالية ←
+              </button>
             </div>
           </div>
 
@@ -224,24 +265,35 @@ export default function EtapePreuveDoc({
             <ScientificText text={claim.texteAr} />
           </p>
 
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10.5px] font-bold text-[var(--studio-ink-muted)]">
-              {filledCount === 3
-                ? 'أجبتَ عن الادّعاءات الثلاثة — اضغط «تحقّق».'
-                : 'اضغط الدليل في (أ)/(ب)، أو:'}
-            </p>
+          <p className="text-[10.5px] font-bold leading-relaxed text-[var(--studio-ink-muted)]">
+            {filledCount === 3
+              ? 'ربطتَ الـ 3 معلومات — اضغط «تحقّق».'
+              : 'اضغط على الجملة اللي تثبتها في (أ) ولا (ب) — وإذا ما لقيتهاش، خلّيها فارغة'}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {claimRep !== null && (
+              <button
+                type="button"
+                data-testid="preuve-clear-claim-btn"
+                onClick={handleClearClaim}
+                className="min-h-[32px] shrink-0 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-extrabold text-rose-700 transition hover:bg-rose-500/15 dark:border-rose-400/35 dark:text-rose-200"
+              >
+                × إلغاء
+              </button>
+            )}
             <button
               type="button"
               data-testid="preuve-unproven-btn"
               aria-pressed={isUnprovenPicked}
               onClick={handleUnproven}
-              className={`min-h-[34px] shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold transition ${
+              className={`min-h-[32px] shrink-0 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold transition ${
                 isUnprovenPicked
                   ? 'border-sky-600 bg-sky-500/18 text-[var(--studio-ink)] ring-1 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-500/22 dark:text-sky-100'
-                  : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink)]'
+                  : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]'
               }`}
             >
-              🚫 غير مُثبَت
+              ما ذكرتهاش الوثيقتين
             </button>
           </div>
         </section>

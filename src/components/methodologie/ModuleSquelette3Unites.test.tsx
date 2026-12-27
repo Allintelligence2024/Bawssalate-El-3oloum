@@ -147,4 +147,37 @@ describe('Station 02 barres — instruction, en-tête, valeurs centrées', () =>
     expect(exited).toBe(false);
     expect(document.querySelector('[data-testid="module-squelette-done"]')).not.toBeNull();
   });
+
+  it('B2 : squelette-phrase-live est rendu dans focus-shell-footer juste au-dessus de squelette-validate-btn (disabled jusqu’au choix ③)', () => {
+    const defi = GRAPH_DEFIS[0];
+    zone = document.createElement('div');
+    document.body.append(zone);
+    root = createRoot(zone);
+    act(() => {
+      root!.render(createElement(ModuleSquelette3Unites, { onQuitter: () => {}, customDefis: [defi] }));
+    });
+
+    const footer = document.querySelector('[data-testid="focus-shell-footer"]');
+    expect(footer).not.toBeNull();
+    const live = footer!.querySelector('[data-testid="squelette-phrase-live"]');
+    const btn = footer!.querySelector('[data-testid="squelette-validate-btn"]') as HTMLButtonElement | null;
+    expect(live).not.toBeNull();
+    expect(btn).not.toBeNull();
+    // phrase-live doit précéder validate-btn dans le DOM du footer
+    expect(live!.compareDocumentPosition(btn!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(btn!.disabled).toBe(true);
+
+    // Choix ① puis ② : toujours disabled
+    click(`[data-testid="squelette-domaine-${defi.domaines[0].id}"]`);
+    expect((document.querySelector('[data-testid="squelette-validate-btn"]') as HTMLButtonElement).disabled).toBe(true);
+    click('[data-testid="squelette-tendance-baisse"]');
+    click('[data-testid="squelette-valeur-depart-0"]');
+    click('[data-testid="squelette-valeur-arrivee-2"]');
+    click('[data-testid="squelette-unite-0"]');
+    expect((document.querySelector('[data-testid="squelette-validate-btn"]') as HTMLButtonElement).disabled).toBe(true);
+
+    // Choix ③ : débloqué !
+    click('[data-testid="squelette-conclusion-0"]');
+    expect((document.querySelector('[data-testid="squelette-validate-btn"]') as HTMLButtonElement).disabled).toBe(false);
+  });
 });

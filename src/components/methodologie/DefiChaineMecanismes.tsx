@@ -1,10 +1,10 @@
 import { Fragment, useMemo, useState } from 'react';
-import { useOverlayBackGuard } from '../../hooks/useOverlayBackGuard';
-import { ArrowDown, ArrowUp, CheckCircle2, AlertCircle, RotateCcw, X } from 'lucide-react';
+import { CheckCircle2, AlertCircle, RotateCcw, X } from 'lucide-react';
 import { CHAINES_MECANISMES, type ChaineMecanismeDefi } from '../../data/methodologie/chainesMecanismes';
 import { UNITE_PAR_ID } from '../../data/programme';
 import { recordMistake, saveLastResumeState } from '../../utils/errorSrs';
 import { tapLight, tapSuccess, tapWarning } from '../../utils/haptics';
+import FocusShell from '../FocusShell';
 
 interface Props {
   uniteInitiale?: string;
@@ -90,7 +90,6 @@ function pickChain(unitId?: string, learnedUnitIds?: string[]): ChaineMecanismeD
 }
 
 export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, learnedUnitIds, onTerminer, onFermer }: Props) {
-  useOverlayBackGuard(true, onFermer);
   const [chain, setChain] = useState<ChaineMecanismeDefi>(() => {
     const byId = chainIdInitiale ? CHAINES_MECANISMES.find((c) => c.id === chainIdInitiale) : undefined;
     return byId ?? pickChain(uniteInitiale, learnedUnitIds);
@@ -98,7 +97,6 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, l
   const [intrusPick, setIntrusPick] = useState<string | null>(null);
   const [order, setOrder] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
-  const [essais, setEssais] = useState(0);
 
   const shuffled = useMemo(() => shuffleChainCards(chain), [chain]);
 
@@ -107,7 +105,6 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, l
     setIntrusPick(null);
     setOrder([]);
     setChecked(false);
-    setEssais(0);
   }
 
   function reessayer() {
@@ -117,17 +114,28 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, l
     setOrder([]);
   }
 
-  // Ensure order/intrus are clean if chain identity changes (useMemo shuffle is per chain)
-  // when chain changes, we reset via resetFor.
+  function changerIntrus() {
+    if (checked) return;
+    tapLight();
+    setIntrusPick(null);
+    setOrder([]);
+  }
 
   const correctOrder = chain.steps.map((s) => s.id);
+  const itemById = useMemo(() => {
+    const map = new Map<string, { id: string; text: string }>();
+    for (const it of shuffled) map.set(it.id, it);
+    return map;
+  }, [shuffled]);
+  const intrusItem = intrusPick ? itemById.get(intrusPick) ?? null : null;
   const remaining = shuffled.filter((it) => it.id !== intrusPick && !order.includes(it.id));
+  const phase: 1 | 2 = intrusPick === null ? 1 : 2;
 
   function pickIntrus(id: string) {
     if (checked) return;
     tapLight();
-    setIntrusPick((prev) => (prev === id ? null : id));
-    setOrder((o) => o.filter((x) => x !== id));
+    setIntrusPick(id);
+    setOrder([]);
   }
   function addStep(id: string) {
     if (checked || id === intrusPick || order.includes(id)) return;
@@ -139,16 +147,6 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, l
     tapLight();
     setOrder((o) => o.filter((x) => x !== id));
   }
-  function move(id: string, dir: -1 | 1) {
-    if (checked) return;
-    const idx = order.indexOf(id);
-    const next = idx + dir;
-    if (idx < 0 || next < 0 || next >= order.length) return;
-    tapLight();
-    const copy = order.slice();
-    [copy[idx], copy[next]] = [copy[next], copy[idx]];
-    setOrder(copy);
-  }
 
   const intrusOk = intrusPick === chain.intrus.id;
   const orderOk = order.length === correctOrder.length && order.every((id, i) => id === correctOrder[i]);
@@ -158,7 +156,6 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, l
   function validate() {
     if (!canCheck || checked) return;
     setChecked(true);
-    setEssais((n) => n + 1);
     try {
       saveLastResumeState({ kind: 'chaine', label: `آلية · ${chain.unitLabel}`, unitId: chain.unitId, chainId: chain.id });
       if (!(intrusOk && orderOk)) {
@@ -195,110 +192,243 @@ export default function DefiChaineMecanismes({ uniteInitiale, chainIdInitiale, l
 
   const unitTitle = UNITE_PAR_ID[chain.unitId]?.titre ?? chain.unitId;
 
+  const footer = !checked ? (
+    <button
+      type="button"
+      data-testid="chaine-validate-btn"
+      disabled={!canCheck}
+      onClick={validate}
+      className="studio-cta-primary w-full px-4 text-sm disabled:cursor-not-allowed disabled:opacity-45"
+    >
+      <span>تحقّق من الترتيب ←</span>
+    </button>
+  ) : (
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        data-testid="chaine-next-btn"
+        onClick={nextChain}
+        className="studio-cta-primary w-full px-4 text-sm inline-flex items-center justify-center gap-2"
+      >
+        <RotateCcw className="h-4 w-4" />
+        <span>آلية أخرى ←</span>
+      </button>
+      <button
+        type="button"
+        data-testid="chaine-close-btn"
+        onClick={onFermer}
+        className="block w-full py-1 text-center text-xs font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]"
+      >
+        إغلاق
+      </button>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-5" dir="rtl">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-extrabold tracking-[0.16em] text-[var(--studio-ink-muted)]">C2 · فهم آلية / وثيقة</p>
-          <h2 className="mt-1 font-naskh text-xl font-black text-[var(--studio-ink)]">رتّب الآلية</h2>
-          <p className="mt-0.5 text-[12px] text-[var(--studio-ink-muted)]">{chain.unitLabel} — {unitTitle}</p>
+    <FocusShell
+      titre="رتّب الآلية"
+      progression={{ actuel: phase, total: 2 }}
+      onQuitter={onFermer}
+      testId="defi-chaine-mecanismes"
+      maxWidthClass="max-w-2xl"
+      footerAction={footer}
+    >
+      <div className="space-y-3.5 pb-6 pt-1" dir="rtl">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex rounded-full bg-sky-500/10 px-2.5 py-1 text-[11px] font-black text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300">
+            {chain.unitLabel} — {unitTitle}
+          </span>
+          <span className="text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
+            {phase === 1 ? 'الخطوة 1 من 2' : 'الخطوة 2 من 2'}
+          </span>
         </div>
-        <button type="button" onClick={onFermer} className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)]" aria-label="إغلاق">
-          <X className="h-5 w-5" />
-        </button>
-      </div>
 
-      <div className="studio-card space-y-4 p-4 sm:p-5">
-        <div className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 p-4">
+        <div className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/70 p-3.5">
           <p className="text-sm font-black leading-relaxed text-[var(--studio-ink)]">{chain.question}</p>
-          <p className="mt-2 text-[11px] text-[var(--studio-ink-muted)]">اختر العنصر الدخيل (1)، ثم رتّب الخطوات الأربع بالترتيب الصحيح.</p>
         </div>
 
-        <div className="space-y-2">
-          {shuffled.map((it) => {
-            const isIntrus = intrusPick === it.id;
-            const inOrder = order.includes(it.id);
-            const pos = order.indexOf(it.id);
-            const isActualIntrus = it.id === chain.intrus.id;
-            let border = 'border-[var(--studio-border)] bg-[var(--studio-surface)]';
-            if (!checked && (isIntrus || inOrder)) border = 'border-[var(--studio-ink)]/45 bg-[var(--studio-surface-muted)]';
-            if (checked && isActualIntrus) border = 'border-rose-400/60 bg-rose-500/10';
-            if (checked && !isActualIntrus && inOrder) border = pos === correctOrder.indexOf(it.id) ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-400/60 bg-amber-500/5';
-            return (
-              <div key={it.id} className={`rounded-xl border px-3 py-2 ${border}`}>
-                <div className="flex items-start gap-2">
-                  <div className="flex shrink-0 flex-col gap-1">
-                    <button type="button" disabled={checked} onClick={() => pickIntrus(it.id)} className={`min-h-[32px] rounded-lg px-2 text-[10px] font-black ${isIntrus ? 'bg-[var(--studio-ink)] text-white' : 'bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]'}`}>دخيل</button>
-                    {!isIntrus && !inOrder && (
-                      <button type="button" disabled={checked} onClick={() => addStep(it.id)} className="min-h-[32px] rounded-lg bg-[var(--studio-surface-muted)] px-2 text-[10px] font-black text-[var(--studio-ink-muted)]">رتّب</button>
-                    )}
-                    {inOrder && !checked && (
-                      <div className="flex gap-1">
-                        <button type="button" onClick={() => move(it.id, -1)} className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]"><ArrowUp className="h-3.5 w-3.5" /></button>
-                        <button type="button" onClick={() => move(it.id, 1)} className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]"><ArrowDown className="h-3.5 w-3.5" /></button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    {inOrder && <span className="mb-1 inline-flex rounded-md bg-[var(--studio-ink)] px-1.5 py-0.5 text-[10px] font-black text-white">#{pos + 1}</span>}
-                    <p className="text-[12px] leading-relaxed text-[var(--studio-ink)]"><ScientificText text={it.text} /></p>
-                    {inOrder && !checked && (
-                      <button type="button" onClick={() => removeStep(it.id)} className="mt-1 text-[10px] font-bold text-[var(--studio-ink-muted)] underline">إزالة من الترتيب</button>
-                    )}
-                  </div>
+        {!checked && phase === 1 && (
+          <section className="space-y-2.5" data-testid="chaine-step-1">
+            <div className="space-y-1 px-0.5">
+              <p className="text-xs font-black text-[var(--studio-ink)]">
+                الخطوة 1 من 2: نحّي الجملة الغالطة (الدخيلة) هي اللّولة
+              </p>
+              <p className="text-[11.5px] font-bold text-[var(--studio-ink-muted)]">
+                اضغط مباشرةً على الجملة اللي ما عندهاش علاقة بالآلية باش نبعّدوها.
+              </p>
+            </div>
+            <div className="space-y-2">
+              {shuffled.map((it) => (
+                <button
+                  key={it.id}
+                  type="button"
+                  data-testid={`chaine-card-${it.id}`}
+                  onClick={() => pickIntrus(it.id)}
+                  className="flex min-h-[52px] w-full items-start gap-2.5 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-3.5 py-3 text-right text-[12.5px] font-bold leading-relaxed text-[var(--studio-ink)] transition hover:border-sky-500/50 active:scale-[0.99]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--studio-border-strong)] text-[10px] font-black text-[var(--studio-ink-muted)]"
+                  >
+                    ○
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <ScientificText text={it.text} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {!checked && phase === 2 && (
+          <section className="space-y-3" data-testid="chaine-step-2">
+            {intrusItem && (
+              <div
+                data-testid="chaine-intrus-banner"
+                className="flex items-start justify-between gap-2 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2.5"
+              >
+                <p className="min-w-0 flex-1 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]">
+                  <span className="font-black text-sky-700 dark:text-sky-300">الدخيلة اللي نحّيتها: </span>
+                  <ScientificText text={intrusItem.text} />
+                </p>
+                <button
+                  type="button"
+                  data-testid="chaine-change-intrus-btn"
+                  onClick={changerIntrus}
+                  className="shrink-0 rounded-lg border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-2.5 py-1 text-[11px] font-black text-[var(--studio-ink)]"
+                >
+                  تغيير
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-1 px-0.5">
+              <p className="text-xs font-black text-[var(--studio-ink)]">
+                الخطوة 2 من 2: بعدها رتّب الـ 4 خطوات الصحاح من 1 حتى 4
+              </p>
+              <p className="text-[11.5px] font-bold text-[var(--studio-ink-muted)]">
+                اضغط عليهم بالترتيب من اللّولة للأخيرة (تقدر تنحّي أي خطوة بضغطة وحدة).
+              </p>
+            </div>
+
+            {/* ترتيبك الحالي */}
+            <div className="space-y-1.5 rounded-2xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)]/60 p-3" data-testid="chaine-current-order">
+              <p className="text-[11px] font-black text-[var(--studio-ink-muted)]">
+                ترتيبك الحالي ({order.length} / {correctOrder.length})
+              </p>
+              {order.length === 0 ? (
+                <p className="py-1 text-[11.5px] font-bold text-[var(--studio-ink-muted)]">
+                  اضغط على أول خطوة من القائمة تحت.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {order.map((id, idx) => {
+                    const it = itemById.get(id);
+                    if (!it) return null;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`chaine-placed-${id}`}
+                        onClick={() => removeStep(id)}
+                        className="flex min-h-[46px] w-full items-start gap-2.5 rounded-xl border border-sky-600/50 bg-sky-500/12 px-3 py-2.5 text-right text-[12px] font-extrabold leading-relaxed text-[var(--studio-ink)] transition active:scale-[0.99] dark:border-sky-400/50 dark:bg-sky-500/18"
+                      >
+                        <span className="mt-0.5 inline-flex h-5 min-w-[24px] shrink-0 items-center justify-center rounded-md bg-sky-600 px-1 text-[10px] font-black text-white dark:bg-sky-500">
+                          #{idx + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <ScientificText text={it.text} />
+                        </span>
+                        <span
+                          aria-label="إزالة"
+                          className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--studio-surface)] text-[var(--studio-ink-muted)]"
+                        >
+                          <X className="h-3 w-3" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* الخطوات المتبقّية */}
+            {remaining.length > 0 && (
+              <div className="space-y-1.5" data-testid="chaine-remaining">
+                <p className="text-[11px] font-black text-[var(--studio-ink-muted)]">
+                  الخطوات المتبقّية
+                </p>
+                <div className="space-y-1.5">
+                  {remaining.map((it) => (
+                    <button
+                      key={it.id}
+                      type="button"
+                      data-testid={`chaine-remaining-${it.id}`}
+                      onClick={() => addStep(it.id)}
+                      className="flex min-h-[48px] w-full items-start gap-2.5 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-3 py-2.5 text-right text-[12px] font-bold leading-relaxed text-[var(--studio-ink)] transition hover:border-sky-500/50 active:scale-[0.99]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--studio-border-strong)] text-[10px] font-black text-[var(--studio-ink-muted)]"
+                      >
+                        +
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <ScientificText text={it.text} />
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
-            );
-          })}
-        </div>
-
-        {!checked && (
-          <button type="button" disabled={!canCheck} onClick={validate} className={`min-h-[48px] w-full rounded-xl px-4 py-3 text-sm font-black ${canCheck ? 'bg-[var(--studio-ink)] text-white dark:bg-emerald-600' : 'bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)]'}`}>
-            تحقّق من الترتيب ←
-          </button>
+            )}
+          </section>
         )}
 
         {checked && (
-          <div className={`rounded-2xl border p-4 ${allOk ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-amber-500/35 bg-amber-500/10'}`}>
+          <div
+            data-testid="chaine-verdict"
+            className={`rounded-2xl border p-4 ${allOk ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-amber-500/35 bg-amber-500/10'}`}
+          >
             <div className="flex items-center gap-2">
               {allOk ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertCircle className="h-4 w-4 text-amber-600" />}
-              <p className="text-sm font-black text-[var(--studio-ink)]">{allOk ? 'صحيح — آلية منطقية.' : 'تصحيح صادق:'}</p>
+              <p className="text-sm font-black text-[var(--studio-ink)]">
+                {allOk ? 'صحيح — آلية منطقية.' : 'تصحيح هادئ:'}
+              </p>
             </div>
-            <div className="mt-2 space-y-1 text-[12px] leading-relaxed text-[var(--studio-ink)]">
-              <p><span className="font-bold">الدخيل: </span>{intrusOk ? 'صحيح ✓' : 'خطأ'} — <ScientificText text={chain.explicationIntrus} /></p>
-              <p><span className="font-bold">الترتيب: </span>{orderOk ? 'صحيح ✓' : 'إعادة ترتيب مطلوبة'}</p>
+            <div className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-[var(--studio-ink)]">
+              <p>
+                <span className="font-bold">الدخيل: </span>
+                {intrusOk ? 'صحيح ✓' : 'خطأ'} — <ScientificText text={chain.explicationIntrus} />
+              </p>
+              <p>
+                <span className="font-bold">الترتيب: </span>
+                {orderOk ? 'صحيح ✓' : 'هذا هو الترتيب الصحيح:'}
+              </p>
               {!orderOk && (
                 <ol className="mt-1 list-decimal space-y-1 pr-5">
-                  {chain.steps.map((s) => <li key={s.id}><ScientificText text={s.text} /></li>)}
+                  {chain.steps.map((s) => (
+                    <li key={s.id}><ScientificText text={s.text} /></li>
+                  ))}
                 </ol>
               )}
-              <p className="mt-2 rounded-lg bg-white/50 px-2 py-1.5 font-bold dark:bg-black/10">فكرة الباك: <ScientificText text={chain.bacIdea} /></p>
+              <p className="mt-2 rounded-lg bg-white/50 px-2.5 py-2 font-bold dark:bg-black/10">
+                فكرة الباك: <ScientificText text={chain.bacIdea} />
+              </p>
             </div>
-            {!allOk ? (
-              <div className="mt-3 space-y-2">
-                <button type="button" onClick={reessayer} className="min-h-[48px] w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-black text-white">
-                  🔥 أعد الترتيب
-                </button>
-                {essais >= 1 && (
-                  <div className="flex gap-2">
-                    <button type="button" onClick={nextChain} className="min-h-[40px] flex-1 rounded-xl border border-[var(--studio-border)] px-3 py-2 text-xs font-bold text-[var(--studio-ink-muted)]">
-                      تخطّي / آلية أخرى
-                    </button>
-                    <button type="button" onClick={onFermer} className="min-h-[40px] rounded-xl border border-[var(--studio-border)] px-3 py-2 text-xs font-bold text-[var(--studio-ink-muted)]">إغلاق</button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={nextChain} className="min-h-[44px] flex-1 rounded-xl bg-[var(--studio-ink)] px-4 py-2 text-sm font-black text-white dark:bg-emerald-600 inline-flex items-center justify-center gap-2">
-                  <RotateCcw className="h-4 w-4" /> آلية أخرى
-                </button>
-                <button type="button" onClick={onFermer} className="min-h-[44px] rounded-xl border border-[var(--studio-border)] px-4 py-2 text-sm font-bold text-[var(--studio-ink)]">إغلاق</button>
-              </div>
+            {!allOk && (
+              <button
+                type="button"
+                data-testid="chaine-optional-retry-btn"
+                onClick={reessayer}
+                className="studio-btn-quiet mt-3 min-h-[42px] w-full px-4 text-xs font-extrabold"
+              >
+                أعد المحاولة (اختياري)
+              </button>
             )}
           </div>
         )}
       </div>
-    </div>
+    </FocusShell>
   );
 }

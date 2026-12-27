@@ -28,15 +28,15 @@ export default function EtapeTriAnalyse({ defi, cartes, reponses, resultat, onRe
         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-1 text-[11.5px] font-black text-[var(--studio-ink-muted)] transition active:scale-[0.98]"
       >
         <span aria-hidden="true">💡</span>
-        <span>من أين أبدأ؟</span>
+        <span>منين نبدا؟</span>
       </button>
       {aide && (
         <p className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11px] font-bold leading-relaxed text-[var(--studio-ink)]">
-          تذكّر: التحليل يصف الأرقام والوحدة ثمّ يستنتج، ويمنع التفسير بـ«لأنّ/آلية» أو تكرار الأرقام.
+          اقرا الوثيقة بعينيك برك: الأرقام والوحدة والاستنتاج مقبولين، أمّا «لأنّ/آلية» ولا تكرار الأرقام ممنوع في التحليل.
         </p>
       )}
 
-      <p className="text-xs font-black text-[var(--studio-ink)]">① صَفِّ الورقة: ميّز ما يُكتب في التحليل ممّا يُرفَض.</p>
+      <p className="text-xs font-black text-[var(--studio-ink)]">① فرّق بين واش يتكتب في التحليل وواش ممنوع.</p>
 
       <div className="space-y-2.5" data-testid="squelette-tri-cards">
         {cartes.map((carte, idx) => {

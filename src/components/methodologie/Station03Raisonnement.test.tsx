@@ -308,4 +308,100 @@ describe('Station 03 — Path B (1 histoire · 2 étapes · clauses cliquables 1
     act(() => { anyLowerNote.click(); });
     expect(document.querySelector('[data-testid="stylo-corr-perfect-btn"]')?.getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('B1 : désélection 1-tap (× إلغاء) et déblocage تحقّق dès 1 info liée (vide = ما ذكرتهاش الوثيقتين)', () => {
+    monter(
+      createElement(ModuleStyloRouge, {
+        onQuitter: () => {},
+        learnedUnitIds: ['u1'],
+        step2ModeOverride: 'm2',
+      }),
+    );
+
+    click('[data-testid="stylo-ecran-zero-start-btn"]');
+    const pd = DEFIS_PREUVE_DOC.find((d) => d.unitId === 'u1')!;
+    const unprovenIdx = pd.affirmations.findIndex((a) => a.sourceAttendue === 'unproven');
+    const provenIdx = pd.affirmations.findIndex((a) => a.sourceAttendue !== 'unproven');
+    expect(provenIdx).toBeGreaterThanOrEqual(0);
+
+    // Au départ : 0 liée -> تحقّق désactivé
+    const getValidateBtn = () => document.querySelector('[data-testid="stylo-validate-fix-btn"]') as HTMLButtonElement;
+    expect(getValidateBtn().disabled).toBe(true);
+    expect(document.querySelector('[data-testid="preuve-clear-claim-btn"]')).toBeNull();
+
+    // Lier une info puis la désélectionner avec × إلغاء
+    click(`[data-testid="preuve-tab-${provenIdx}"]`);
+    const affP = pd.affirmations[provenIdx];
+    const clausesP = splitDocIntoClauses(affP.sourceAttendue === 'docA' ? pd.docA : pd.docB);
+    const targetP = clausesP.find((c) => affP.acceptedWordIndexes!.some((wi) => wi >= c.start && wi <= c.end))!;
+    click(`[data-testid="preuve-${affP.sourceAttendue}-clause-${targetP.index}"]`);
+    expect(getValidateBtn().disabled).toBe(false);
+    expect(document.querySelector('[data-testid="preuve-partial-reminder"]')?.textContent).toContain('ربطتَ 1 من 3');
+    expect(document.querySelector('[data-testid="preuve-clear-claim-btn"]')?.textContent).toContain('× إلغاء');
+
+    click('[data-testid="preuve-clear-claim-btn"]');
+    expect(document.querySelector('[data-testid="preuve-clear-claim-btn"]')).toBeNull();
+    expect(getValidateBtn().disabled).toBe(true);
+
+    // Re-lier uniquement cette info prouvée et laisser les 2 autres vides -> valider directement
+    click(`[data-testid="preuve-${affP.sourceAttendue}-clause-${targetP.index}"]`);
+    click('[data-testid="stylo-validate-fix-btn"]');
+
+    const verdict = document.querySelector('[data-testid="preuve-verdict"]')?.textContent ?? '';
+    const expectedScore = pd.affirmations.reduce((sum, aff, idx) => {
+      if (idx === provenIdx) return sum + 0.5;
+      return aff.sourceAttendue === 'unproven' ? sum + 0.5 : sum;
+    }, 0);
+    expect(verdict).toContain(`${expectedScore.toFixed(2)} / 1.50`);
+    if (unprovenIdx >= 0) {
+      expect(verdict).toContain('+0.50');
+    }
+    expect(verdict).toContain('0.00');
+  });
+
+  it('Lot C : Step 2 M2 affiche visuelA dans ① et visuelB dans ② (et M3 affiche 2 visuels quand docsOuverts)', () => {
+    // M2
+    monter(
+      createElement(ModuleStyloRouge, {
+        onQuitter: () => {},
+        learnedUnitIds: ['u1'],
+        step2ModeOverride: 'm2',
+        skipIntro: true,
+      }),
+    );
+    // Passer Step 1 -> Step 2 (M2)
+    click('[data-testid="preuve-unproven-btn"]');
+    click('[data-testid="stylo-validate-fix-btn"]');
+    click('[data-testid="stylo-next-copy-btn"]');
+
+    expect(document.querySelector('[data-testid="stylo-etape1"]')).toBeTruthy();
+    expect(document.querySelectorAll('[data-testid="stylo-etape1"] [data-testid="document-svt-visuel"]').length).toBeGreaterThanOrEqual(1);
+
+    // Choisir étape 1 -> ouvre étape 2 avec visuelB
+    click('[data-testid="stylo-choix-0-0"]');
+    expect(document.querySelector('[data-testid="stylo-etape2"]')).toBeTruthy();
+    expect(document.querySelectorAll('[data-testid="stylo-etape2"] [data-testid="document-svt-visuel"]').length).toBeGreaterThanOrEqual(1);
+
+    act(() => {
+      root!.unmount();
+    });
+    zone?.remove();
+    localStorage.clear();
+
+    // M3
+    monter(
+      createElement(ModuleStyloRouge, {
+        onQuitter: () => {},
+        learnedUnitIds: ['u1'],
+        step2ModeOverride: 'm3',
+        skipIntro: true,
+      }),
+    );
+    click('[data-testid="preuve-unproven-btn"]');
+    click('[data-testid="stylo-validate-fix-btn"]');
+    click('[data-testid="stylo-next-copy-btn"]');
+
+    expect(document.querySelector('[data-testid="correcteur-raisonnement-stage"]')).toBeTruthy();
+    expect(document.querySelectorAll('[data-testid="correcteur-raisonnement-stage"] [data-testid="document-svt-visuel"]').length).toBe(2);
+  });
 });

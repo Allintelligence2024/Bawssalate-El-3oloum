@@ -145,6 +145,7 @@ export interface DefiPreuveDoc {
   id: string;
   unitId: string; // 'u1'..'u11'
   uniteLabel: string;
+  sanad?: string;
   probleme: string;
   docA: string; // 18–35 mots naturels
   docB: string; // 18–35 mots naturels
@@ -170,6 +171,7 @@ export interface DefiPreuveDocDraft {
   id: string;
   unitId: string;
   uniteLabel: string;
+  sanad?: string;
   probleme: string;
   docA: string;
   docB: string;
@@ -331,6 +333,7 @@ export function buildDefiPreuveDoc(draft: DefiPreuveDocDraft): DefiPreuveDoc {
     id: draft.id,
     unitId: draft.unitId,
     uniteLabel: draft.uniteLabel,
+    sanad: draft.sanad,
     probleme: draft.probleme,
     docA: draft.docA,
     docB: draft.docB,

@@ -186,4 +186,63 @@ describe('Station 04 — ModuleTexteEtSchema (Path B 5.00 / 5.00)', () => {
     expect(document.querySelector('[data-testid="ts-bonus-card"]')).toBeNull();
     expect(document.querySelector('[data-testid="module-texte-schema-done"]')).not.toBeNull();
   });
+
+  it('Lot C : Step 1 affiche السند والتعليمة au-dessus du schéma, Step 2 remplit إجاباتي avec titre + 4 notions, Banque affiche dossier-exercice-btn', () => {
+    monter(
+      createElement(ModuleTexteEtSchema, {
+        onQuitter: () => {},
+        learnedUnitIds: ['u6'],
+        skipIntro: true,
+      }),
+    );
+
+    const sanadCard = document.querySelector('[data-testid="station-sanad-card"]');
+    const schemaStage = document.querySelector('[data-testid="schema-bilan-stage"]');
+    expect(sanadCard).toBeTruthy();
+    expect(schemaStage).toBeTruthy();
+    expect(Boolean(sanadCard!.compareDocumentPosition(schemaStage!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    // Remplir Step 1 et passer à Step 2
+    const defi = DEFIS_SYNTHESE.find((d) => d.unitId === 'u6')!;
+    const exact = {} as Record<SchemaSlotId, string>;
+    for (const br of defi.schema.branches) {
+      for (const n of br.noeuds) {
+        if (n.kind === 'slot') exact[n.slotId] = n.expectedChipId;
+      }
+    }
+    click(`[data-testid="schema-chip-${exact.s1}"]`);
+    click(`[data-testid="schema-chip-${exact.s2}"]`);
+    click(`[data-testid="schema-chip-${exact.s3}"]`);
+    click(`[data-testid="schema-chip-${exact.s4}"]`);
+    const td = construireDefiTitreSchema(defi);
+    click(`[data-testid="titre-chip-${td.expectedChipIds.t1}"]`);
+    click(`[data-testid="titre-chip-${td.expectedChipIds.t2}"]`);
+    click(`[data-testid="titre-chip-${td.expectedChipIds.t3}"]`);
+    click('[data-testid="synthese-validate-btn"]');
+    click('[data-testid="synthese-next-btn"]');
+
+    // Ouvrir le tiroir et aller sur إجاباتي
+    click('[data-testid="dossier-exercice-btn"]');
+    click('[data-testid="dossier-tab-answers"]');
+    const answersText = document.querySelector('[data-testid="dossier-panel-answers"]')?.textContent ?? '';
+    expect(answersText).toContain(defi.schema.titreScientifique);
+    for (const sid of ['s1', 's2', 's3', 's4'] as SchemaSlotId[]) {
+      const expectedLabel = defi.schema.banqueEtiquettes.find((c) => c.id === exact[sid])?.texteAr ?? '';
+      expect(answersText).toContain(expectedLabel);
+    }
+
+    act(() => {
+      root!.unmount();
+    });
+    zone?.remove();
+
+    // Banque : dossier-exercice-btn présent
+    monter(
+      createElement(ModuleTexteEtSchema, {
+        onQuitter: () => {},
+        customDefis: [DEFIS_TEXTE_SCHEMA_V2[0]],
+      }),
+    );
+    expect(document.querySelector('[data-testid="dossier-exercice-btn"]')).toBeTruthy();
+  });
 });

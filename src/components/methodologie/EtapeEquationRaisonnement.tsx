@@ -54,6 +54,8 @@ export function DocConditionsCard({ label, text, testId }: DocConditionsCardProp
 
 export interface EtapeEquationRaisonnementProps {
   eq: EquationRaisonnement & { visuel?: DocumentSvtSpec };
+  visuelA?: DocumentSvtSpec;
+  visuelB?: DocumentSvtSpec;
   picks: readonly (number | null)[];
   ouverte: 1 | 2 | 3;
   onChangeOuverte: (step: 1 | 2 | 3) => void;
@@ -66,6 +68,8 @@ export interface EtapeEquationRaisonnementProps {
 
 export default function EtapeEquationRaisonnement({
   eq,
+  visuelA,
+  visuelB,
   picks,
   ouverte,
   onChangeOuverte,
@@ -76,7 +80,10 @@ export default function EtapeEquationRaisonnement({
   onRetry,
 }: EtapeEquationRaisonnementProps) {
   const [aideOuverte, setAideOuverte] = useState(false);
-  const enqueteVisuel = eq.visuel ?? ENQUETE_DEFIS.find((d) => d.id === eq.id)?.visuel;
+  const resolvedVisuelA =
+    visuelA ??
+    eq.visuel ??
+    ENQUETE_DEFIS.find((d) => d.id === eq.id || d.id === (eq as { sourceDefiId?: string }).sourceDefiId)?.visuel;
 
   const resume = (i: number) => {
     const idx = picks[i];
@@ -98,10 +105,7 @@ export default function EtapeEquationRaisonnement({
         </p>
       </div>
 
-      {/* الوثيقة العلمية البصرية للـ ENQUETE_DEFIS (حيث تتوفّر) */}
-      {enqueteVisuel && <DocumentSvtVisuel spec={enqueteVisuel} />}
-
-      {/* من أين أبدأ؟ */}
+      {/* منين نبدا؟ */}
       <div className="space-y-1.5">
         <button
           type="button"
@@ -114,11 +118,11 @@ export default function EtapeEquationRaisonnement({
           className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-1 text-[11.5px] font-black text-[var(--studio-ink-muted)]"
         >
           <span aria-hidden="true">💡</span>
-          <span>من أين أبدأ؟</span>
+          <span>منين نبدا؟</span>
         </button>
         {aideOuverte && (
           <p className="rounded-xl border border-sky-500/30 bg-sky-500/8 px-3 py-2 text-[11px] font-bold leading-relaxed text-[var(--studio-ink)]">
-            استغلّ الشكل (أ) وحده دون قفز إلى (ب)، ثمّ استخرج الآلية من (ب)، ثمّ اربطهما للإجابة عن المشكل.
+            استغلّ الشكل (أ) وحدو بلا ما تقفز لـ(ب)، بعدها خرّج الآلية من (ب)، وفي الأخير اربط بيناتهم باش تجاوب على المشكل.
           </p>
         )}
       </div>
@@ -147,6 +151,7 @@ export default function EtapeEquationRaisonnement({
         </div>
       ) : (
         <section data-testid="stylo-etape1" className="studio-card studio-enter space-y-2 p-3.5">
+          {resolvedVisuelA && <DocumentSvtVisuel spec={resolvedVisuelA} />}
           <DocConditionsCard label="الشكل (أ)" text={eq.docA} testId="stylo-doc-a" />
           <p className="text-xs font-extrabold text-[var(--studio-ink)]">{eq.etapes[0].question}</p>
           <div className="space-y-1.5" role="radiogroup" aria-label={eq.etapes[0].titre}>
@@ -203,6 +208,7 @@ export default function EtapeEquationRaisonnement({
           </div>
         ) : (
           <section data-testid="stylo-etape2" className="studio-card studio-enter space-y-2 p-3.5">
+            {visuelB && <DocumentSvtVisuel spec={visuelB} />}
             <DocConditionsCard label="الشكل (ب)" text={eq.docB} testId="stylo-doc-b" />
             <p className="text-xs font-extrabold text-[var(--studio-ink)]">{eq.etapes[1].question}</p>
             <div className="space-y-1.5" role="radiogroup" aria-label={eq.etapes[1].titre}>

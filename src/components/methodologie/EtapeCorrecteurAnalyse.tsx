@@ -37,15 +37,18 @@ export default function EtapeCorrecteurAnalyse({
         className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-1 text-[11.5px] font-black text-[var(--studio-ink-muted)] transition active:scale-[0.98]"
       >
         <span aria-hidden="true">💡</span>
-        <span>من أين أبدأ؟</span>
+        <span>منين نبدا؟</span>
       </button>
       {aide && (
         <p className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11px] font-bold leading-relaxed text-[var(--studio-ink)]">
-          ابحث عن: قيمة بلا وحدة، تفسير بـ«لأنّ/آلية» داخل التحليل، أو خاتمة تكرّر الأرقام. كل خطأ = −0.25 ن.
+          فتّش على 3 حوايج يطيّحو النقطة: رقم بلا وحدة، تفسير بـ«لأنّ/آلية» داخل التحليل، ولا خاتمة تكرّر نفس الأرقام.
         </p>
       )}
 
-      <p className="text-xs font-black text-[var(--studio-ink)]">③ عَين المصحّح: اكتشف الأخطاء التي تُنقص 0.25 ن وقدّر النقطة.</p>
+      <div className="space-y-0.5">
+        <p className="text-xs font-black text-[var(--studio-ink)]">③ صحّح ورقة تلميذ: اكتشف الأخطاء التي تُنقص 0.25 ن وقدّر النقطة.</p>
+        <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">تخيّل روحك مصحّح الباك وخرّج الأخطاء</p>
+      </div>
 
       <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3">
         <p className="mb-2 text-[11px] font-extrabold text-[var(--studio-ink-muted)]">نسخة تلميذ (اضغط على الجملة الخاطئة):</p>

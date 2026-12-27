@@ -46,6 +46,7 @@ import {
 import EtapeTriAnalyse from './EtapeTriAnalyse';
 import EtapeCorrecteurAnalyse from './EtapeCorrecteurAnalyse';
 import DossierExerciceDrawer, { type DossierReponseItem } from './DossierExerciceDrawer';
+import SanadContextCard from './SanadContextCard';
 
 interface Props {
   onQuitter: () => void;
@@ -140,9 +141,9 @@ export default function ModuleSquelette3Unites({
         ? '③ اختر الاستنتاج ثم اضغط تحقّق'
         : 'اضغط «تحقّق» لمعرفة علامتك على 1.00 / 1';
   const instructionActuelle = mecanique === 'tri'
-    ? 'صَنِّف كل بطاقة: هل تُكتب في التحليل أم تُرفَض؟ ثمّ اضغط «تحقّق».'
+    ? 'فرّق بين واش يتكتب في التحليل وواش ممنوع — بعدها اضغط «تحقّق».'
     : mecanique === 'correcteur'
-      ? 'اضغط على الجمل الخاطئة في نسخة التلميذ ثمّ قدّر النقطة، واضغط «قارن مع المصحّح الرسمي».'
+      ? 'تخيّل روحك مصحّح الباك: اضغط على الجمل الغالطة، قدّر النقطة واضغط «قارن مع المصحّح الرسمي».'
       : instructionM2;
 
   function resetDefi() {
@@ -359,6 +360,24 @@ export default function ModuleSquelette3Unites({
     <button type="button" data-testid="squelette-next-tour-btn" onClick={suivant} className="studio-cta-primary w-full px-4 text-sm">
       <span>{index < defis.length - 1 ? 'التحدّي التالي' : 'إنهاء المحطّة'}</span><span aria-hidden="true">←</span>
     </button>
+  ) : mecanique === 'construire' ? (
+    <div className="space-y-2">
+      <div
+        data-testid="squelette-phrase-live"
+        className="max-h-[84px] overflow-y-auto rounded-xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]"
+      >
+        {phraseLive}
+      </div>
+      <button
+        type="button"
+        data-testid="squelette-validate-btn"
+        disabled={!peutValider}
+        onClick={valider}
+        className="studio-cta-primary w-full px-4 text-sm disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        <span>تحقّق</span>
+      </button>
+    </div>
   ) : (
     <button type="button" data-testid="squelette-validate-btn" disabled={!peutValider} onClick={valider} className="studio-cta-primary w-full px-4 text-sm disabled:opacity-45">
       <span>{mecanique === 'correcteur' ? 'قارن مع المصحّح الرسمي' : 'تحقّق'}</span>
@@ -394,9 +413,9 @@ export default function ModuleSquelette3Unites({
           <EcranZeroMethode
             titre="حلّل وقارن الوثائق"
             lignes={[
-              '① صَفِّ الورقة: ميّز ما يُكتب في التحليل ممّا يُرفَض.',
+              '① فرّق بين واش يتكتب في التحليل وواش ممنوع.',
               '② ابْنِ جملة التحليل: مجال ← تغيّر + قيم ووحدة ← استنتاج.',
-              '③ عَين المصحّح: اكتشف الأخطاء التي تُنقص 0.25 ن وقدّر النقطة.',
+              '③ صحّح ورقة تلميذ: تخيّل روحك مصحّح الباك وخرّج الأخطاء اللي تنقّص 0.25 ن.',
             ]}
             onStart={() => { sonClic(); setIntro(false); }}
           />
@@ -407,7 +426,7 @@ export default function ModuleSquelette3Unites({
               <div className="flex shrink-0 items-center gap-1.5">
                 <DossierExerciceDrawer
                   defaultTab="docs"
-                  sanadText={`${defi.uniteLabel}: ${defi.consigne}`}
+                  sanadText={defi.sanad ? `${defi.sanad}\n\nالتعليمة: ${defi.consigne}` : `${defi.uniteLabel}: ${defi.consigne}`}
                   customVisualTitle="الوثيقة (المنحنى / الأعمدة)"
                   customVisualNode={
                     <CourbeInteractive defi={defi} domaineChoisi={choix.domaineId} onPickDomaine={() => {}} disabled />
@@ -428,6 +447,7 @@ export default function ModuleSquelette3Unites({
             {mecanique === 'construire' && <IndiceDefi1 visible={index === 0 && !enRevanche} texte="اختر المجال أولًا، ثمّ الأرقام والوحدة، ثمّ الاستنتاج — وستُبنى جملتك تلقائيًا." />}
             {enRevanche && <BandeauRevanche restants={revancheEtat.file.length} />}
 
+            {defi.sanad && <SanadContextCard texte={defi.sanad} defaultOpen={true} />}
             <p className="text-xs font-bold leading-relaxed text-[var(--studio-ink)]"><ScientificText text={defi.consigne} /></p>
 
             {mecanique === 'tri' && (
@@ -467,10 +487,6 @@ export default function ModuleSquelette3Unites({
               <>
                 <CourbeInteractive defi={defi} domaineChoisi={choix.domaineId} onPickDomaine={(id) => { sonClic(); majChoix(choix, { domaineId: id }, setChoix, setResultat, setFeedbackErr, () => setOuverte(2)); }} disabled={validee} />
 
-                <div data-testid="squelette-phrase-live" className="rounded-xl border border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-2.5 text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
-                  {phraseLive}
-                </div>
-
                 <button
                   type="button"
                   data-testid="squelette-hint-start-btn"
@@ -478,11 +494,11 @@ export default function ModuleSquelette3Unites({
                   onClick={() => { sonClic(); setHintM2((v) => !v); }}
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] px-3 py-1 text-[11.5px] font-black text-[var(--studio-ink-muted)] transition active:scale-[0.98]"
                 >
-                  <span aria-hidden="true">💡</span><span>من أين أبدأ؟</span>
+                  <span aria-hidden="true">💡</span><span>منين نبدا؟</span>
                 </button>
                 {hintM2 && (
                   <p className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2 text-[11px] font-bold leading-relaxed text-[var(--studio-ink)]">
-                    ابدأ بتحديد المجال/الشاهد (①)، ثمّ اقرأ القيم والوحدة من الوثيقة (②)، ثمّ اختر استنتاجًا جديدًا لا يكرّر الأرقام (③).
+                    ابدا بتحديد المجال ولا الشاهد (①)، بعدها جيب الأرقام والوحدة من الوثيقة (②)، وفي الأخير خيّر استنتاج جديد ما يكرّرش الأرقام (③).
                   </p>
                 )}
 

@@ -268,7 +268,7 @@ export default function MethodeExpressPanel({
         num: '02',
         titre: 'حلّل وقارن الوثائق',
         duree: '3 د',
-        desc: 'صَفِّ الورقة ← ابْنِ التحليل ← صحّح كالمصحّح',
+        desc: 'فرّق الصحيح من الممنوع ← ابْنِ التحليل ← صحّح ورقة تلميذ',
       },
       {
         id: 'stylo',

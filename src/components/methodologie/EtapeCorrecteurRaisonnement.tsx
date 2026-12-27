@@ -7,6 +7,8 @@
 import { useState } from 'react';
 import { BdiLtr, ScientificText } from '../BdiLtr';
 import { sonClic } from '../../utils/son';
+import type { DocumentSvtSpec } from '../../data/methodologie/documentSvtTypes';
+import DocumentSvtVisuel from './DocumentSvtVisuel';
 import { DocConditionsCard } from './EtapeEquationRaisonnement';
 import {
   BADGE_PIEGE_BY_ERREUR,
@@ -16,6 +18,8 @@ import {
 
 export interface EtapeCorrecteurRaisonnementProps {
   copie: CorrecteurRaisonnementDefi;
+  visuelA?: DocumentSvtSpec;
+  visuelB?: DocumentSvtSpec;
   segmentsChoisis: readonly string[];
   noteChoisie: number | null;
   declareParfaite: boolean;
@@ -27,6 +31,8 @@ export interface EtapeCorrecteurRaisonnementProps {
 
 export default function EtapeCorrecteurRaisonnement({
   copie,
+  visuelA,
+  visuelB,
   segmentsChoisis,
   noteChoisie,
   declareParfaite,
@@ -67,7 +73,9 @@ export default function EtapeCorrecteurRaisonnement({
         </button>
         {docsOuverts && (
           <div className="mt-2 space-y-1.5">
+            {visuelA && <DocumentSvtVisuel spec={visuelA} />}
             <DocConditionsCard label="الشكل (أ)" text={copie.docA} />
+            {visuelB && <DocumentSvtVisuel spec={visuelB} />}
             <DocConditionsCard label="الشكل (ب)" text={copie.docB} />
           </div>
         )}
@@ -76,7 +84,7 @@ export default function EtapeCorrecteurRaisonnement({
       {/* نسخة التلميذ — 3 مقاطع */}
       <div className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-3">
         <p className="mb-2 text-[11px] font-extrabold text-[var(--studio-ink-muted)]">
-          عَين المصحّح: اضغط على المقطع الخاطئ أو الناقص وقدّر النقطة على 2:
+          صحّح ورقة تلميذ (تخيّل روحك مصحّح الباك وخرّج الأخطاء): اضغط على المقطع الغالط وقدّر النقطة على 2:
         </p>
         <div className="space-y-2" data-testid="stylo-corr-segments">
           {copie.segments.map((seg, i) => {
