@@ -63,6 +63,120 @@ interface Props {
   onFermer: () => void;
 }
 
+export interface ParsedAssistantMessage {
+  mainText: string;
+  evidenceText: string | null;
+  trapText: string | null;
+}
+
+const EVIDENCE_MARKER = 'الدليل الوثائقي:';
+const TRAP_MARKERS = ['خطأ يجب تجنّبه:', 'الفخّ:', 'يُمنع:'] as const;
+
+export function parseAssistantMessage(text: string): ParsedAssistantMessage {
+  const evIdx = text.indexOf(EVIDENCE_MARKER);
+  let trapIdx = -1;
+  let trapMarker = '';
+  for (const m of TRAP_MARKERS) {
+    const idx = text.indexOf(m);
+    if (idx !== -1 && (trapIdx === -1 || idx < trapIdx)) {
+      trapIdx = idx;
+      trapMarker = m;
+    }
+  }
+
+  if (evIdx === -1 && trapIdx === -1) {
+    return { mainText: text, evidenceText: null, trapText: null };
+  }
+
+  const cuts: Array<{ kind: 'evidence' | 'trap'; start: number; marker: string }> = [];
+  if (evIdx !== -1) cuts.push({ kind: 'evidence', start: evIdx, marker: EVIDENCE_MARKER });
+  if (trapIdx !== -1) cuts.push({ kind: 'trap', start: trapIdx, marker: trapMarker });
+  cuts.sort((a, b) => a.start - b.start);
+
+  const mainText = text.slice(0, cuts[0].start).trim();
+  let evidenceText: string | null = null;
+  let trapText: string | null = null;
+
+  for (let i = 0; i < cuts.length; i++) {
+    const cur = cuts[i];
+    const end = i + 1 < cuts.length ? cuts[i + 1].start : text.length;
+    const body = text.slice(cur.start + cur.marker.length, end).trim();
+    if (cur.kind === 'evidence') evidenceText = body || null;
+    if (cur.kind === 'trap') trapText = body || null;
+  }
+
+  return { mainText: mainText || text, evidenceText, trapText };
+}
+
+function BulleTexteProgressif({ texte }: { texte: string }) {
+  const parsed = useMemo(() => parseAssistantMessage(texte), [texte]);
+  const [evOuvert, setEvOuvert] = useState(false);
+  const [trapOuvert, setTrapOuvert] = useState(false);
+
+  if (!parsed.evidenceText && !parsed.trapText) {
+    return <div className="whitespace-pre-line">{texte}</div>;
+  }
+
+  return (
+    <div className="space-y-2.5">
+      <div className="whitespace-pre-line">{parsed.mainText}</div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {parsed.evidenceText && (
+          <button
+            type="button"
+            data-testid="chat-toggle-evidence"
+            aria-expanded={evOuvert}
+            onClick={() => setEvOuvert((v) => !v)}
+            className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              evOuvert
+                ? 'border-emerald-600/45 bg-emerald-700/12 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'border-line bg-bg text-ink-soft hover:border-emerald-500/50 dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB]'
+            }`}
+          >
+            <span>📄 الدليل الوثائقي</span>
+          </button>
+        )}
+        {parsed.trapText && (
+          <button
+            type="button"
+            data-testid="chat-toggle-trap"
+            aria-expanded={trapOuvert}
+            onClick={() => setTrapOuvert((v) => !v)}
+            className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              trapOuvert
+                ? 'border-amber-500/50 bg-amber-500/15 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200'
+                : 'border-line bg-bg text-ink-soft hover:border-amber-500/50 dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB]'
+            }`}
+          >
+            <span>⚠️ خطأ يطيّح في الباك</span>
+          </button>
+        )}
+      </div>
+
+      {evOuvert && parsed.evidenceText && (
+        <div
+          data-testid="chat-evidence-panel"
+          className="rounded-xl border border-emerald-500/30 bg-sage-soft/40 p-2.5 text-xs leading-relaxed text-ink dark:border-emerald-500/30 dark:bg-[#122A23]"
+        >
+          <p className="mb-1 font-extrabold text-emerald-700 dark:text-emerald-300">الدليل الوثائقي</p>
+          <p className="whitespace-pre-line">{parsed.evidenceText}</p>
+        </div>
+      )}
+
+      {trapOuvert && parsed.trapText && (
+        <div
+          data-testid="chat-trap-panel"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs leading-relaxed text-ink dark:border-amber-400/35 dark:bg-amber-400/10"
+        >
+          <p className="mb-1 font-extrabold text-amber-800 dark:text-amber-200">خطأ يجب تجنّبه</p>
+          <p className="whitespace-pre-line">{parsed.trapText}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function IcoStop() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
@@ -493,7 +607,11 @@ export default function Mourchid({
                         </div>
                       )}
 
-                      <div className="whitespace-pre-line">{msg.texte}</div>
+                      {estCoach ? (
+                        <BulleTexteProgressif texte={msg.texte} />
+                      ) : (
+                        <div className="whitespace-pre-line">{msg.texte}</div>
+                      )}
 
                       {/* أزرار إجراءات عميقة نحو الدروس أو الأقسام */}
                       {estCoach && msg.actions && msg.actions.length > 0 && (

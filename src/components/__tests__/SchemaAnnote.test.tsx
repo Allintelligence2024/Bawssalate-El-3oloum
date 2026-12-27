@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
-// Architecture d'annotation (Étape 0) — le contrat qui rend la règle « zéro texte IA » tenable :
-// le fichier visuel est muet, et TOUT ce qui se lit (numéros, termes arabes, précisions) est
-// produit ici, en HTML, à partir du registre.
-//
-// Ce que ce fichier prouve :
-//  - une pastille par annotation, positionnée en pourcentage (donc juste à toute largeur) ;
-//  - la légende arabe ordonnée, en RTL, avec les mêmes numéros que les pastilles ;
-//  - l'image reste `loading="lazy"` + dimensions déclarées (pas de saut de mise en page) ;
-//  - un visuel sans annotation n'affiche ni pastille ni légende vide.
+// Architecture d'annotation (Étape 0) + Lot E1 (Spotlight + Flashcards → errorSrs + Mourchid progressif).
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LegendeAnnotations, SchemaAnnoteBloc, VisuelAnnote } from '../SchemaAnnote';
+import Mourchid, { parseAssistantMessage } from '../Mourchid';
 import { ILLUSTRATIONS_LECONS, type IllustrationLecon } from '../../data/illustrationsLecons';
 import { SCHEMAS_SVT } from '../../data/schemasSvt';
+import { ERROR_SRS_KEY, loadErrorSrs } from '../../utils/errorSrs';
+import { migrerEtat } from '../../utils/etat';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let racine: Root | null = null;
 let hote: HTMLDivElement | null = null;
+
+beforeEach(() => {
+  localStorage.clear();
+  Element.prototype.scrollIntoView = () => {};
+});
 
 afterEach(() => {
   act(() => racine?.unmount());
@@ -70,7 +70,6 @@ describe('VisuelAnnote — image muette + pastilles numérotées', () => {
     expect(img.getAttribute('width')).toBe(String(illustration.largeur));
     expect(img.getAttribute('height')).toBe(String(illustration.hauteur));
     expect(img.getAttribute('alt')).toBe(illustration.altAr);
-    // Le calque de pastilles est décoratif : le lecteur d'écran lit la légende, pas les numéros.
     expect(img.parentElement!.querySelector('span[aria-hidden="true"]')).not.toBeNull();
   });
 
@@ -103,7 +102,6 @@ describe('LegendeAnnotations — la parole arabe est dans l’application', () =
       const zone = await rendre(<LegendeAnnotations illustration={illustration} />);
       const items = [...zone.querySelectorAll('li')];
       expect(items, illustration.fichier).toHaveLength(illustration.annotations!.length);
-      // Chaque terme officiel apparaît tel quel : aucune traduction à la volée côté UI.
       for (const a of illustration.annotations!) {
         expect(items.some((li) => li.textContent?.includes(a.labelAr)), `${illustration.fichier} #${a.num}`).toBe(true);
       }
@@ -121,51 +119,95 @@ describe('LegendeAnnotations — la parole arabe est dans l’application', () =
   });
 });
 
-describe('SchemaAnnoteBloc — mode auto-test et liaison pastille ↔ légende', () => {
+describe('SchemaAnnoteBloc — Lot E1-A Spotlight & Flashcards → errorSrs', () => {
   const illustration = avecAnnotations('u3-ph.webp');
+  const sorted = [...illustration.annotations!].sort((a, b) => a.num - b.num);
 
-  it('affiche le bouton d’auto-test et masque les pastilles sur demande', async () => {
-    const zone = await rendre(<SchemaAnnoteBloc illustration={illustration} />);
-    const bouton = [...zone.querySelectorAll('button')].find((b) =>
-      (b.textContent ?? '').includes('إخفاء الأرقام'),
-    );
-    expect(bouton).toBeDefined();
-    expect(bouton!.getAttribute('aria-pressed')).toBe('false');
+  it('mode استكشف : affiche 1 seule carte Spotlight, navigation السابق/التالي, pastille et toggle كلّ البيانات', async () => {
+    const zone = await rendre(<SchemaAnnoteBloc illustration={illustration} unitId="u3" />);
 
-    const compterPastilles = () =>
-      [...zone.querySelectorAll('span[style]')].filter((s) =>
-        /left:\s*[\d.]+%/.test(s.getAttribute('style') ?? ''),
-      ).length;
-    expect(compterPastilles()).toBe(illustration.annotations!.length);
+    const card = zone.querySelector('[data-testid="schema-spotlight-card"]')!;
+    expect(card).not.toBeNull();
+    expect(card.textContent).toContain(`البيان 1 من ${sorted.length}`);
+    expect(card.textContent).toContain(sorted[0].labelAr);
+    // La liste complète est repliée par défaut
+    expect(zone.querySelector('ol[aria-label="مفتاح المخطط"]')).toBeNull();
 
-    await act(async () => bouton!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    expect(compterPastilles()).toBe(0);
-    // La légende arabe reste entièrement lisible : c'est le cœur du mode révision.
-    expect(zone.querySelectorAll('li')).toHaveLength(illustration.annotations!.length);
-    const boutonRetour = [...zone.querySelectorAll('button')].find((b) =>
-      (b.textContent ?? '').includes('إظهار الأرقام'),
-    );
-    expect(boutonRetour).toBeDefined();
-    await act(async () => boutonRetour!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    expect(compterPastilles()).toBe(illustration.annotations!.length);
+    // Navigation التالي ←
+    const btnNext = [...card.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes('التالي'))!;
+    await act(async () => btnNext.click());
+    expect(card.textContent).toContain(`البيان 2 من ${sorted.length}`);
+    expect(card.textContent).toContain(sorted[1].labelAr);
+
+    // Navigation → السابق
+    const btnPrev = [...card.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes('السابق'))!;
+    await act(async () => btnPrev.click());
+    expect(card.textContent).toContain(`البيان 1 من ${sorted.length}`);
+
+    // Clic sur pastille numéro 3
+    if (sorted.length >= 3) {
+      const pastille3 = zone.querySelector(`button[aria-label="عرض البيان رقم ${sorted[2].num}"]`)!;
+      await act(async () => (pastille3 as HTMLButtonElement).click());
+      expect(card.textContent).toContain(sorted[2].labelAr);
+    }
+
+    // Toggle عرض كلّ البيانات
+    const toggleAll = zone.querySelector('[data-testid="schema-toggle-all"]') as HTMLButtonElement;
+    expect(toggleAll.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => toggleAll.click());
+    expect(toggleAll.getAttribute('aria-expanded')).toBe('true');
+    expect(zone.querySelectorAll('ol[aria-label="مفتاح المخطط"] li')).toHaveLength(sorted.length);
   });
 
-  it('surligne la ligne de légende quand on survole une pastille, et inversement', async () => {
-    const zone = await rendre(<SchemaAnnoteBloc illustration={illustration} />);
-    const pastille = [...zone.querySelectorAll('span[style]')].find((s) =>
-      /left:\s*[\d.]+%/.test(s.getAttribute('style') ?? ''),
-    )!;
-    await act(async () => pastille!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })));
-    const ligneSurlignee = [...zone.querySelectorAll('li')].find((li) =>
-      li.className.includes('bg-sage-soft'),
-    );
-    expect(ligneSurlignee).toBeDefined();
-    expect(ligneSurlignee!.textContent).toContain(illustration.annotations![0].labelAr);
+  it('mode اختبر نفسك (بطاقات) : cache la réponse, enregistre dans errorSrs sur oubli, et rejoue uniquement les oublis', async () => {
+    const zone = await rendre(<SchemaAnnoteBloc illustration={illustration} unitId="u3" />);
 
-    await act(async () => pastille!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })));
-    expect(
-      [...zone.querySelectorAll('li')].some((li) => li.className.includes('bg-sage-soft')),
-    ).toBe(false);
+    const quizTab = zone.querySelector('[data-testid="schema-mode-quiz"]') as HTMLButtonElement;
+    await act(async () => quizTab.click());
+
+    // Avant révélation, la légende est masquée et la réponse n'apparaît pas
+    const card = zone.querySelector('[data-testid="schema-flashcard"]')!;
+    expect(card.textContent).toContain(`ما اسم البيان رقم ${sorted[0].num}؟`);
+    expect(card.textContent).not.toContain(sorted[0].labelAr);
+    expect(zone.querySelector('ol[aria-label="مفتاح المخطط"]')).toBeNull();
+
+    // Révéler puis marquer « ما عرفتهاش » sur le 1er item
+    const revealBtn = zone.querySelector('[data-testid="schema-reveal-btn"]') as HTMLButtonElement;
+    await act(async () => revealBtn.click());
+    expect(card.textContent).toContain(sorted[0].labelAr);
+
+    const forgotBtn = zone.querySelector('[data-testid="schema-forgot-btn"]') as HTMLButtonElement;
+    await act(async () => forgotBtn.click());
+
+    // Vérification stricte dans localStorage / errorSrs
+    const saved = loadErrorSrs();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].id).toBe(`schema:${illustration.id}:item-${sorted[0].num}`);
+    expect(saved[0].unitId).toBe('u3');
+    expect(saved[0].options).toHaveLength(2);
+    expect(saved[0].options[saved[0].correctIndex]).toBe(sorted[0].labelAr);
+    expect(localStorage.getItem(ERROR_SRS_KEY)).not.toBeNull();
+
+    // Terminer le reste des cartes avec « عرفتها »
+    for (let i = 1; i < sorted.length; i++) {
+      await act(async () => (zone.querySelector('[data-testid="schema-reveal-btn"]') as HTMLButtonElement).click());
+      await act(async () => (zone.querySelector('[data-testid="schema-know-btn"]') as HTMLButtonElement).click());
+    }
+
+    // Écran bilan
+    const summary = zone.querySelector('[data-testid="schema-quiz-summary"]')!;
+    expect(summary).not.toBeNull();
+    expect(summary.textContent).toContain(`تعرّفت على ${sorted.length - 1} من ${sorted.length} بيانات`);
+    expect(summary.textContent).toContain('سُجّل 1 في «الذاكرة والفخاخ»');
+
+    // Relancer uniquement les oublis (1 seule carte)
+    const retryMissedBtn = [...summary.querySelectorAll('button')].find((b) =>
+      (b.textContent ?? '').includes('أعد مراجعة البيانات اللي نسيتها'),
+    )!;
+    await act(async () => retryMissedBtn.click());
+    const retryCard = zone.querySelector('[data-testid="schema-flashcard"]')!;
+    expect(retryCard.textContent).toContain('البطاقة 1 من 1');
+    expect(retryCard.textContent).toContain(`ما اسم البيان رقم ${sorted[0].num}؟`);
   });
 
   it('pose le calque de coordonnées en dir="ltr" (placement prévisible sous RTL)', async () => {
@@ -179,5 +221,53 @@ describe('SchemaAnnoteBloc — mode auto-test et liaison pastille ↔ légende',
     const zone = await rendre(<SchemaAnnoteBloc illustration={legacy} />);
     expect(zone.querySelector('img')).not.toBeNull();
     expect(zone.querySelector('button')).toBeNull();
+  });
+});
+
+describe('Mourchid — Lot E1-B réponses progressives', () => {
+  it('parseAssistantMessage découpe proprement الدليل الوثائقي et خطأ يجب تجنّبه', () => {
+    const texte = [
+      'مراحل الترجمة',
+      'الإشكالية: كيف تُترجم الرسالة الوراثية؟',
+      '1. الانطلاق',
+      '2. الاستطالة',
+      'الدليل الوثائقي: تجربة نيرنبرغ حول الشفرة الوراثية.',
+      'خطأ يجب تجنّبه: الخلط بين الاستنساخ والترجمة.',
+    ].join('\n');
+
+    const parsed = parseAssistantMessage(texte);
+    expect(parsed.mainText).toContain('1. الانطلاق');
+    expect(parsed.mainText).not.toContain('نيرنبرغ');
+    expect(parsed.evidenceText).toContain('نيرنبرغ');
+    expect(parsed.trapText).toContain('الخلط بين الاستنساخ والترجمة');
+  });
+
+  it('replie les blocs secondaires par défaut dans Mourchid et les déplie au clic sur les chips', async () => {
+    const zone = await rendre(
+      <Mourchid
+        etat={migrerEtat({})}
+        questionInitiale="اشرح لي درس مراحل الترجمة"
+        onAller={() => {}}
+        onFermer={() => {}}
+      />,
+    );
+
+    const submitBtn = zone.querySelector('button[type="submit"]') as HTMLButtonElement;
+    await act(async () => submitBtn.click());
+
+    const evBtn = zone.querySelector('[data-testid="chat-toggle-evidence"]') as HTMLButtonElement | null;
+    const trapBtn = zone.querySelector('[data-testid="chat-toggle-trap"]') as HTMLButtonElement | null;
+
+    expect(evBtn || trapBtn).not.toBeNull();
+    if (evBtn) {
+      expect(zone.querySelector('[data-testid="chat-evidence-panel"]')).toBeNull();
+      await act(async () => evBtn.click());
+      expect(zone.querySelector('[data-testid="chat-evidence-panel"]')).not.toBeNull();
+    }
+    if (trapBtn) {
+      expect(zone.querySelector('[data-testid="chat-trap-panel"]')).toBeNull();
+      await act(async () => trapBtn.click());
+      expect(zone.querySelector('[data-testid="chat-trap-panel"]')).not.toBeNull();
+    }
   });
 });

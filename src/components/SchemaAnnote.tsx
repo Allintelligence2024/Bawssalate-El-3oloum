@@ -1,26 +1,21 @@
 // Affichage « zéro texte IA » : l'image (WebP muet ou SVG vectoriel) reste intacte, et
 // toutes les inscriptions pédagogiques sont posées par l'application.
 //
-// Deux pièces, volontairement séparées (et volontairement en contenu « phrasing » pour
-// pouvoir vivre dans le bouton de zoom sans HTML invalide) :
-//   - `VisuelAnnote`      : l'image + les pastilles numérotées aux coordonnées (x %, y %).
-//   - `LegendeAnnotations`: la liste ordonnée des termes arabes, sous l'image, en RTL.
-//
-// Les coordonnées sont relatives à la boîte de l'image : elles restent justes à toutes les
-// largeurs (responsive) et dans le zoom plein écran, sans recalcul ni JavaScript de mesure.
-// Le calque de coordonnées porte `dir="ltr"` : `left`/`top` restent des propriétés physiques
-// même sous RTL parent, ce qui rend le placement prévisible dans tous les navigateurs.
-//
-// Interactions (facultatives, pilotées par le parent via `actif` / `onActif`) :
-//   - survol ou clic d'une pastille → la ligne de légende correspondante est surlignée ;
-//   - survol ou clic d'une ligne de légende → la pastille correspondante est agrandie ;
-//   - `numerosVisibles = false` masque les pastilles : mode auto-test « ماذا يمثّل هذا الجزء ؟ ».
+// Lot E1-A — Deux modes complémentaires sans mur de défilement vertical :
+//   1. `استكشف البيانات` (Spotlight) : schéma en haut + barre de pastilles 1..N +
+//      UNE seule carte active à la fois (navigation `→ السابق` / `التالي ←`), plus
+//      un toggle discret « عرض كلّ البيانات ».
+//   2. `اختبر نفسك (بطاقات)` (Active Recall) : toute la légende masquée, seul le numéro
+//      courant mis en évidence sur le schéma, révélation honnête (`اكشف الإجابة`), puis
+//      auto-évaluation `✓ عرفتها` / `✕ ما عرفتهاش · سجّلها للمراجعة` reliée à `errorSrs`.
 
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import type { AnnotationSchema, IllustrationLecon } from '../data/illustrationsLecons';
+import { recordMistake } from '../utils/errorSrs';
 import { urlIllustration } from '../utils/illustrations';
 
 type Variante = 'lecture' | 'zoom';
+type ModeSchema = 'explore' | 'quiz';
 
 /** Numéro actif partagé entre le visuel et sa légende. */
 export type AnnotationActive = (num: number | null) => void;
@@ -29,17 +24,66 @@ function pastilles(annotations: AnnotationSchema[]): AnnotationSchema[] {
   return [...annotations].sort((a, b) => a.num - b.num);
 }
 
+function extraireUniteFallback(illustration: IllustrationLecon): string {
+  const match = illustration.id.match(/^(u\d+)/i) ?? illustration.fichier.match(/^(u\d+)/i);
+  return match ? match[1].toLowerCase() : 'u1';
+}
+
+function construireDuelSrs(
+  illustration: IllustrationLecon,
+  item: AnnotationSchema,
+  toutes: AnnotationSchema[],
+  unitId?: string,
+) {
+  const autres = toutes.filter((a) => a.num !== item.num && a.labelAr.trim() !== item.labelAr.trim());
+  const distracteur =
+    autres.length > 0
+      ? autres[item.num % autres.length].labelAr
+      : 'بنية أخرى في المخطّط';
+
+  const correctEnPremier = item.num % 2 === 0;
+  const options: [string, string] = correctEnPremier
+    ? [item.labelAr, distracteur]
+    : [distracteur, item.labelAr];
+  const correctIndex: 0 | 1 = correctEnPremier ? 0 : 1;
+
+  return {
+    id: `schema:${illustration.id}:item-${item.num}`,
+    source: 'station' as const,
+    unitId: unitId ?? extraireUniteFallback(illustration),
+    titleAr: `مخطّط: ${illustration.titreAr} — البيان ${item.num}`,
+    mistakeSummaryAr: `نسيان تسمية البيان رقم ${item.num} في مخطّط «${illustration.titreAr}»`,
+    correctRuleAr: item.detailAr ? `${item.labelAr} — ${item.detailAr}` : item.labelAr,
+    questionPromptAr: `في مخطّط «${illustration.titreAr}»، ماذا يمثّل البيان رقم ${item.num}؟`,
+    options,
+    correctIndex,
+  };
+}
+
 /** Pastille : un chiffre lisible, jamais un glyphe décoratif (rendu identique partout). */
-function stylePastille(variante: Variante, surlignee: boolean): string {
+function stylePastille(
+  variante: Variante,
+  surlignee: boolean,
+  modeQuiz = false,
+): string {
   const base =
     'absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full ' +
-    'border-2 border-on-primary bg-forest-deep font-bold text-on-primary shadow-md ring-1 ring-forest-deep/40 ' +
-    'transition-transform duration-150';
+    'border-2 font-bold shadow-md transition-all duration-150';
   const taille =
     variante === 'zoom'
       ? 'h-7 w-7 text-[13px] sm:h-8 sm:w-8 sm:text-sm'
       : 'h-6 w-6 text-[11px] sm:h-7 sm:w-7 sm:text-xs';
-  return `${base} ${taille} ${surlignee ? 'scale-125 ring-2 ring-forest' : ''}`;
+
+  if (modeQuiz) {
+    if (surlignee) {
+      return `${base} ${taille} z-10 scale-125 border-amber-200 bg-emerald-700 text-white ring-4 ring-amber-400/80 animate-pulse motion-reduce:animate-none`;
+    }
+    return `${base} ${taille} scale-90 border-on-primary/60 bg-forest-deep/65 text-on-primary/80 opacity-35`;
+  }
+
+  return `${base} ${taille} border-on-primary bg-forest-deep text-on-primary ring-1 ring-forest-deep/40 ${
+    surlignee ? 'z-10 scale-125 ring-2 ring-emerald-400' : ''
+  }`;
 }
 
 interface VisuelProps {
@@ -49,8 +93,10 @@ interface VisuelProps {
   actif?: number | null;
   /** Signale un survol/clic sur une pastille. */
   onActif?: AnnotationActive;
-  /** false = mode auto-test : les pastilles disparaissent, la légende reste. */
+  /** false = masque les pastilles. */
   numerosVisibles?: boolean;
+  /** true = mode quiz actif (met seul le repère actif en évidence). */
+  modeQuiz?: boolean;
 }
 
 /**
@@ -63,10 +109,11 @@ export function VisuelAnnote({
   actif = null,
   onActif,
   numerosVisibles = true,
+  modeQuiz = false,
 }: VisuelProps) {
   const annotations = pastilles(illustration.annotations ?? []);
   const zoom = variante === 'zoom';
-  const interactif = typeof onActif === 'function';
+  const interactif = typeof onActif === 'function' && !modeQuiz;
 
   return (
     <span className="relative inline-flex max-w-full">
@@ -89,7 +136,9 @@ export function VisuelAnnote({
             <span
               key={a.num}
               style={{ left: `${a.x}%`, top: `${a.y}%` }}
-              className={`${stylePastille(variante, actif === a.num)} ${interactif ? 'pointer-events-auto cursor-pointer' : ''}`}
+              className={`${stylePastille(variante, actif === a.num, modeQuiz)} ${
+                interactif ? 'pointer-events-auto cursor-pointer' : ''
+              }`}
               onMouseEnter={interactif ? () => onActif!(a.num) : undefined}
               onMouseLeave={interactif ? () => onActif!(null) : undefined}
               onClick={
@@ -144,9 +193,10 @@ export function LegendeAnnotations({
             key={a.num}
             onMouseEnter={interactif ? () => onActif!(a.num) : undefined}
             onMouseLeave={interactif ? () => onActif!(null) : undefined}
+            onClick={interactif ? () => onActif!(a.num) : undefined}
             className={`flex items-start gap-2 rounded-lg border border-line/70 bg-bg px-2 py-1 text-[12px] leading-relaxed text-ink-soft transition-colors dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB] ${
-              surlignee ? 'border-emerald-500/50 bg-sage-soft dark:bg-[#18382F]' : ''
-            }`}
+              interactif ? 'cursor-pointer' : ''
+            } ${surlignee ? 'border-emerald-500/50 bg-sage-soft dark:bg-[#18382F]' : ''}`}
           >
             <span
               aria-hidden="true"
@@ -177,22 +227,103 @@ interface BlocProps {
   compacte?: boolean;
   /** `zoom` = pastilles plus grandes et image plafonnée en hauteur (lightbox). */
   variante?: Variante;
+  /** معرّف الوحدة لتسجيل الأخطاء في errorSrs */
+  unitId?: string;
 }
 
 /**
- * Le bloc complet utilisé par le lecteur : image + pastilles, bouton d'auto-test,
- * puis la légende liée aux pastilles (survol/clic dans les deux sens).
+ * Le bloc complet utilisé par le lecteur : image + pastilles, sélecteur 2 modes
+ * (استكشف البيانات / اختبر نفسك بطاقات), carte Spotlight ou Flashcard active.
  */
-export function SchemaAnnoteBloc({ illustration, compacte = false, variante = 'lecture' }: BlocProps) {
-  const [actif, setActif] = useState<number | null>(null);
-  const [visibles, setVisibles] = useState(true);
+export function SchemaAnnoteBloc({
+  illustration,
+  compacte = false,
+  variante = 'lecture',
+  unitId,
+}: BlocProps) {
+  const annotations = useMemo(
+    () => pastilles(illustration.annotations ?? []),
+    [illustration.annotations],
+  );
+  const [mode, setMode] = useState<ModeSchema>('explore');
+  const [indexActif, setIndexActif] = useState(0);
+  const [afficherTout, setAfficherTout] = useState(false);
+
+  // État du mode Flashcard (`اختبر نفسك (بطاقات)`)
+  const [deckNums, setDeckNums] = useState<number[]>(() => annotations.map((a) => a.num));
+  const [quizIdx, setQuizIdx] = useState(0);
+  const [reveler, setReveler] = useState(false);
+  const [knownCount, setKnownCount] = useState(0);
+  const [missedNums, setMissedNums] = useState<number[]>([]);
+  const [quizTermine, setQuizTermine] = useState(false);
+
   const id = useId();
-  const annotations = illustration.annotations ?? [];
-  const surActif = useCallback<AnnotationActive>((n) => setActif(n), []);
+
+  const deck = useMemo(() => {
+    const map = new Map(annotations.map((a) => [a.num, a]));
+    const resolved = deckNums
+      .map((num) => map.get(num))
+      .filter((x): x is AnnotationSchema => Boolean(x));
+    return resolved.length > 0 ? resolved : annotations;
+  }, [annotations, deckNums]);
+
+  const itemExplore = annotations[Math.min(indexActif, Math.max(0, annotations.length - 1))];
+  const itemQuiz = deck[Math.min(quizIdx, Math.max(0, deck.length - 1))];
+  const numActifVisuel =
+    mode === 'quiz'
+      ? quizTermine
+        ? null
+        : (itemQuiz?.num ?? null)
+      : (itemExplore?.num ?? null);
+
+  const surActif = useCallback<AnnotationActive>(
+    (n) => {
+      if (n === null || mode === 'quiz') return;
+      const idx = annotations.findIndex((a) => a.num === n);
+      if (idx !== -1) setIndexActif(idx);
+    },
+    [annotations, mode],
+  );
+
+  function lancerQuiz(nums: number[]) {
+    setDeckNums(nums);
+    setQuizIdx(0);
+    setReveler(false);
+    setKnownCount(0);
+    setMissedNums([]);
+    setQuizTermine(false);
+    setMode('quiz');
+  }
+
+  function avancerQuiz(connu: boolean) {
+    if (!itemQuiz) return;
+    if (connu) {
+      setKnownCount((k) => k + 1);
+    } else {
+      setMissedNums((prev) => (prev.includes(itemQuiz.num) ? prev : [...prev, itemQuiz.num]));
+      try {
+        recordMistake(construireDuelSrs(illustration, itemQuiz, annotations, unitId));
+      } catch {
+        // best-effort: ne bloque jamais le parcours de révision
+      }
+    }
+
+    if (quizIdx + 1 >= deck.length) {
+      setQuizTermine(true);
+      setReveler(false);
+    } else {
+      setQuizIdx((i) => i + 1);
+      setReveler(false);
+    }
+  }
 
   if (annotations.length === 0) {
     return <VisuelAnnote illustration={illustration} />;
   }
+
+  const totalExplore = annotations.length;
+  const totalQuiz = deck.length;
+  const progressionQuiz = Math.round(((quizIdx + (quizTermine ? 1 : 0)) / Math.max(1, totalQuiz)) * 100);
 
   return (
     <div className="space-y-2.5">
@@ -200,32 +331,272 @@ export function SchemaAnnoteBloc({ illustration, compacte = false, variante = 'l
         <VisuelAnnote
           illustration={illustration}
           variante={variante}
-          actif={actif}
-          onActif={surActif}
-          numerosVisibles={visibles}
+          actif={numActifVisuel}
+          onActif={mode === 'explore' ? surActif : undefined}
+          numerosVisibles
+          modeQuiz={mode === 'quiz'}
         />
       </div>
-      <div dir="rtl" className="px-3 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
+
+      <div dir="rtl" className="space-y-2.5 px-3 pb-3">
+        {/* Sélecteur 2 modes : استكشف البيانات / اختبر نفسك (بطاقات) */}
+        <div
+          role="tablist"
+          aria-label="وضع دراسة المخطّط"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-bg p-1 dark:border-[#1F4A3D] dark:bg-[#081612]"
+        >
           <button
             type="button"
-            aria-pressed={!visibles}
-            aria-describedby={`${id}-aide`}
-            onClick={() => setVisibles((v) => !v)}
-            className="rounded-lg border border-line bg-bg px-2.5 py-1 text-[11px] font-bold text-forest transition-colors hover:bg-sage-soft dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-emerald-300"
+            role="tab"
+            data-testid="schema-mode-explore"
+            aria-selected={mode === 'explore'}
+            onClick={() => setMode('explore')}
+            className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition-colors ${
+              mode === 'explore'
+                ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'border border-transparent text-ink-soft hover:text-ink dark:text-[#9BB5AA]'
+            }`}
           >
-            {visibles ? 'إخفاء الأرقام (وضع الاختبار)' : 'إظهار الأرقام'}
+            استكشف البيانات
           </button>
-          <span id={`${id}-aide`} className="text-[10px] leading-relaxed text-mute">
-            مرّر أو اضغط على رقم أو على سطر المفتاح لإبراز العنصر المقابل.
-          </span>
+          <button
+            type="button"
+            role="tab"
+            data-testid="schema-mode-quiz"
+            aria-selected={mode === 'quiz'}
+            onClick={() => {
+              if (mode !== 'quiz') {
+                lancerQuiz(annotations.map((a) => a.num));
+              }
+            }}
+            className={`min-h-[38px] rounded-lg px-2 text-xs font-extrabold transition-colors ${
+              mode === 'quiz'
+                ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
+                : 'border border-transparent text-ink-soft hover:text-ink dark:text-[#9BB5AA]'
+            }`}
+          >
+            اختبر نفسك (بطاقات)
+          </button>
         </div>
-        <LegendeAnnotations
-          illustration={illustration}
-          compacte={compacte}
-          actif={actif}
-          onActif={surActif}
-        />
+
+        {/* Mode 1 — Spotlight zéro scroll */}
+        {mode === 'explore' && itemExplore && (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="أرقام بيانات المخطّط">
+                {annotations.map((a, idx) => {
+                  const estActif = idx === indexActif;
+                  return (
+                    <button
+                      key={a.num}
+                      type="button"
+                      onClick={() => setIndexActif(idx)}
+                      aria-pressed={estActif}
+                      aria-label={`عرض البيان رقم ${a.num}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold transition-all ${
+                        estActif
+                          ? 'bg-[#0F4C3A] text-white ring-2 ring-emerald-500/40 dark:bg-emerald-600'
+                          : 'border border-line bg-bg text-ink-soft hover:border-emerald-500/50 dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB]'
+                      }`}
+                    >
+                      {a.num}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                data-testid="schema-toggle-all"
+                aria-expanded={afficherTout}
+                onClick={() => setAfficherTout((v) => !v)}
+                className="rounded-lg border border-line bg-bg px-2.5 py-1 text-[11px] font-bold text-forest transition-colors hover:bg-sage-soft dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-emerald-300"
+              >
+                {afficherTout ? 'إخفاء القائمة الكاملة' : 'عرض كلّ البيانات'}
+              </button>
+            </div>
+
+            <div
+              data-testid="schema-spotlight-card"
+              className="rounded-2xl border border-emerald-500/35 bg-paper p-3.5 shadow-xs dark:border-[#1F4A3D] dark:bg-[#122A23]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  البيان {indexActif + 1} من {totalExplore}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0F4C3A] text-xs font-bold text-white dark:bg-emerald-600"
+                >
+                  {itemExplore.num}
+                </span>
+              </div>
+
+              <p className="mt-2 text-sm font-extrabold leading-snug text-ink">
+                {itemExplore.labelAr}
+              </p>
+              {itemExplore.detailAr && (
+                <p className="mt-1 text-xs leading-relaxed text-ink-soft dark:text-[#D1E3DB]">
+                  {itemExplore.detailAr}
+                </p>
+              )}
+
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5 dark:border-[#1F4A3D]">
+                <button
+                  type="button"
+                  onClick={() => setIndexActif((i) => (i > 0 ? i - 1 : totalExplore - 1))}
+                  className="min-h-[36px] rounded-lg border border-line bg-bg px-3 text-xs font-bold text-ink-soft transition-colors hover:border-emerald-500/50 hover:text-ink dark:border-[#1F4A3D] dark:bg-[#0D211B] dark:text-[#D1E3DB]"
+                >
+                  → السابق
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIndexActif((i) => (i + 1 < totalExplore ? i + 1 : 0))}
+                  className="min-h-[36px] rounded-lg bg-[#0F4C3A] px-3 text-xs font-bold text-white transition-colors hover:bg-[#136049] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  التالي ←
+                </button>
+              </div>
+            </div>
+
+            {afficherTout && (
+              <LegendeAnnotations
+                illustration={illustration}
+                compacte={compacte}
+                actif={itemExplore.num}
+                onActif={surActif}
+              />
+            )}
+          </div>
+        )}
+
+        {/* Mode 2 — Active Recall Flashcards → errorSrs */}
+        {mode === 'quiz' && !quizTermine && itemQuiz && (
+          <div
+            data-testid="schema-flashcard"
+            className="rounded-2xl border border-emerald-500/40 bg-paper p-3.5 shadow-xs dark:border-[#1F4A3D] dark:bg-[#122A23]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                البطاقة {quizIdx + 1} من {totalQuiz}
+              </span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/20 text-xs font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-300">
+                {itemQuiz.num}
+              </span>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg dark:bg-[#081612]"
+            >
+              <div
+                className="h-full rounded-full bg-emerald-600 transition-[width] duration-200 dark:bg-emerald-500"
+                style={{ width: `${Math.max(6, progressionQuiz)}%` }}
+              />
+            </div>
+
+            {!reveler ? (
+              <div className="mt-3 space-y-3">
+                <div>
+                  <p className="text-sm font-extrabold text-ink">
+                    ما اسم البيان رقم {itemQuiz.num}؟
+                  </p>
+                  <p id={`${id}-guide`} className="mt-1 text-xs leading-relaxed text-mute">
+                    جرّب تفكّر اسم البيان قبل ما تكشفه، بعدها اكشف الإجابة.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="schema-reveal-btn"
+                  aria-describedby={`${id}-guide`}
+                  onClick={() => setReveler(true)}
+                  className="min-h-[48px] w-full rounded-xl bg-[#0F4C3A] px-4 text-sm font-extrabold text-white transition-colors hover:bg-[#136049] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  اكشف الإجابة
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-3">
+                <div className="rounded-xl border border-emerald-500/30 bg-sage-soft/45 p-3 dark:border-emerald-500/30 dark:bg-[#0D211B]">
+                  <p className="text-sm font-extrabold text-ink">{itemQuiz.labelAr}</p>
+                  {itemQuiz.detailAr && (
+                    <p className="mt-1 text-xs leading-relaxed text-ink-soft dark:text-[#D1E3DB]">
+                      {itemQuiz.detailAr}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="schema-know-btn"
+                    onClick={() => avancerQuiz(true)}
+                    className="min-h-[48px] rounded-xl border border-emerald-600/40 bg-emerald-700/12 px-2 text-xs font-extrabold text-forest-deep transition-colors hover:bg-emerald-700/20 dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  >
+                    ✓ عرفتها
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="schema-forgot-btn"
+                    onClick={() => avancerQuiz(false)}
+                    className="min-h-[48px] rounded-xl border border-amber-500/45 bg-amber-500/12 px-2 text-xs font-extrabold text-amber-900 transition-colors hover:bg-amber-500/20 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200"
+                  >
+                    ✕ ما عرفتهاش · سجّلها للمراجعة
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bilan de fin de schéma */}
+        {mode === 'quiz' && quizTermine && (
+          <div
+            data-testid="schema-quiz-summary"
+            className="space-y-3 rounded-2xl border border-emerald-500/35 bg-paper p-4 text-center dark:border-[#1F4A3D] dark:bg-[#122A23]"
+          >
+            <p className="text-sm font-extrabold text-ink">
+              تعرّفت على {knownCount} من {totalQuiz} بيانات
+            </p>
+
+            {missedNums.length > 0 ? (
+              <>
+                <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-bold leading-relaxed text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
+                  سُجّل {missedNums.length} في «الذاكرة والفخاخ» باش تراجعهم لاحقًا
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => lancerQuiz(missedNums)}
+                    className="min-h-[44px] flex-1 rounded-xl bg-[#0F4C3A] px-3 text-xs font-extrabold text-white transition-colors hover:bg-[#136049] dark:bg-emerald-600"
+                  >
+                    أعد مراجعة البيانات اللي نسيتها ({missedNums.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => lancerQuiz(annotations.map((a) => a.num))}
+                    className="min-h-[44px] rounded-xl border border-line bg-bg px-3 text-xs font-bold text-ink-soft hover:border-emerald-500/50 dark:border-[#1F4A3D] dark:bg-[#0D211B] dark:text-[#D1E3DB]"
+                  >
+                    إعادة كلّ البيانات
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  أحسنت! تمكّنت من كلّ بيانات هذا المخطّط.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setMode('explore')}
+                  className="min-h-[44px] w-full rounded-xl bg-[#0F4C3A] px-3 text-xs font-extrabold text-white transition-colors hover:bg-[#136049] dark:bg-emerald-600"
+                >
+                  العودة للاستكشاف
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

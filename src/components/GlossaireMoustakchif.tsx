@@ -100,7 +100,7 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
       dir="rtl"
       role="dialog"
       aria-label="القاموس السريع للمستكشف"
-      className="carte w-[min(370px,calc(100vw-2rem))] max-h-[75vh] overflow-y-auto border-forest/35 bg-paper p-4 shadow-2xl"
+      className="carte fixed bottom-20 start-4 z-[70] w-[min(370px,calc(100vw-2rem))] max-h-[75vh] overflow-y-auto border-forest/35 bg-paper p-4 shadow-2xl"
     >
       {/* الرأس */}
       <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">

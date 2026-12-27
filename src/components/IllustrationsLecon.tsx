@@ -44,11 +44,13 @@ function rendreNoeudsLegende(noeuds: NoeudLegende[], prefixe = 'l'): ReactNode[]
 
 interface Props {
   lessonId: string;
+  /** معرّف الوحدة لتسجيل أخطاء المخطّطات في errorSrs */
+  unitId?: string;
   /** Phase 5 du ProtocoleRunner : déjà dans une carte, on évite une carte imbriquée. */
   compacte?: boolean;
 }
 
-export default function IllustrationsLecon({ lessonId, compacte = false }: Props) {
+export default function IllustrationsLecon({ lessonId, unitId, compacte = false }: Props) {
   // Les schémas créés et les WebP documentaires sont chargés à la demande et mis en cache
   // au niveau module : ils ne pèsent pas sur la coquille de démarrage et ne clignotent plus.
   const [legacy, setLegacy] = useState<IllustrationLecon[]>(() => lireIllustrationsLegacyCache() ?? []);
@@ -215,7 +217,7 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
             {/* Fond neutre clair uniquement sous l'image : la légende suit le thème actif. */}
             {aDesAnnotations(illustration) ? (
               <div className="block w-full border-0 p-0">
-                <SchemaAnnoteBloc illustration={illustration} compacte={compacte} />
+                <SchemaAnnoteBloc illustration={illustration} compacte={compacte} unitId={unitId} />
               </div>
             ) : (
               <button
@@ -280,7 +282,7 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
             className="min-h-0 w-full max-w-5xl flex-1 overflow-y-auto rounded-2xl border border-line bg-paper p-3 shadow-2xl sm:p-5 dark:border-[#1F4A3D] dark:bg-[#0D211B]"
           >
             {aDesAnnotations(zoom) ? (
-              <SchemaAnnoteBloc illustration={zoom} compacte={compacte} variante="zoom" />
+              <SchemaAnnoteBloc illustration={zoom} compacte={compacte} variante="zoom" unitId={unitId} />
             ) : (
               <div className="fond-schema-clair flex justify-center rounded-xl p-2">
                 <VisuelAnnote illustration={zoom} variante="zoom" />
