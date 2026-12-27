@@ -102,7 +102,7 @@ export default function RappelTroisQuestions({
               <span className="text-[11px] font-bold text-mute">استرجاع متباعد من دروسك</span>
             </div>
             <h2 className="font-naskh mt-1.5 text-base font-extrabold text-ink">
-              إحماء الأسئلة الثلاثة مع المستكشف
+              إحماء الأسئلة الثلاثة مع البوصلة
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
               ثلاثة أسئلة سريعة لتنشيط الذاكرة وتحديد سبب أي خطأ بدقّة دون علامة أو ضغط وقت.
@@ -227,7 +227,7 @@ export default function RappelTroisQuestions({
           {estFaux && (
             <div className="rounded-xl border border-line bg-bg p-3">
               <p className="text-xs font-extrabold text-ink">
-                من أين جاء خطؤك في هذا التمرين؟ (اختياري — يساعد المستكشف على توجيهك)
+                من أين جاء خطؤك في هذا التمرين؟ (اختياري — يساعد البوصلة على توجيهك)
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {CAUSES_QCM.map((c) => (

@@ -107,13 +107,13 @@ export function filtrerHistoriqueChat(
 export function exporterHistoriqueTexte(messages: MessageChat[]): string {
   const entete = [
     '═══════════════════════════════════════════════',
-    'سجلّ محادثتي مع «المستكشف» — بوصلة العلوم للبكالوريا',
+    'سجلّ محادثتي مع «بوصلة العلوم» — مراجعة البكالوريا',
     `تاريخ التصدير: ${new Date().toISOString().slice(0, 10)}`,
     '═══════════════════════════════════════════════',
     '',
   ];
   const corps = messages.map((m) => {
-    const qui = m.auteur === 'eleve' ? 'التلميذ' : 'المستكشف';
+    const qui = m.auteur === 'eleve' ? 'التلميذ' : 'البوصلة';
     const marque = m.epingle ? ' [مثبّت]' : '';
     return `[${qui}${marque}]\n${m.texte}\n`;
   });

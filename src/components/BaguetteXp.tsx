@@ -98,7 +98,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert}
         aria-label="نقاط الخبرة وأيام النشاط"
-        className={`flex h-9 items-center gap-1.5 rounded-xl border px-2 text-start shadow-sm transition active:scale-[0.97] sm:h-auto sm:gap-2 sm:px-2.5 sm:py-1.5 ${
+        className={`flex min-h-[40px] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-start shadow-sm transition active:scale-[0.97] sm:gap-2 sm:px-2.5 ${
           gain
             ? 'border-gold bg-gold-soft/80'
             : 'border-line bg-surface hover:border-gold/45'

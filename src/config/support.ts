@@ -6,11 +6,10 @@ export const APP_VERSION: string =
     ? __APP_VERSION__
     : '0.13.0';
 
-// TODO: remplacer par le vrai email avant déploiement
-export const SUPPORT_EMAIL = 'support@bawssalate-el-3oloum.dz';
+export const SUPPORT_EMAIL = 'youcef.khelil16@gmail.com';
 
 // اختياري: عند تعبئة رابط https (واتساب أو تيليغرام) يأخذ الأولوية؛ وإلا يُستعمل mailto تلقائيًّا.
-export const SUPPORT_WHATSAPP_OR_TG_URL = '';
+export const SUPPORT_WHATSAPP_OR_TG_URL = 'https://wa.me/213778868729';
 
 export const PRIVACY_POLICY_VERSION = '2026-12-v1';
 export const PRIVACY_URL = '/privacy.html';

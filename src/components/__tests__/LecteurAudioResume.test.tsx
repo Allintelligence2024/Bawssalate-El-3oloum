@@ -230,8 +230,10 @@ describe('BibliothequeResumesLecons — bibliothèque des résumés écrits/audi
     reinitialiserChargeurAudioLeconsPourTests(importeur);
 
     const zone = await rendre(<BibliothequeResumesLecons />);
-    expect(zone.textContent).toContain('مكتبة ملخّصات المستكشف في دقيقة');
-    expect(zone.querySelectorAll('li')).toHaveLength(AUDIO_LECONS.length);
+    expect(zone.textContent).toContain('مكتبة ملخّصات البوصلة في دقيقة');
+    // Unité 1 ouverte par défaut (5 leçons), les autres unités regroupées en accordéons dépliables
+    expect(zone.querySelectorAll('li').length).toBe(5);
+    expect(zone.querySelectorAll('button[aria-expanded]').length).toBeGreaterThanOrEqual(11);
 
     // Par défaut, les transcriptions longues sont repliées pour garder le défilement compact
     expect(zone.textContent).not.toContain('الشبكة الهيولية الداخلية المحبّبة');

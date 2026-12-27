@@ -182,14 +182,14 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
             لم أجد «{introuvable}» في القاموس السريع مباشرة.
           </p>
           <p className="mt-1 text-ink-soft">
-            يمكنك طرح السؤال الكامل في المحادثة الذكية لـ «المستكشف» للبحث في جميع الدروس والمنهجية.
+            يمكنك طرح السؤال الكامل في المحادثة الذكية مع «بوصلة العلوم» للبحث في جميع الدروس والمنهجية.
           </p>
           <button
             type="button"
             onClick={() => ouvrirDansTuteur(introuvable)}
             className="btn btn-secondary mt-2.5 min-h-[36px] w-full py-1.5 text-xs"
           >
-            اسأل المستكشف عن «{introuvable}» ←
+            اسأل البوصلة عن «{introuvable}» ←
           </button>
         </div>
       )}
@@ -360,7 +360,7 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
               <span className="block h-4 w-4">
                 <IcoDiscussion />
               </span>
-              <span>تابع مع المستكشف</span>
+              <span>تابع مع البوصلة</span>
             </button>
           </div>
         </div>
@@ -376,7 +376,7 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
           <span className="block h-4 w-4">
             <IcoDiscussion />
           </span>
-          <span>افتح المحادثة الكاملة مع المستكشف ←</span>
+          <span>افتح المحادثة الكاملة مع البوصلة ←</span>
         </button>
       </div>
     </div>

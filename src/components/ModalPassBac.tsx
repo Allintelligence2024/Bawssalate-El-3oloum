@@ -88,7 +88,7 @@ const CONTEXTE_RAISON: Record<RaisonPassBac, { titre: string; detail: string }> 
   },
   audios_hors_ligne: {
     titre: 'تنزيل كل الصوتيات MP3 للعمل دون إنترنت',
-    detail: 'حفظ كل كبسولات المُرشد والدروس الصوتية على جهازك للاستماع دون رصيد 4G متاح ضمن Pass Bac.',
+    detail: 'حفظ كل كبسولات البوصلة والدروس الصوتية على جهازك للاستماع دون رصيد 4G متاح ضمن Pass Bac.',
   },
 };
 

@@ -130,10 +130,16 @@
    l'image (object-contain laisse des bandes visibles) et sous la légende du zoom,
    sinon le texte et les axes du schéma se confondent avec l'arrière-plan sombre.
    Règle hors @layer : elle prime sur les utilitaires Tailwind, y compris en sombre. */
-.fond-schema-clair,
-[data-theme='dark'] .fond-schema-clair {
+.fond-schema-clair {
   background-color: #fbfaf3;
   color: #183d31;
+}
+[data-theme='dark'] .fond-schema-clair {
+  background-color: #e4ece7;
+  color: #183d31;
+}
+[data-theme='dark'] .fond-schema-clair img {
+  filter: brightness(0.92) contrast(1.03);
 }
 
 /* ── Maquette 1:1 · الرئيسية (sous .ecran-maquette) ── */

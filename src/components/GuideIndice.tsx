@@ -19,7 +19,7 @@ interface Props {
 export default function GuideIndice({
   indice,
   humeur = 'reflexion',
-  libelle = 'تلميح المستكشف',
+  libelle = 'تلميح البوصلة',
   className = 'mt-3',
 }: Props) {
   const [ouvert, setOuvert] = useState(false);

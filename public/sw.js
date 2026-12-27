@@ -10,10 +10,9 @@ const BOUSSOLE = ['/boussole/index.html', '/boussole/cahier-bac-2022.pdf', '/bou
 // Aucun commentaire entre les entrees : `scripts/verifier-hors-ligne.mjs` lit cette liste
 // avec une expression régulière, et une apostrophe dans un commentaire la ferait déraper.
 const COQUILLE = [
-  '/icon.svg',
+  '/icons/favicon-32.png',
   '/manifest.webmanifest',
   '/privacy.html',
-  '/mascotte.webp',
   '/icons/icon-192.webp',
   '/icons/icon-512.webp',
   '/assets/brand/logo-mark.webp',

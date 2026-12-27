@@ -55,7 +55,7 @@ export const STADES_ARBRE = [
   'شجرة مثمرة',
 ] as const;
 
-export const CAPTAIN_MIFTAH_SRC = '/mascotte.webp';
+export const CAPTAIN_MIFTAH_SRC = '/assets/brand/logo-mark.webp';
 
 /**
  * حساب مرحلة نموّ الشجرة (0..5) انطلاقًا من مرحلة البداية ونتائج الجلسة.

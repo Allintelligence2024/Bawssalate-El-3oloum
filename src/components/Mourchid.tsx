@@ -38,7 +38,9 @@ import {
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
 import AudioMourchidBloc from './AudioMourchidBloc';
 import BibliothequeResumesLecons from './BibliothequeResumesLecons';
+import BoussoleMark from './BoussoleMark';
 import DictaphoneMoustakchif from './DictaphoneMoustakchif';
+import MiniLecteurAudio from './MiniLecteurAudio';
 import {
   IcoDiscussion,
   IcoDownload,
@@ -257,29 +259,30 @@ export default function Mourchid({
   const nbEpingles = messages.filter((m) => m.epingle).length;
 
   return (
-    <div dir="rtl" className="flex min-h-dvh flex-col bg-bg">
+    <div
+      dir="rtl"
+      className={`flex w-full flex-col bg-bg ${onglet === 'chat' ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}
+    >
       {/* الترويسة الثابتة مع 3 تبويبات واضحة */}
-      <header className="sticky top-0 z-20 border-b border-line bg-paper px-4 pb-3 pt-4">
-        <div className="mx-auto max-w-3xl">
+      <header className="sticky top-0 z-20 shrink-0 border-b border-line bg-paper px-4 pb-3 pt-[max(0.875rem,env(safe-area-inset-top))] dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+        <div className="mx-auto w-full max-w-3xl">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={retour}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-bg text-ink-soft transition-colors hover:border-forest hover:bg-sage-soft"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg text-ink-soft transition-colors hover:border-emerald-500/50 hover:bg-sage-soft dark:border-[#1F4A3D] dark:bg-[#122A23]"
               aria-label="رجوع"
             >
               <span className="block h-5 w-5">
                 <IcoRetour />
               </span>
             </button>
-            <img
-              src="/mascotte.webp"
-              alt={MOUSTAKCHIF_NOM_AR}
-              className="h-10 w-10 shrink-0 object-contain"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="eyebrow">{MOUSTAKCHIF_SOUS_TITRE_AR}</p>
-              <h1 className="font-naskh truncate text-xl font-black text-ink">
+            <BoussoleMark size={40} withRingBg ariaLabel="بوصلة العلوم" />
+            <div className="min-w-0 flex-1 py-0.5">
+              <p className="truncate text-[10.5px] font-bold leading-snug text-mute">
+                {MOUSTAKCHIF_SOUS_TITRE_AR}
+              </p>
+              <h1 className="font-naskh truncate text-lg font-black leading-tight text-ink sm:text-xl">
                 {onglet === 'methodo' && brancheCourante
                   ? brancheCourante.titre
                   : `اسأل ${MOUSTAKCHIF_NOM_AR}`}
@@ -305,9 +308,9 @@ export default function Mourchid({
 
           {/* شريط التبويبات الثلاثة */}
           <div
-            className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-line bg-bg p-1"
+            className="mt-3 grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-bg p-1 dark:border-[#1F4A3D] dark:bg-[#081612]"
             role="tablist"
-            aria-label="أقسام المستكشف"
+            aria-label="أقسام بوصلة العلوم"
           >
             {(
               [
@@ -322,8 +325,10 @@ export default function Mourchid({
                 role="tab"
                 aria-selected={onglet === id}
                 onClick={() => setOnglet(id)}
-                className={`min-h-[40px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
-                  onglet === id ? 'bg-forest text-paper' : 'text-ink-soft hover:text-forest'
+                className={`min-h-[38px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
+                  onglet === id
+                    ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
+                    : 'border border-transparent text-ink-soft hover:text-ink dark:text-[#9BB5AA] dark:hover:text-emerald-200'
                 }`}
               >
                 {label}
@@ -386,8 +391,8 @@ export default function Mourchid({
          ══════════════════════════════════════════════════════════════════ */}
       {onglet === 'chat' && (
         <>
-          <main className="flex-1 overflow-y-auto px-4 pb-36 pt-4">
-            <div className="mx-auto max-w-3xl space-y-3">
+          <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4">
+            <div className="mx-auto w-full max-w-3xl space-y-3">
               {/* شريط الوصول السريع */}
               <div className="flex flex-wrap gap-1.5">
                 {SUGGESTIONS_INITIALES_TUTEUR.map((cmd) => (
@@ -418,30 +423,26 @@ export default function Mourchid({
                   >
                     {estCoach && (
                       <div
-                        className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sage-soft p-1 ring-2 ${
-                          enLecture ? 'pulse-soft ring-forest' : 'ring-line'
+                        className={`mt-1 shrink-0 rounded-full ${
+                          enLecture ? 'pulse-soft ring-2 ring-emerald-500/60' : ''
                         }`}
                       >
-                        <img
-                          src="/mascotte.webp"
-                          alt={MOUSTAKCHIF_NOM_AR}
-                          className="h-7 w-7 object-contain"
-                        />
+                        <BoussoleMark size={36} withRingBg ariaLabel="بوصلة العلوم" />
                       </div>
                     )}
 
                     <div
                       className={`max-w-[88%] rounded-2xl border p-3.5 text-sm leading-relaxed sm:max-w-[80%] ${
                         estCoach
-                          ? 'border-line bg-paper text-ink shadow-xs'
-                          : 'border-forest bg-forest text-paper'
+                          ? 'border-line bg-paper text-ink shadow-xs dark:border-[#1F4A3D] dark:bg-[#0D211B]'
+                          : 'border-emerald-700/40 bg-[#0F4C3A] text-white'
                       }`}
                     >
                       {estCoach && (
                         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-extrabold text-forest">
-                              {MOUSTAKCHIF_NOM_AR}
+                            <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                              بوصلة العلوم
                             </span>
                             {msg.qualite && (
                               <span className="rounded-md bg-bg px-2 py-0.5 text-[10px] font-bold text-mute">
@@ -542,43 +543,46 @@ export default function Mourchid({
             </div>
           </main>
 
-          {/* شريط الإدخال السفلي الثابت مع الإملاء الصوتي */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              envoyerMessage(saisie);
-            }}
-            className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 py-3"
-          >
-            <div className="mx-auto flex max-w-3xl items-center gap-2">
-              <DictaphoneMoustakchif
-                onTexte={(t) => setSaisie((prev) => (prev ? `${prev} ${t}` : t))}
-              />
-              <input
-                type="text"
-                value={saisie}
-                onChange={(e) => setSaisie(e.target.value)}
-                placeholder={
-                  dernierSujetEnAttente
-                    ? 'اكتب محاولتك هنا أو اضغط «اشرح لي»…'
-                    : 'اسأل عن درس، مصطلح (عربي أو فرنسي)، أو فعل علمي…'
-                }
-                className="field min-w-0 flex-1 py-2.5 text-sm"
-                aria-label="اكتب سؤالك للمستكشف"
-              />
-              <button
-                type="submit"
-                disabled={!saisie.trim()}
-                aria-label="إرسال السؤال"
-                className="btn btn-primary min-h-[44px] shrink-0 px-4 text-xs"
-              >
-                <span className="block h-4 w-4">
-                  <IcoEnvoyer />
-                </span>
-                <span className="hidden sm:inline">إرسال</span>
-              </button>
-            </div>
-          </form>
+          {/* مشغّل الصوت المدمج فوق شريط الإدخال (صفر تداخل مع زر الإرسال) */}
+          <div className="shrink-0 border-t border-line bg-paper dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+            <MiniLecteurAudio docked />
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                envoyerMessage(saisie);
+              }}
+              className="px-4 py-3"
+            >
+              <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
+                <DictaphoneMoustakchif
+                  onTexte={(t) => setSaisie((prev) => (prev ? `${prev} ${t}` : t))}
+                />
+                <input
+                  type="text"
+                  value={saisie}
+                  onChange={(e) => setSaisie(e.target.value)}
+                  placeholder={
+                    dernierSujetEnAttente
+                      ? 'اكتب محاولتك هنا أو اضغط «اشرح لي»…'
+                      : 'اسأل عن درس، مصطلح (عربي أو فرنسي)، أو فعل علمي…'
+                  }
+                  className="field min-w-0 flex-1 py-2.5 text-sm"
+                  aria-label="اكتب سؤالك لبوصلة العلوم"
+                />
+                <button
+                  type="submit"
+                  disabled={!saisie.trim()}
+                  aria-label="إرسال السؤال"
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[#0F4C3A] px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#136049] disabled:opacity-45"
+                >
+                  <span className="block h-4 w-4">
+                    <IcoEnvoyer />
+                  </span>
+                  <span className="hidden sm:inline">إرسال</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </>
       )}
 
@@ -591,11 +595,7 @@ export default function Mourchid({
             {!branche && !question && (
               <>
                 <div className="card flex items-center gap-4 p-5">
-                  <img
-                    src="/mascotte.webp"
-                    alt={MOUSTAKCHIF_NOM_AR}
-                    className="h-16 w-16 shrink-0 object-contain"
-                  />
+                  <BoussoleMark size={52} withRingBg ariaLabel="بوصلة العلوم" />
                   <div>
                     <p className="font-naskh text-lg font-bold leading-snug">
                       اختر ما يشغلك، وسأجيبك بصوت ونصّ واضحين في كلّ خطوة.
@@ -647,20 +647,16 @@ export default function Mourchid({
               <article className="card p-5">
                 <div className="flex items-start gap-3">
                   <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sage-soft p-1 ring-2 transition-shadow ${
+                    className={`shrink-0 rounded-full transition-shadow ${
                       enLectureMethodo
-                        ? 'animate-pulse ring-forest motion-reduce:animate-none'
-                        : 'ring-sage'
+                        ? 'animate-pulse ring-2 ring-emerald-500/60 motion-reduce:animate-none'
+                        : ''
                     }`}
                   >
-                    <img
-                      src="/mascotte.webp"
-                      alt={MOUSTAKCHIF_NOM_AR}
-                      className="h-10 w-10 object-contain"
-                    />
+                    <BoussoleMark size={44} withRingBg ariaLabel="بوصلة العلوم" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-extrabold text-forest">إجابة المستكشف</p>
+                    <p className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">إجابة البوصلة</p>
                     <h2 className="font-naskh mt-0.5 text-lg font-bold leading-snug">
                       {question.question}
                     </h2>
@@ -683,11 +679,11 @@ export default function Mourchid({
                       <span className="block h-4 w-4">
                         {enLectureMethodo ? <IcoStop /> : <IcoHautParleur />}
                       </span>
-                      <span>{enLectureMethodo ? 'إيقاف القراءة' : 'استمع بصوت المستكشف'}</span>
+                      <span>{enLectureMethodo ? 'إيقاف القراءة' : 'استمع إلى الإجابة'}</span>
                     </button>
                     <span className="text-[11px] font-bold text-ink-soft">
                       {enLectureMethodo
-                        ? 'المستكشف يقرأ لك الجواب الآن…'
+                        ? 'جارٍ قراءة الجواب الآن…'
                         : 'قراءة صوتية فورية لهذا الجواب'}
                     </span>
                   </div>
@@ -758,13 +754,13 @@ export default function Mourchid({
          ══════════════════════════════════════════════════════════════════ */}
       {onglet === 'audio' && (
         <main className="flex-1 px-4 pb-16 pt-4">
-          <div className="mx-auto max-w-3xl space-y-6">
+          <div className="mx-auto w-full max-w-3xl space-y-6">
             <div>
-              <p className="eyebrow mb-2">كبسولات المستكشف الصوتية في المنهجية</p>
+              <p className="eyebrow mb-2">كبسولات البوصلة الصوتية في المنهجية</p>
               <AudioMourchidBloc modeMethodo />
             </div>
             <div>
-              <p className="eyebrow mb-2">ملخّصات الدروس بصوت ونصّ المستكشف</p>
+              <p className="eyebrow mb-2">ملخّصات الدروس الصوتية والمكتوبة</p>
               <BibliothequeResumesLecons />
             </div>
           </div>

@@ -12,6 +12,7 @@ import { prochainItem } from '../utils/moteur';
 import { joursConsecutifsAvecBouclier } from '../utils/xp';
 import { joursNb, nb } from '../utils/dates';
 import BoutonPartagerCarte from './BoutonPartagerCarte';
+import BoussoleMark from './BoussoleMark';
 import CarteLecon from './CarteLecon';
 
 interface Props {
@@ -60,15 +61,9 @@ export default function EcranFierte({ etat, lessonId, onOuvrirItem, onFermer }: 
         {unite && <p className="petit doux mt-0.5">{`الوحدة ${unite.numero} · ${unite.titre}`}</p>}
 
         <div className="mt-4 flex items-center gap-3">
-          <img
-            src="/mascotte.webp"
-            alt="المستكشف"
-            decoding="async"
-            draggable={false}
-            className="h-24 w-24 shrink-0 object-contain drop-shadow-sm select-none"
-          />
+          <BoussoleMark size={56} withRingBg ariaLabel="بوصلة العلوم" />
           <p className="text-sm leading-relaxed">
-            خطوات متكاملة ودرس ثابت. ماشي علامة تفوت: هذا عمل يبقى — والمستكشف شهيد عليه.
+            خطوات متكاملة ودرس ثابت. ماشي علامة تفوت: هذا عمل يبقى — وبوصلة العلوم شاهدة عليه.
           </p>
         </div>
       </header>

@@ -1372,7 +1372,7 @@ function AppInterne() {
         <ErrorBoundary onRetour={() => setMode(null)}>
           <Suspense fallback={<ChargementEcran />}>{ecranMode(mode)}</Suspense>
         </ErrorBoundary>
-        <MiniLecteurAudio enModePleinEcran={true} />
+        {mode.type !== 'mourchid' && <MiniLecteurAudio enModePleinEcran={true} />}
       </div>
       {noeudModalPassBac}
     </>;

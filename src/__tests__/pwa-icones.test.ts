@@ -65,8 +65,8 @@ describe('images de l’application installée', () => {
 });
 
 describe('poids des visuels (le téléphone de l’élève n’a pas de fibre)', () => {
-  it('le portrait de la mascotte reste sous 35 ko', () => {
-    expect(poids('public/mascotte.webp')).toBeLessThanOrEqual(35_000);
+  it('la mascotte historique a été supprimée de public/', () => {
+    expect(existsSync('public/mascotte.webp')).toBe(false);
   });
 
   it('aucune vidéo, ancien visuel pirate ni ressource orpheline ne subsiste dans les fichiers publics', () => {

@@ -210,14 +210,11 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
           <figure
             key={illustration.id}
             dir="rtl"
-            className="overflow-hidden rounded-2xl border border-line bg-paper"
+            className="overflow-hidden rounded-2xl border border-line bg-paper dark:border-[#1F4A3D] dark:bg-[#0D211B]"
           >
-            {/* Fond neutre clair : les schémas ont des traits noirs, même en thème sombre.
-                Un visuel annoté n'est PAS enveloppé dans un bouton : ses pastilles sont
-                cliquables (HTML valide + navigation clavier naturelle). Le zoom a son
-                propre bouton. */}
+            {/* Fond neutre clair uniquement sous l'image : la légende suit le thème actif. */}
             {aDesAnnotations(illustration) ? (
-              <div className="fond-schema-clair block w-full border-0 p-0">
+              <div className="block w-full border-0 p-0">
                 <SchemaAnnoteBloc illustration={illustration} compacte={compacte} />
               </div>
             ) : (
@@ -280,19 +277,19 @@ export default function IllustrationsLecon({ lessonId, compacte = false }: Props
           </div>
 
           <div
-            className="fond-schema-clair min-h-0 w-full max-w-5xl flex-1 overflow-y-auto rounded-2xl p-3 sm:p-5 shadow-2xl"
+            className="min-h-0 w-full max-w-5xl flex-1 overflow-y-auto rounded-2xl border border-line bg-paper p-3 shadow-2xl sm:p-5 dark:border-[#1F4A3D] dark:bg-[#0D211B]"
           >
             {aDesAnnotations(zoom) ? (
               <SchemaAnnoteBloc illustration={zoom} compacte={compacte} variante="zoom" />
             ) : (
-              <div className="flex justify-center">
+              <div className="fond-schema-clair flex justify-center rounded-xl p-2">
                 <VisuelAnnote illustration={zoom} variante="zoom" />
               </div>
             )}
             <div
               id="legende-illustration-zoom"
               dir="rtl"
-              className="mt-4 border-t border-line pt-3 text-center text-sm leading-relaxed"
+              className="mt-4 border-t border-line pt-3 text-center text-sm leading-relaxed text-ink-soft"
             >
               <p>{legende(zoom)}</p>
             </div>

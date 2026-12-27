@@ -27,10 +27,9 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 // les deux icônes du manifeste. La maskable et l'icône iOS ne servent qu'à
 // l'installation (en ligne) et pèseraient 37 ko de plus dans la coquille.
 const COQUILLE = [
-  'icon.svg',
+  'icons/favicon-32.png',
   'manifest.webmanifest',
   'privacy.html',
-  'mascotte.webp',
   'icons/icon-192.webp',
   'icons/icon-512.webp',
   'assets/brand/logo-mark.webp',

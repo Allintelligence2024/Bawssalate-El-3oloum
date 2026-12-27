@@ -508,7 +508,7 @@ function MoteurAtelierCarteInterne({
           <div className="flex flex-col gap-3 rounded-2xl border border-honey-line bg-honey-soft/55 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-extrabold text-honey-ink">
-                ملخّص صوتي قصير · المستكشف
+                ملخّص صوتي قصير · بوصلة العلوم
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
                 استمع للخريطة كاملة في أقلّ من 30 ثانية لتثبيت التسلسل العلمي في ذهنك.

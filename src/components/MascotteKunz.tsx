@@ -1,8 +1,9 @@
-// المستكشف — المرافق البيداغوجي لتطبيق «بوصلة العلوم»، مع قراءة صوتية فورية عند الطلب.
+// بوصلة العلوم — المرافق البيداغوجي لتطبيق «بوصلة العلوم»، مع قراءة صوتية فورية عند الطلب.
 // بلا إيموجي: الحالات نص عربي واضح والرموز SVG.
 
 import { useEffect, useState } from 'react';
 import { arreterVoixArabe, lireVoixArabe, paroleDisponible } from '../utils/paroleAr';
+import BoussoleMark from './BoussoleMark';
 
 export type HumeurGuide = 'accueil' | 'reflexion' | 'encouragement' | 'piege' | 'victoire';
 
@@ -11,7 +12,7 @@ interface Props {
   compact?: boolean;
   tone?: 'forest' | 'gold' | 'paper';
   humeur?: HumeurGuide;
-  /** إخفاء الصورة المصغّرة إذا كان المستكشف ظاهرًا بالفعل في مكان آخر من الشاشة. */
+  /** إخفاء الشعار المصغّر إذا كان ظاهرًا بالفعل في مكان آخر من الشاشة. */
   sansPortrait?: boolean;
 }
 
@@ -63,32 +64,23 @@ export default function MascotteKunz({
       dir="rtl"
     >
       {!sansPortrait && (
-        <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -bottom-6 h-20 w-20 rounded-full bg-gold/20 blur-2xl transition-opacity duration-300 group-hover:opacity-100 sm:opacity-70"
-            style={{ insetInlineStart: '0.25rem' }}
-          />
-          <img
-            src="/mascotte.webp"
-            alt="المستكشف · بوصلة العلوم"
-            className={`${
-              compact ? 'h-14 w-14' : 'h-20 w-20'
-            } relative shrink-0 object-contain transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105`}
-          />
-        </>
+        <BoussoleMark
+          size={compact ? 44 : 56}
+          withRingBg
+          ariaLabel="بوصلة العلوم"
+        />
       )}
       <div className="relative min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate text-[10px] font-extrabold tracking-wide opacity-75">
-            المستكشف · بوصلة العلوم
+            بوصلة العلوم
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
             {voixOk && (
               <button
                 type="button"
                 onClick={basculerLecture}
-                aria-label={enLecture ? 'إيقاف صوت المستكشف' : 'استمع إلى المستكشف'}
+                aria-label={enLecture ? 'إيقاف صوت البوصلة' : 'استمع إلى البوصلة'}
                 className="inline-flex h-6 items-center gap-1 rounded-full border border-current/25 bg-paper/70 px-2 text-[10px] font-black transition-colors hover:bg-paper"
               >
                 <span aria-hidden="true">{enLecture ? '■' : '▶'}</span>

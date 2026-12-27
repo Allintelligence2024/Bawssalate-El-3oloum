@@ -266,7 +266,7 @@ export default function CarteHorsLigne() {
             {medias.audiosTotal > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper p-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-ink">حزمة الصوتيات (الدروس وكبسولات المُرشد)</p>
+                  <p className="text-xs font-bold text-ink">حزمة الصوتيات (الدروس وكبسولات البوصلة)</p>
                   <p className="tnum text-[11px] text-mute">
                     {medias.audiosPresents} من {medias.audiosTotal} محفوظة — {mo(medias.octetsAudio)} ميغابايت
                   </p>

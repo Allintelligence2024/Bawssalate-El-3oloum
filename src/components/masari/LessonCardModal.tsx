@@ -256,7 +256,7 @@ export default function LessonCardModal({
                   <BoutonMoustakchif
                     question={`اشرح لي درس ${titreItem(item)}`}
                     origine={item.id}
-                    libelle="اسأل المستكشف عن هذا الدرس"
+                    libelle="اسأل البوصلة عن هذا الدرس"
                     className="w-full"
                   />
                 </div>

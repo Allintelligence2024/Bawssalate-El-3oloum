@@ -144,14 +144,14 @@ export function LegendeAnnotations({
             key={a.num}
             onMouseEnter={interactif ? () => onActif!(a.num) : undefined}
             onMouseLeave={interactif ? () => onActif!(null) : undefined}
-            className={`flex items-start gap-2 rounded-lg px-1.5 py-0.5 text-[12px] leading-relaxed text-ink-soft ${
-              surlignee ? 'bg-sage-soft' : ''
+            className={`flex items-start gap-2 rounded-lg border border-line/70 bg-bg px-2 py-1 text-[12px] leading-relaxed text-ink-soft transition-colors dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB] ${
+              surlignee ? 'border-emerald-500/50 bg-sage-soft dark:bg-[#18382F]' : ''
             }`}
           >
             <span
               aria-hidden="true"
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-paper ${
-                surlignee ? 'bg-forest ring-2 ring-forest/30' : 'bg-forest'
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${
+                surlignee ? 'bg-[#0F4C3A] ring-2 ring-emerald-500/40' : 'bg-[#0F4C3A] dark:bg-emerald-700'
               }`}
             >
               {a.num}
@@ -195,34 +195,38 @@ export function SchemaAnnoteBloc({ illustration, compacte = false, variante = 'l
   }
 
   return (
-    <div>
-      <VisuelAnnote
-        illustration={illustration}
-        variante={variante}
-        actif={actif}
-        onActif={surActif}
-        numerosVisibles={visibles}
-      />
-      <div dir="rtl" className="mt-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={!visibles}
-          aria-describedby={`${id}-aide`}
-          onClick={() => setVisibles((v) => !v)}
-          className="rounded-lg border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-forest hover:bg-sage-soft"
-        >
-          {visibles ? 'إخفاء الأرقام (وضع الاختبار)' : 'إظهار الأرقام'}
-        </button>
-        <span id={`${id}-aide`} className="text-[10px] leading-relaxed text-mute">
-          مرّر أو اضغط على رقم أو على سطر المفتاح لإبراز العنصر المقابل.
-        </span>
+    <div className="space-y-2.5">
+      <div className="fond-schema-clair flex justify-center p-2 sm:p-3">
+        <VisuelAnnote
+          illustration={illustration}
+          variante={variante}
+          actif={actif}
+          onActif={surActif}
+          numerosVisibles={visibles}
+        />
       </div>
-      <LegendeAnnotations
-        illustration={illustration}
-        compacte={compacte}
-        actif={actif}
-        onActif={surActif}
-      />
+      <div dir="rtl" className="px-3 pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={!visibles}
+            aria-describedby={`${id}-aide`}
+            onClick={() => setVisibles((v) => !v)}
+            className="rounded-lg border border-line bg-bg px-2.5 py-1 text-[11px] font-bold text-forest transition-colors hover:bg-sage-soft dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-emerald-300"
+          >
+            {visibles ? 'إخفاء الأرقام (وضع الاختبار)' : 'إظهار الأرقام'}
+          </button>
+          <span id={`${id}-aide`} className="text-[10px] leading-relaxed text-mute">
+            مرّر أو اضغط على رقم أو على سطر المفتاح لإبراز العنصر المقابل.
+          </span>
+        </div>
+        <LegendeAnnotations
+          illustration={illustration}
+          compacte={compacte}
+          actif={actif}
+          onActif={surActif}
+        />
+      </div>
     </div>
   );
 }

@@ -367,7 +367,7 @@ export default function ModeExamenDemain({
               <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4 text-xs sm:grid-cols-4">
                 <div className="rounded-xl bg-bg p-2.5">
                   <p className="font-extrabold text-forest">1. صوتي (3 د)</p>
-                  <p className="mt-0.5 text-[11px] text-ink-soft">ملخّص المستكشف للوحدة</p>
+                  <p className="mt-0.5 text-[11px] text-ink-soft">ملخّص البوصلة للوحدة</p>
                 </div>
                 <div className="rounded-xl bg-bg p-2.5">
                   <p className="font-extrabold text-forest">2. 5 فخاخ (6 د)</p>
@@ -501,7 +501,7 @@ export default function ModeExamenDemain({
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-forest">
                       <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
-                        كبسولة المستكشف الصوتية ·{' '}
+                        كبسولة البوصلة الصوتية ·{' '}
                         <BdiLtr>{formatDureeAudio(plan.audioUnite.dureeSecondes)}</BdiLtr>
                       </span>
                     </p>

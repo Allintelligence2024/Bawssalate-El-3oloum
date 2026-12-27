@@ -49,7 +49,7 @@ export interface ContexteReponseTuteur {
 }
 
 export const MESSAGE_ACCUEIL_TUTEUR_AR =
-  'مرحبًا بك! أنا «المستكشف»، مرافقك الذكي للبكالوريا (أعمل بالكامل دون إنترنت). اسألني عن أي درس، أو مصطلح علمي بالعربية أو الفرنسية، أو فعل من أفعال التعليمة، وسأساعدك خطوة بخطوة بوضوح.';
+  'مرحبًا بك في «بوصلة العلوم» — مساعدك الذكي للبكالوريا (يعمل بالكامل دون إنترنت). اسألني عن أي درس، أو مصطلح علمي بالعربية أو الفرنسية، أو فعل من أفعال التعليمة، وسأساعدك خطوة بخطوة بوضوح.';
 
 export const SUGGESTIONS_INITIALES_TUTEUR: string[] = [
   'ما مهمّتي اليوم؟',
@@ -60,23 +60,78 @@ export const SUGGESTIONS_INITIALES_TUTEUR: string[] = [
   'الفرق بين التحليل والتفسير',
 ];
 
+const AMORCES_QUESTION_RE =
+  /^(?:اشرح\s+لي\s+درس|اشرح\s+لي|اشرح\s+درس|اشرح|فسر\s+لي\s+درس|فسر\s+لي|فسر\s+درس|فسر|وضح\s+لي\s+درس|وضح\s+لي|وضح|فهمني\s+درس|فهمني|لخص\s+لي\s+درس|لخص\s+لي|لخص|شرح\s+درس|ملخص\s+درس|ملخص|ما\s+هو\s+درس|ما\s+هي|ما\s+هو|اعطني\s+ملخص\s+درس|اعطني\s+ملخص|اعطني|حدثني\s+عن|درس)\s+/;
+
+const VERBES_SEULS = new Set([
+  'اشرح',
+  'وضح',
+  'فسر',
+  'حلل',
+  'استنتج',
+  'قارن',
+  'برر',
+  'علل',
+  'بين',
+  'صف',
+  'عرف',
+  'استخلص',
+  'اقترح',
+  'صادق',
+  'انجز',
+  'ارسم',
+  'التحليل',
+  'التفسير',
+  'الاستنتاج',
+  'المقارنة',
+]);
+
+function nettoyerAmorcesQuestion(requete: string): string {
+  let courant = normalizeAr(requete);
+  for (let i = 0; i < 3; i++) {
+    const suivant = courant.replace(AMORCES_QUESTION_RE, '').trim();
+    if (!suivant || suivant === courant) break;
+    courant = suivant;
+  }
+  return courant;
+}
+
+function estQuestionExpliciteVerbe(norm: string): boolean {
+  if (!norm) return false;
+  if (
+    norm.includes('عقد الفعل') ||
+    norm.includes('معنى الفعل') ||
+    norm.includes('ما الفعل') ||
+    norm.includes('فعل التعليمه') ||
+    norm.includes('افعال التعليمه') ||
+    norm.includes('كيف اجيب على') ||
+    norm.includes('كيف اتعامل مع') ||
+    norm.includes('الفرق بين')
+  ) {
+    return true;
+  }
+  // كلمة واحدة فقط أو فعل متبوع بـ «؟» بدون اسم درس
+  const propre = norm.replace(/[؟?!.،,:؛]/g, '').trim();
+  if (VERBES_SEULS.has(propre)) return true;
+  return false;
+}
+
 function construireExplicationPourSujet(
   requete: string,
   etat: Etat,
 ): ReponseTuteurMoustakchif | null {
-  // 1) البحث في عقود الأفعال / غير الممتحن فيه / المسرد الثنائي
-  const entreeGl = chercherMotGlossaire(requete);
-  if (entreeGl && (entreeGl.type === 'verbe' || entreeGl.type === 'hors_programme')) {
+  const reqNormBrute = normalizeAr(requete);
+  const expliciteVerbe = estQuestionExpliciteVerbe(reqNormBrute);
+  const reqNettoyee = expliciteVerbe ? reqNormBrute : nettoyerAmorcesQuestion(requete);
+  const reqEff = reqNettoyee || reqNormBrute;
+
+  // 1) فقط إذا كان السؤال صريحًا حول عقد فعل علمي أو مصطلح غير ممتحن فيه
+  const entreeGlBrute = chercherMotGlossaire(reqEff);
+  if (entreeGlBrute && entreeGlBrute.type === 'hors_programme') {
     const lignes: string[] = [];
-    if (entreeGl.type === 'verbe') {
-      lignes.push(`عقد الفعل العلمي «${entreeGl.termeAr}» في البكالوريا:`);
-      if (entreeGl.exigeAr) lignes.push(`• يُطلب منك: ${entreeGl.exigeAr}`);
-      if (entreeGl.interditAr) lignes.push(`• يُمنع: ${entreeGl.interditAr}`);
-    } else {
-      lignes.push(`«${entreeGl.termeAr}»${entreeGl.termeFr ? ` (${entreeGl.termeFr})` : ''} — غير ممتحن فيه`);
-      lignes.push(entreeGl.definitionAr);
-      if (entreeGl.horsProgrammeNoteAr) lignes.push(`تنبيه المنهاج: ${entreeGl.horsProgrammeNoteAr}`);
-    }
+    lignes.push(`«${entreeGlBrute.termeAr}»${entreeGlBrute.termeFr ? ` (${entreeGlBrute.termeFr})` : ''} — غير ممتحن فيه`);
+    lignes.push(entreeGlBrute.definitionAr);
+    if (entreeGlBrute.horsProgrammeNoteAr) lignes.push(`تنبيه المنهاج: ${entreeGlBrute.horsProgrammeNoteAr}`);
     return {
       texteAr: lignes.join('\n'),
       qualite: 'forte',
@@ -84,11 +139,26 @@ function construireExplicationPourSujet(
       actions: [{ labelAr: 'تدرّب في ورشات المنهجية', cible: { type: 'ecran', vers: 'methodo' } }],
     };
   }
+  if (expliciteVerbe) {
+    const entreeVerbe = chercherMotGlossaire(reqNormBrute);
+    if (entreeVerbe && entreeVerbe.type === 'verbe') {
+      const lignes: string[] = [];
+      lignes.push(`عقد الفعل العلمي «${entreeVerbe.termeAr}» في البكالوريا:`);
+      if (entreeVerbe.exigeAr) lignes.push(`• يُطلب منك: ${entreeVerbe.exigeAr}`);
+      if (entreeVerbe.interditAr) lignes.push(`• يُمنع: ${entreeVerbe.interditAr}`);
+      return {
+        texteAr: lignes.join('\n'),
+        qualite: 'forte',
+        suggestionsAr: ['الفرق بين التحليل والتفسير', 'ما عقد الفعل استنتج؟', 'اختبار قصير'],
+        actions: [{ labelAr: 'تدرّب في ورشات المنهجية', cible: { type: 'ecran', vers: 'methodo' } }],
+      };
+    }
+  }
 
   // 2) البحث في أسئلة المنهجية الـ 25 المراجَعة (`mourchid.ts`)
   let meilleureQ: { q: (typeof QUESTIONS)[number]; score: number } | null = null;
   for (const q of QUESTIONS) {
-    const s = scoreCorrespondance(requete, `${q.question} ${q.reponse.join(' ')}`);
+    const s = scoreCorrespondance(expliciteVerbe ? reqNormBrute : reqEff, `${q.question} ${q.reponse.join(' ')}`);
     if (s >= 0.48 && (!meilleureQ || s > meilleureQ.score)) {
       meilleureQ = { q, score: s };
     }
@@ -96,18 +166,18 @@ function construireExplicationPourSujet(
 
   // 3) البحث في الملخّصات الذهبية للدروس (`lessonGoldSummaries.ts`) مع أولوية للعنوان والمصطلحات المفتاحية
   let meilleureLecon: { lessonId: string; score: number } | null = null;
-  const reqNorm = normalizeAr(requete);
+  const reqNorm = reqEff;
   for (const [lessonId, summary] of Object.entries(LESSON_GOLD_SUMMARIES)) {
     const titre = titreLecon(lessonId);
     const unite = uniteDeLecon(lessonId);
-    const scoreTitre = scoreCorrespondance(requete, titre);
+    const scoreTitre = scoreCorrespondance(reqEff, titre);
     const scoreVocab = summary.vocabulary.reduce((best, v) => {
       const vn = normalizeAr(v);
       if (vn === reqNorm) return 1;
-      return Math.max(best, scoreCorrespondance(requete, v));
+      return Math.max(best, scoreCorrespondance(reqEff, v));
     }, 0);
     const scoreCorps = scoreCorrespondance(
-      requete,
+      reqEff,
       `${unite?.titre ?? ''} ${summary.missionAr} ${summary.mechanismAr.join(' ')}`,
     );
     const s = Math.min(1.5, scoreTitre * 0.95 + scoreVocab * 0.55 + scoreCorps * 0.35);
@@ -116,8 +186,8 @@ function construireExplicationPourSujet(
     }
   }
 
-  // تفضيل سؤال المنهجية إذا كانت مطابقته أعلى بوضوح
-  if (meilleureQ && (!meilleureLecon || meilleureQ.score >= meilleureLecon.score + 0.08)) {
+  // تفضيل سؤال المنهجية إذا كانت مطابقته أعلى بوضوح (أو إذا كان سؤال منهجية صريحًا)
+  if (meilleureQ && (expliciteVerbe || !meilleureLecon || meilleureQ.score >= meilleureLecon.score + 0.08)) {
     const qualite = qualifierCorrespondance(meilleureQ.score);
     return {
       texteAr: [
@@ -159,17 +229,17 @@ function construireExplicationPourSujet(
   }
 
   // 4) مطابقة مصطلح من المسرد الثنائي عربي ↔ فرنسي حتى لو لم يُربَط بدرس واحد
-  if (entreeGl) {
+  if (entreeGlBrute) {
     const lignes = [
-      `المصطلح: «${entreeGl.termeAr}»${entreeGl.termeFr ? ` (بالفرنسية: ${entreeGl.termeFr})` : ''}`,
-      entreeGl.definitionAr,
+      `المصطلح: «${entreeGlBrute.termeAr}»${entreeGlBrute.termeFr ? ` (بالفرنسية: ${entreeGlBrute.termeFr})` : ''}`,
+      entreeGlBrute.definitionAr,
     ];
     return {
       texteAr: lignes.join('\n\n'),
       qualite: 'moyenne',
       suggestionsAr: ['اختبار قصير', 'ما مهمّتي اليوم؟', 'مراجعاتي'],
-      actions: entreeGl.lessonId
-        ? [{ labelAr: `افتح درس «${entreeGl.lessonTitreAr}»`, cible: { type: 'lecon', lessonId: entreeGl.lessonId } }]
+      actions: entreeGlBrute.lessonId
+        ? [{ labelAr: `افتح درس «${entreeGlBrute.lessonTitreAr}»`, cible: { type: 'lecon', lessonId: entreeGlBrute.lessonId } }]
         : undefined,
     };
   }
@@ -177,7 +247,7 @@ function construireExplicationPourSujet(
   // 5) بحث في أسماء الوحدات الـ 11
   for (const u of UNITES) {
     const s = scoreCorrespondance(
-      requete,
+      reqEff,
       `${u.titre} ${u.competence} ${u.questionAr} ${u.piegesAr.join(' ')}`,
     );
     if (s >= 0.42) {
@@ -381,10 +451,16 @@ export function repondreTuteurMoustakchif(
   }
 
   // 3) هل يطلب التلميذ شرحًا مباشرًا دون تمهيد أم يستفيد من سؤال سقراطي أولًا؟
-  const entreeGl = chercherMotGlossaire(texte);
+  const reqNettoyee = nettoyerAmorcesQuestion(texte);
+  const entreeGl = chercherMotGlossaire(reqNettoyee || texte);
   const demandeExplicationDirecte =
     ctx.forcerExplication ||
+    estQuestionExpliciteVerbe(norm) ||
     norm.startsWith('اشرح') ||
+    norm.startsWith('فسر') ||
+    norm.startsWith('فهمني') ||
+    norm.startsWith('لخص') ||
+    norm.startsWith('وضح') ||
     norm.startsWith('عرف') ||
     norm.startsWith('ما الفرق') ||
     norm.startsWith('الفرق بين') ||

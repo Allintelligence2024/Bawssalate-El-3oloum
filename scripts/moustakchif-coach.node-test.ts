@@ -263,5 +263,5 @@ test('glossaireMoustakchif & moteurTuteurMoustakchif & rappelBadges & historique
   assert.equal(filtrerHistoriqueChat(tronque, 'الاستنساخ').length, 1);
   const bascule = basculerEpingleMessage(tronque, 'm_0', storage);
   assert.equal(bascule.find((m) => m.id === 'm_0')?.epingle, false);
-  assert.ok(exporterHistoriqueTexte(tronque).includes('سجلّ محادثتي مع «المستكشف»'));
+  assert.ok(exporterHistoriqueTexte(tronque).includes('سجلّ محادثتي مع «بوصلة العلوم»'));
 });

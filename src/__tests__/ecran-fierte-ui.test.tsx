@@ -73,10 +73,9 @@ describe('l’écran de fierté', () => {
     expect(texte).toContain('بطاقة الدرس');
     expect(texte).toContain('24 نوفمبر');
     expect(texte).not.toMatch(/%/);
-    // le visuel du guide unifié (/mascotte.webp) est bien branché
-    const imgs = zone!.querySelectorAll('img');
-    expect(imgs.length).toBe(1);
-    expect(imgs[0].getAttribute('src')).toContain('mascotte.webp');
+    // le visuel de la marque unifiée (BoussoleMark SVG) est bien branché
+    const mark = zone!.querySelector('svg[role="img"][aria-label="بوصلة العلوم"]');
+    expect(mark).not.toBeNull();
   });
 
   it('montre la carte en un clic, puis la cache', async () => {
