@@ -28,7 +28,8 @@ import {
 } from '../telemetry';
 import { enregistrerErreurBoucle } from '../errorLog';
 import { enregistrerEtapeTexteSchema } from '../methodoStore';
-import { activerPassBacParCode, calculerChecksumCode } from '../passBac';
+import { activerPassBacParCode } from '../passBac';
+import { genererCodePassBac } from '../passBacCrypto';
 import ConsentementModal from '../../components/ConsentementModal';
 import ModalPassBac from '../../components/ModalPassBac';
 import Ana from '../../components/Ana';
@@ -307,9 +308,13 @@ describe('conformité pré-lancement — support, confidentialité, consentement
   });
 
   it('ModalPassBac affiche l’avertissement de sauvegarde et le code masqué/copiable quand actif', async () => {
-    const corps6 = 'ABCD23';
-    const codeValide = `BSL26-ABCD-23${calculerChecksumCode(corps6)}`;
-    const res = activerPassBacParCode(codeValide);
+    const codeValide = genererCodePassBac({
+      serial: 1,
+      expiryYear: 2027,
+      supportCode: getSupportCode(),
+      secret: 'BOUSSOLE-DEV-ONLY-SECRET-NOT-FOR-PROD-2027',
+    });
+    const res = activerPassBacParCode(codeValide, { nowMs: Date.UTC(2027, 0, 15) });
     expect(res.ok).toBe(true);
     if (!res.ok) return;
 

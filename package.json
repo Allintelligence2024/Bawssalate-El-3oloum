@@ -18,6 +18,7 @@
     "verifier:bac-figures": "node scripts/verifier-bac-figures.mjs",
     "verifier:mojibake": "node scripts/verifier-mojibake.mjs",
     "verifier:banque-defis": "node scripts/verifier-banque-defis.mjs",
+    "check:release-env": "node scripts/verifier-env-release.mjs",
     "bac:studio": "bun tools/bac-studio/server.ts",
     "bac:packs": "bun tools/bac-studio/build_packs.ts",
     "android:sync": "bun run build && bunx cap sync android"

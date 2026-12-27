@@ -36,6 +36,8 @@ export const CLES_SENSIBLES_EFFACEMENT_SEULEMENT = [
   'kunz_anon_device_id_v1',
   'kunz_telemetry_queue_v1',
   'boussole_pass_bac_v1',
+  'boussole_pass_bac_clock_v1',
+  'boussole_pass_bac_ratelimit_v1',
   'boussole_quota_session3min_v1',
   'boussole_quota_xray_v1',
 ] as const;

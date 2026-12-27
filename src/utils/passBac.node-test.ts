@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UNITES } from '../data/programme';
 import {
-  calculerChecksumCode,
   estAudioUniteGratuit,
   estJalonGratuit,
   estLeconGratuite,
@@ -25,8 +24,8 @@ import {
   peutOuvrirVueMethodo,
   peutTelechargerAudiosHorsLigne,
   peutUtiliserXRay,
-  validerCodePassBac,
 } from './passBac';
+import { genererCodePassBac, getExpiryTimestampMs, verifierCodePassBac } from './passBacCrypto';
 
 test('Programme : Unités 1 et 2 complètes + 1er cours de u3..u11 gratuits', () => {
   for (const u of UNITES) {
@@ -127,22 +126,46 @@ test('Habitude & Urgence : 1 session 3 min/jour + pièges U1 gratuits ; mode sur
   assert.equal(estAudioUniteGratuit('u4'), false);
 });
 
-test('Validation déterministe des codes Pass Bac et expiration saison juin', () => {
-  const corps = 'DZ7K9M';
-  const chk = calculerChecksumCode(corps);
-  const codeValide = `BSL26-${corps.slice(0, 4)}-${corps.slice(4, 6)}${chk}`;
+test('Validation cryptographique des codes Pass Bac 16 chars et expiration 1er juillet', () => {
+  const secret = 'NODE-TEST-SECRET-KEY-FOR-PASS-BAC-0123456789';
+  const support = 'EAF5-B68E';
+  const codeValide = genererCodePassBac({ serial: 1, expiryYear: 2027, supportCode: support, secret });
 
-  assert.equal(normaliserCodePassBac(`bsl26 ${corps.slice(0, 4)} ${corps.slice(4, 6)}${chk}`), codeValide);
-  assert.equal(validerCodePassBac(codeValide).valide, true);
-  assert.equal(validerCodePassBac('BSL26-AAAA-AAAA').valide, false);
-  assert.equal(validerCodePassBac('INVALID').valide, false);
-
+  assert.equal(normaliserCodePassBac(codeValide.replace(/-/g, ' ').toLowerCase()), codeValide);
   assert.equal(
-    estPassBacValide({ actif: true, saison: '2025-2026', expireLe: '2026-06-30' }, '2026-06-15'),
+    verifierCodePassBac({
+      code: codeValide,
+      supportCode: support,
+      nowMs: getExpiryTimestampMs(2027) - 1000,
+      secretOverride: secret,
+    }).ok,
     true,
   );
   assert.equal(
-    estPassBacValide({ actif: true, saison: '2025-2026', expireLe: '2026-06-30' }, '2026-07-01'),
+    verifierCodePassBac({
+      code: '0000-0000-0000-0000',
+      supportCode: support,
+      nowMs: getExpiryTimestampMs(2027) - 1000,
+      secretOverride: secret,
+    }).ok,
+    false,
+  );
+  assert.equal(
+    verifierCodePassBac({
+      code: 'INVALID',
+      supportCode: support,
+      nowMs: getExpiryTimestampMs(2027) - 1000,
+      secretOverride: secret,
+    }).ok,
+    false,
+  );
+
+  assert.equal(
+    estPassBacValide({ actif: true, saison: '2026-2027', expireLe: '2027-06-30' }, '2027-06-15'),
+    true,
+  );
+  assert.equal(
+    estPassBacValide({ actif: true, saison: '2026-2027', expireLe: '2027-06-30' }, '2027-07-01'),
     false,
   );
 });

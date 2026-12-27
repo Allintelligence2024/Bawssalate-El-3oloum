@@ -491,12 +491,22 @@ export default function Ana({
               <p className="mt-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
                 {passEtat.actif ? (
                   <>
-                    مفتوح بالكامل حتى{' '}
-                    <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{passEtat.expireLe}</BdiLtr>
+                    صالح حتى <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">1</BdiLtr> جويلية{' '}
+                    <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{passEtat.expiryYear ?? 2027}</BdiLtr>
+                    {typeof passEtat.serial === 'number' && (
+                      <>
+                        {' '}· رقم <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">#{passEtat.serial}</BdiLtr>
+                      </>
+                    )}
+                  </>
+                ) : passEtat.statut === 'expired' ? (
+                  <>
+                    انتهت صلاحية دورة <BdiLtr className="tnum">{passEtat.expiryYear ?? 2027}</BdiLtr> في <BdiLtr className="tnum">1</BdiLtr> جويلية{' '}
+                    <BdiLtr className="tnum">{passEtat.expiryYear ?? 2027}</BdiLtr> — كلّ تقدّمك محفوظ.
                   </>
                 ) : (
                   <>
-                    الوحدات <BdiLtr>3–11</BdiLtr>، <BdiLtr>6</BdiLtr> مواضيع باك رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى جوان <BdiLtr>2027</BdiLtr>
+                    الوحدات <BdiLtr>3–11</BdiLtr>، <BdiLtr>6</BdiLtr> مواضيع باك رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى <BdiLtr className="tnum">1</BdiLtr> جويلية <BdiLtr>2027</BdiLtr>
                   </>
                 )}
               </p>

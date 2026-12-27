@@ -1,11 +1,36 @@
-// محرّك حقوق الوصول — النسخة المجانية (عطلة الشتاء) مقابل Pass Bac (500 دج · دفعة واحدة حتى جوان).
-// ملف خفيف وصافي بلا تبعيات ثقيلة للحفاظ على ميزانية الحزمة الأوّلية (coquille <= 2.25 Mio).
+// محرّك حقوق الوصول — النسخة المجانية (عطلة الشتاء) مقابل Pass Bac (500 دج · دفعة واحدة حتى 1 جويلية).
+// تحقّق تشفيري فعلي 100% دون إنترنت مرتبط بـ «رمز الدعم» مع ساعة مضادّة للتراجع وحماية من الإغراق.
 
 import { UNITES, type ItemChemin } from '../data/programme';
 import type { Etat } from '../types';
 import { aujourdhui } from './dates';
+import {
+  PASS_BAC_BASE_YEAR,
+  formaterSaisieCodePassBac,
+  getExpiryTimestampMs,
+  normaliserCodePassBac16,
+  normaliserCodeSupport,
+  verifierCodePassBac,
+  type VerificationFailureReason,
+} from './passBacCrypto';
+import { getSupportCode } from './telemetry';
+
+export {
+  PASS_BAC_BASE_YEAR,
+  PASS_BAC_CODE_LENGTH,
+  PASS_BAC_MAX_SERIAL,
+  PASS_BAC_MIN_SERIAL,
+  formaterCodePassBac,
+  formaterSaisieCodePassBac,
+  getExpiryTimestampMs,
+  normaliserCodePassBac16,
+  normaliserCodeSupport,
+  verifierCodePassBac,
+} from './passBacCrypto';
 
 export const CLE_PASS_BAC = 'boussole_pass_bac_v1';
+export const CLE_PASS_BAC_CLOCK = 'boussole_pass_bac_clock_v1';
+export const CLE_PASS_BAC_RATELIMIT = 'boussole_pass_bac_ratelimit_v1';
 export const CLE_QUOTA_SESSION_3MIN = 'boussole_quota_session3min_v1';
 export const CLE_QUOTA_XRAY = 'boussole_quota_xray_v1';
 export const EVENEMENT_PASS_BAC = 'boussole:pass-bac-change';
@@ -13,10 +38,16 @@ export const EVENEMENT_OUVRIR_PASS_BAC = 'boussole:ouvrir-pass-bac';
 
 export const PRIX_PASS_BAC_DA = 500;
 export const SAISON_PASS_BAC = '2026-2027';
-export const DATE_EXPIRATION_PASS_BAC = '2027-06-30';
+export const DATE_EXPIRATION_PASS_BAC = '2027-07-01';
+export const LIBELLE_EXPIRATION_PASS_BAC_AR = '1 جويلية 2027';
 export const LIMITE_XRAY_GRATUIT_JOUR = 3;
 export const LIMITE_SESSION_3MIN_GRATUIT_JOUR = 1;
 export const LIMITE_READINESS_GRATUIT = 1;
+
+export const MAX_ESSAIS_PASS_BAC = 5;
+export const PAUSE_ANTISPAM_MS = 30_000;
+
+export type PassBacStatut = 'free' | 'active' | 'expired';
 
 export type RaisonPassBac =
   | 'general'
@@ -34,13 +65,34 @@ export type RaisonPassBac =
   | 'mode_survie'
   | 'audios_hors_ligne';
 
+export interface PassBacLicencePersistee {
+  code: string;
+  serial: number;
+  expiryYear: number;
+  expiresAtMs: number;
+  supportCode: string;
+  activatedAt: number;
+}
+
 export interface PassBacEtat {
   actif: boolean;
+  statut: PassBacStatut;
   saison: string;
   expireLe: string;
+  serial?: number;
+  expiryYear?: number;
+  expiresAtMs?: number;
+  supportCode?: string;
+  activatedAt?: number;
   activeLe?: string;
   codeMasque?: string;
   codeSauvegarde?: string;
+}
+
+export interface PassBacRateLimitEtat {
+  failures: number;
+  lockedUntilMs: number;
+  remainingSec: number;
 }
 
 interface QuotaJour {
@@ -89,11 +141,14 @@ export const UNITES_FAKH_GRATUITES: ReadonlySet<string> = new Set(['u1']);
 
 // ── قواعد التقييم الصافية (Pure Entitlement Predicates) ──────────────────────
 
-export function estPassBacValide(etat: PassBacEtat | null | undefined, dateIso = aujourdhui()): boolean {
+export function estPassBacValide(
+  etat: Pick<PassBacEtat, 'actif' | 'expireLe' | 'saison'> | null | undefined,
+  dateIso = aujourdhui(),
+): boolean {
   if (!etat?.actif) return false;
   if (!etat.expireLe) return false;
-  const expireLe = bornerExpireLe(etat.expireLe);
-  return dateIso <= expireLe;
+  // الصلاحية تنتهي تلقائيًا في 1 جويلية 00:00 (dateIso < expireLe أو <= للنسخ السابقة 06-30)
+  return dateIso <= etat.expireLe && dateIso < DATE_EXPIRATION_PASS_BAC;
 }
 
 /** 1. الوحدات (Programme): u1 و u2 كاملتان + الدرس الأول من كل وحدة u3..u11 */
@@ -185,71 +240,123 @@ export function estAudioUniteGratuit(uniteId?: string): boolean {
   return UNITES_GRATUITES_COMPLETES.has(uniteId);
 }
 
-// ── التحقق من كود التفعيل (تنسيق آمن BSL26-XXXX-XXXX مع رقم تحقّق حتمي) ──────
-
-const ALPHABET_CODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+// ── تنسيق وإخفاء رمز التفعيل (16 حرفًا XXXX-XXXX-XXXX-XXXX) ──────────────────
 
 export function normaliserCodePassBac(brut: string): string {
-  const propre = brut
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 13);
-  if (propre.length <= 5) return propre;
-  if (propre.length <= 9) return `${propre.slice(0, 5)}-${propre.slice(5)}`;
-  return `${propre.slice(0, 5)}-${propre.slice(5, 9)}-${propre.slice(9, 13)}`;
+  return formaterSaisieCodePassBac(brut);
 }
 
-export function calculerChecksumCode(corps6: string): string {
-  let acc1 = 17;
-  let acc2 = 31;
-  const src = `BSL26${corps6}`;
-  for (let i = 0; i < src.length; i++) {
-    const c = src.charCodeAt(i);
-    acc1 = (acc1 * 33 + c + i * 7) % 1024;
-    acc2 = (acc2 * 19 + c * (i + 3)) % 1024;
+export function masquerCodePassBac(codeFormate: string): string {
+  const clean = normaliserCodePassBac16(codeFormate);
+  if (!clean) return '••••-••••-••••-••••';
+  return `${clean.slice(0, 4)}-••••-••••-${clean.slice(12, 16)}`;
+}
+
+export function messageErreurVerification(
+  reason: VerificationFailureReason,
+  expiryYear?: number,
+): string {
+  switch (reason) {
+    case 'format':
+      return 'رمز التفعيل يتكوّن من 16 حرفًا ورقمًا (مثل XXXX-XXXX-XXXX-XXXX).';
+    case 'expired': {
+      const annee = expiryYear ?? PASS_BAC_BASE_YEAR;
+      return `انتهت صلاحية رمز دورة ${annee} في 1 جويلية ${annee}.`;
+    }
+    case 'unconfigured':
+      return 'تعذّر التحقّق من الرمز في هذه النسخة التجريبية.';
+    case 'unsupported_mode':
+    case 'invalid':
+    default:
+      return 'الرمز غير صحيح أو لا يطابق رمز الدعم الخاص بهذا الهاتف.';
   }
-  const c1 = ALPHABET_CODE[acc1 % ALPHABET_CODE.length];
-  const c2 = ALPHABET_CODE[acc2 % ALPHABET_CODE.length];
-  return `${c1}${c2}`;
 }
 
-export function validerCodePassBac(brut: string): {
-  valide: boolean;
-  normalise: string;
-  erreur?: string;
-} {
-  const normalise = normaliserCodePassBac(brut.trim());
-  const match = /^BSL26-([23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4})-([23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4})$/.exec(
-    normalise,
-  );
-  if (!match) {
+// ── ساعة مضادّة لتراجع الوقت (maxSeenAt) ─────────────────────────────────────
+
+export function lireMaxSeenAt(): number {
+  try {
+    if (typeof localStorage === 'undefined') return 0;
+    const raw = localStorage.getItem(CLE_PASS_BAC_CLOCK);
+    if (!raw) return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function mettreAJourMaxSeenAt(nowMs = Date.now()): number {
+  const prev = lireMaxSeenAt();
+  const safeNow = Number.isFinite(nowMs) && nowMs > 0 ? Math.floor(nowMs) : prev;
+  const maxSeen = Math.max(prev, safeNow);
+  try {
+    if (typeof localStorage !== 'undefined' && maxSeen > prev) {
+      localStorage.setItem(CLE_PASS_BAC_CLOCK, String(maxSeen));
+    }
+  } catch {
+    // تجاهل
+  }
+  return maxSeen;
+}
+
+// ── حماية محلية من التخمين المتكرّر (5 إخفاقات ← انتظار 30 ثانية) ────────────
+
+export function lireEtatRateLimit(nowMs = Date.now()): PassBacRateLimitEtat {
+  const defaut: PassBacRateLimitEtat = { failures: 0, lockedUntilMs: 0, remainingSec: 0 };
+  try {
+    if (typeof localStorage === 'undefined') return defaut;
+    const raw = localStorage.getItem(CLE_PASS_BAC_RATELIMIT);
+    if (!raw) return defaut;
+    const parsed = JSON.parse(raw) as Partial<{ failures: number; lockedUntilMs: number }>;
+    const failures = typeof parsed?.failures === 'number' && parsed.failures >= 0 ? Math.floor(parsed.failures) : 0;
+    const lockedUntilMs =
+      typeof parsed?.lockedUntilMs === 'number' && parsed.lockedUntilMs > 0 ? Math.floor(parsed.lockedUntilMs) : 0;
+    const remainingMs = Math.max(0, lockedUntilMs - nowMs);
     return {
-      valide: false,
-      normalise,
-      erreur: 'صيغة الكود غير صحيحة. يجب أن يكون بالشكل: BSL26-XXXX-XXXX',
+      failures,
+      lockedUntilMs,
+      remainingSec: remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0,
     };
+  } catch {
+    return defaut;
   }
-  const bloc1 = match[1];
-  const bloc2 = match[2];
-  const corps6 = `${bloc1}${bloc2.slice(0, 2)}`;
-  const checksumRecu = bloc2.slice(2, 4);
-  const checksumAttendu = calculerChecksumCode(corps6);
-  if (checksumRecu !== checksumAttendu) {
-    return {
-      valide: false,
-      normalise,
-      erreur: 'كود التفعيل غير مطابق — تأكّد من الحروف والأرقام في رسالة التفعيل.',
-    };
-  }
-  return { valide: true, normalise };
 }
 
-export function masquerCodePassBac(codeNormalise: string): string {
-  if (codeNormalise.length < 10) return 'BSL26-••••-••••';
-  return `${codeNormalise.slice(0, 6)}••••-${codeNormalise.slice(-4)}`;
+export function enregistrerEchecRateLimit(nowMs = Date.now()): PassBacRateLimitEtat {
+  const prev = lireEtatRateLimit(nowMs);
+  const failures = prev.failures + 1;
+  const lockedUntilMs = failures >= MAX_ESSAIS_PASS_BAC ? nowMs + PAUSE_ANTISPAM_MS : prev.lockedUntilMs;
+  const nextFailures = failures >= MAX_ESSAIS_PASS_BAC ? 0 : failures;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(
+        CLE_PASS_BAC_RATELIMIT,
+        JSON.stringify({ failures: nextFailures, lockedUntilMs }),
+      );
+    }
+  } catch {
+    // تجاهل
+  }
+  const remainingMs = Math.max(0, lockedUntilMs - nowMs);
+  return {
+    failures: nextFailures,
+    lockedUntilMs,
+    remainingSec: remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0,
+  };
 }
 
-// ── التخزين المحلّي والعدّادات اليومية ────────────────────────────────────────
+export function reinitialiserRateLimit(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(CLE_PASS_BAC_RATELIMIT);
+    }
+  } catch {
+    // تجاهل
+  }
+}
+
+// ── التخزين المحلّي والتحقّق الفعلي عند كل قراءة ───────────────────────────────
 
 function emettreChangementPassBac(): void {
   if (typeof window !== 'undefined') {
@@ -257,66 +364,188 @@ function emettreChangementPassBac(): void {
   }
 }
 
-function bornerExpireLe(expireLe: string): string {
-  // Ne jamais faire confiance à une date d'expiration au-delà de la saison officielle.
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(expireLe)) return DATE_EXPIRATION_PASS_BAC;
-  return expireLe > DATE_EXPIRATION_PASS_BAC ? DATE_EXPIRATION_PASS_BAC : expireLe;
-}
-
-export function chargerPassBac(dateIso = aujourdhui()): PassBacEtat {
-  const defaut: PassBacEtat = {
+function etatGratuit(): PassBacEtat {
+  return {
     actif: false,
+    statut: 'free',
     saison: SAISON_PASS_BAC,
     expireLe: DATE_EXPIRATION_PASS_BAC,
   };
+}
+
+function dateIsoDepuisTimestamp(ms: number): string {
   try {
-    if (typeof localStorage === 'undefined') return defaut;
-    const brut = localStorage.getItem(CLE_PASS_BAC);
-    if (!brut) return defaut;
-    const parsed = JSON.parse(brut) as Partial<PassBacEtat>;
-    if (!parsed || typeof parsed !== 'object') return defaut;
-    const expireLe = bornerExpireLe(typeof parsed.expireLe === 'string' ? parsed.expireLe : DATE_EXPIRATION_PASS_BAC);
-    const actif = Boolean(parsed.actif) && dateIso <= expireLe;
-    return {
-      actif,
-      saison: typeof parsed.saison === 'string' ? parsed.saison : SAISON_PASS_BAC,
-      expireLe,
-      activeLe: typeof parsed.activeLe === 'string' ? parsed.activeLe : undefined,
-      codeMasque: typeof parsed.codeMasque === 'string' ? parsed.codeMasque : undefined,
-      codeSauvegarde: typeof parsed.codeSauvegarde === 'string' ? parsed.codeSauvegarde : undefined,
-    };
+    return new Date(ms).toISOString().slice(0, 10);
   } catch {
-    return defaut;
+    return aujourdhui();
   }
 }
 
-export function estPassBacActif(dateIso = aujourdhui()): boolean {
-  return estPassBacValide(chargerPassBac(dateIso), dateIso);
+export interface ChargerPassBacOptions {
+  nowMs?: number;
+  supportCodeOverride?: string;
+  secretOverride?: string | null;
 }
+
+export function chargerPassBac(options?: ChargerPassBacOptions): PassBacEtat {
+  const nowMs = options?.nowMs ?? Date.now();
+  const maxSeenAt = mettreAJourMaxSeenAt(nowMs);
+  try {
+    if (typeof localStorage === 'undefined') return etatGratuit();
+    const brut = localStorage.getItem(CLE_PASS_BAC);
+    if (!brut) return etatGratuit();
+    const parsed = JSON.parse(brut) as Partial<PassBacLicencePersistee & { codeSauvegarde?: string }>;
+    if (!parsed || typeof parsed !== 'object') return etatGratuit();
+    const code = typeof parsed.code === 'string'
+      ? parsed.code
+      : typeof parsed.codeSauvegarde === 'string'
+        ? parsed.codeSauvegarde
+        : '';
+    if (!code) return etatGratuit();
+
+    const supportCode = options?.supportCodeOverride ?? getSupportCode();
+    const verif = verifierCodePassBac({
+      code,
+      supportCode,
+      nowMs,
+      highWaterMarkMs: maxSeenAt,
+      secretOverride: options?.secretOverride,
+    });
+
+    if (verif.ok) {
+      return {
+        actif: true,
+        statut: 'active',
+        saison: `${verif.expiryYear - 1}-${verif.expiryYear}`,
+        expireLe: `${verif.expiryYear}-07-01`,
+        serial: verif.serial,
+        expiryYear: verif.expiryYear,
+        expiresAtMs: verif.expiresAtMs,
+        supportCode: normaliserCodeSupport(supportCode),
+        activatedAt: typeof parsed.activatedAt === 'number' ? parsed.activatedAt : undefined,
+        activeLe: typeof parsed.activatedAt === 'number' ? dateIsoDepuisTimestamp(parsed.activatedAt) : undefined,
+        codeMasque: masquerCodePassBac(verif.formattedCode),
+        codeSauvegarde: verif.formattedCode,
+      };
+    }
+
+    if (verif.reason === 'expired') {
+      const annee = verif.expiryYear ?? PASS_BAC_BASE_YEAR;
+      return {
+        actif: false,
+        statut: 'expired',
+        saison: `${annee - 1}-${annee}`,
+        expireLe: `${annee}-07-01`,
+        expiryYear: annee,
+        expiresAtMs: verif.expiresAtMs ?? getExpiryTimestampMs(annee),
+      };
+    }
+
+    return etatGratuit();
+  } catch {
+    return etatGratuit();
+  }
+}
+
+export function estPassBacActif(options?: ChargerPassBacOptions): boolean {
+  return chargerPassBac(options).actif;
+}
+
+export function getPassBacStatut(options?: ChargerPassBacOptions): PassBacStatut {
+  return chargerPassBac(options).statut;
+}
+
+export type ActiverPassBacResult =
+  | { ok: true; etat: PassBacEtat }
+  | {
+      ok: false;
+      reason: VerificationFailureReason | 'rate_limited' | 'storage';
+      erreur: string;
+      expiryYear?: number;
+      remainingSec?: number;
+    };
 
 export function activerPassBacParCode(
   codeBrut: string,
-  dateIso = aujourdhui(),
-): { ok: true; etat: PassBacEtat } | { ok: false; erreur: string } {
-  const verif = validerCodePassBac(codeBrut);
-  if (!verif.valide) {
-    return { ok: false, erreur: verif.erreur ?? 'كود غير صالح' };
+  options?: ChargerPassBacOptions,
+): ActiverPassBacResult {
+  const nowMs = options?.nowMs ?? Date.now();
+  const maxSeenAt = mettreAJourMaxSeenAt(nowMs);
+
+  const rl = lireEtatRateLimit(nowMs);
+  if (rl.remainingSec > 0) {
+    return {
+      ok: false,
+      reason: 'rate_limited',
+      remainingSec: rl.remainingSec,
+      erreur: `محاولات كثيرة — انتظر ${rl.remainingSec} ثا`,
+    };
   }
-  const etat: PassBacEtat = {
-    actif: true,
-    saison: SAISON_PASS_BAC,
-    expireLe: DATE_EXPIRATION_PASS_BAC,
-    activeLe: dateIso,
-    codeMasque: masquerCodePassBac(verif.normalise),
-    codeSauvegarde: verif.normalise,
+
+  const supportCode = options?.supportCodeOverride ?? getSupportCode();
+  const verif = verifierCodePassBac({
+    code: codeBrut,
+    supportCode,
+    nowMs,
+    highWaterMarkMs: maxSeenAt,
+    secretOverride: options?.secretOverride,
+  });
+
+  if (!verif.ok) {
+    const nextRl = enregistrerEchecRateLimit(nowMs);
+    if (nextRl.remainingSec > 0) {
+      return {
+        ok: false,
+        reason: 'rate_limited',
+        remainingSec: nextRl.remainingSec,
+        erreur: `محاولات كثيرة — انتظر ${nextRl.remainingSec} ثا`,
+      };
+    }
+    return {
+      ok: false,
+      reason: verif.reason,
+      expiryYear: verif.expiryYear,
+      erreur: messageErreurVerification(verif.reason, verif.expiryYear),
+    };
+  }
+
+  const licence: PassBacLicencePersistee = {
+    code: verif.formattedCode,
+    serial: verif.serial,
+    expiryYear: verif.expiryYear,
+    expiresAtMs: verif.expiresAtMs,
+    supportCode: normaliserCodeSupport(supportCode),
+    activatedAt: nowMs,
   };
+
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(CLE_PASS_BAC, JSON.stringify(etat));
+      localStorage.setItem(CLE_PASS_BAC, JSON.stringify(licence));
     }
   } catch {
-    return { ok: false, erreur: 'تعذّر حفظ التفعيل على المتصفّح — تحقّق من مساحة التخزين.' };
+    return {
+      ok: false,
+      reason: 'storage',
+      erreur: 'تعذّر حفظ التفعيل على المتصفّح — تحقّق من مساحة التخزين.',
+    };
   }
+
+  reinitialiserRateLimit();
+
+  const etat: PassBacEtat = {
+    actif: true,
+    statut: 'active',
+    saison: `${verif.expiryYear - 1}-${verif.expiryYear}`,
+    expireLe: `${verif.expiryYear}-07-01`,
+    serial: verif.serial,
+    expiryYear: verif.expiryYear,
+    expiresAtMs: verif.expiresAtMs,
+    supportCode: licence.supportCode,
+    activatedAt: nowMs,
+    activeLe: dateIsoDepuisTimestamp(nowMs),
+    codeMasque: masquerCodePassBac(verif.formattedCode),
+    codeSauvegarde: verif.formattedCode,
+  };
   emettreChangementPassBac();
   return { ok: true, etat };
 }

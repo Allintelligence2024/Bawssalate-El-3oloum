@@ -13,7 +13,9 @@ __pycache__/
 # مفاتيح Supabase الحقيقية — لا تُرفع أبدًا
 .env
 .env.local
+.env.*.local
 .env.production
+private-licenses/
 
 # Certificats de test QA (clés privées — régénérer via New-SelfSignedCertificate)
 *.pfx
@@ -31,6 +33,7 @@ android/.gradle/
 android/keystore.properties
 *.keystore
 *.jks
+*.p12
 
 # Outils agents locaux (OpenCode, skills)
 .agents/

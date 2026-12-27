@@ -1,4 +1,4 @@
-// نافذة Pass Bac — 500 دج (دفعة واحدة لموسم ديسمبر ← جوان).
+// نافذة Pass Bac — 500 دج (دفعة واحدة صالحة حتى 1 جويلية 2027).
 // مُحمّلة عند الطلب (React.lazy) للحفاظ على ميزانية الحزمة الأوّلية.
 
 import { useEffect, useState } from 'react';
@@ -14,14 +14,18 @@ import {
   X,
 } from 'lucide-react';
 import {
-  DATE_EXPIRATION_PASS_BAC,
+  LIBELLE_EXPIRATION_PASS_BAC_AR,
+  PASS_BAC_BASE_YEAR,
   PRIX_PASS_BAC_DA,
   activerPassBacParCode,
   desactiverPassBac,
-  normaliserCodePassBac,
+  formaterSaisieCodePassBac,
+  lireEtatRateLimit,
+  normaliserCodePassBac16,
   type PassBacEtat,
   type RaisonPassBac,
 } from '../utils/passBac';
+import { getSupportCode } from '../utils/telemetry';
 import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import { BdiLtr } from './BdiLtr';
 
@@ -36,7 +40,7 @@ interface Props {
 const CONTEXTE_RAISON: Record<RaisonPassBac, { titre: string; detail: string }> = {
   general: {
     titre: 'افتح كل بوصلة العلوم بدفعة واحدة',
-    detail: 'النسخة المجانية تغطّي عطلة الشتاء بالكامل، وPass Bac يرافقك في باقي الوحدات والمواضيع حتى يوم البكالوريا.',
+    detail: 'النسخة المجانية تغطّي عطلة الشتاء بالكامل، وPass Bac يرافقك في باقي الوحدات والمواضيع حتى 1 جويلية 2027.',
   },
   programme: {
     titre: 'هذا الدرس ضمن وحدات Pass Bac (الوحدات 3 ← 11)',
@@ -52,7 +56,7 @@ const CONTEXTE_RAISON: Record<RaisonPassBac, { titre: string; detail: string }> 
   },
   sujets_bac: {
     titre: 'موضوع ضمن 6 مواضيع باك رسمية (2024–2026) + موضوعان تدريبيان بنمط الباك',
-    detail: 'موضوعا دورة 2026 مفتوحان بالكامل مجانًا. فعّل Pass Bac لفتح 6 مواضيع باك رسمية (2024–2026) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى جوان 2027.',
+    detail: 'موضوعا دورة 2026 مفتوحان بالكامل مجانًا. فعّل Pass Bac لفتح 6 مواضيع باك رسمية (2024–2026) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى 1 جويلية 2027.',
   },
   simulation: {
     titre: 'محاكاة البكالوريا الرسمية (4 سا 30 د)',
@@ -64,10 +68,10 @@ const CONTEXTE_RAISON: Record<RaisonPassBac, { titre: string; detail: string }> 
   },
   readiness: {
     titre: 'أنجزتَ اختبار الجاهزية المجاني (/20)',
-    detail: 'اختبارك الأول مجاني لاكتشاف نقطتك الحقيقية. فعّل Pass Bac لاختبارات /20 غير محدودة ومنحنى تطوّر كامل حتى جوان.',
+    detail: 'اختبارك الأول مجاني لاكتشاف نقطتك الحقيقية. فعّل Pass Bac لاختبارات /20 غير محدودة ومنحنى تطوّر كامل حتى 1 جويلية 2027.',
   },
   textes_scientifiques: {
-    titre: 'مكتبة 18 نصًّا علميًا منظّمًا',
+    titre: 'مجموعة 18 نصًّا علميًا منظّمًا',
     detail: 'نصّا الوحدة 1 مفتوحان مجانًا للتجربة الكاملة. فعّل Pass Bac لفتح الـ 18 نصًّا عبر كل الوحدات.',
   },
   syntheses_libres: {
@@ -110,7 +114,7 @@ const COMPARATIF_5_MODULES: {
   {
     module: 'مواضيع البكالوريا',
     gratuit: 'موضوعان رسميان كاملان (دورة 2026)',
-    passBac: '6 مواضيع باك رسمية (2024–2026) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى جوان 2027 + قاعة الامتحان',
+    passBac: '6 مواضيع باك رسمية (2024–2026) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى 1 جويلية 2027 + قاعة الامتحان',
   },
   {
     module: 'الاختبارات والتحرير',
@@ -136,12 +140,17 @@ export default function ModalPassBac({
   const [succes, setSucces] = useState(false);
   const [confirmDesactiver, setConfirmDesactiver] = useState(false);
   const [codeCopie, setCodeCopie] = useState(false);
+  const [supportCopie, setSupportCopie] = useState(false);
   const [afficherCodeComplet, setAfficherCodeComplet] = useState(false);
+  const [lockSec, setLockSec] = useState<number>(() => lireEtatRateLimit().remainingSec);
+
+  const supportCode = getSupportCode();
 
   useOverlayBackGuard(ouvert, onFermer);
 
   useEffect(() => {
     if (!ouvert) return;
+    setLockSec(lireEtatRateLimit().remainingSec);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onFermer();
     };
@@ -149,18 +158,56 @@ export default function ModalPassBac({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [ouvert, onFermer]);
 
+  useEffect(() => {
+    if (!ouvert || lockSec <= 0) return;
+    const timer = window.setInterval(() => {
+      const restant = lireEtatRateLimit().remainingSec;
+      setLockSec(restant);
+      if (restant <= 0) {
+        setErreur(null);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [ouvert, lockSec]);
+
   if (!ouvert) return null;
 
   const ctx = CONTEXTE_RAISON[raison] ?? CONTEXTE_RAISON.general;
+  const estActif = passEtat.actif || succes;
+  const estExpire = !estActif && passEtat.statut === 'expired';
+  const expiryYear = passEtat.expiryYear ?? PASS_BAC_BASE_YEAR;
+  const cleanLen = normaliserCodePassBac16(code)?.length ?? code.replace(/[\s\-–—]+/g, '').length;
+
+  function copierTexte(texte: string, onDone: (v: boolean) => void) {
+    try {
+      if (texte && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(texte).catch(() => {});
+      }
+    } catch {
+      // تجاهل
+    }
+    onDone(true);
+    window.setTimeout(() => onDone(false), 1800);
+  }
 
   function soumettreCode(e: React.FormEvent) {
     e.preventDefault();
+    const rl = lireEtatRateLimit();
+    if (rl.remainingSec > 0) {
+      setLockSec(rl.remainingSec);
+      setErreur(`محاولات كثيرة — انتظر ${rl.remainingSec} ثا`);
+      return;
+    }
     setErreur(null);
     const res = activerPassBacParCode(code);
     if (!res.ok) {
+      if (res.reason === 'rate_limited' && res.remainingSec) {
+        setLockSec(res.remainingSec);
+      }
       setErreur(res.erreur);
       return;
     }
+    setLockSec(0);
     setSucces(true);
     setCode('');
     onActive?.(res.etat);
@@ -190,13 +237,13 @@ export default function ModalPassBac({
               className="studio-brass-tag px-2.5 py-1 text-xs"
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>موسم البكالوريا (ديسمبر ← جوان)</span>
+              <span>صالح حتى {LIBELLE_EXPIRATION_PASS_BAC_AR}</span>
             </p>
             <h2 className="font-naskh mt-2 text-xl font-black text-[var(--studio-ink)] sm:text-2xl">
               Pass Bac — <BdiLtr className="tnum">{PRIX_PASS_BAC_DA}</BdiLtr> دج فقط
             </h2>
             <p className="mt-0.5 text-xs font-semibold text-[var(--studio-ink-muted)]">
-              دفعة واحدة صالحة حتى جوان 2027 · بلا اشتراك شهري ولا تجديد تلقائي.
+              دفعة واحدة صالحة حتى 1 جويلية 2027 · بلا اشتراك شهري ولا تجديد تلقائي.
             </p>
           </div>
           <button
@@ -211,7 +258,7 @@ export default function ModalPassBac({
         </div>
 
         {/* حالة التفعيل الناجح أو المفعّل مسبقًا */}
-        {(passEtat.actif || succes) ? (
+        {estActif ? (
           <div className="mt-4 space-y-4">
             <div
               data-testid="pass-bac-active-banner"
@@ -223,12 +270,17 @@ export default function ModalPassBac({
                 </span>
                 <div className="min-w-0">
                   <p className="font-naskh text-base font-black text-[var(--studio-success-ink)]">
-                    <BdiLtr>Pass Bac</BdiLtr> مفعّل على جهازك بالكامل
+                    <BdiLtr>Pass Bac</BdiLtr> مُفعّل · صالح حتى 1 جويلية{' '}
+                    <BdiLtr className="tnum">{expiryYear}</BdiLtr>
+                    {typeof passEtat.serial === 'number' && (
+                      <>
+                        {' '}· رقم <BdiLtr className="tnum">#{passEtat.serial}</BdiLtr>
+                      </>
+                    )}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
-                    كل الوحدات الـ 11، <BdiLtr>6</BdiLtr> مواضيع باك رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى جوان 2027، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
-                    غدًا»، والصوتيات الكاملة مفتوحة لك حتى{' '}
-                    <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{DATE_EXPIRATION_PASS_BAC}</BdiLtr>.
+                    كل الوحدات الـ 11، <BdiLtr>6</BdiLtr> مواضيع باك رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى 1 جويلية <BdiLtr className="tnum">{expiryYear}</BdiLtr>، الورشات المنهجية، الـ 88 فخًّا، وضع «عندي فرض
+                    غدًا»، والصوتيات الكاملة مفتوحة لك.
                   </p>
                   {(passEtat.codeSauvegarde || passEtat.codeMasque) && (
                     <div
@@ -236,7 +288,7 @@ export default function ModalPassBac({
                       className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2"
                     >
                       <p className="text-[11.5px] font-bold text-[var(--studio-ink-muted)]">
-                        كود التفعيل:{' '}
+                        رمز التفعيل:{' '}
                         <BdiLtr className="font-mono font-black text-[var(--studio-ink)]">
                           {afficherCodeComplet && passEtat.codeSauvegarde
                             ? passEtat.codeSauvegarde
@@ -262,18 +314,9 @@ export default function ModalPassBac({
                         <button
                           type="button"
                           data-testid="btn-copy-pass-code"
-                          onClick={() => {
-                            const aCopier = passEtat.codeSauvegarde ?? passEtat.codeMasque ?? '';
-                            try {
-                              if (aCopier && navigator.clipboard?.writeText) {
-                                void navigator.clipboard.writeText(aCopier).catch(() => {});
-                              }
-                            } catch {
-                              // تجاهل
-                            }
-                            setCodeCopie(true);
-                            window.setTimeout(() => setCodeCopie(false), 1800);
-                          }}
+                          onClick={() =>
+                            copierTexte(passEtat.codeSauvegarde ?? passEtat.codeMasque ?? '', setCodeCopie)
+                          }
                           className="studio-btn-quiet inline-flex min-h-[32px] items-center gap-1 px-2.5 text-[11px] font-extrabold"
                         >
                           {codeCopie ? (
@@ -299,7 +342,7 @@ export default function ModalPassBac({
               data-testid="pass-bac-backup-warning"
               className="rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3.5 py-2.5 text-xs font-bold leading-relaxed text-[var(--studio-ink)]"
             >
-              ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال تغيير الهاتف أو مسح بيانات المتصفّح.
+              ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال مسح بيانات المتصفّح على هذا الهاتف.
             </p>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -336,6 +379,17 @@ export default function ModalPassBac({
           </div>
         ) : (
           <div className="mt-4 space-y-5">
+            {/* تنبيه هادئ عند انتهاء صلاحية اشتراك سابق */}
+            {estExpire && (
+              <div
+                data-testid="pass-bac-expired-banner"
+                className="rounded-2xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)] p-3.5 text-xs font-bold leading-relaxed text-[var(--studio-ink)]"
+              >
+                انتهت صلاحية اشتراك دورة <BdiLtr className="tnum">{expiryYear}</BdiLtr> في 1 جويلية{' '}
+                <BdiLtr className="tnum">{expiryYear}</BdiLtr> — كلّ تقدّمك ومراجعاتك محفوظة.
+              </div>
+            )}
+
             {/* سبب فتح النافذة (سياقي حسب الزرّ الذي ضغطه التلميذ) */}
             <div className="rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] p-3.5">
               <div className="flex items-start gap-2.5">
@@ -373,27 +427,57 @@ export default function ModalPassBac({
               </div>
             </div>
 
-            {/* خطوات الحصول على الكود + حقل التفعيل الفوري */}
+            {/* رمز الدعم + حقل التفعيل الفوري */}
             <section className="rounded-2xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface-muted)]/70 p-4">
-              <div className="flex items-center gap-2 text-xs font-black text-[var(--studio-ink)]">
-                <KeyRound className="h-4 w-4 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
-                <span>تفعيل Pass Bac بكود الموسم (يعمل دون إنترنت بعد التفعيل)</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-black text-[var(--studio-ink)]">
+                  <KeyRound className="h-4 w-4 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
+                  <span>تفعيل Pass Bac (صالح حتى {LIBELLE_EXPIRATION_PASS_BAC_AR})</span>
+                </div>
               </div>
-              <ol className="mt-2 list-decimal space-y-1 pr-4 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
-                <li>
-                  ادفع <strong className="tnum text-[var(--studio-ink)]">500 دج</strong> مرّة واحدة عبر{' '}
-                  <strong className="text-[var(--studio-ink)]">BaridiMob</strong> أو{' '}
-                  <strong className="text-[var(--studio-ink)]">CCP</strong> لاستلام كودك الشخصي للموسم.
-                </li>
-                <li>
-                  أدخل الكود أدناه بالشكل <BdiLtr className="font-mono font-bold text-[var(--studio-ink)]">BSL26-XXXX-XXXX</BdiLtr>{' '}
-                  لفتح كل شيء فورًا حتى <strong className="text-[var(--studio-ink)]">جوان 2027</strong>.
-                </li>
-              </ol>
+
+              {/* صندوق رمز الدعم مع زر نسخ بضغطة واحدة */}
+              <div
+                data-testid="pass-bac-support-code-box"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-[var(--studio-ink-muted)]">رمز الدعم الخاص بهاتفك</p>
+                  <p
+                    dir="ltr"
+                    data-testid="pass-bac-support-code"
+                    className="font-mono text-base font-black tracking-wider text-[var(--studio-ink)]"
+                  >
+                    {supportCode}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="btn-copy-support-code"
+                  onClick={() => copierTexte(supportCode, setSupportCopie)}
+                  className="studio-btn-quiet inline-flex min-h-[38px] items-center gap-1.5 px-3 text-xs font-extrabold"
+                >
+                  {supportCopie ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[var(--studio-emerald)]" aria-hidden="true" />
+                      <span>تمّ النسخ</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>نسخ</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <p className="mt-2.5 text-xs leading-relaxed text-[var(--studio-ink-muted)]">
+                ابعت رمز الدعم هذا مع وصل الدفع باش نعطوك رمز التفعيل الخاص بهاتفك (يخدم بلا إنترنت).
+              </p>
 
               <form onSubmit={soumettreCode} className="mt-3.5 space-y-2.5">
                 <label htmlFor="input-code-pass-bac" className="block text-xs font-extrabold text-[var(--studio-ink)]">
-                  كود التفعيل
+                  رمز التفعيل (16 حرفًا ورقمًا)
                 </label>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <input
@@ -404,31 +488,31 @@ export default function ModalPassBac({
                     inputMode="text"
                     autoComplete="off"
                     spellCheck={false}
-                    maxLength={15}
-                    placeholder="BSL26-XXXX-XXXX"
+                    maxLength={19}
+                    placeholder="XXXX-XXXX-XXXX-XXXX"
                     value={code}
                     onChange={(e) => {
                       setErreur(null);
-                      setCode(normaliserCodePassBac(e.target.value));
+                      setCode(formaterSaisieCodePassBac(e.target.value));
                     }}
                     className="field min-h-[46px] flex-1 text-center font-mono text-sm font-bold tracking-widest uppercase"
                   />
                   <button
                     type="submit"
                     data-testid="btn-activer-pass-bac"
-                    disabled={code.trim().length < 10}
+                    disabled={lockSec > 0 || cleanLen < 16}
                     className="studio-cta-primary min-h-[46px] px-5 text-sm font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    تفعيل Pass Bac
+                    {lockSec > 0 ? `انتظر ${lockSec} ثا` : 'تفعيل Pass Bac'}
                   </button>
                 </div>
-                {erreur && (
+                {(erreur || lockSec > 0) && (
                   <p
                     role="alert"
                     data-testid="erreur-code-pass-bac"
                     className="text-xs font-bold text-[var(--studio-danger-ink)]"
                   >
-                    {erreur}
+                    {lockSec > 0 ? `محاولات كثيرة — انتظر ${lockSec} ثا` : erreur}
                   </p>
                 )}
               </form>
@@ -437,7 +521,7 @@ export default function ModalPassBac({
                 data-testid="pass-bac-backup-warning"
                 className="mt-3 rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]"
               >
-                ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال تغيير الهاتف أو مسح بيانات المتصفّح.
+                ⚠️ احتفظ برمز التفعيل الخاصّ بك لاسترجاع اشتراكك في حال مسح بيانات المتصفّح على هذا الهاتف.
               </p>
             </section>
 
