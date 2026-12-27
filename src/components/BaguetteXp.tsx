@@ -98,7 +98,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert}
         aria-label="نقاط الخبرة وأيام النشاط"
-        className={`flex min-h-[40px] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-start shadow-sm transition active:scale-[0.97] sm:gap-2 sm:px-2.5 ${
+        className={`flex h-9 items-center gap-1.5 rounded-xl border px-2 py-1 text-start shadow-sm transition active:scale-[0.97] sm:h-10 sm:gap-2 sm:px-2.5 ${
           gain
             ? 'border-gold bg-gold-soft/80'
             : 'border-line bg-surface hover:border-gold/45'
@@ -110,14 +110,14 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         >
           <IcoEclair className="h-3.5 w-3.5" />
         </span>
-        <span className="leading-tight">
+        <span className="flex flex-col justify-center leading-none">
           <span
             data-testid="header-xp-value"
-            className="tnum block whitespace-nowrap text-[11.5px] font-black text-forest-deep sm:text-[12px]"
+            className="tnum block whitespace-nowrap text-[11.5px] font-black leading-none text-forest-deep sm:text-[12px]"
           >
             <BdiLtr>{gain ?? xpTexte(xp)}</BdiLtr>
           </span>
-          <span className="mt-0.5 hidden items-center gap-1 whitespace-nowrap text-[10px] font-bold text-mute sm:flex">
+          <span className="mt-1 hidden items-center gap-1 whitespace-nowrap text-[10px] font-bold leading-none text-mute sm:flex">
             <span className="flex items-center gap-1">
               <span className={jours > 0 ? 'h-3 w-3 text-honey-ink' : 'h-3 w-3 text-mute'} aria-hidden="true">
                 <IcoFlamme />

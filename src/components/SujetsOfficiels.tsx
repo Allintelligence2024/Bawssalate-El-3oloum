@@ -644,7 +644,7 @@ export default function SujetsOfficiels({
                     </span>
                   ) : (
                     <span className="tnum text-[10px] font-bold opacity-80">
-                      {nb(ex.bareme)} ن · {nb(meta.dureeMin)} د
+                      {nb(ex.bareme)} ن
                     </span>
                   )}
                 </button>
@@ -919,7 +919,6 @@ export default function SujetsOfficiels({
           <div className="mx-auto grid max-w-2xl grid-cols-3 gap-1.5">
             {sujet.exercices.map((ex) => {
               const actif = exerciceCourant?.numero === ex.numero;
-              const meta = EPISODES_BAC_META[ex.numero];
               const autoNote = autoNotes[`${sujet.id}:${ex.numero}`];
               const scoreEp =
                 ex.numero === 1
@@ -951,7 +950,7 @@ export default function SujetsOfficiels({
                   }`}
                 >
                   <span className="tnum text-[11px] font-black leading-tight whitespace-nowrap">
-                    ت{nb(ex.numero)} · {nb(ex.bareme)} ن · ≈{nb(meta.dureeMin)} د
+                    التمرين {nb(ex.numero)} · {nb(ex.bareme)} ن
                   </span>
                   <span
                     className={`tnum mt-0.5 max-w-full truncate text-[9.5px] font-bold leading-tight ${

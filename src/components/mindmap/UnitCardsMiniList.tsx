@@ -1,6 +1,7 @@
 // قائمة مصغّرة ومضغوطة لبطاقات الوحدة (أو نتائج البحث) — أسطر ~64-76px مع صور مصغّرة lazy
 // وشارة حالة المراجعة الذاتية، دون أي أقفال تمنع المراجعة الحرّة.
 
+import { Lock } from 'lucide-react';
 import type { InfographieMindmap } from '../../data/mindmapInfographies';
 import { titreLecon, UNITE_PAR_ID } from '../../data/programme';
 import { urlMindmapInfographie } from '../../utils/illustrations';
@@ -16,6 +17,8 @@ interface Props {
   cartes: InfographieMindmap[];
   progression: ProgressionCartesVisuelles;
   afficherUnite?: boolean;
+  /** عند قفل الوحدة (u3..u11 بدون Pass Bac) يُعرض قفل ذهبي صغير ويُفتح ModalPassBac عند النقر */
+  verrouille?: boolean;
   onSelectionnerCarte: (carte: InfographieMindmap) => void;
 }
 
@@ -23,6 +26,7 @@ export default function UnitCardsMiniList({
   cartes,
   progression,
   afficherUnite = false,
+  verrouille = false,
   onSelectionnerCarte,
 }: Props) {
   const groupes = regrouperCartesParLecon(cartes);
@@ -78,7 +82,15 @@ export default function UnitCardsMiniList({
                 </span>
               </span>
 
-              {toutesMaitrisees ? (
+              {verrouille ? (
+                <span
+                  data-testid={`unit-card-lock-${premiere.id}`}
+                  className="inline-flex shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-amber-400/10 p-1.5 text-amber-600 dark:text-amber-300"
+                  aria-label="يتطلّب Pass Bac"
+                >
+                  <Lock className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                </span>
+              ) : toutesMaitrisees ? (
                 <span className="shrink-0 rounded-full bg-sage-soft px-2 py-0.5 text-[10px] font-extrabold text-forest-deep">
                   ✓ مضبوطة
                 </span>

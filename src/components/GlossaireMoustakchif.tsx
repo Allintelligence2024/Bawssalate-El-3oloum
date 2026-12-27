@@ -98,10 +98,19 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
   return (
     <div
       dir="rtl"
-      role="dialog"
-      aria-label="القاموس السريع للمستكشف"
-      className="carte fixed bottom-20 start-4 z-[70] w-[min(370px,calc(100vw-2rem))] max-h-[75vh] overflow-y-auto border-forest/35 bg-paper p-4 shadow-2xl"
+      data-testid="glossaire-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onFermer();
+      }}
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="القاموس السريع للمستكشف"
+        data-testid="glossaire-dialog"
+        className="w-full max-h-[82vh] overflow-y-auto rounded-t-2xl border border-line bg-paper p-4 shadow-2xl sm:max-h-[80vh] sm:max-w-lg sm:rounded-2xl"
+      >
       {/* الرأس */}
       <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
         <div className="flex items-center gap-2">
@@ -378,6 +387,7 @@ export default function GlossaireMoustakchif({ onFermer, onOuvrirLecon }: Props)
           </span>
           <span>افتح المحادثة الكاملة مع البوصلة ←</span>
         </button>
+      </div>
       </div>
     </div>
   );

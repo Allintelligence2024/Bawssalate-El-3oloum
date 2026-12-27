@@ -40,9 +40,10 @@ import { avancementDefi, choisirDefi, consoliderDefi } from './utils/defis';
 import { delaiAvantEnvoi, envoyerSnapshot, syncActive, doitDemanderConsentement, suspendreSync, reprendreSync } from './utils/sync';
 import ErrorBoundary from './components/ErrorBoundary';
 import BandeauMiseAJourPwa from './components/BandeauMiseAJourPwa';
-import ConsentementModal from './components/ConsentementModal';
+import BoussoleMark from './components/BoussoleMark';
+import ConsentementInitial, { estConsentementInitialAccepte } from './components/ConsentementInitial';
+import PassBacTopBanner from './components/PassBacTopBanner';
 import {
-  doitAfficherConsentement,
   initTelemetryLifecycle,
   trackTelemetryEvent,
 } from './utils/telemetry';
@@ -112,6 +113,7 @@ const Module3Poches = lazyAvecReessai(
   () => import('./components/methodologie/Module3Poches'),
 );
 const ModalPassBac = lazyAvecReessai(() => import('./components/ModalPassBac'));
+const EcranParametres = lazyAvecReessai(() => import('./components/EcranParametres'));
 const BetaAdminDashboard = lazyAvecReessai(() => import('./components/admin/BetaAdminDashboard'));
 import BetaOnboardingGate from './components/beta/BetaOnboardingGate';
 import BetaFeedbackButton from './components/beta/BetaFeedbackButton';
@@ -391,7 +393,10 @@ function AppInterne() {
       // ignore
     }
   };
-  const [consentementOuvert, setConsentementOuvert] = useState<boolean>(() => doitAfficherConsentement());
+  const [consentementInitialOk, setConsentementInitialOk] = useState<boolean>(() => estConsentementInitialAccepte());
+  const [parametresOuverts, setParametresOuverts] = useState(false);
+  const [uniteRoomOuverte, setUniteRoomOuverte] = useState(false);
+  const consentementOuvert = !consentementInitialOk;
   const [betaProfilOk, setBetaProfilOk] = useState<boolean>(() => !betaModeEnabled() || chargerProfilBeta() !== null);
   const betaGateOuvert = betaModeEnabled() && !betaProfilOk;
   const adminBetaDemande = (() => { try { const u = new URL(window.location.href); return u.searchParams.get('admin') === 'beta' || u.hash === '#/beta-admin'; } catch { return false; } })();
@@ -441,8 +446,9 @@ function AppInterne() {
     setVueExercices(vue);
     setOnglet('exercices');
   };
-  // Changer de porte remet la page en haut : sinon on hérite du défilement du parent.
   useEffect(() => {
+    // Changer de porte remet la page en haut : sinon on hérite du défilement du parent.
+    if (onglet !== 'masari') setUniteRoomOuverte(false);
     // En jsdom (tests) scrollY vaut toujours 0 : on n'appelle rien.
     if (window.scrollY > 0) remonterEnHaut(window, 'auto');
   }, [onglet]);
@@ -1001,9 +1007,11 @@ function AppInterne() {
     Boolean(mode) ||
     stationMethodoActive ||
     sessionTunnelActif ||
+    parametresOuverts ||
     demandeCompte ||
     afficheConsentement ||
     afficheDiagnostic ||
+    consentementOuvert ||
     onboardingActif;
   const coach = useInvitationMoustakchif(etat, enSessionActiveCoach, glossaireOuvert);
 
@@ -1070,6 +1078,10 @@ function AppInterne() {
   }
 
   function ouvrirDepuisMindmap(item: ItemChemin): void {
+    if (!peutOuvrirItemProgramme(item, passActif)) {
+      ouvrirPassBac('programme');
+      return;
+    }
     setRetourMindmap(true);
     if (item.type === 'jalon') {
       setMode({ type: 'jalon', uniteId: item.uniteId });
@@ -1428,7 +1440,7 @@ function AppInterne() {
         <Flashcards
           etat={etat}
           onFermer={() => setMode(null)}
-          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId, retour: { type: 'flashcards' } })}
+          onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId, { type: 'flashcards' })}
           onReponse={(carteId, etatCarte) =>
             setEtat((prev) => ({ ...prev, flashcards: { ...(prev.flashcards ?? {}), [carteId]: etatCarte } }))
           }
@@ -1490,7 +1502,7 @@ function AppInterne() {
           questionInitiale={mode.questionInitiale}
           ongletInitial={mode.ongletInitial}
           onFermer={() => setMode(null)}
-          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId, retour: { type: 'mourchid' } })}
+          onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId, { type: 'mourchid' })}
           onAller={(vers) => {
             setMode(null);
             if (vers === 'examen') setMode({ type: 'sujetsBac' });
@@ -1517,7 +1529,7 @@ function AppInterne() {
           etat={etat}
           requeteInitiale={mode.q}
           onFermer={() => setMode(null)}
-          onOuvrirLecon={(lessonId) => setMode({ type: 'lecture', lessonId, retour: { type: 'recherche' } })}
+          onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId, { type: 'recherche' })}
         />
       );
     }
@@ -1953,6 +1965,34 @@ function AppInterne() {
   const inscrit = !demandeCompte;
   const pret = inscrit;
 
+  const estSurPageRacine =
+    (onglet === 'principal' && !sessionTunnelActif) ||
+    (onglet === 'masari' && !uniteRoomOuverte) ||
+    (onglet === 'tadarobati' && !stationMethodoActive) ||
+    (onglet === 'ana' && voletAna === 'analyse');
+  const afficherBandeauPassBac =
+    pret &&
+    !passActif &&
+    estSurPageRacine &&
+    !parametresOuverts &&
+    !consentementOuvert &&
+    !betaGateOuvert &&
+    !onboardingActif &&
+    !afficheConsentement &&
+    !afficheDiagnostic &&
+    !mode;
+
+  // بوّابة الموافقة الإلزامية عند التشغيل الأوّل (`boussole_consent_v1`)
+  if (!consentementInitialOk && !betaGateOuvert) {
+    return (
+      <ConsentementInitial
+        onAccept={() => {
+          setConsentementInitialOk(true);
+        }}
+      />
+    );
+  }
+
   return <>
     {reprise}
     <div className="min-h-dvh" inert={ecranInerte} aria-hidden={ecranInerte}>
@@ -1968,13 +2008,7 @@ function AppInterne() {
                 aria-label="بوصلة العلوم — العودة إلى أعلى الرئيسية"
                 className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl py-1 pe-1.5 ps-0.5 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
               >
-                <img
-                  src="/assets/brand/logo-mark.webp"
-                  alt=""
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 shrink-0 rounded-[10px] border border-emerald-500/25 bg-[#090D0C] object-cover"
-                />
+                <BoussoleMark size={28} withRingBg ariaLabel="" />
                 <span className="app-brand truncate text-[15px] font-black tracking-tight leading-none whitespace-nowrap sm:text-base">
                   بوصلة العلوم
                 </span>
@@ -2050,12 +2084,6 @@ function AppInterne() {
         </div>
       )}
       {betaProfilOk && <BetaFeedbackButton />}
-      {pret && consentementOuvert && !betaGateOuvert && (
-        <ConsentementModal
-          ouvert={consentementOuvert}
-          onValider={() => setConsentementOuvert(false)}
-        />
-      )}
 
       {/* إعداد البداية السريع (30 ثانية) لتلاميذ منتصف السنة */}
       {pret && onboardingActif && !consentementOuvert && !afficheConsentement && !afficheDiagnostic && (
@@ -2090,6 +2118,12 @@ function AppInterne() {
 
       {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-14) وفوق شريط الأبواب السفلي على الهاتف */}
       <main className="pt-14 pb-24 lg:pb-8 lg:ps-56">
+      {afficherBandeauPassBac && (
+        <PassBacTopBanner
+          passActif={passActif}
+          onActiver={() => ouvrirPassBac('general')}
+        />
+      )}
       <div key={onglet} className="vue-entree">
       {pret && onglet === 'principal' && (
         <Principal
@@ -2151,6 +2185,8 @@ function AppInterne() {
             etat={etat}
             etatEleve={coach.etatEleve}
             passActif={passActif}
+            onOuvrirPassBac={(raison) => ouvrirPassBac(raison ?? 'programme')}
+            onUniteRoomOpenChange={setUniteRoomOuverte}
             uniteFocus={uniteFocusMasari}
             onOuvrirItem={ouvrirItem}
             onVoirUnite={ouvrirJalonProtege}
@@ -2323,6 +2359,10 @@ function AppInterne() {
           etat={etat}
           passBac={passBac}
           onOuvrirPassBac={() => ouvrirPassBac('general')}
+          onOuvrirParametres={() => {
+            setGlossaireOuvert(false);
+            setParametresOuverts(true);
+          }}
           carnet={etat.carnet ?? []}
           onEffacerCarnet={onEffacerCarnet}
           onNom={(nom) => setEtat((prev) => ({ ...prev, nom }))}
@@ -2421,6 +2461,17 @@ function AppInterne() {
               setGlossaireOuvert(false);
               ouvrirLeconProtegee(lessonId);
             }}
+          />
+        </Suspense>
+      )}
+      {pret && parametresOuverts && (
+        <Suspense fallback={<ChargementEcran />}>
+          <EcranParametres
+            passBac={passBac}
+            theme={theme}
+            onChangerTheme={setTheme}
+            onOuvrirPassBac={() => ouvrirPassBac('general')}
+            onFermer={() => setParametresOuverts(false)}
           />
         </Suspense>
       )}

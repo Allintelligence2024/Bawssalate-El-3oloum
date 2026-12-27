@@ -105,15 +105,19 @@ interface QuotaJour {
 /** الوحدات المفتوحة بالكامل مجانًا (استدراك الفصل الأول: عطلة الشتاء) */
 export const UNITES_GRATUITES_COMPLETES: ReadonlySet<string> = new Set(['u1', 'u2']);
 
-/** أول درس من كل وحدة في الوحدات 3 إلى 11 مفتوح مجانًا كمعاينة فعلية */
+/** هل الوحدة مفتوحة بالكامل مجانًا؟ (الوحدتان 1 و2 فقط؛ الوحدات 3–11 تتطلّب Pass Bac) */
+export function estUniteGratuite(uniteId?: string): boolean {
+  if (!uniteId) return false;
+  return UNITES_GRATUITES_COMPLETES.has(uniteId);
+}
+
+/** الدروس المفتوحة مجانًا (الوحدتان 1 و2 فقط — الوحدات 3–11 مقفلة بالكامل حتى تفعيل Pass Bac) */
 export const PREMIERES_LECONS_GRATUITES: ReadonlySet<string> = new Set(
   UNITES.flatMap((u) => {
     if (UNITES_GRATUITES_COMPLETES.has(u.id)) {
       return [...(u.prerequis ?? []), ...u.lessonIds];
     }
-    const premierCours = u.lessonIds[0];
-    const premierPrerequis = u.prerequis?.[0];
-    return [premierPrerequis, premierCours].filter((id): id is string => Boolean(id));
+    return [];
   }),
 );
 

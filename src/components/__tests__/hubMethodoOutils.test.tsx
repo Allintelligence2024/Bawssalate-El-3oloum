@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe('hub + outils complementaires', () => {
-  it('MethodeExpressPanel: no old metaphors and 4 aligned stations', () => {
+  it('MethodeExpressPanel: no old metaphors, no duplicate pocket row, and 4 aligned stations', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/components/methodologie/MethodeExpressPanel.tsx'), 'utf8');
     for (const interdit of ['\u0633\u0631\u0651 \u0627\u0644\u0640 3 \u062c\u064a\u0648\u0628', '\u0627\u0644\u0639\u064a\u0646 \u0648\u0627\u0644\u0645\u062e\u0651 \u0648\u0627\u0644\u0645\u062d\u0627\u0645\u064a', '\u0646\u0641\u0633 \u0627\u0644\u0642\u0627\u0644\u0628', '\u0642\u0644\u0645 \u0627\u0644\u0645\u0635\u062d\u0651\u062d \u0627\u0644\u0623\u062d\u0645\u0631']) {
       expect(src).not.toContain(interdit);
@@ -40,12 +40,14 @@ describe('hub + outils complementaires', () => {
     expect(src).toContain('النصّ العلمي والمخطّط');
     expect(src).not.toContain('defiCopie90s');
     expect(src).not.toContain('defiAnalyse60s');
+    expect(src).not.toContain('methodo-hub-ref-row');
+    expect(src).not.toContain('btn-open-dictionnaire-26');
+    expect(src).not.toContain('btn-open-gps-copie');
   });
 
-  it('Tadarobati: 3 toolbox cards + callbacks', () => {
+  it('Tadarobati: 2 tabs only (المنهجية | مواضيع الباك) and 2 toolbox cards + callbacks', () => {
     const onSalle = vi.fn();
     const onReadiness = vi.fn();
-    const onFakh = vi.fn();
     const { host, root } = monter(
       <Tadarobati
         etat={{} as any}
@@ -54,20 +56,20 @@ describe('hub + outils complementaires', () => {
         onOuvrirSchemas={() => {}}
         onOuvrirSalleExamen={onSalle}
         onOuvrirReadiness={onReadiness}
-        onLancerAudioEtFakh={onFakh}
       />,
     );
     roots.push(root); hosts.push(host);
+    expect(host.querySelectorAll('[data-testid="bac-studio-tabs"] [role="tab"]').length).toBe(2);
+    expect(host.querySelector('[data-testid="tab-bac-memoire"]')).toBeNull();
     const tab = host.querySelector('[data-testid="tab-bac-sujets"]') as HTMLButtonElement;
     act(() => { tab.click(); });
+    expect(host.querySelector('[data-testid="bac-quick-single-exo"]')).toBeNull();
     expect(host.querySelector('[data-testid="tadarobati-boite-outils"]')).toBeTruthy();
-    expect(host.querySelectorAll('[data-testid="tadarobati-boite-outils"] button').length).toBe(3);
+    expect(host.querySelectorAll('[data-testid="tadarobati-boite-outils"] button').length).toBe(2);
     act(() => { (host.querySelector('[data-testid="btn-open-simulation-papier"]') as HTMLButtonElement).click(); });
     act(() => { (host.querySelector('[data-testid="btn-open-readiness"]') as HTMLButtonElement).click(); });
-    act(() => { (host.querySelector('[data-testid="btn-open-fakh-session23h"]') as HTMLButtonElement).click(); });
     expect(onSalle).toHaveBeenCalled();
     expect(onReadiness).toHaveBeenCalled();
-    expect(onFakh).toHaveBeenCalled();
   });
 
   it('station rappel opens GPS/Carnet as overlay without losing state', () => {

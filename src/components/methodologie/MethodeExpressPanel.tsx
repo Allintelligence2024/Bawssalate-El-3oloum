@@ -2,7 +2,6 @@
 //   1) كبسولة اختيار الوحدات المفعّلة (ProgressUnitsPicker)
 //   2) المحطّات الأربع (01 ← 04) بعدّادات حقيقية على الوحدات المفعّلة + حفظ masteredIds في الدوران
 //   3) بطاقتان: «رتّب الآلية (11 وحدة)» + «بنك التحدّيات حسب وحدتك» (عدّاد ديناميكي)
-//   4) صفّ أدوات الجيب الوحيد: «بوصلة التمرين» (عدّاد ديناميكي) + «قاموس الأفعال (26 فعلًا)»
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouleSqueletteId } from '../../data/methodologie/academie8Min';
@@ -10,9 +9,6 @@ import {
   DEFIS_POCHES_V2,
   GRAPH_DEFIS,
   ENQUETE_DEFIS,
-  GPS_DOCUMENTS,
-  GPS_VERBES,
-  gpsDocEstValidePourVerbe,
   type DefiPochesV2,
   type DefiGraphe,
   type DefiEnquete,
@@ -44,11 +40,6 @@ type StationId = 'poches' | 'squelette' | 'stylo' | 'texte_schema';
 
 const BANQUE_UNITES_COUNT = BANQUE_UNITES.length;
 const BANQUE_DEFIS_COUNT = BANQUE_UNITES.reduce((sum, u) => sum + u.defis.length, 0);
-const GPS_CAS_COUNT = GPS_VERBES.reduce(
-  (sum, v) =>
-    sum + GPS_DOCUMENTS.filter((d) => gpsDocEstValidePourVerbe(v.id, d.id)).length,
-  0,
-);
 
 function banqueDefis(engine: StationId): Array<Record<string, unknown> & { id: string; unitId?: string }> {
   return BANQUE_UNITES.flatMap((u) =>
@@ -489,38 +480,6 @@ export default function MethodeExpressPanel({
           <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
         </button>
       </section>
-
-      {/* 3. صفّ واحد لأدوات الجيب (مرجع واحد فقط لـ btn-open-gps-copie) */}
-      <div
-        className="studio-enter grid grid-cols-2 gap-2 pt-1"
-        style={{ '--studio-stagger': 3 } as React.CSSProperties}
-        data-testid="methodo-hub-ref-row"
-      >
-        <button
-          type="button"
-          data-testid="btn-open-gps-copie"
-          onClick={() => {
-            sonClic();
-            setGpsOuvert(true);
-          }}
-          className="studio-btn-quiet min-h-[44px] justify-between px-3 text-[11px]"
-        >
-          <span className="truncate">بوصلة التمرين (<BdiLtr>{`${GPS_CAS_COUNT}`}</BdiLtr> حالة)</span>
-          <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          data-testid="btn-open-dictionnaire-26"
-          onClick={() => {
-            sonClic();
-            onOuvrirDictionnaire26();
-          }}
-          className="studio-btn-quiet min-h-[44px] justify-between px-3 text-[11px]"
-        >
-          <span className="truncate">قاموس الأفعال (26 فعلًا)</span>
-          <span className="studio-chevron-inline text-[var(--studio-ink-muted)]" aria-hidden="true" />
-        </button>
-      </div>
 
       {/* بوصلة التمرين (GPS الورقة) */}
       <GpsCopieSheet

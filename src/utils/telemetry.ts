@@ -127,9 +127,25 @@ export function doitAfficherConsentement(): boolean {
   return !etat || !etat.accepted || etat.version !== PRIVACY_POLICY_VERSION;
 }
 
-export function hasTelemetryConsent(): boolean {
+export function estTelemetrieAutorisee(): boolean {
+  const st = lireStorage();
+  if (st) {
+    try {
+      const initial = st.getItem('boussole_consent_v1');
+      if (initial) {
+        const parsed = JSON.parse(initial) as { accepted?: unknown };
+        if (parsed?.accepted === true) return true;
+      }
+    } catch {
+      // تجاهل
+    }
+  }
   const etat = chargerConsentement();
   return Boolean(etat?.accepted && etat.version === PRIVACY_POLICY_VERSION && etat.telemetryEnabled);
+}
+
+export function hasTelemetryConsent(): boolean {
+  return estTelemetrieAutorisee();
 }
 
 export function enregistrerConsentement(telemetryEnabled: boolean): EtatConsentement {

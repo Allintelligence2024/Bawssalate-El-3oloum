@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Award, BookOpen, Brain, CheckCircle2, ShieldAlert, Zap } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Brain, CheckCircle2, Headphones, Lock, Play, ShieldAlert, Zap } from 'lucide-react';
 import { UNITE_PAR_ID, titreLecon, type ItemChemin } from '../../data/programme';
 import { infographiesMindmapParUnite, type InfographieMindmap } from '../../data/mindmapInfographies';
 import {
@@ -26,6 +26,14 @@ import {
   type StatutCarteVisuelle,
 } from '../../utils/visualCardsProgress';
 import { sonClic } from '../../utils/son';
+import {
+  PRIX_PASS_BAC_DA,
+  demanderPassBac,
+  estPassBacActif,
+  estUniteGratuite,
+  type RaisonPassBac,
+} from '../../utils/passBac';
+import { BdiLtr } from '../BdiLtr';
 import UnitCardsMiniList from '../mindmap/UnitCardsMiniList';
 import VisualCardReader from '../mindmap/VisualCardReader';
 import AudioMourchidBloc from '../AudioMourchidBloc';
@@ -42,6 +50,8 @@ type RoomTab = 'lessons' | 'memory' | 'methodo_bac';
 interface Props {
   uniteId: string;
   etat: Etat;
+  passActif?: boolean;
+  onOuvrirPassBac?: (raison?: RaisonPassBac) => void;
   onRetour: () => void;
   onOuvrirItem: (item: ItemChemin) => void;
   onOuvrirFlashcards?: (uniteId?: string) => void;
@@ -58,11 +68,16 @@ const ENGINE_LABEL: Record<BanqueDefi['engine'], string> = {
 export default function UniteRoomPanel({
   uniteId,
   etat,
+  passActif,
+  onOuvrirPassBac,
   onRetour,
   onOuvrirItem,
   onOuvrirFlashcards,
   onOuvrirSujetBacCible,
 }: Props) {
+  const passActifEffectif = passActif ?? estPassBacActif();
+  const estVerrouillee = !passActifEffectif && !estUniteGratuite(uniteId);
+  const ouvrirPass = onOuvrirPassBac ?? ((raison: RaisonPassBac = 'programme') => demanderPassBac(raison));
   const unite = UNITE_PAR_ID[uniteId];
   const [tab, setTab] = useState<RoomTab>('lessons');
   const [cardProg, setCardProg] = useState<ProgressionCartesVisuelles>(() => lireProgressionCartes());
@@ -84,6 +99,10 @@ export default function UniteRoomPanel({
   if (!unite) return null;
 
   function openCard(card: InfographieMindmap) {
+    if (estVerrouillee) {
+      ouvrirPass('programme');
+      return;
+    }
     const idx = Math.max(0, unitCards.findIndex((c) => c.id === card.id));
     setReaderIdx(idx);
   }
@@ -151,10 +170,10 @@ export default function UniteRoomPanel({
     return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
   }
 
-  const tabs: ReadonlyArray<{ id: RoomTab; testId: string; label: string }> = [
+  const tabs: ReadonlyArray<{ id: RoomTab; testId: string; label: string; locked?: boolean }> = [
     { id: 'lessons', testId: 'room-tab-lessons', label: 'الدروس والبطاقات' },
-    { id: 'memory', testId: 'room-tab-memory', label: 'تثبيت وفخاخ' },
-    { id: 'methodo_bac', testId: 'room-tab-methodo-bac', label: 'منهجية وباك الوحدة' },
+    { id: 'memory', testId: 'room-tab-memory', label: 'تثبيت وفخاخ', locked: estVerrouillee },
+    { id: 'methodo_bac', testId: 'room-tab-methodo-bac', label: 'منهجية وباك الوحدة', locked: estVerrouillee },
   ];
 
   const toneDot = (t: string) =>
@@ -224,13 +243,21 @@ export default function UniteRoomPanel({
                   sonClic();
                   setTab(t.id);
                 }}
-                className={`min-h-[40px] rounded-xl px-1.5 text-[11px] font-black leading-tight transition sm:text-xs ${
+                className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-black leading-tight transition sm:text-xs ${
                   actif
                     ? 'bg-[var(--studio-surface)] text-[var(--studio-emerald)] shadow-xs'
                     : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
                 }`}
               >
-                {t.label}
+                {t.locked && (
+                  <Lock
+                    data-testid={`room-tab-lock-${t.id}`}
+                    className="h-3 w-3 shrink-0 text-amber-500 dark:text-amber-300"
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{t.label}</span>
               </button>
             );
           })}
@@ -244,7 +271,42 @@ export default function UniteRoomPanel({
             <p className="px-1 text-xs font-black text-[var(--studio-ink-muted)]">
               استمع لملخّص الوحدة كاملًا
             </p>
-            <AudioMourchidBloc uniteId={uniteId} compact />
+            {estVerrouillee ? (
+              <button
+                type="button"
+                data-testid="room-audio-locked"
+                onClick={() => {
+                  sonClic();
+                  ouvrirPass('audios_hors_ligne');
+                }}
+                className="studio-card studio-card-interactive flex w-full items-center gap-3 border-amber-400/40 bg-amber-400/5 p-3 text-right"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-amber-400/40 bg-amber-400/15 text-amber-600 dark:text-amber-300"
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-sm font-black text-[var(--studio-ink)]">
+                    <Headphones className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                    <span className="truncate">ملخّص الوحدة الصوتي · و{nb(unite.numero)}</span>
+                  </span>
+                  <span className="mt-0.5 block text-[11px] font-bold text-[var(--studio-ink-muted)]">
+                    التسجيل والنصّ الكامل مع <span className="whitespace-nowrap"><BdiLtr>Pass Bac</BdiLtr></span>
+                  </span>
+                </span>
+                <span
+                  data-testid="room-audio-lock-badge"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-1 text-[10px] font-extrabold text-amber-700 dark:text-amber-300"
+                >
+                  <Lock className="h-3 w-3" strokeWidth={2.4} aria-hidden="true" />
+                  <BdiLtr>Pass Bac</BdiLtr>
+                </span>
+              </button>
+            ) : (
+              <AudioMourchidBloc uniteId={uniteId} compact />
+            )}
           </div>
 
           <section className="space-y-2">
@@ -261,6 +323,10 @@ export default function UniteRoomPanel({
                       data-testid={`room-lesson-${lid}`}
                       onClick={() => {
                         sonClic();
+                        if (estVerrouillee) {
+                          ouvrirPass('programme');
+                          return;
+                        }
                         onOuvrirItem({ type: 'lecon', id: lid });
                       }}
                       className="flex min-h-[54px] w-full items-center gap-3 px-3.5 py-2.5 text-right transition hover:bg-[var(--studio-surface-muted)]"
@@ -277,7 +343,17 @@ export default function UniteRoomPanel({
                       <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-[var(--studio-ink)]">
                         {titreLecon(lid)}
                       </span>
-                      <BookOpen className="h-4 w-4 shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+                      {estVerrouillee ? (
+                        <span
+                          data-testid={`room-lesson-lock-${lid}`}
+                          className="inline-flex shrink-0 items-center justify-center rounded-full border border-amber-400/40 bg-amber-400/10 p-1.5 text-amber-600 dark:text-amber-300"
+                          aria-label="يتطلّب Pass Bac"
+                        >
+                          <Lock className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                        </span>
+                      ) : (
+                        <BookOpen className="h-4 w-4 shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
+                      )}
                     </button>
                   </li>
                 );
@@ -293,6 +369,7 @@ export default function UniteRoomPanel({
               <UnitCardsMiniList
                 cartes={unitCards}
                 progression={cardProg}
+                verrouille={estVerrouillee}
                 onSelectionnerCarte={openCard}
               />
             ) : (
@@ -307,6 +384,41 @@ export default function UniteRoomPanel({
       {/* التبويب 2: تثبيت وفخاخ (مصفّاة على هذه الوحدة فقط) */}
       {tab === 'memory' && (
         <div role="tabpanel" data-testid="room-panel-memory" className="space-y-3">
+          {estVerrouillee ? (
+            <section
+              data-testid="room-locked-memory"
+              className="studio-card flex flex-col items-center gap-3 border-amber-400/40 bg-amber-400/5 px-5 py-7 text-center"
+            >
+              <span
+                aria-hidden="true"
+                className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-600 dark:text-amber-300"
+              >
+                <Lock className="h-6 w-6" strokeWidth={2.2} />
+              </span>
+              <div className="space-y-1">
+                <h2 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                  تمارين «تثبيت وفخاخ» لوحدة {nb(unite.numero)} مقفلة
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--studio-ink-muted)]">
+                  فعّل <BdiLtr>Pass Bac</BdiLtr> لفتح صيّاد الفخاخ والاختبارات السريعة والبطاقات الذكية للوحدات{' '}
+                  <BdiLtr>3–11</BdiLtr>.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="room-unlock-memory-btn"
+                onClick={() => {
+                  sonClic();
+                  ouvrirPass('programme');
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#c89f3d] bg-[#e8c468] px-5 text-xs font-black text-[#1b1406] shadow-sm transition hover:brightness-95 active:scale-[0.98]"
+              >
+                <Lock className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
+                <span>تفعيل <BdiLtr>Pass Bac</BdiLtr> ({nb(PRIX_PASS_BAC_DA)} دج)</span>
+              </button>
+            </section>
+          ) : (
+            <>
           <button
             type="button"
             data-testid="room-btn-sayad"
@@ -375,12 +487,49 @@ export default function UniteRoomPanel({
             </div>
             <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
           </button>
+            </>
+          )}
         </div>
       )}
 
       {/* التبويب 3: منهجية وباك الوحدة */}
       {tab === 'methodo_bac' && (
         <div role="tabpanel" data-testid="room-panel-methodo-bac" className="space-y-4">
+          {estVerrouillee ? (
+            <section
+              data-testid="room-locked-methodo-bac"
+              className="studio-card flex flex-col items-center gap-3 border-amber-400/40 bg-amber-400/5 px-5 py-7 text-center"
+            >
+              <span
+                aria-hidden="true"
+                className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-amber-600 dark:text-amber-300"
+              >
+                <Lock className="h-6 w-6" strokeWidth={2.2} />
+              </span>
+              <div className="space-y-1">
+                <h2 className="font-naskh text-base font-black text-[var(--studio-ink)]">
+                  منهجية وباك الوحدة {nb(unite.numero)} مقفلة
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--studio-ink-muted)]">
+                  فعّل <BdiLtr>Pass Bac</BdiLtr> لفتح تحدّيات المنهجية وترتيب الآلية وتمارين الباك الرسمية للوحدات{' '}
+                  <BdiLtr>3–11</BdiLtr>.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="room-unlock-methodo-bac-btn"
+                onClick={() => {
+                  sonClic();
+                  ouvrirPass('methodologie');
+                }}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#c89f3d] bg-[#e8c468] px-5 text-xs font-black text-[#1b1406] shadow-sm transition hover:brightness-95 active:scale-[0.98]"
+              >
+                <Lock className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
+                <span>تفعيل <BdiLtr>Pass Bac</BdiLtr> ({nb(PRIX_PASS_BAC_DA)} دج)</span>
+              </button>
+            </section>
+          ) : (
+            <>
           {/* بطاقة Boss: تمرين باك حقيقي أو بديل صادق */}
           {bacExos.length > 0 ? (
             <section className="studio-card space-y-2.5 border-[var(--studio-brass-border)] p-4">
@@ -483,6 +632,8 @@ export default function UniteRoomPanel({
               })}
             </div>
           </section>
+            </>
+          )}
         </div>
       )}
 

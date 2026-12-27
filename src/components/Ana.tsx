@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { ArrowRight, Check, Copy, FileText, LifeBuoy, Pencil, Settings, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowRight, FileText, Pencil, Settings, SlidersHorizontal, X } from 'lucide-react';
 import { useOverlayBackGuard } from '../hooks/useOverlayBackGuard';
 import type { Etat, FauteCarnet, Objectif, TailleTexte } from '../types';
 import { EtatIllisible, paquetExportComplet, RestaurationEnAttente } from '../utils/storage';
@@ -27,26 +27,10 @@ import { UNITES, UNITE_PAR_ID } from '../data/programme';
 import { syncActive } from '../utils/sync';
 import { BdiLtr } from './BdiLtr';
 import { dateBacEffective } from '../config/annee';
-import {
-  PRIX_PASS_BAC_DA,
-  chargerPassBac,
-  demanderPassBac,
-  type PassBacEtat,
-} from '../utils/passBac';
+import { type PassBacEtat } from '../utils/passBac';
 import type { BarreRadarONEC } from '../utils/errorLog';
 import type { EtatEleve } from '../utils/etatEleve';
 import type { CibleBoussole, RecommandationBoussole } from '../utils/invitationMoustakchif';
-import {
-  buildSupportReportUrl,
-} from '../config/support';
-import {
-  abonnerConsentement,
-  definirTelemetrieActivee,
-  getSupportCode,
-  hasTelemetryConsent,
-} from '../utils/telemetry';
-import { betaModeEnabled, chargerProfilBeta } from '../utils/betaTelemetry';
-import PolitiqueConfidentialiteSheet from './PolitiqueConfidentialiteSheet';
 
 interface ImportEnAttente {
   etat: Etat;
@@ -99,6 +83,7 @@ interface Props {
   onAllerUniteMasari?: (uniteId: string) => void;
   passBac?: PassBacEtat;
   onOuvrirPassBac?: () => void;
+  onOuvrirParametres?: () => void;
   onOuvrirFlashcards?: () => void;
   etatEleve?: EtatEleve;
   prioriteDirecte?: RecommandationBoussole;
@@ -198,36 +183,14 @@ export default function Ana({
   onAllerUniteMasari,
   passBac,
   onOuvrirPassBac,
+  onOuvrirParametres,
   onOuvrirFlashcards,
   etatEleve,
   prioriteDirecte,
   onLancerCibleBoussole,
 }: Props) {
-  const passEtat = passBac ?? chargerPassBac();
-  const ouvrirPass = onOuvrirPassBac ?? (() => demanderPassBac('general'));
-  const [telemetryEnabled, setTelemetryEnabled] = useState<boolean>(() => hasTelemetryConsent());
-  const [supportCode] = useState<string>(() => getSupportCode());
-  const [codeCopie, setCodeCopie] = useState(false);
-  const [politiqueOuverte, setPolitiqueOuverte] = useState(false);
-
-  useEffect(() => {
-    return abonnerConsentement((c) => {
-      setTelemetryEnabled(Boolean(c?.accepted && c.telemetryEnabled));
-    });
-  }, []);
-
-  function copierCodeSupport() {
-    try {
-      if (navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(supportCode).catch(() => {});
-      }
-    } catch {
-      // تجاهل
-    }
-    setCodeCopie(true);
-    window.setTimeout(() => setCodeCopie(false), 1800);
-  }
-
+  void passBac;
+  void onOuvrirPassBac;
   const [voletLocal, setVoletLocal] = useState<'analyse' | 'reglages'>(voletInitial ?? 'analyse');
   const volet = voletInitial ?? voletLocal;
   const setVolet = (v: 'analyse' | 'reglages') => {
@@ -312,27 +275,44 @@ export default function Ana({
           <p className="oeil">{volet === 'analyse' ? 'تقدّمك الفعلي' : 'تخصيص الحساب والجهاز'}</p>
           <h1 className="titre-1 mt-1">{volet === 'analyse' ? 'مستواي' : 'إعداداتي'}</h1>
         </div>
-        <button
-          type="button"
-          data-testid="btn-toggle-settings"
-          aria-label={volet === 'analyse' ? 'إعداداتي' : 'رجوع إلى مستواي'}
-          onClick={() => setVolet(volet === 'analyse' ? 'reglages' : 'analyse')}
-          className={`studio-btn-quiet group inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl text-xs font-extrabold hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] ${
-            volet === 'analyse' ? 'w-11 px-0' : 'px-3.5'
-          }`}
-        >
-          {volet === 'analyse' ? (
-            <Settings
-              className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45"
-              aria-hidden="true"
-            />
-          ) : (
-            <>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              <span>مستواي</span>
-            </>
+        <div className="flex shrink-0 items-center gap-2">
+          {volet === 'analyse' && onOuvrirParametres && (
+            <button
+              type="button"
+              data-testid="open-settings-btn"
+              onClick={onOuvrirParametres}
+              aria-label="الإعدادات"
+              className="studio-btn-quiet group inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-2xl px-3.5 text-xs font-extrabold hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] active:scale-[0.98]"
+            >
+              <Settings
+                className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45"
+                aria-hidden="true"
+              />
+              <span>الإعدادات</span>
+            </button>
           )}
-        </button>
+          <button
+            type="button"
+            data-testid="btn-toggle-settings"
+            aria-label={volet === 'analyse' ? 'إعداداتي' : 'رجوع إلى مستواي'}
+            onClick={() => setVolet(volet === 'analyse' ? 'reglages' : 'analyse')}
+            className={`studio-btn-quiet group inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-2xl text-xs font-extrabold hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] ${
+              volet === 'analyse' ? 'w-11 px-0' : 'px-3.5'
+            }`}
+          >
+            {volet === 'analyse' ? (
+              <SlidersHorizontal
+                className="h-4.5 w-4.5 transition-transform duration-300 group-hover:scale-105"
+                aria-hidden="true"
+              />
+            ) : (
+              <>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span>مستواي</span>
+              </>
+            )}
+          </button>
+        </div>
       </header>
 
       {/* ═══ القسم 1: مستواي (شريحة الوحدة المدمجة + لوحة التقدّم + Pass Bac) ═══ */}
@@ -449,205 +429,6 @@ export default function Ana({
           etatEleve={etatEleve}
           prioriteDirecte={prioriteDirecte}
           onLancerCibleBoussole={onLancerCibleBoussole}
-        />
-
-        {/* 3. بطاقة Pass Bac (500 دج) */}
-        <section
-          aria-label="حالة Pass Bac"
-          data-testid="ana-card-pass-bac"
-          className={`studio-card flex flex-wrap items-center justify-between gap-3 p-3.5 ${
-            passEtat.actif
-              ? 'border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)]'
-              : 'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)]'
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                passEtat.actif
-                  ? 'bg-[var(--studio-emerald)] text-white'
-                  : 'bg-[#e8c468] text-[#1b1406]'
-              }`}
-              aria-hidden="true"
-            >
-              {passEtat.actif ? (
-                <ShieldCheck className="h-5 w-5" />
-              ) : (
-                <Sparkles className="h-5 w-5" />
-              )}
-            </span>
-            <div className="min-w-0">
-              <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">
-                {passEtat.actif ? (
-                  <>
-                    <BdiLtr>Pass Bac</BdiLtr> مفعّل بالكامل ✓
-                  </>
-                ) : (
-                  <>
-                    <BdiLtr>Pass Bac</BdiLtr> · {nb(PRIX_PASS_BAC_DA)} دج دفعة واحدة
-                  </>
-                )}
-              </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
-                {passEtat.actif ? (
-                  <>
-                    صالح حتى <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">1</BdiLtr> جويلية{' '}
-                    <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{passEtat.expiryYear ?? 2027}</BdiLtr>
-                    {typeof passEtat.serial === 'number' && (
-                      <>
-                        {' '}· رقم <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">#{passEtat.serial}</BdiLtr>
-                      </>
-                    )}
-                  </>
-                ) : passEtat.statut === 'expired' ? (
-                  <>
-                    انتهت صلاحية دورة <BdiLtr className="tnum">{passEtat.expiryYear ?? 2027}</BdiLtr> في <BdiLtr className="tnum">1</BdiLtr> جويلية{' '}
-                    <BdiLtr className="tnum">{passEtat.expiryYear ?? 2027}</BdiLtr> — كلّ تقدّمك محفوظ.
-                  </>
-                ) : (
-                  <>
-                    الوحدات <BdiLtr>3–11</BdiLtr>، <BdiLtr>6</BdiLtr> مواضيع باك رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان بنمط الباك وتحديثات مجانية حتى <BdiLtr className="tnum">1</BdiLtr> جويلية <BdiLtr>2027</BdiLtr>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            data-testid="ana-btn-pass-bac"
-            onClick={ouvrirPass}
-            className={`inline-flex min-h-[42px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-4 text-xs font-extrabold transition active:scale-[0.98] ${
-              passEtat.actif
-                ? 'studio-btn-quiet'
-                : 'border border-[#c89f3d] bg-[#e8c468] text-[#1b1406] shadow-sm hover:brightness-95'
-            }`}
-          >
-            {passEtat.actif ? 'إدارة التفعيل' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}
-          </button>
-        </section>
-
-        {/* بطاقة الدعم والخصوصية — مستقلة وخفيفة أسفل مستواي */}
-        <section
-          aria-label="الدعم والخصوصية"
-          data-testid="ana-support-privacy-card"
-          className="studio-card space-y-3.5 p-4"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
-              <h2 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
-                الدعم والخصوصية
-              </h2>
-            </div>
-            <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
-              تحكّم كامل ببياناتك
-            </span>
-          </div>
-
-          {/* مفتاح تفعيل/إيقاف الإحصاءات المجهولة */}
-          {betaModeEnabled() ? (
-            <p data-testid="beta-badge-ana" className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2.5 text-xs font-bold text-[var(--studio-ink-muted)]">
-              وضع النسخة التجريبية مفعّل · الحساب: {chargerProfilBeta()?.testerLabel ?? '—'}
-            </p>
-          ) : (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 px-3 py-2.5">
-            <label
-              htmlFor="ana-telemetry-toggle"
-              className="cursor-pointer text-xs font-bold leading-snug text-[var(--studio-ink)]"
-            >
-              إرسال إحصاءات مجهولة لتحسين التطبيق
-            </label>
-            <button
-              id="ana-telemetry-toggle"
-              type="button"
-              role="switch"
-              aria-checked={telemetryEnabled}
-              data-testid="ana-telemetry-toggle"
-              onClick={() => {
-                const suivant = !telemetryEnabled;
-                definirTelemetrieActivee(suivant);
-                setTelemetryEnabled(suivant);
-              }}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-emerald)] ${
-                telemetryEnabled
-                  ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald)]'
-                  : 'border-[var(--studio-border-strong)] bg-[var(--studio-surface)]'
-              }`}
-            >
-              <span className="sr-only">إرسال إحصاءات مجهولة لتحسين التطبيق</span>
-              <span
-                aria-hidden="true"
-                className={`inline-block h-5 w-5 rounded-full shadow-sm transition-transform ${
-                  telemetryEnabled
-                    ? '-translate-x-6 bg-white'
-                    : '-translate-x-1 bg-[var(--studio-ink-muted)]'
-                }`}
-              />
-            </button>
-          </div>
-
-          )}
-          {/* رمز الدعم المجهول مع زر نسخ بضغطة واحدة */}
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2">
-            <p className="text-xs font-bold text-[var(--studio-ink-muted)]">
-              رمز الدعم:{' '}
-              <BdiLtr className="font-mono text-xs font-black tracking-wider text-[var(--studio-ink)]">
-                {supportCode}
-              </BdiLtr>
-            </p>
-            <button
-              type="button"
-              data-testid="ana-btn-copy-support-code"
-              onClick={copierCodeSupport}
-              className="studio-btn-quiet inline-flex min-h-[34px] items-center gap-1.5 px-2.5 text-[11px] font-extrabold"
-            >
-              {codeCopie ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-[var(--studio-emerald)]" aria-hidden="true" />
-                  <span>تمّ النسخ</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>نسخ</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* زرّان مدمجان: سياسة الخصوصية + الإبلاغ عن خطأ / الدعم */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              data-testid="ana-btn-privacy-policy"
-              onClick={() => setPolitiqueOuverte(true)}
-              className="studio-btn-quiet inline-flex min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
-              <span>سياسة الخصوصية</span>
-            </button>
-            <a
-              href={buildSupportReportUrl({ screen: 'ana', supportCode })}
-              data-testid="ana-btn-support-report"
-              className="studio-btn-quiet inline-flex min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
-            >
-              <LifeBuoy className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
-              <span>الإبلاغ عن خطأ / الدعم</span>
-            </a>
-          </div>
-
-          {/* سطر تذييل مستقلّ وواضح */}
-          <p className="border-t border-[var(--studio-border)] pt-2.5 text-center text-[11px] font-semibold leading-relaxed text-[var(--studio-ink-muted)]">
-            بوصلة العلوم تطبيق مراجعة مستقلّ غير تابع لوزارة التربية الوطنية أو{' '}
-            <span className="whitespace-nowrap">
-              <BdiLtr>ONEC</BdiLtr>.
-            </span>
-          </p>
-        </section>
-
-        <PolitiqueConfidentialiteSheet
-          ouvert={politiqueOuverte}
-          onFermer={() => setPolitiqueOuverte(false)}
         />
       </div>
 

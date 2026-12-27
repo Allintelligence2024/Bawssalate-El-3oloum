@@ -33,6 +33,7 @@ export const CLES_DONNEES_EXPORTABLES = [
 /** Sensibles: effacement obligatoire, mais pas d'export de sauvegarde. */
 export const CLES_SENSIBLES_EFFACEMENT_SEULEMENT = [
   'kunz_consent_v1',
+  'boussole_consent_v1',
   'kunz_anon_device_id_v1',
   'kunz_telemetry_queue_v1',
   'boussole_pass_bac_v1',
