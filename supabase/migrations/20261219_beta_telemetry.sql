@@ -85,8 +85,8 @@ select
        else null end as error_rate_pct,
   count(*) filter (where event_type = 'station_step_result'
                     and coalesce((payload ->> 'wentToRevenge')::boolean, false)) as to_revenge,
-  round(avg((payload ->> 'durationSec')::double precision) filter (
-    where event_type = 'station_step_result'), 1) as avg_duration_sec,
+  round((avg((payload ->> 'durationSec')::double precision) filter (
+    where event_type = 'station_step_result'))::numeric, 1) as avg_duration_sec,
   count(*) filter (where event_type = 'station_abandoned') as abandoned
 from public.beta_telemetry_events
 where event_type in ('station_step_result', 'station_abandoned')
