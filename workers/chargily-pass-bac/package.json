@@ -1,0 +1,10 @@
+{
+  "name": "boussole-chargily-pass-bac",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bunx wrangler dev",
+    "deploy": "bunx wrangler deploy"
+  }
+}

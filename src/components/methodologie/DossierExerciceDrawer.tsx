@@ -151,7 +151,7 @@ export default function DossierExerciceDrawer({
           aria-modal="true"
           aria-label="ملفّ التمرين"
           data-testid="dossier-exercice-drawer"
-          className="fixed inset-0 z-[120] flex items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-[var(--z-toast)] flex items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => {
             sonClic();
             setOpen(false);

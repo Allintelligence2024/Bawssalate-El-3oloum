@@ -31,6 +31,7 @@ import {
   demanderPassBac,
   estPassBacActif,
   estUniteGratuite,
+  type DemandePassBac,
   type RaisonPassBac,
 } from '../../utils/passBac';
 import { BdiLtr } from '../BdiLtr';
@@ -51,7 +52,7 @@ interface Props {
   uniteId: string;
   etat: Etat;
   passActif?: boolean;
-  onOuvrirPassBac?: (raison?: RaisonPassBac) => void;
+  onOuvrirPassBac?: (demande?: DemandePassBac) => void;
   onRetour: () => void;
   onOuvrirItem: (item: ItemChemin) => void;
   onOuvrirFlashcards?: (uniteId?: string) => void;
@@ -77,8 +78,13 @@ export default function UniteRoomPanel({
 }: Props) {
   const passActifEffectif = passActif ?? estPassBacActif();
   const estVerrouillee = !passActifEffectif && !estUniteGratuite(uniteId);
-  const ouvrirPass = onOuvrirPassBac ?? ((raison: RaisonPassBac = 'programme') => demanderPassBac(raison));
+  const ouvrirPass = onOuvrirPassBac ?? ((demande: DemandePassBac = 'programme') => demanderPassBac(demande));
   const unite = UNITE_PAR_ID[uniteId];
+  const contexteUnite: DemandePassBac = {
+    raison: 'programme',
+    uniteId,
+    uniteTitre: unite ? `و${unite.numero} - ${unite.titre}` : uniteId,
+  };
   const [tab, setTab] = useState<RoomTab>('lessons');
   const [cardProg, setCardProg] = useState<ProgressionCartesVisuelles>(() => lireProgressionCartes());
   const [banqueProg, setBanqueProg] = useState<Record<string, true>>(() => lireProgressionBanque());
@@ -100,7 +106,7 @@ export default function UniteRoomPanel({
 
   function openCard(card: InfographieMindmap) {
     if (estVerrouillee) {
-      ouvrirPass('programme');
+      ouvrirPass(contexteUnite);
       return;
     }
     const idx = Math.max(0, unitCards.findIndex((c) => c.id === card.id));
@@ -171,9 +177,9 @@ export default function UniteRoomPanel({
   }
 
   const tabs: ReadonlyArray<{ id: RoomTab; testId: string; label: string; locked?: boolean }> = [
-    { id: 'lessons', testId: 'room-tab-lessons', label: 'الدروس والبطاقات' },
+    { id: 'lessons', testId: 'room-tab-lessons', label: 'الدروس' },
     { id: 'memory', testId: 'room-tab-memory', label: 'تثبيت وفخاخ', locked: estVerrouillee },
-    { id: 'methodo_bac', testId: 'room-tab-methodo-bac', label: 'منهجية وباك الوحدة', locked: estVerrouillee },
+    { id: 'methodo_bac', testId: 'room-tab-methodo-bac', label: 'الباك والمنهجية', locked: estVerrouillee },
   ];
 
   const toneDot = (t: string) =>
@@ -212,13 +218,13 @@ export default function UniteRoomPanel({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5">
           {[mastery.lessons, mastery.memory, mastery.methodo, mastery.bac].map((ind) => (
             <span
               key={ind.key}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-1 text-[10.5px] font-extrabold text-[var(--studio-ink)]"
+              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--studio-ink-muted)]"
             >
-              <span className={`h-2 w-2 rounded-full ${toneDot(ind.tone)}`} aria-hidden="true" />
+              <span className={`h-1.5 w-1.5 rounded-full ${toneDot(ind.tone)}`} aria-hidden="true" />
               <span>{ind.labelAr}</span>
             </span>
           ))}
@@ -243,7 +249,7 @@ export default function UniteRoomPanel({
                   sonClic();
                   setTab(t.id);
                 }}
-                className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-1.5 text-[11px] font-black leading-tight transition sm:text-xs ${
+                className={`inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1.5 text-[11px] font-black leading-tight transition sm:text-xs ${
                   actif
                     ? 'bg-[var(--studio-surface)] text-[var(--studio-emerald)] shadow-xs'
                     : 'text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
@@ -277,7 +283,7 @@ export default function UniteRoomPanel({
                 data-testid="room-audio-locked"
                 onClick={() => {
                   sonClic();
-                  ouvrirPass('audios_hors_ligne');
+                  ouvrirPass({ ...contexteUnite, raison: 'audios_hors_ligne' });
                 }}
                 className="studio-card studio-card-interactive flex w-full items-center gap-3 border-amber-400/40 bg-amber-400/5 p-3 text-right"
               >
@@ -324,7 +330,7 @@ export default function UniteRoomPanel({
                       onClick={() => {
                         sonClic();
                         if (estVerrouillee) {
-                          ouvrirPass('programme');
+                          ouvrirPass(contexteUnite);
                           return;
                         }
                         onOuvrirItem({ type: 'lecon', id: lid });
@@ -409,9 +415,9 @@ export default function UniteRoomPanel({
                 data-testid="room-unlock-memory-btn"
                 onClick={() => {
                   sonClic();
-                  ouvrirPass('programme');
+                  ouvrirPass(contexteUnite);
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#c89f3d] bg-[#e8c468] px-5 text-xs font-black text-[#1b1406] shadow-sm transition hover:brightness-95 active:scale-[0.98]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--studio-brass)] bg-[var(--studio-brass-soft)] px-5 text-xs font-black text-[var(--studio-brass)] shadow-sm transition hover:brightness-95 active:scale-[0.98]"
               >
                 <Lock className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
                 <span>تفعيل <BdiLtr>Pass Bac</BdiLtr> ({nb(PRIX_PASS_BAC_DA)} دج)</span>
@@ -520,9 +526,9 @@ export default function UniteRoomPanel({
                 data-testid="room-unlock-methodo-bac-btn"
                 onClick={() => {
                   sonClic();
-                  ouvrirPass('methodologie');
+                  ouvrirPass({ ...contexteUnite, raison: 'methodologie' });
                 }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#c89f3d] bg-[#e8c468] px-5 text-xs font-black text-[#1b1406] shadow-sm transition hover:brightness-95 active:scale-[0.98]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--studio-brass)] bg-[var(--studio-brass-soft)] px-5 text-xs font-black text-[var(--studio-brass)] shadow-sm transition hover:brightness-95 active:scale-[0.98]"
               >
                 <Lock className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
                 <span>تفعيل <BdiLtr>Pass Bac</BdiLtr> ({nb(PRIX_PASS_BAC_DA)} دج)</span>

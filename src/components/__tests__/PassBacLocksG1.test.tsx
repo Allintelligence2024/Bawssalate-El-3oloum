@@ -21,7 +21,7 @@ async function monter(el: React.ReactElement): Promise<void> {
   });
 }
 
-describe('LOT G1 — Pass Bac locks on u3..u11', () => {
+describe('LOT G1 — Pass Bac locks on u4..u11', () => {
   beforeEach(() => {
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     localStorage.clear();
@@ -39,10 +39,14 @@ describe('LOT G1 — Pass Bac locks on u3..u11', () => {
     vi.restoreAllMocks();
   });
 
-  it('marque u1 et u2 gratuites et u3..u11 verrouillées dans passBac.ts', () => {
+  it('marque u1, u2 et u3 gratuites et u4..u11 verrouillées dans passBac.ts', () => {
     expect(estUniteGratuite('u1')).toBe(true);
     expect(estUniteGratuite('u2')).toBe(true);
-    for (let i = 3; i <= 11; i++) {
+    expect(estUniteGratuite('u3')).toBe(true);
+    for (const lid of UNITE_PAR_ID.u3.lessonIds) {
+      expect(estLeconGratuite(lid)).toBe(true);
+    }
+    for (let i = 4; i <= 11; i++) {
       const uid = `u${i}`;
       expect(estUniteGratuite(uid)).toBe(false);
       const unite = UNITE_PAR_ID[uid];
@@ -124,9 +128,9 @@ describe('LOT G1 — Pass Bac locks on u3..u11', () => {
     expect(onOuvrirSujetBacCible).not.toHaveBeenCalled();
   });
 
-  it('ne montre aucun cadenas sur u1 et u2 en mode gratuit', async () => {
+  it('ne montre aucun cadenas sur u1, u2 et u3 en mode gratuit', async () => {
     const onOuvrirItem = vi.fn();
-    for (const uid of ['u1', 'u2'] as const) {
+    for (const uid of ['u1', 'u2', 'u3'] as const) {
       await monter(
         createElement(UniteRoomPanel, {
           uniteId: uid,
@@ -144,12 +148,12 @@ describe('LOT G1 — Pass Bac locks on u3..u11', () => {
         expect(document.querySelector(`[data-testid="room-lesson-lock-${lid}"]`)).toBeNull();
       }
     }
-    const firstU2 = UNITE_PAR_ID.u2.lessonIds[0];
-    const btn = document.querySelector(`[data-testid="room-lesson-${firstU2}"]`) as HTMLButtonElement;
+    const firstU3 = UNITE_PAR_ID.u3.lessonIds[0];
+    const btn = document.querySelector(`[data-testid="room-lesson-${firstU3}"]`) as HTMLButtonElement;
     await act(async () => {
       btn.click();
     });
-    expect(onOuvrirItem).toHaveBeenCalledWith({ type: 'lecon', id: firstU2 });
+    expect(onOuvrirItem).toHaveBeenCalledWith({ type: 'lecon', id: firstU3 });
   });
 
   it('retire tous les cadenas sur u4 quand passActif === true', async () => {

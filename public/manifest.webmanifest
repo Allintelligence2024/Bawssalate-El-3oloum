@@ -10,7 +10,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fffef8",
-  "theme_color": "#225342",
+  "theme_color": "#081c15",
   "categories": ["education", "books", "productivity"],
   "icons": [
     {

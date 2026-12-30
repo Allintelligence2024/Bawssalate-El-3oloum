@@ -11,6 +11,11 @@ import type { Qualite } from '../utils/srs';
 import { SUJETS_PUBLIES } from '../data/bac/publies';
 import { nb } from '../utils/dates';
 import {
+  abonnerFiliere,
+  chargerFiliere,
+  type FiliereBac,
+} from '../utils/filiere';
+import {
   abonnerPassBac,
   demanderPassBac,
   estPassBacActif,
@@ -55,7 +60,10 @@ export default function SalleExamen({
   onOuvrirSimulation4h30,
 }: Props) {
   const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
+  const [filiere, setFiliere] = useState<FiliereBac>(() => chargerFiliere());
+  const estMath = filiere === 'math';
   useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+  useEffect(() => abonnerFiliere(setFiliere), []);
 
   const readinessAutorise = peutFaireTestReadiness(etat, passActif);
   const simuAutorisee = peutLancerSimulation4h30(passActif);
@@ -107,7 +115,7 @@ export default function SalleExamen({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[90] overflow-y-auto bg-bg pb-16 text-ink"
+      className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-bg pb-16 text-ink"
       data-testid="salle-examen"
     >
       <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur">
@@ -239,7 +247,13 @@ export default function SalleExamen({
                 <div>
                   <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-honey-ink">
                     <span>
-                      <BdiLtr>4</BdiLtr> سا <BdiLtr>30</BdiLtr> د · ورقة مزدوجة وقلم
+                      {estMath ? (
+                        <>ساعتان ونصف · ورقة مزدوجة وقلم</>
+                      ) : (
+                        <>
+                          <BdiLtr>4</BdiLtr> سا <BdiLtr>30</BdiLtr> د · ورقة مزدوجة وقلم
+                        </>
+                      )}
                     </span>
                     {!simuAutorisee && (
                       <Lock className="h-3.5 w-3.5" aria-label="يتطلّب Pass Bac" />

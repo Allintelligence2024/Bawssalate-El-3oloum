@@ -223,7 +223,7 @@ export default function PiloteBoussole2026({
       aria-modal="true"
       aria-label="تذكير سريع من الدرس"
       dir="rtl"
-      className="studio-modal-backdrop fixed inset-0 z-[110] flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className="studio-modal-backdrop fixed inset-0 z-[var(--z-challenge)] flex items-end justify-center p-0 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) setTiroirCoursOuvert(false);
       }}

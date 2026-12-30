@@ -1,0 +1,1723 @@
+/* ==========================================================================
+   بوصلة العلوم — PRODUCTION FLASHCARDS 3D (DARK + LIGHT MODE)
+   Port fidèle du moteur V8 validé, 100% scopé sous .fc3d-shell
+   ========================================================================== */
+
+.fc3d-shell {
+  --fc3d-bg-top: #050b09;
+  --fc3d-bg-mid: #081310;
+  --fc3d-bg-bot: #0a1814;
+  --fc3d-ink: #edf1f2;
+  --fc3d-ink-muted: #a7b4b2;
+  --fc3d-ink-subtle: rgba(182, 198, 194, 0.78);
+  --fc3d-emerald: #10b981;
+  --fc3d-emerald-soft: #34d399;
+  --fc3d-emerald-dark: #064e3b;
+  --fc3d-pill-bg: rgba(11, 22, 18, 0.78);
+  --fc3d-pill-border: rgba(196, 209, 206, 0.24);
+  --fc3d-panel-bg: linear-gradient(160deg, rgba(16, 30, 25, 0.88) 0%, rgba(8, 17, 14, 0.94) 100%);
+  --fc3d-panel-border: rgba(196, 209, 206, 0.22);
+  --fc3d-panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --fc3d-back-veil: #050b09;
+  --fc3d-back-card-bg: #06100d;
+  --fc3d-back-card-border: rgba(188, 204, 200, 0.34);
+  --fc3d-back-card-top: rgba(167, 243, 208, 0.38);
+  --fc3d-card-view-bg: linear-gradient(180deg, rgba(5, 11, 9, 0.98) 0%, rgba(8, 19, 16, 0.98) 52%, rgba(10, 24, 20, 0.99) 100%);
+  --fc3d-arc-stroke: #dce7e4;
+  --fc3d-arc-sub: #7fa398;
+  --fc3d-arc-readout: #edf5f3;
+  --fc3d-ring-drop-shadow: none;
+  --fc3d-horizon-glow: rgba(16, 185, 129, 0.16);
+  --fc3d-vignette: rgba(2, 6, 5, 0.72);
+  --fc3d-ivory: #f6f2e7;
+  --fc3d-ivory-deep: #ebe5d5;
+  --fc3d-verso-bg: linear-gradient(180deg, #faf7ef 0%, #f6f2e7 55%, #ebe5d5 100%);
+  --fc3d-verso-border: rgba(130, 148, 143, 0.72);
+  --fc3d-verso-shadow: inset 0 0 0 1px rgba(6, 78, 59, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --fc3d-eval-knew-bg: linear-gradient(180deg, rgba(16, 185, 129, 0.28) 0%, rgba(6, 78, 59, 0.56) 100%);
+  --fc3d-eval-knew-border: rgba(52, 211, 153, 0.72);
+  --fc3d-eval-knew-color: #e6fff5;
+  --fc3d-eval-missed-bg: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, rgba(120, 53, 15, 0.48) 100%);
+  --fc3d-eval-missed-border: rgba(251, 191, 36, 0.6);
+  --fc3d-eval-missed-color: #fef3c7;
+
+  /* Compass ring geometry (measured from compass-ring-v1.webp 1024x1024) */
+  --fc3d-ring-size: 1000px;
+  --fc3d-ring-tilt: 68deg;
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-fc3d);
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(180deg, var(--fc3d-bg-top) 0%, var(--fc3d-bg-mid) 52%, var(--fc3d-bg-bot) 100%);
+  color: var(--fc3d-ink);
+  font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ==========================================================================
+   LIGHT MODE — Balanced Alabaster & Sage Mist (WCAG AA/AAA)
+   ========================================================================== */
+.fc3d-shell.is-light {
+  --fc3d-bg-top: #f4f1e8;
+  --fc3d-bg-mid: #edf2ee;
+  --fc3d-bg-bot: #e6efea;
+  --fc3d-ink: #0b221b;
+  --fc3d-ink-muted: #3d574f;
+  --fc3d-ink-subtle: #3d574f;
+  --fc3d-pill-bg: rgba(255, 255, 255, 0.88);
+  --fc3d-pill-border: rgba(16, 120, 86, 0.22);
+  --fc3d-panel-bg: rgba(255, 255, 255, 0.86);
+  --fc3d-panel-border: rgba(16, 120, 86, 0.2);
+  --fc3d-panel-shadow: 0 18px 44px rgba(11, 34, 27, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --fc3d-back-veil: #e8efea;
+  --fc3d-back-card-bg: #0c261f;
+  --fc3d-back-card-border: rgba(188, 206, 201, 0.48);
+  --fc3d-back-card-top: rgba(226, 240, 236, 0.65);
+  --fc3d-card-view-bg: linear-gradient(180deg, rgba(244, 241, 232, 0.98) 0%, rgba(235, 242, 238, 0.98) 54%, rgba(230, 239, 234, 0.99) 100%);
+  --fc3d-arc-stroke: rgba(11, 34, 27, 0.45);
+  --fc3d-arc-sub: rgba(11, 34, 27, 0.26);
+  --fc3d-arc-readout: #0b221b;
+  --fc3d-ring-drop-shadow: none;
+  --fc3d-horizon-glow: rgba(16, 185, 129, 0.09);
+  --fc3d-vignette: rgba(11, 34, 27, 0.06);
+  --fc3d-verso-bg: linear-gradient(180deg, #fffdf8 0%, #fcfaf3 60%, #f5efe2 100%);
+  --fc3d-verso-border: rgba(11, 34, 27, 0.14);
+  --fc3d-verso-shadow: 0 22px 46px rgba(11, 34, 27, 0.14), inset 0 0 0 1px rgba(6, 78, 59, 0.1), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --fc3d-eval-knew-bg: linear-gradient(180deg, #059669 0%, #047857 100%);
+  --fc3d-eval-knew-border: #047857;
+  --fc3d-eval-knew-color: #ffffff;
+  --fc3d-eval-missed-bg: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  --fc3d-eval-missed-border: #92400e;
+  --fc3d-eval-missed-color: #ffffff;
+}
+
+.fc3d-app-frame {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ---------------- Ambient Backdrop ---------------- */
+.fc3d-ambient-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.fc3d-ambient-horizon {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 520px;
+  height: 260px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center, var(--fc3d-horizon-glow) 0%, transparent 74%);
+  filter: blur(18px);
+}
+
+.fc3d-ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 38%, var(--fc3d-vignette) 100%);
+}
+
+/* ---------------- Views ---------------- */
+.fc3d-view {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.fc3d-view.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.fc3d-view-setup {
+  padding: 18px 18px 24px;
+  justify-content: center;
+  gap: 18px;
+  overflow-y: auto;
+  transition: opacity 140ms ease-out, transform 140ms ease-out, visibility 140ms ease-out;
+}
+
+.fc3d-view-setup.is-leaving {
+  opacity: 0 !important;
+  transform: scale(0.97);
+  pointer-events: none !important;
+}
+
+@keyframes fc3dRingFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.fc3d-view-ring.is-entering {
+  animation: fc3dRingFadeIn 220ms ease-out both;
+}
+
+/* ---------------- Setup View ---------------- */
+.fc3d-setup-topbar {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10;
+}
+
+.fc3d-setup-brand {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 28px;
+}
+
+.fc3d-brand-emblem {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 6px 18px rgba(16, 185, 129, 0.25));
+}
+
+.fc3d-brand-emblem svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fc3d-setup-title {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #ffffff 0%, #c8d3d1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.fc3d-shell.is-light .fc3d-setup-title {
+  background: none;
+  -webkit-text-fill-color: #0b221b;
+  color: #0b221b;
+}
+
+.fc3d-setup-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fc3d-ink-muted);
+}
+
+.fc3d-setup-panel {
+  background: var(--fc3d-panel-bg);
+  border: 1px solid var(--fc3d-panel-border);
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--fc3d-panel-shadow);
+  backdrop-filter: blur(12px);
+}
+
+.fc3d-setup-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fc3d-setup-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc3d-setup-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fc3d-ink);
+}
+
+.fc3d-select-all-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fc3d-shell.is-light .fc3d-select-all-btn {
+  color: #065f46;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+.fc3d-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.fc3d-unit-chip {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--fc3d-pill-border);
+  background: rgba(5, 11, 9, 0.58);
+  color: var(--fc3d-ink-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.fc3d-shell.is-light .fc3d-unit-chip {
+  background: rgba(255, 255, 255, 0.9);
+  color: #3d574f;
+  border-color: rgba(11, 34, 27, 0.15);
+}
+
+.fc3d-unit-chip.is-selected {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.72);
+  color: #e6fff5;
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25) inset;
+}
+
+.fc3d-shell.is-light .fc3d-unit-chip.is-selected {
+  background: #059669;
+  border-color: #047857;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.fc3d-unit-chip.is-locked {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.fc3d-pack-size-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.fc3d-size-chip {
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--fc3d-pill-border);
+  background: rgba(5, 11, 9, 0.62);
+  color: var(--fc3d-ink-muted);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.fc3d-shell.is-light .fc3d-size-chip {
+  background: rgba(255, 255, 255, 0.9);
+  color: #3d574f;
+  border-color: rgba(11, 34, 27, 0.15);
+}
+
+.fc3d-size-chip.is-active {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.26), rgba(6, 78, 59, 0.45));
+  border-color: var(--fc3d-emerald);
+  color: #ffffff;
+}
+
+.fc3d-shell.is-light .fc3d-size-chip.is-active {
+  background: #064e3b;
+  border-color: #064e3b;
+  color: #ffffff;
+}
+
+.fc3d-start-btn {
+  width: 100%;
+  height: 50px;
+  border-radius: 1rem;
+  border: 1px solid rgba(167, 243, 208, 0.28);
+  background: linear-gradient(180deg, #047857 0%, #065f46 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -10px rgba(4, 120, 87, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 140ms ease, filter 160ms ease, box-shadow 180ms ease;
+}
+
+.fc3d-start-btn:hover {
+  filter: brightness(1.06);
+}
+
+.fc3d-shell.is-light .fc3d-start-btn {
+  color: #ffffff;
+  border-color: rgba(167, 243, 208, 0.28);
+  box-shadow: 0 10px 24px -10px rgba(4, 120, 87, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.fc3d-start-btn:active {
+  transform: scale(0.985);
+}
+
+.fc3d-secondary-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 13px;
+  border: 1px solid var(--fc3d-pill-border);
+  background: var(--fc3d-pill-bg);
+  color: var(--fc3d-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+/* ---------------- Shared HUD ---------------- */
+.fc3d-hud-top {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 12px 6px;
+  transition: opacity 120ms ease-out;
+}
+
+.fc3d-hud-left-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fc3d-hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--fc3d-pill-bg);
+  border: 1px solid var(--fc3d-pill-border);
+  color: var(--fc3d-ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+
+.fc3d-hud-btn {
+  cursor: pointer;
+}
+
+.fc3d-hud-btn:active {
+  transform: scale(0.96);
+}
+
+.fc3d-hud-haptic-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.fc3d-hud-haptic-btn.is-mechanical {
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.fc3d-shell.is-light .fc3d-hud-haptic-btn.is-mechanical {
+  color: #065f46;
+  border-color: rgba(5, 150, 105, 0.4);
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.fc3d-hud-haptic-btn.is-silent {
+  color: var(--fc3d-ink-muted);
+  opacity: 0.78;
+}
+
+.fc3d-hud-center-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #dffcf0;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.fc3d-shell.is-light .fc3d-hud-center-badge {
+  color: #064e3b;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+.fc3d-hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fc3d-emerald-soft);
+  box-shadow: 0 0 8px var(--fc3d-emerald);
+}
+
+.fc3d-hud-traps {
+  border-color: rgba(245, 158, 11, 0.34);
+  gap: 5px;
+}
+
+.fc3d-traps-label {
+  color: var(--fc3d-ink-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fc3d-traps-num {
+  color: #fcd34d;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.fc3d-shell.is-light .fc3d-traps-num {
+  color: #b45309;
+}
+
+/* ---------------- Scene 1: Rotating 3D Compass Ring ---------------- */
+.fc3d-view-ring {
+  overflow: hidden;
+  justify-content: space-between;
+}
+
+.fc3d-view-ring.is-preparing-open .fc3d-hud-top,
+.fc3d-view-ring.is-preparing-open .fc3d-ring-brand-header,
+.fc3d-view-ring.is-preparing-open .fc3d-ring-footer,
+.fc3d-view-ring.is-preparing-open .fc3d-center-pointer {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.fc3d-view-ring.is-preparing-open .fc3d-ring-stage {
+  opacity: 0.14;
+  filter: blur(6px);
+  transition: opacity 260ms ease-out, filter 260ms ease-out;
+}
+
+.fc3d-ring-brand-header {
+  position: relative;
+  z-index: 15;
+  text-align: center;
+  padding: 48px 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: opacity 120ms ease-out;
+}
+
+.fc3d-ring-brand-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.fc3d-ring-brand-icon {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.28));
+}
+
+.fc3d-ring-brand-name {
+  font-size: 23px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #f5f9f8 0%, #c1cecb 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.fc3d-shell.is-light .fc3d-ring-brand-name {
+  background: none;
+  -webkit-text-fill-color: #0b221b;
+  color: #0b221b;
+}
+
+.fc3d-ring-brand-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fc3d-ink-subtle);
+}
+
+.fc3d-ring-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+
+/* Adoucissement léger du bas du stage en mode clair sans barre horizontale. */
+.fc3d-shell.is-light .fc3d-ring-stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 28px;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(230, 239, 234, 0) 0%, rgba(230, 239, 234, 0.85) 100%);
+}
+
+.fc3d-ring-stage:active {
+  cursor: grabbing;
+}
+
+.fc3d-ring-glow-ellipse {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 500px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.06) 48%, transparent 74%);
+  filter: blur(20px);
+  pointer-events: none;
+}
+
+.fc3d-shell.is-light .fc3d-ring-glow-ellipse {
+  background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.14) 0%, transparent 72%);
+}
+
+.fc3d-ring-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+  perspective-origin: 50% 34%;
+  transform-style: preserve-3d;
+  overflow: visible;
+}
+
+.fc3d-ring-plane {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: var(--fc3d-ring-size);
+  height: var(--fc3d-ring-size);
+  margin-left: calc(var(--fc3d-ring-size) / -2);
+  margin-top: calc(var(--fc3d-ring-size) / -2);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--fc3d-ring-tilt));
+}
+
+.fc3d-ring-inner-mask {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 660px;
+  height: 660px;
+  margin-left: -330px;
+  margin-top: -330px;
+  border-radius: 50%;
+  transform: translateZ(-1px);
+  background: radial-gradient(circle at center, rgba(5, 11, 9, 0.82) 0%, rgba(5, 11, 9, 0.62) 44%, rgba(5, 11, 9, 0.16) 74%, rgba(5, 11, 9, 0) 98%);
+  pointer-events: none;
+}
+
+.fc3d-shell.is-light .fc3d-ring-inner-mask {
+  background: radial-gradient(
+    circle at center,
+    rgba(235, 241, 237, 0.78) 0%,
+    rgba(235, 241, 237, 0.45) 48%,
+    rgba(235, 241, 237, 0) 82%
+  );
+}
+
+.fc3d-ring-image-rotator {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform-origin: 50% 50%;
+  transform: translateZ(-2px);
+  pointer-events: none;
+}
+
+.fc3d-ring-asset-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  filter: contrast(1.05) brightness(0.96) var(--fc3d-ring-drop-shadow);
+}
+
+/* RTL-immune degree markers (V8 exact fix) */
+.fc3d-degree-layer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.fc3d-deg-marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 44px;
+  margin-left: -32px;
+  margin-top: -22px;
+  transform-origin: 50% 50%;
+  direction: ltr;
+  will-change: transform, opacity;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.fc3d-deg-num {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: #ecf3f1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(16, 185, 129, 0.25);
+  white-space: nowrap;
+}
+
+.fc3d-deg-marker.is-active .fc3d-deg-num {
+  color: #6ee7b7;
+  font-size: 31px;
+  text-shadow: 0 0 14px rgba(16, 185, 129, 0.85), 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.fc3d-deg-amber-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fde68a 0%, #f59e0b 65%, #b45309 100%);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.9);
+  border: 1px solid rgba(255, 243, 199, 0.7);
+}
+
+/* Contact shadows */
+.fc3d-shadow-layer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.fc3d-orbit-contact-shadow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 162px;
+  height: 44px;
+  margin-left: -81px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 46% 32% at 50% 50%, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.36) 45%, rgba(0, 0, 0, 0) 75%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.fc3d-shell.is-light .fc3d-orbit-contact-shadow {
+  background: radial-gradient(ellipse 46% 32% at 50% 50%, rgba(11, 34, 27, 0.22) 0%, rgba(11, 34, 27, 0.08) 46%, rgba(11, 34, 27, 0) 74%);
+}
+
+/* Orbiting Cards */
+.fc3d-card-orbit-layer {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.fc3d-orbit-card-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 108px;
+  height: 150px;
+  margin-left: -54px;
+  margin-top: -150px;
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.fc3d-orbit-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.14) 0%, rgba(10, 22, 18, 0.99) 68%),
+    linear-gradient(155deg, #10231c 0%, #070e0c 100%);
+  border: 1.2px solid rgba(208, 220, 217, 0.62);
+  border-bottom-color: rgba(16, 26, 23, 0.96);
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 185, 129, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -10px 16px rgba(0, 0, 0, 0.52),
+    0 12px 26px rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  overflow: hidden;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.fc3d-orbit-card::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9px;
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  pointer-events: none;
+}
+
+.fc3d-orbit-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.11) 0%, transparent 40%, rgba(16, 185, 129, 0.08) 100%);
+  pointer-events: none;
+}
+
+.fc3d-orbit-card.is-center {
+  border-color: rgba(226, 236, 234, 0.85);
+  border-bottom-color: rgba(12, 22, 19, 0.98);
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 185, 129, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -12px 18px rgba(0, 0, 0, 0.58),
+    0 16px 32px rgba(0, 0, 0, 0.85);
+}
+
+/* En mode clair : supprimer l'ombre externe massive (0 16px 32px rgba(0,0,0,0.85))
+   qui crée une coupure rectangulaire nette lors du rendu preserve-3d (le contact
+   au sol est déjà assuré par .fc3d-orbit-contact-shadow). */
+.fc3d-shell.is-light .fc3d-orbit-card {
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 185, 129, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -10px 16px rgba(0, 0, 0, 0.45);
+}
+
+.fc3d-shell.is-light .fc3d-orbit-card.is-center {
+  box-shadow:
+    inset 0 0 0 1px rgba(16, 185, 129, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -12px 18px rgba(0, 0, 0, 0.48);
+}
+
+.fc3d-orbit-card.is-back {
+  pointer-events: none;
+  opacity: 1 !important;
+  background: var(--fc3d-back-card-bg);
+  border-color: var(--fc3d-back-card-border);
+  border-top: 1px solid var(--fc3d-back-card-top);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 236, 234, 0.32),
+    inset 0 0 0 1px rgba(16, 185, 129, 0.12),
+    0 8px 18px rgba(0, 0, 0, 0.65);
+}
+
+.fc3d-orbit-card.is-back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--fc3d-back-veil);
+  opacity: var(--veil-opacity, 0);
+  pointer-events: none;
+  border-radius: 13px;
+}
+
+.fc3d-orbit-card-emblem {
+  width: 58px;
+  height: 58px;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.25));
+}
+
+.fc3d-orbit-card.is-back .fc3d-orbit-card-emblem {
+  filter: none;
+}
+
+.fc3d-orbit-card-emblem svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Central emerald pointer — cleared cleanly under active digit */
+.fc3d-center-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.fc3d-pointer-svg {
+  width: 22px;
+  height: 28px;
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.65));
+}
+
+.fc3d-ring-footer {
+  position: relative;
+  z-index: 20;
+  padding: 6px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 120ms ease-out;
+}
+
+.fc3d-ring-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fc3d-ink-subtle);
+}
+
+/* ---------------- Scene 2: Reading + 820ms Flip ---------------- */
+.fc3d-view-card {
+  --fc3d-card-w: min(324px, calc(100vw - 40px));
+  --fc3d-card-h: min(468px, 58dvh);
+  --fc3d-shadow-w: min(310px, calc(var(--fc3d-card-w) - 14px));
+  --fc3d-shadow-h: min(454px, calc(var(--fc3d-card-h) - 14px));
+  padding-bottom: 18px;
+  justify-content: space-between;
+  background: var(--fc3d-card-view-bg);
+}
+
+@keyframes fc3dCardRiseIn {
+  0% { opacity: 0; transform: translateY(30px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fc3dArcHeaderIn {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.fc3d-view-card.is-entering .fc3d-card-3d-wrapper {
+  animation: fc3dCardRiseIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc3d-view-card.is-entering .fc3d-card-top-arc {
+  animation: fc3dArcHeaderIn 140ms ease-out 160ms both;
+}
+
+.fc3d-view-card.is-closing .fc3d-card-top-arc {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.fc3d-view-card.is-closing .fc3d-eval-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(10px);
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+
+.fc3d-view-card.is-closing .fc3d-card-3d-wrapper {
+  transform: translateY(36px) scale(0.92);
+  opacity: 0;
+  transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-out;
+}
+
+.fc3d-view-card.is-closing .fc3d-card-ground-shadow,
+.fc3d-view-card.is-closing .fc3d-card-ring-echo {
+  opacity: 0 !important;
+  transition: opacity 200ms ease-out;
+}
+
+.fc3d-card-top-arc {
+  position: relative;
+  z-index: 15;
+  padding: env(safe-area-inset-top, 0px) 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fc3d-mini-arc-shell {
+  position: relative;
+  width: 100%;
+  height: 64px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.fc3d-mini-arc-svg {
+  width: 100%;
+  height: 64px;
+  display: block;
+}
+
+.fc3d-arc-deg-readout {
+  position: absolute;
+  left: 50%;
+  top: 29px;
+  transform: translateX(-50%);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--fc3d-arc-readout);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.fc3d-card-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.fc3d-progress-track-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fc3d-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(196, 209, 206, 0.22);
+  overflow: hidden;
+}
+
+.fc3d-shell.is-light .fc3d-progress-track {
+  background: rgba(11, 34, 27, 0.14);
+}
+
+.fc3d-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #059669, #34d399);
+  border-radius: 999px;
+  transition: width 320ms ease;
+}
+
+.fc3d-progress-label {
+  font-size: 10.5px;
+  color: var(--fc3d-ink-muted);
+  font-weight: 700;
+}
+
+.fc3d-card-ring-echo {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 620px;
+  height: 620px;
+  margin-left: -310px;
+  margin-top: -310px;
+  transform: perspective(1000px) rotateX(68deg);
+  opacity: 0.14;
+  filter: blur(6px) brightness(0.78);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fc3d-shell.is-light .fc3d-card-ring-echo {
+  opacity: 0.1;
+  filter: blur(8px);
+}
+
+.fc3d-card-ring-echo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.fc3d-card-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px 8px;
+  perspective: 1400px;
+}
+
+.fc3d-card-ground-shadow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--fc3d-shadow-w);
+  height: var(--fc3d-shadow-h);
+  margin-left: calc(var(--fc3d-shadow-w) / -2);
+  margin-top: calc(var(--fc3d-shadow-h) / -2 + 13px);
+  border-radius: 26px;
+  background: rgba(0, 0, 0, 0.84);
+  filter: blur(22px);
+  transform: translate3d(0, 24px, -60px) scale(0.95);
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+
+.fc3d-shell.is-light .fc3d-card-ground-shadow {
+  background: rgba(11, 34, 27, 0.24);
+}
+
+.fc3d-card-3d-wrapper {
+  position: relative;
+  width: var(--fc3d-card-w);
+  height: var(--fc3d-card-h);
+  max-width: 100%;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  outline: none;
+}
+
+.fc3d-card-3d-wrapper:focus-visible {
+  outline: 2px solid var(--fc3d-emerald-soft);
+  outline-offset: 4px;
+}
+
+.fc3d-card-3d-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.fc3d-card-thickness {
+  position: absolute;
+  inset: 1px;
+  border-radius: 21px;
+  pointer-events: none;
+  backface-visibility: visible;
+  background: linear-gradient(180deg, #cfdcd7 0%, #8aa59c 38%, #10b981 55%, #8aa59c 74%, #cfdcd7 100%);
+}
+
+.fc3d-card-thickness.l1 { transform: translateZ(2.4px); }
+.fc3d-card-thickness.l2 { transform: translateZ(1.4px); }
+.fc3d-card-thickness.l3 { transform: translateZ(0.5px); }
+.fc3d-card-thickness.l4 { transform: translateZ(-0.5px); }
+.fc3d-card-thickness.l5 { transform: translateZ(-1.4px); }
+.fc3d-card-thickness.l6 { transform: translateZ(-2.4px); }
+
+.fc3d-card-edge-sheen {
+  position: absolute;
+  inset: -1px;
+  border-radius: 22px;
+  transform: translateZ(0px);
+  border: 2px solid rgba(236, 245, 243, 0);
+  pointer-events: none;
+}
+
+.fc3d-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.fc3d-face-engraving {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.fc3d-face-engraving img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fc3d-face-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(118deg, transparent 20%, rgba(255, 255, 255, 0.24) 48%, rgba(167, 243, 208, 0.16) 54%, transparent 76%);
+}
+
+/* RECTO — Deep forest emerald signature in both dark & light mode */
+.fc3d-card-front {
+  transform: translateZ(4px);
+  background: radial-gradient(circle at 50% 42%, #10241d 0%, #091410 56%, #050b09 100%);
+  border: 1.5px solid rgba(212, 222, 220, 0.58);
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  padding: 22px 22px 20px;
+}
+
+.fc3d-shell.is-light .fc3d-card-front {
+  background: radial-gradient(circle at 50% 42%, #113128 0%, #0d261f 56%, #091b16 100%);
+  border-color: rgba(208, 222, 218, 0.52);
+  box-shadow: 0 22px 44px rgba(11, 34, 27, 0.24), inset 0 0 0 1px rgba(52, 211, 153, 0.2);
+}
+
+.fc3d-front-inner-frame {
+  position: absolute;
+  inset: 9px;
+  border-radius: 15px;
+  border: 1px solid rgba(196, 212, 208, 0.28);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fc3d-front-inner-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.fc3d-front-engraving img {
+  opacity: 0.28;
+  filter: brightness(2.35) saturate(0.28) hue-rotate(95deg) contrast(1.08);
+  mix-blend-mode: screen;
+}
+
+.fc3d-front-radial-mask {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(8, 19, 15, 0.86) 0%, rgba(8, 19, 15, 0.56) 44%, rgba(8, 19, 15, 0.04) 84%, rgba(8, 19, 15, 0) 100%);
+}
+
+.fc3d-front-top-bar,
+.fc3d-front-center-content,
+.fc3d-front-bottom-action {
+  position: relative;
+  z-index: 2;
+}
+
+.fc3d-front-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc3d-front-unit-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fc3d-front-error-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fc3d-front-center-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  padding: 12px 6px;
+}
+
+.fc3d-front-compass-ornament {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 68%;
+  opacity: 0.85;
+}
+
+.fc3d-orn-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.55), transparent);
+}
+
+.fc3d-card-question {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.66;
+  font-weight: 700;
+  color: #f3f7f6;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  overflow-wrap: break-word;
+}
+
+.fc3d-bidi {
+  unicode-bidi: isolate;
+  direction: ltr;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+}
+
+.fc3d-front-bottom-action {
+  display: flex;
+  justify-content: center;
+}
+
+.fc3d-flip-cue-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(208, 220, 217, 0.34);
+  color: #edf1f2;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* SETTLED 2D RAZOR-SHARP MODES (zero blur at rest) */
+.fc3d-card-3d-wrapper.is-settled-front .fc3d-card-3d-body,
+.fc3d-card-3d-wrapper.is-settled-back .fc3d-card-3d-body {
+  transform-style: flat !important;
+  transform: none !important;
+}
+
+.fc3d-card-3d-wrapper.is-settled-front .fc3d-card-thickness,
+.fc3d-card-3d-wrapper.is-settled-front .fc3d-card-edge-sheen,
+.fc3d-card-3d-wrapper.is-settled-back .fc3d-card-thickness,
+.fc3d-card-3d-wrapper.is-settled-back .fc3d-card-edge-sheen {
+  display: none !important;
+}
+
+.fc3d-card-3d-wrapper.is-settled-front .fc3d-card-front {
+  transform: none !important;
+  backface-visibility: visible !important;
+  -webkit-backface-visibility: visible !important;
+  display: flex;
+}
+
+.fc3d-card-3d-wrapper.is-settled-front .fc3d-card-back {
+  display: none !important;
+}
+
+.fc3d-card-3d-wrapper.is-settled-back .fc3d-card-back {
+  transform: none !important;
+  backface-visibility: visible !important;
+  -webkit-backface-visibility: visible !important;
+  display: flex;
+}
+
+.fc3d-card-3d-wrapper.is-settled-back .fc3d-card-front {
+  display: none !important;
+}
+
+/* VERSO — Scientific Ivory Paper */
+.fc3d-card-back {
+  transform: translateZ(-4px) rotateY(180deg);
+  background: var(--fc3d-verso-bg);
+  border: 1.5px solid var(--fc3d-verso-border);
+  box-shadow: var(--fc3d-verso-shadow);
+  color: #10201b;
+}
+
+.fc3d-back-inner-frame {
+  position: absolute;
+  inset: 9px;
+  border-radius: 15px;
+  border: 1px solid rgba(16, 110, 82, 0.25);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fc3d-back-inner-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  border: 1px solid rgba(180, 148, 86, 0.16);
+}
+
+.fc3d-back-engraving img {
+  opacity: 0.24;
+  mix-blend-mode: multiply;
+  filter: sepia(0.32) saturate(0.88) contrast(1.12);
+}
+
+.fc3d-back-radial-mask {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, rgba(255, 253, 248, 0.72) 0%, rgba(246, 242, 231, 0.34) 54%, rgba(246, 242, 231, 0) 100%);
+}
+
+.fc3d-back-header-band,
+.fc3d-back-body,
+.fc3d-back-footer-meta {
+  position: relative;
+  z-index: 2;
+}
+
+.fc3d-back-header-band {
+  margin: 15px 16px 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #064e3b 0%, #09372b 100%);
+  padding: 3px;
+  box-shadow: 0 4px 14px rgba(6, 78, 59, 0.2);
+}
+
+.fc3d-back-band-inner {
+  border-radius: 9px;
+  border: 1px solid rgba(212, 224, 219, 0.34);
+  padding: 9px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fc3d-back-band-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.fc3d-back-band-term {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fc3d-back-body {
+  flex: 1;
+  padding: 12px 18px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.fc3d-back-answer-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.fc3d-card-answer {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.66;
+  font-weight: 700;
+  color: #10201b;
+}
+
+.fc3d-card-bullets {
+  margin: 0;
+  padding: 0 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.fc3d-card-bullets li {
+  position: relative;
+  font-size: 13px;
+  line-height: 1.52;
+  font-weight: 600;
+  color: #264137;
+}
+
+.fc3d-card-bullets li::before {
+  content: "";
+  position: absolute;
+  right: -13px;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+}
+
+.fc3d-exam-trap-box {
+  background: rgba(254, 243, 199, 0.72);
+  border: 1px solid rgba(180, 83, 9, 0.34);
+  border-right: 3px solid #b45309;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+.fc3d-trap-box-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #9a3412;
+  margin-bottom: 3px;
+}
+
+.fc3d-trap-box-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.52;
+  color: #431407;
+  font-weight: 600;
+}
+
+.fc3d-back-footer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 18px 14px;
+  font-size: 10.5px;
+  color: #42554e;
+  border-top: 1px solid rgba(6, 78, 59, 0.12);
+  margin: 0 10px;
+}
+
+.fc3d-back-tap-hint {
+  font-weight: 700;
+  color: #065f46;
+}
+
+/* Evaluation feedback glows */
+.fc3d-card-3d-wrapper.flash-knew .fc3d-card-face {
+  box-shadow: 0 0 0 2.5px #10b981, 0 0 36px rgba(16, 185, 129, 0.62);
+}
+
+.fc3d-card-3d-wrapper.flash-missed .fc3d-card-face {
+  box-shadow: 0 0 0 2.5px #f59e0b, 0 0 32px rgba(245, 158, 11, 0.55);
+}
+
+/* Evaluation Bar */
+.fc3d-eval-bar {
+  position: relative;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 8px 20px calc(6px + env(safe-area-inset-bottom, 0px));
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.fc3d-eval-bar.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.fc3d-eval-btn {
+  height: 48px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.fc3d-eval-btn:active {
+  transform: scale(0.97);
+}
+
+.fc3d-eval-knew {
+  background: var(--fc3d-eval-knew-bg);
+  border: 1px solid var(--fc3d-eval-knew-border);
+  color: var(--fc3d-eval-knew-color);
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.22);
+}
+
+.fc3d-eval-missed {
+  background: var(--fc3d-eval-missed-bg);
+  border: 1px solid var(--fc3d-eval-missed-border);
+  color: var(--fc3d-eval-missed-color);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.18);
+}
+
+/* Completion / Empty Banner */
+.fc3d-done-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(5, 11, 9, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.fc3d-shell.is-light .fc3d-done-banner {
+  background: rgba(244, 241, 232, 0.88);
+}
+
+.fc3d-done-card {
+  width: 100%;
+  max-width: 320px;
+  background: var(--fc3d-panel-bg);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  border-radius: 22px;
+  padding: 24px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--fc3d-panel-shadow);
+}
+
+.fc3d-done-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1.5px solid #10b981;
+  color: #6ee7b7;
+  font-size: 24px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.fc3d-shell.is-light .fc3d-done-icon {
+  color: #065f46;
+}
+
+.fc3d-done-card h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--fc3d-ink);
+}
+
+.fc3d-done-card p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--fc3d-ink-muted);
+}
+
+.fc3d-done-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.fc3d-done-stat {
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid var(--fc3d-pill-border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fc3d-ink);
+}

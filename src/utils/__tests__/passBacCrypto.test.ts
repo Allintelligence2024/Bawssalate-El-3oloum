@@ -168,7 +168,7 @@ describe('Pass Bac 16-char license generation & verification', () => {
     ).toThrow();
   });
 
-  it('rejects mode=1 (reserved v1.1) in v1.0', () => {
+  it('accepts mode=1 as tier=math (distinct HMAC domain anti-switch)', () => {
     const codeMode1 = genererCodePassBac({
       serial: 7,
       expiryYear: 2027,
@@ -182,7 +182,12 @@ describe('Pass Bac 16-char license generation & verification', () => {
       nowMs: beforeExpiryMs,
       secretOverride: TEST_SECRET,
     });
-    expect(res).toEqual({ ok: false, reason: 'unsupported_mode' });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.tier).toBe('math');
+      expect(res.serial).toBe(7);
+      expect(res.expiryYear).toBe(2027);
+    }
   });
 
   it('rejects code bound to a different supportCode (EAF5-B68E vs 1111-2222)', () => {

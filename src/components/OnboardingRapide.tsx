@@ -19,6 +19,7 @@ import {
   saveStudentProfile,
   type FiliereBac,
 } from '../utils/studentProfile';
+import { sauvegarderFiliere } from '../utils/filiere';
 import { sonClic } from '../utils/son';
 
 interface Props {
@@ -52,15 +53,17 @@ export default function OnboardingRapide({ initialName, onTerminer, onIgnorer }:
   function entrerDansBoussole() {
     sonClic();
     const saved = saveStudentProfile({ firstName, filiere });
+    sauvegarderFiliere(filiere === 'maths' ? 'math' : 'sciences');
     sauvegarderClassProgress({
       mode: 'up_to',
-      maxUnitNumber,
+      maxUnitNumber: filiere === 'maths' ? Math.min(maxUnitNumber, 3) : maxUnitNumber,
       hasManualOverride: true,
     });
+    const safeDepart = filiere === 'maths' && !['u1', 'u2', 'u4'].includes(uniteDepart) ? 'u1' : uniteDepart;
     onTerminer(
       {
         termine: true,
-        uniteDepart,
+        uniteDepart: safeDepart,
         obstaclePrincipal: 'methodologie',
         dateConfig: new Date().toISOString(),
       },
@@ -147,12 +150,16 @@ export default function OnboardingRapide({ initialName, onTerminer, onIgnorer }:
               <div>
                 <p className="text-xs font-extrabold text-[var(--studio-ink)]">شعبتك</p>
                 <div
-                  className="mt-1.5 grid grid-cols-2 gap-2"
+                  className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2"
                   role="group"
                   aria-label="اختيار الشعبة"
                 >
                   {FILIERES_BAC.map((f) => {
                     const actif = filiere === f.id;
+                    const sousTitre =
+                      f.id === 'maths'
+                        ? '3 وحدات فقط (برنامج خفيف) · معامل 2'
+                        : '11 وحدة · معامل 6';
                     return (
                       <button
                         key={f.id}
@@ -162,14 +169,18 @@ export default function OnboardingRapide({ initialName, onTerminer, onIgnorer }:
                         onClick={() => {
                           sonClic();
                           setFiliere(f.id);
+                          sauvegarderFiliere(f.id === 'maths' ? 'math' : 'sciences');
                         }}
-                        className={`min-h-[48px] rounded-xl border px-3 text-sm font-extrabold transition ${
+                        className={`flex min-h-[52px] flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-right transition ${
                           actif
                             ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]'
                             : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-emerald)]/45'
                         }`}
                       >
-                        {f.label}
+                        <span className="text-sm font-extrabold">شعبة {f.label}</span>
+                        <span className="mt-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
+                          {sousTitre}
+                        </span>
                       </button>
                     );
                   })}

@@ -37,10 +37,18 @@ import { preparerBoussoleConsigne } from '../utils/boussoleSujet';
 import { nb } from '../utils/dates';
 import type { NiveauMaitrise } from '../utils/entrainement';
 import {
+  UNITES_MATH_SET,
+  chargerFiliere,
+  type FiliereBac,
+} from '../utils/filiere';
+import {
   abonnerPassBac,
+  chargerPassBac,
   demanderPassBac,
-  estPassBacActif,
+  estExerciceBacDebloque,
+  estSujetBacGratuit,
   peutOuvrirSujetBac,
+  type PassBacEtat,
 } from '../utils/passBac';
 import {
   enregistrerErreurBoucle,
@@ -119,6 +127,8 @@ interface Props {
   simulationDirecte?: boolean;
   onReparerCibleBoussole?: (cible: CibleBoussole) => void;
   onTravailEffectue?: () => void;
+  filiere?: FiliereBac;
+  passEtat?: PassBacEtat;
 }
 
 export default function SujetsOfficiels({
@@ -139,6 +149,8 @@ export default function SujetsOfficiels({
   simulationDirecte,
   onReparerCibleBoussole,
   onTravailEffectue,
+  filiere: filiereProp,
+  passEtat: passEtatProp,
 }: Props) {
   void maitriseSujets;
   void onPasseOutreSujet;
@@ -146,17 +158,39 @@ export default function SujetsOfficiels({
   void travaillees;
   void simulationDirecte;
 
-  const [passActif, setPassActif] = useState<boolean>(() => estPassBacActif());
-  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+  const filiereActive: FiliereBac = filiereProp ?? chargerFiliere();
+  const estMath = filiereActive === 'math';
+  const [passEtatLocal, setPassEtatLocal] = useState<PassBacEtat>(() => passEtatProp ?? chargerPassBac());
+  useEffect(() => {
+    if (passEtatProp) setPassEtatLocal(passEtatProp);
+  }, [passEtatProp]);
+  useEffect(() => abonnerPassBac((e) => setPassEtatLocal(e)), []);
+  const passEtatEffectif = passEtatProp ?? passEtatLocal;
+  const passActif = passEtatEffectif.actif;
+
+  // Filtrage strict par filière : en Mathélème, ne conserver que les exercices 100% dans [u1, u2, u4]
+  const sujetsFiltres = useMemo<SujetOfficiel[]>(() => {
+    if (!estMath) return [...SUJETS_OFFICIELS];
+    return SUJETS_OFFICIELS.map((s) => ({
+      ...s,
+      exercices: s.exercices.filter(
+        (e) => e.unites.length > 0 && e.unites.every((uid) => UNITES_MATH_SET.has(uid)),
+      ),
+    })).filter((s) => s.exercices.length > 0);
+  }, [estMath]);
+  const anneesFiltrees = useMemo<number[]>(
+    () => ANNEES_STRUCTUREES.filter((a) => sujetsFiltres.some((s) => s.annee === a)),
+    [sujetsFiltres],
+  );
 
   const initialNav = lireNavSession();
   const sujetForce = sujetInitialId
-    ? SUJETS_OFFICIELS.find((s) => s.id === sujetInitialId)
+    ? sujetsFiltres.find((s) => s.id === sujetInitialId)
     : undefined;
 
   const sujetDemandeInitial = sujetForce?.id ?? initialNav.sujetId ?? null;
   const estDemandeVerrouilleeInitiale = Boolean(
-    !estPassBacActif() && sujetDemandeInitial && !peutOuvrirSujetBac(sujetDemandeInitial, false),
+    !passActif && sujetDemandeInitial && !peutOuvrirSujetBac(sujetDemandeInitial, false),
   );
   const [sujetVerrouilleDemande, setSujetVerrouilleDemande] = useState<string | null>(() =>
     estDemandeVerrouilleeInitiale ? sujetDemandeInitial : null,
@@ -166,20 +200,20 @@ export default function SujetsOfficiels({
     const sujetCible =
       sujetForce ??
       (initialNav.sujetId
-        ? SUJETS_OFFICIELS.find((s) => s.id === initialNav.sujetId)
+        ? sujetsFiltres.find((s) => s.id === initialNav.sujetId)
         : undefined);
     const cand =
       sujetCible?.annee ??
-      (typeof initialNav.annee === 'number' && ANNEES_STRUCTUREES.includes(initialNav.annee)
+      (typeof initialNav.annee === 'number' && anneesFiltrees.includes(initialNav.annee)
         ? initialNav.annee
-        : ANNEES_STRUCTUREES[0]);
-    if (!estPassBacActif() && cand !== 2026) return 2026;
+        : (anneesFiltrees[0] ?? ANNEES_STRUCTUREES[0]));
+    if (!passActif && cand !== 2026) return 2026;
     return cand;
   });
 
   const [sujetId, setSujetId] = useState<string | null>(() => {
     const cible = sujetDemandeInitial;
-    if (!estPassBacActif() && cible && !peutOuvrirSujetBac(cible, false)) {
+    if (!passActif && cible && !peutOuvrirSujetBac(cible, false)) {
       return '2026-1';
     }
     return cible;
@@ -191,14 +225,14 @@ export default function SujetsOfficiels({
 
   useEffect(() => {
     if (passActif && sujetVerrouilleDemande) {
-      const retrouve = SUJETS_OFFICIELS.find((s) => s.id === sujetVerrouilleDemande);
+      const retrouve = sujetsFiltres.find((s) => s.id === sujetVerrouilleDemande);
       if (retrouve) {
         setAnnee(retrouve.annee);
         setSujetId(retrouve.id);
       }
       setSujetVerrouilleDemande(null);
     }
-  }, [passActif, sujetVerrouilleDemande]);
+  }, [passActif, sujetVerrouilleDemande, sujetsFiltres]);
 
   const [filtreFigures, setFiltreFigures] = useState<boolean>(Boolean(initialNav.filtreFigures));
   const [modeAutonomie, setModeAutonomie] = useState<'boussole' | 'papier'>(
@@ -242,15 +276,17 @@ export default function SujetsOfficiels({
   const mainScrollRef = useRef<HTMLElement | null>(null);
 
   const anneesAffichees = filtreFigures
-    ? ANNEES_STRUCTUREES.filter((a) =>
-        SUJETS_OFFICIELS.some((s) => s.annee === a && aDesFigures(s.id)),
+    ? anneesFiltrees.filter((a) =>
+        sujetsFiltres.some((s) => s.annee === a && aDesFigures(s.id)),
       )
-    : ANNEES_STRUCTUREES;
-  const anneeActive = anneesAffichees.includes(annee) ? annee : anneesAffichees[0];
-  const deAnnee = SUJETS_OFFICIELS.filter(
+    : anneesFiltrees;
+  const anneeActive = anneesAffichees.includes(annee) ? annee : (anneesAffichees[0] ?? 2026);
+  const deAnnee = sujetsFiltres.filter(
     (s) => s.annee === anneeActive && (!filtreFigures || aDesFigures(s.id)),
   );
   const sujet: SujetOfficiel | undefined = deAnnee.find((s) => s.id === sujetId) ?? deAnnee[0];
+  void estExerciceBacDebloque;
+  void passEtatEffectif;
   const plusieursSessions = new Set(deAnnee.map((s) => s.session)).size > 1;
 
   useEffect(() => {
@@ -775,7 +811,7 @@ export default function SujetsOfficiels({
 
   const docZoomSheet = docSheetOuvert && exerciceCourant && (
     <div
-      className="studio-modal-backdrop fixed inset-0 z-[110] flex flex-col bg-[var(--studio-canvas)]"
+      className="studio-modal-backdrop fixed inset-0 z-[var(--z-challenge)] flex flex-col bg-[var(--studio-canvas)]"
       role="dialog"
       aria-modal="true"
       aria-label="الوثيقة العلمية للتمرين"
@@ -827,7 +863,7 @@ export default function SujetsOfficiels({
       dir="rtl"
       data-focus-shell="true"
       data-testid="sujets-officiels-shell"
-      className="studio-page fixed inset-0 z-[90] flex h-dvh w-screen flex-col bg-[var(--studio-canvas)] text-[var(--studio-ink)]"
+      className="studio-page fixed inset-0 z-[var(--z-overlay)] flex h-dvh w-screen flex-col bg-[var(--studio-canvas)] text-[var(--studio-ink)]"
     >
       {/* 1. الشريط العلوي الهادئ: [ → ] · عنوان التمرين · [ ⋮ خيارات ] + شريط تقدّم رقيق */}
       <header
@@ -966,6 +1002,59 @@ export default function SujetsOfficiels({
         </nav>
       )}
 
+      {/* مبدّل وضع التدريب ظاهر مباشرة تحت شريط التمارين (تدريب موجّه | ورقة وقلم) */}
+      {sujet && exerciceCourant && (
+        <div
+          data-testid="bac-mode-switcher"
+          role="group"
+          aria-label="وضع التدريب"
+          className="shrink-0 border-b border-[var(--studio-border)] bg-[var(--studio-canvas)]/95 px-2.5 py-1.5 backdrop-blur-md sm:px-4"
+        >
+          <div className="mx-auto grid max-w-2xl grid-cols-2 gap-1.5 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/70 p-1">
+            <button
+              type="button"
+              data-testid="bac-mode-boussole-btn"
+              aria-pressed={modeAutonomie === 'boussole'}
+              onClick={() => {
+                if (modeAutonomie === 'boussole') return;
+                sonClic();
+                setModeAutonomie('boussole');
+              }}
+              className={`flex min-h-[42px] flex-col items-center justify-center rounded-lg px-2 py-1 text-center transition active:scale-[0.98] ${
+                modeAutonomie === 'boussole'
+                  ? 'border border-emerald-600/50 bg-[var(--studio-surface)] text-[var(--studio-ink)] shadow-sm dark:border-emerald-400/50 dark:bg-emerald-950/60'
+                  : 'border border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              <span className="text-[11.5px] font-black leading-tight">تدريب موجّه</span>
+              <span className="mt-0.5 text-[9.5px] font-bold leading-tight opacity-80">
+                لفهم الخطوات
+              </span>
+            </button>
+            <button
+              type="button"
+              data-testid="bac-mode-papier-btn"
+              aria-pressed={modeAutonomie === 'papier'}
+              onClick={() => {
+                if (modeAutonomie === 'papier') return;
+                sonClic();
+                setModeAutonomie('papier');
+              }}
+              className={`flex min-h-[42px] flex-col items-center justify-center rounded-lg px-2 py-1 text-center transition active:scale-[0.98] ${
+                modeAutonomie === 'papier'
+                  ? 'border border-emerald-600/50 bg-[var(--studio-surface)] text-[var(--studio-ink)] shadow-sm dark:border-emerald-400/50 dark:bg-emerald-950/60'
+                  : 'border border-transparent text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              <span className="text-[11.5px] font-black leading-tight">ورقة وقلم</span>
+              <span className="mt-0.5 text-[9.5px] font-bold leading-tight opacity-80">
+                نمط الباك الحقيقي
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* شريط ثابت خارج التمرير لزرّ «📄 عرض الوثيقة» يمنع أيّ تداخل مع رأس سلّم 0.25 ن */}
       {sujet && exerciceCourant && grille025 && modeAutonomie === 'boussole' && !estEtape0Document && (
         <div className="shrink-0 border-b border-[var(--studio-border)]/70 bg-[var(--studio-canvas)]/95 px-3 py-2 backdrop-blur-md sm:px-4">
@@ -983,23 +1072,19 @@ export default function SujetsOfficiels({
                 <span aria-hidden="true">📄</span>
                 <span>عرض الوثيقة</span>
               </button>
-              {pinnedItems.length > 0 && (
+              {pinnedItems.length > 0 && !figureEpinglee && (
                 <button
                   type="button"
                   data-testid="btn-pin-figure"
                   aria-pressed={figureEpinglee}
                   onClick={() => {
                     sonClic();
-                    setFigureEpinglee((v) => !v);
+                    setFigureEpinglee(true);
                   }}
-                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold transition ${
-                    figureEpinglee
-                      ? 'border-emerald-700 bg-emerald-700 text-white'
-                      : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-emerald-600/50'
-                  }`}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2.5 text-[11px] font-extrabold text-[var(--studio-ink)] transition hover:border-emerald-600/50"
                 >
                   <span aria-hidden="true">📌</span>
-                  <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                  <span>ثبّت الوثيقة</span>
                 </button>
               )}
             </div>
@@ -1032,7 +1117,7 @@ export default function SujetsOfficiels({
                   الموضوع <BdiLtr>{sujetVerrouilleDemande}</BdiLtr> يتطلّب Pass Bac
                 </p>
                 <p className="text-[11px] font-medium text-[var(--studio-ink-muted)]">
-                  المواضيع المجّانية المفتوحة هي دورتا 2026 — عرضنا لك موضوع 2026-1 ريثما تفعّل Pass Bac.
+                  الموضوع المجاني المفتوح للتجربة هو بكالوريا 2026 — الموضوع 1 (مع شبكة التنقيط 0.25). عرضناه لك ريثما تفعّل Pass Bac.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -1118,25 +1203,23 @@ export default function SujetsOfficiels({
 
                       {figsExerciceCourant.length > 0 && (
                         <div data-testid="sujets-sanad-documents" className="space-y-2.5">
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              data-testid="btn-pin-figure"
-                              aria-pressed={figureEpinglee}
-                              onClick={() => {
-                                sonClic();
-                                setFigureEpinglee((v) => !v);
-                              }}
-                              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
-                                figureEpinglee
-                                  ? 'border-emerald-700 bg-emerald-700 text-white'
-                                  : 'border-emerald-600/40 bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-emerald-600'
-                              }`}
-                            >
-                              <span aria-hidden="true">📌</span>
-                              <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
-                            </button>
-                          </div>
+                          {!figureEpinglee && (
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                data-testid="btn-pin-figure"
+                                aria-pressed={false}
+                                onClick={() => {
+                                  sonClic();
+                                  setFigureEpinglee(true);
+                                }}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[var(--studio-surface)] px-3 text-xs font-extrabold text-[var(--studio-ink)] transition hover:border-emerald-600"
+                              >
+                                <span aria-hidden="true">📌</span>
+                                <span>ثبّت الوثيقة</span>
+                              </button>
+                            </div>
+                          )}
                           {figsExerciceCourant.map((f) => (
                             <FigureSujet key={f.cle} figure={f} compact />
                           ))}
@@ -1147,25 +1230,23 @@ export default function SujetsOfficiels({
                       )}
                       {figsExerciceCourant.length === 0 && figuresBacExo.length > 0 && (
                         <div data-testid="sujets-sanad-documents" className="space-y-2.5">
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              data-testid="btn-pin-figure"
-                              aria-pressed={figureEpinglee}
-                              onClick={() => {
-                                sonClic();
-                                setFigureEpinglee((v) => !v);
-                              }}
-                              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
-                                figureEpinglee
-                                  ? 'border-emerald-700 bg-emerald-700 text-white'
-                                  : 'border-emerald-600/40 bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-emerald-600'
-                              }`}
-                            >
-                              <span aria-hidden="true">📌</span>
-                              <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
-                            </button>
-                          </div>
+                          {!figureEpinglee && (
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                data-testid="btn-pin-figure"
+                                aria-pressed={false}
+                                onClick={() => {
+                                  sonClic();
+                                  setFigureEpinglee(true);
+                                }}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[var(--studio-surface)] px-3 text-xs font-extrabold text-[var(--studio-ink)] transition hover:border-emerald-600"
+                              >
+                                <span aria-hidden="true">📌</span>
+                                <span>ثبّت الوثيقة</span>
+                              </button>
+                            </div>
+                          )}
                           {figuresBacExo.map((f) => (
                             <FigureBac key={f.id} figure={f} />
                           ))}
@@ -1205,6 +1286,27 @@ export default function SujetsOfficiels({
                     onReparerCibleBoussole={onReparerCibleBoussole}
                     etat={etat}
                   />
+                  {etapeGuide === 3 && (
+                    <aside
+                      data-testid="boussole-to-papier-bridge"
+                      className="flex flex-col gap-2.5 rounded-2xl border border-emerald-600/35 bg-[var(--studio-emerald-soft)]/50 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <p className="text-xs font-semibold leading-relaxed text-[var(--studio-ink)]">
+                        فهمت الخطوات؟ جرّب نفس التمرين الآن في وضع «ورقة وقلم» لتثبيت الصياغة الحقيقية للباك.
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="btn-transfer-to-papier"
+                        onClick={() => {
+                          sonClic();
+                          setModeAutonomie('papier');
+                        }}
+                        className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl border border-emerald-700 bg-emerald-700 px-3.5 text-xs font-extrabold text-white transition hover:bg-emerald-800 active:scale-[0.98]"
+                      >
+                        جرّب في وضع ورقة وقلم
+                      </button>
+                    </aside>
+                  )}
                 </div>
               )
             ) : (
@@ -1229,24 +1331,20 @@ export default function SujetsOfficiels({
                   )}
                   {figsExerciceCourant.length > 0 && (
                     <div className="space-y-2">
-                      {pinnedItems.length > 0 && (
+                      {pinnedItems.length > 0 && !figureEpinglee && (
                         <div className="flex justify-end">
                           <button
                             type="button"
                             data-testid="btn-pin-figure"
-                            aria-pressed={figureEpinglee}
+                            aria-pressed={false}
                             onClick={() => {
                               sonClic();
-                              setFigureEpinglee((v) => !v);
+                              setFigureEpinglee(true);
                             }}
-                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
-                              figureEpinglee
-                                ? 'border-emerald-700 bg-emerald-700 text-white'
-                                : 'border-emerald-600/40 bg-[var(--studio-surface-muted)] text-[var(--studio-ink)] hover:border-emerald-600'
-                            }`}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[var(--studio-surface-muted)] px-3 text-xs font-extrabold text-[var(--studio-ink)] transition hover:border-emerald-600"
                           >
                             <span aria-hidden="true">📌</span>
-                            <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
+                            <span>ثبّت الوثيقة</span>
                           </button>
                         </div>
                       )}
@@ -1260,25 +1358,23 @@ export default function SujetsOfficiels({
                   )}
                   {figsExerciceCourant.length === 0 && figuresBacExo.length > 0 && (
                     <div className="space-y-2">
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          data-testid="btn-pin-figure"
-                          aria-pressed={figureEpinglee}
-                          onClick={() => {
-                            sonClic();
-                            setFigureEpinglee((v) => !v);
-                          }}
-                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
-                            figureEpinglee
-                              ? 'border-emerald-700 bg-emerald-700 text-white'
-                              : 'border-emerald-600/40 bg-[var(--studio-surface-muted)] text-[var(--studio-ink)] hover:border-emerald-600'
-                          }`}
-                        >
-                          <span aria-hidden="true">📌</span>
-                          <span>{figureEpinglee ? 'مثبّتة · إلغاء' : 'ثبّت الوثيقة'}</span>
-                        </button>
-                      </div>
+                      {!figureEpinglee && (
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            data-testid="btn-pin-figure"
+                            aria-pressed={false}
+                            onClick={() => {
+                              sonClic();
+                              setFigureEpinglee(true);
+                            }}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[var(--studio-surface-muted)] px-3 text-xs font-extrabold text-[var(--studio-ink)] transition hover:border-emerald-600"
+                          >
+                            <span aria-hidden="true">📌</span>
+                            <span>ثبّت الوثيقة</span>
+                          </button>
+                        </div>
+                      )}
                       {figuresBacExo.map((f) => (
                         <FigureBac key={f.id} figure={f} />
                       ))}
@@ -1748,6 +1844,7 @@ export default function SujetsOfficiels({
                   {deAnnee.map((s) => {
                     const estActif = sujet?.id === s.id;
                     const verrouille = !peutOuvrirSujetBac(s.id, passActif);
+                    const estGratuit = estSujetBacGratuit(s.id);
                     return (
                       <button
                         key={s.id}
@@ -1783,12 +1880,21 @@ export default function SujetsOfficiels({
                             {plusieursSessions ? ` · ${s.session}` : ''}
                           </span>
                         </span>
-                        {s.annee === 2023 ? (
+                        {estGratuit ? (
+                          <span className="mt-1 rounded-full border border-emerald-500/35 bg-[var(--studio-emerald-soft)] px-2 py-0.5 text-[9.5px] font-extrabold text-[var(--studio-emerald)]">
+                            مجاني · جرّب شبكة التنقيط 0.25
+                          </span>
+                        ) : verrouille ? (
+                          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2 py-0.5 text-[9.5px] font-extrabold text-[var(--studio-brass)]">
+                            <span aria-hidden="true">🔒</span>
+                            <span><BdiLtr>Pass Bac</BdiLtr></span>
+                          </span>
+                        ) : s.annee === 2023 ? (
                           <span className="mt-0.5 text-[10px] font-bold text-[var(--studio-brass)]">
                             نموذج تدريبي بنمط الباك
                           </span>
                         ) : (
-                          aDesFigures(s.id) && !verrouille && (
+                          aDesFigures(s.id) && (
                             <span className="mt-0.5 text-[10px] font-bold text-[var(--studio-emerald)]">
                               بوثائق علمية
                             </span>

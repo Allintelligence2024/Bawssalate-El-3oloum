@@ -121,6 +121,7 @@ import { betaModeEnabled, chargerProfilBeta, initBetaLifecycle, trackBetaEvent, 
 import {
   abonnerDemandePassBac,
   abonnerPassBac,
+  aPassPourFiliere,
   chargerPassBac,
   enregistrerSession3MinAujourdhui,
   estJalonGratuit,
@@ -131,11 +132,28 @@ import {
   peutOuvrirItemProgramme,
   peutOuvrirModeSurvie,
   peutOuvrirSynthesesLibres,
+  type ContextePassBac,
+  type DemandePassBac,
   type PassBacEtat,
-  type RaisonPassBac,
 } from './utils/passBac';
+import {
+  abonnerFiliere,
+  chargerFiliere,
+  recalerUnitePourFiliere,
+  sauvegarderFiliere,
+  type FiliereBac,
+} from './utils/filiere';
 import { decoderDefiDepuisSearch, type DefiAmi } from './utils/defiPartage';
 import Inscription from './components/Inscription';
+import QuickAuthGateModal from './components/QuickAuthGateModal';
+import {
+  initStudentSyncLifecycle,
+  isStudentProfileComplete,
+  queueActivitySync,
+  registerLearningAction,
+  restoreAuthSessionAfterRedirect,
+  type AuthSessionInfo,
+} from './utils/studentSync';
 import BaguetteXp from './components/BaguetteXp';
 import { fermerSession, ouvrirSession, sessionOuverte } from './utils/compte';
 import type { Compte } from './types';
@@ -175,7 +193,7 @@ type Mode =
   | { type: 'schemas' }
   | { type: 'choixSynthese' }
   | { type: 'fiche' }
-  | { type: 'flashcards' }
+  | { type: 'flashcards'; initialMode?: 'setup' | 'traps' }
   | { type: 'lecture'; lessonId: string; retour?: Mode }
   | { type: 'sujetsBac'; simulationDirecte?: boolean }
   | { type: 'texteScientifique'; uniteId?: string }
@@ -225,7 +243,7 @@ function ChargementEcran() {
 // Écran de consentement sync après inscription (P0.2)
 function EcranConsentementSync({ onChoix }: { onChoix: (ok: boolean) => void }) {
   return (
-    <div className="fixed inset-0 z-[90] overflow-y-auto bg-forest-deep">
+    <div className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-forest-deep">
       <div
         className="pointer-events-none fixed left-1/2 top-0 h-[60vmin] w-[60vmin] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
         style={{ background: 'radial-gradient(circle, rgba(47,93,71,0.55), transparent 70%)' }}
@@ -281,7 +299,7 @@ function EcranConsentementSync({ onChoix }: { onChoix: (ok: boolean) => void }) 
 function AlerteStockage({ visible, pret, onBackup, onFermer }: { visible: boolean; pret: boolean; onBackup: () => void; onFermer: () => void }) {
   if (!visible) return null;
   return (
-    <div role="alert" className="fixed inset-x-0 top-0 z-[120] border-b border-line bg-cream shadow-md">
+    <div role="alert" className="fixed inset-x-0 top-0 z-[var(--z-toast)] border-b border-line bg-cream shadow-md">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <p className="text-sm leading-relaxed text-ink-soft">
           ⚠️ تعذّر قراءة بياناتك أو حفظها أو حذفها على هذا الجهاز. قد تكون العملية غير مكتملة والبيانات السابقة غير ظاهرة. تحقّق من التخزين قبل إعادة المحاولة. قد يتعذّر التصدير إذا لم يُقرأ التقدّم أو دفتر البوصلة أو الإحصاءات.
@@ -363,7 +381,7 @@ function EcranReprise({ cause, onCopier }: { cause: 'locale' | 'autre'; onCopier
 
 function BandeauReprise({ onOuvrir }: { onOuvrir: () => void }) {
   return (
-    <aside role="alert" dir="rtl" className="fixed inset-x-0 top-0 z-[120] border-b border-line bg-cream px-4 py-2 shadow-md">
+    <aside role="alert" dir="rtl" className="fixed inset-x-0 top-0 z-[var(--z-toast)] border-b border-line bg-cream px-4 py-2 shadow-md">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
         <p className="text-sm leading-relaxed">
           هذا التبويب متوقّف عن الحفظ. انسخ أو نزّل نصّك المؤقّت قبل مغادرة صفحته، ثم أعد فتح التطبيق؛ لا تتابع العمل هنا.
@@ -394,6 +412,9 @@ function AppInterne() {
     }
   };
   const [consentementInitialOk, setConsentementInitialOk] = useState<boolean>(() => estConsentementInitialAccepte());
+  const [quickAuthOpen, setQuickAuthOpen] = useState(false);
+  const [quickAuthSession, setQuickAuthSession] = useState<AuthSessionInfo | null>(null);
+  const pendingSoftGateActionRef = useRef<(() => void) | null>(null);
   const [parametresOuverts, setParametresOuverts] = useState(false);
   const [uniteRoomOuverte, setUniteRoomOuverte] = useState(false);
   const consentementOuvert = !consentementInitialOk;
@@ -401,9 +422,46 @@ function AppInterne() {
   const betaGateOuvert = betaModeEnabled() && !betaProfilOk;
   const adminBetaDemande = (() => { try { const u = new URL(window.location.href); return u.searchParams.get('admin') === 'beta' || u.hash === '#/beta-admin'; } catch { return false; } })();
   const [passBac, setPassBac] = useState<PassBacEtat>(() => chargerPassBac());
-  const [modalPassBac, setModalPassBac] = useState<RaisonPassBac | null>(null);
+  const [filiere, setFiliere] = useState<FiliereBac>(() => chargerFiliere());
+  const [modalPassBac, setModalPassBac] = useState<ContextePassBac | null>(null);
+  const [passCodeAutoUrl, setPassCodeAutoUrl] = useState<string | undefined>(undefined);
   const passActif = passBac.actif;
-  const ouvrirPassBac = (raison: RaisonPassBac = 'general') => setModalPassBac(raison);
+  const ouvrirPassBac = (demande: DemandePassBac = 'general') =>
+    setModalPassBac(typeof demande === 'string' ? { raison: demande } : demande);
+
+  const changerFiliere = (nouvelle: FiliereBac) => {
+    sauvegarderFiliere(nouvelle);
+    setFiliere(nouvelle);
+    setEtat((prev) => {
+      const uniteActuelle = prev.onboarding?.uniteDepart;
+      const uniteRecalee = recalerUnitePourFiliere(uniteActuelle, nouvelle);
+      if (uniteRecalee === uniteActuelle || !prev.onboarding) return prev;
+      return {
+        ...prev,
+        onboarding: {
+          ...prev.onboarding,
+          uniteDepart: uniteRecalee,
+        },
+      };
+    });
+  };
+
+  useEffect(() => abonnerFiliere(setFiliere), []);
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const codeParam = url.searchParams.get('passCode')?.trim();
+      if (!codeParam) return;
+      url.searchParams.delete('passCode');
+      const cleaned = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(window.history.state, '', cleaned || '/');
+      setPassCodeAutoUrl(codeParam);
+      setModalPassBac({ raison: 'general' });
+    } catch {
+      // تجاهل
+    }
+  }, []);
 
   useEffect(() => {
     initTelemetryLifecycle();
@@ -412,7 +470,7 @@ function AppInterne() {
 
   useEffect(() => {
     const unsubEtat = abonnerPassBac(setPassBac);
-    const unsubDemande = abonnerDemandePassBac((raison) => setModalPassBac(raison));
+    const unsubDemande = abonnerDemandePassBac((contexte) => setModalPassBac(contexte));
     return () => {
       unsubEtat();
       unsubDemande();
@@ -755,6 +813,7 @@ function AppInterne() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#081c15' : '#f6f5f0');
     try { localStorage.setItem('kunz_theme', theme); } catch { signalerEchecStockage(); }
   }, [theme]);
 
@@ -845,8 +904,24 @@ function AppInterne() {
 
   // ───────────── المزامنة الاختيارية (صامتة، offline-first) ─────────────
 
+  useEffect(() => {
+    const cleanup = initStudentSyncLifecycle();
+    void restoreAuthSessionAfterRedirect().then((sess) => {
+      if (sess && !isStudentProfileComplete()) {
+        setQuickAuthSession(sess);
+        setQuickAuthOpen(true);
+      }
+    });
+    return cleanup;
+  }, []);
+
   const etatRef = useRef(etat);
   etatRef.current = etat;
+
+  useEffect(() => {
+    if (blocageRestauration) return;
+    queueActivitySync(etat);
+  }, [etat, blocageRestauration]);
 
   function stockageCourant(): boolean {
     try {
@@ -907,27 +982,39 @@ function AppInterne() {
     return () => clearTimeout(delai);
   }, [etat, blocageRestauration]);
 
-  // ───────────── فتح بنود الطريق ─────────────
+  // ───────────── فتح بنود الطريق (مع البوّابة اللطيفة بعد إجراءين مجّانيين) ─────────────
+
+  function executerAvecSoftGate(action: () => void): void {
+    const { shouldOpenGate } = registerLearningAction();
+    if (shouldOpenGate) {
+      pendingSoftGateActionRef.current = action;
+      setQuickAuthOpen(true);
+      return;
+    }
+    action();
+  }
 
   function ouvrirItem(item: ItemChemin): void {
     if (!peutOuvrirItemProgramme(item, passActif)) {
       ouvrirPassBac('programme');
       return;
     }
-    if (item.type === 'jalon') {
-      setMode({ type: 'jalon', uniteId: item.uniteId });
-      return;
-    }
-    const terminee = etat.progression[item.id]?.statut === 'terminee';
-    if (terminee) {
-      setMode({ type: 'lecture', lessonId: item.id });
-      return;
-    }
-    // La séance se compte à la **clôture** (voir `cloturerSeance`), pas à l'ouverture :
-    // ouvrir puis refermer dix fois la même leçon ne fabriquait dix séances.
-    setLeconLue(false);
-    // مسار الدرس السريع (3 خطوات مباشرة · ~8 دقائق) دون شاشة تمهيدية زائدة.
-    setMode({ type: 'protocole', lessonId: item.id });
+    executerAvecSoftGate(() => {
+      if (item.type === 'jalon') {
+        setMode({ type: 'jalon', uniteId: item.uniteId });
+        return;
+      }
+      const terminee = etat.progression[item.id]?.statut === 'terminee';
+      if (terminee) {
+        setMode({ type: 'lecture', lessonId: item.id });
+        return;
+      }
+      // La séance se compte à la **clôture** (voir `cloturerSeance`), pas à l'ouverture :
+      // ouvrir puis refermer dix fois la même leçon ne fabriquait dix séances.
+      setLeconLue(false);
+      // مسار الدرس السريع (3 خطوات مباشرة · ~8 دقائق) دون شاشة تمهيدية زائدة.
+      setMode({ type: 'protocole', lessonId: item.id });
+    });
   }
 
   function ouvrirLeconProtegee(lessonId: string, retour?: Mode): void {
@@ -935,7 +1022,7 @@ function AppInterne() {
       ouvrirPassBac('programme');
       return;
     }
-    setMode({ type: 'lecture', lessonId, retour });
+    executerAvecSoftGate(() => setMode({ type: 'lecture', lessonId, retour }));
   }
 
   function ouvrirJalonProtege(uniteId: string): void {
@@ -943,7 +1030,7 @@ function AppInterne() {
       ouvrirPassBac('programme');
       return;
     }
-    setMode({ type: 'jalon', uniteId });
+    executerAvecSoftGate(() => setMode({ type: 'jalon', uniteId }));
   }
 
   function ouvrirUltimesProtege(): void {
@@ -951,7 +1038,7 @@ function AppInterne() {
       ouvrirPassBac('ultimes');
       return;
     }
-    setMode({ type: 'ultimes' });
+    executerAvecSoftGate(() => setMode({ type: 'ultimes' }));
   }
 
   function ouvrirSujetsBacProtege(simulationDirecte?: boolean): void {
@@ -959,7 +1046,7 @@ function AppInterne() {
       ouvrirPassBac('simulation');
       return;
     }
-    setMode({ type: 'sujetsBac', simulationDirecte });
+    executerAvecSoftGate(() => setMode({ type: 'sujetsBac', simulationDirecte }));
   }
 
   function ouvrirReadinessProtege(uniteId?: string): void {
@@ -967,7 +1054,7 @@ function AppInterne() {
       ouvrirPassBac('readiness');
       return;
     }
-    setMode({ type: 'readiness', uniteId });
+    executerAvecSoftGate(() => setMode({ type: 'readiness', uniteId }));
   }
 
   function ouvrirModeSurvieProtege(uniteId?: string): void {
@@ -975,7 +1062,7 @@ function AppInterne() {
       ouvrirPassBac('mode_survie');
       return;
     }
-    setMode({ type: 'examenDemain', uniteId });
+    executerAvecSoftGate(() => setMode({ type: 'examenDemain', uniteId }));
   }
 
   function ouvrirSynthesesLibresProtege(): void {
@@ -983,7 +1070,7 @@ function AppInterne() {
       ouvrirPassBac('syntheses_libres');
       return;
     }
-    setMode({ type: 'choixSynthese' });
+    executerAvecSoftGate(() => setMode({ type: 'choixSynthese' }));
   }
 
   // ───────────── ouverture depuis la الخريطة الذهنية ─────────────
@@ -1009,6 +1096,7 @@ function AppInterne() {
     sessionTunnelActif ||
     parametresOuverts ||
     demandeCompte ||
+    quickAuthOpen ||
     afficheConsentement ||
     afficheDiagnostic ||
     consentementOuvert ||
@@ -1367,13 +1455,40 @@ function AppInterne() {
     <Suspense fallback={null}>
       <ModalPassBac
         ouvert
-        raison={modalPassBac}
+        raison={modalPassBac.raison}
+        uniteId={modalPassBac.uniteId}
+        uniteTitre={modalPassBac.uniteTitre}
+        codePreRempli={passCodeAutoUrl}
         passEtat={passBac}
-        onFermer={() => setModalPassBac(null)}
-        onActive={(e) => setPassBac(e)}
+        filiere={filiere}
+        onFermer={() => {
+          setPassCodeAutoUrl(undefined);
+          setModalPassBac(null);
+        }}
+        onActive={(e) => {
+          setPassCodeAutoUrl(undefined);
+          setPassBac(e);
+        }}
       />
     </Suspense>
   ) : null;
+
+  const noeudQuickAuthGate = (
+    <QuickAuthGateModal
+      open={quickAuthOpen}
+      initialSession={quickAuthSession}
+      onClose={() => {
+        pendingSoftGateActionRef.current = null;
+        setQuickAuthOpen(false);
+      }}
+      onCompleted={() => {
+        setQuickAuthOpen(false);
+        const pending = pendingSoftGateActionRef.current;
+        pendingSoftGateActionRef.current = null;
+        if (pending) pending();
+      }}
+    />
+  );
 
   if (mode) {
     // كل الشاشات أدناه كسولة التحميل (P3.6): Suspense واحد يغلّفها جميعًا
@@ -1387,6 +1502,7 @@ function AppInterne() {
         {mode.type !== 'mourchid' && <MiniLecteurAudio enModePleinEcran={true} />}
       </div>
       {noeudModalPassBac}
+      {noeudQuickAuthGate}
     </>;
   }
 
@@ -1439,6 +1555,10 @@ function AppInterne() {
       return (
         <Flashcards
           etat={etat}
+          initialMode={mode.initialMode}
+          passActif={passActif}
+          theme={theme}
+          onOuvrirPassBac={(raison) => ouvrirPassBac(raison ?? 'programme')}
           onFermer={() => setMode(null)}
           onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId, { type: 'flashcards' })}
           onReponse={(carteId, etatCarte) =>
@@ -1684,6 +1804,8 @@ function AppInterne() {
     if (mode.type === 'sujetsBac') {
       return (
         <SujetsOfficiels
+          filiere={filiere}
+          passEtat={passBac}
           etat={etat}
           simulationDirecte={mode.simulationDirecte}
           maitriseSujets={etat.maitriseSujets}
@@ -1972,7 +2094,7 @@ function AppInterne() {
     (onglet === 'ana' && voletAna === 'analyse');
   const afficherBandeauPassBac =
     pret &&
-    !passActif &&
+    !aPassPourFiliere(passBac, filiere) &&
     estSurPageRacine &&
     !parametresOuverts &&
     !consentementOuvert &&
@@ -1999,7 +2121,7 @@ function AppInterne() {
       <AlerteStockage visible={stockageDefaillant && !blocageRestauration} pret={pret} onBackup={() => { setMode(null); setOnglet('ana'); }} onFermer={() => { effacerAlerteStockage(); setStockageDefaillant(false); }} />
       <>
           {/* الشريط العلوي المبسّط — اسم التطبيق، السمة، المستخدم (ارتفاع مدمج) */}
-          <header className="app-top-header fixed top-0 left-0 right-0 z-40 h-14 border-b border-line">
+          <header className="app-top-header fixed top-0 left-0 right-0 z-[var(--z-nav)] border-b border-line">
             <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
               <button
                 type="button"
@@ -2009,7 +2131,7 @@ function AppInterne() {
                 className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-xl py-1 pe-1.5 ps-0.5 text-start transition-colors hover:bg-primary/5 active:scale-[0.98]"
               >
                 <BoussoleMark size={28} withRingBg ariaLabel="" />
-                <span className="app-brand truncate text-[15px] font-black tracking-tight leading-none whitespace-nowrap sm:text-base">
+                <span className="app-brand truncate text-[15px] font-black leading-none whitespace-nowrap sm:text-base">
                   بوصلة العلوم
                 </span>
               </button>
@@ -2113,14 +2235,15 @@ function AppInterne() {
         </Suspense>
       )}
 
-      {/* مؤشّر هادئ لحالة دون إنترنت */}
-      <IndicateurHorsLigne />
-
       {/* إزاحة المحتوى أسفل الشريط العلوي الثابت (h-14) وفوق شريط الأبواب السفلي على الهاتف */}
-      <main className="pt-14 pb-24 lg:pb-8 lg:ps-56">
+      <main className="pt-[calc(56px+env(safe-area-inset-top,0px))] pb-24 lg:pb-8 lg:ps-56">
+      {/* مؤشّر هادئ لحالة دون إنترنت — داخل التدفق أعلى شريط Pass Bac لمنع أي تداخل */}
+      <IndicateurHorsLigne />
       {afficherBandeauPassBac && (
         <PassBacTopBanner
           passActif={passActif}
+          passEtat={passBac}
+          filiere={filiere}
           onActiver={() => ouvrirPassBac('general')}
         />
       )}
@@ -2129,6 +2252,7 @@ function AppInterne() {
         <Principal
           etat={etat}
           passActif={passActif}
+          onOuvrirFlashcards={() => executerAvecSoftGate(() => setMode({ type: 'flashcards' }))}
           onOuvrirItem={ouvrirItem}
           onDemarrerRevision={(lessonIds) => setMode({ type: 'revision', lessonIds })}
           onVoirUnite={ouvrirJalonProtege}
@@ -2185,6 +2309,8 @@ function AppInterne() {
             etat={etat}
             etatEleve={coach.etatEleve}
             passActif={passActif}
+            passEtat={passBac}
+            filiere={filiere}
             onOuvrirPassBac={(raison) => ouvrirPassBac(raison ?? 'programme')}
             onUniteRoomOpenChange={setUniteRoomOuverte}
             uniteFocus={uniteFocusMasari}
@@ -2200,7 +2326,8 @@ function AppInterne() {
               }))
             }
             onOuvrirMindmap={() => setMode({ type: 'mindmap' })}
-            onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
+            onOuvrirFlashcards={() => executerAvecSoftGate(() => setMode({ type: 'flashcards' }))}
+            onOuvrirFlashcardsTraps={() => executerAvecSoftGate(() => setMode({ type: 'flashcards', initialMode: 'traps' }))}
             onOuvrirRecherche={() => setMode({ type: 'recherche' })}
             onChangerUniteDepart={changerUniteDepart}
             onOuvrirExamenDemain={ouvrirModeSurvieProtege}
@@ -2221,6 +2348,8 @@ function AppInterne() {
           <Tadarobati
             etat={etat}
             passActif={passActif}
+            passEtat={passBac}
+            filiere={filiere}
             ouvertRappel3q={rappel3qOuvert}
             stationMethodoInitiale={stationMethodoCible}
             mouleSqueletteInitial={mouleSqueletteCible}
@@ -2270,7 +2399,7 @@ function AppInterne() {
               setMethodoCible(cible ?? null);
               setOnglet('manhajia');
             }}
-            onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
+            onOuvrirFlashcards={() => executerAvecSoftGate(() => setMode({ type: 'flashcards' }))}
             onOuvrirSyntheses={ouvrirSynthesesLibresProtege}
             onOuvrirAteliersCartes={() => ouvrirExercices('tadarobati', 'ateliers')}
             onOuvrirSchemas={() => setMode({ type: 'schemas' })}
@@ -2322,7 +2451,7 @@ function AppInterne() {
               onOuvrirAtelierCarte={(atelierId) => setMode({ type: 'atelierCarte', atelierId })}
               onOuvrirMethodo={() => setOnglet('manhajia')}
               onOuvrirUltimes={ouvrirUltimesProtege}
-              onOuvrirFlashcards={() => setMode({ type: 'flashcards' })}
+              onOuvrirFlashcards={() => executerAvecSoftGate(() => setMode({ type: 'flashcards' }))}
               onOuvrirSchemas={() => setMode({ type: 'schemas' })}
               onOuvrirSyntheses={ouvrirSynthesesLibresProtege}
               onOuvrirLecon={(lessonId) => ouvrirLeconProtegee(lessonId)}
@@ -2358,6 +2487,8 @@ function AppInterne() {
         <Ana
           etat={etat}
           passBac={passBac}
+          filiere={filiere}
+          onChangerFiliere={changerFiliere}
           onOuvrirPassBac={() => ouvrirPassBac('general')}
           onOuvrirParametres={() => {
             setGlossaireOuvert(false);
@@ -2468,6 +2599,8 @@ function AppInterne() {
         <Suspense fallback={<ChargementEcran />}>
           <EcranParametres
             passBac={passBac}
+            filiere={filiere}
+            onChangerFiliere={changerFiliere}
             theme={theme}
             onChangerTheme={setTheme}
             onOuvrirPassBac={() => ouvrirPassBac('general')}
@@ -2491,6 +2624,7 @@ function AppInterne() {
       </>
     </div>
     {noeudModalPassBac}
+    {noeudQuickAuthGate}
   </>;
 }
 

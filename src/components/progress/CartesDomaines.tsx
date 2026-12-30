@@ -8,6 +8,7 @@ import type { DiagnosticUnite } from '../../utils/etatEleve';
 import { computeUnitCardVisual, type UnitCardVisual } from '../../utils/unitCardState';
 import { BdiLtr } from '../BdiLtr';
 import UnitScienceIcon from '../icons/UnitScienceIcon';
+import { chargerFiliere, getNumeroAfficheUnite } from '../../utils/filiere';
 
 interface Props {
   domaines: NoeudDomaineArbre[];
@@ -35,7 +36,7 @@ function classeBadgeVisuel(visuel: UnitCardVisual): string {
     return 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)]';
   }
   if (visuel.tone === 'amber') {
-    return 'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]';
+    return 'border-[var(--studio-amber-border)] bg-[var(--studio-amber-bg)] text-[var(--studio-amber-ink)]';
   }
   if (visuel.tone === 'danger') {
     return 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]';
@@ -63,6 +64,17 @@ export default function CartesDomaines({
   onOuvrirUnite,
 }: Props) {
   const [domaineOuvert, setDomaineOuvert] = useState<string | null>(null);
+  const filiere = chargerFiliere();
+  const estMath = filiere === 'math';
+  const domainesFiltres = estMath
+    ? domaines
+        .filter((d) => d.domaineId === 'd1')
+        .map((d) => ({
+          ...d,
+          unites: d.unites.filter((u) => ['u1', 'u2', 'u4'].includes(u.uniteId)),
+        }))
+    : domaines;
+  void getNumeroAfficheUnite;
 
   return (
     <section
@@ -75,14 +87,14 @@ export default function CartesDomaines({
         <div>
           <p className="text-xs font-extrabold text-[var(--studio-emerald)]">مسار البرنامج العلمي</p>
           <h3 className="font-naskh text-base font-black text-[var(--studio-ink)]">
-            3 مجالات ← 11 وحدة رسمية
+            {estMath ? 'مجال واحد ← 3 وحدات رسمية' : '3 مجالات ← 11 وحدة رسمية'}
           </h3>
         </div>
         <p className="text-xs font-semibold text-[var(--studio-ink-muted)]">اضغط على أيّ مجال لفتح وحداته</p>
       </div>
 
       <div className="space-y-3.5">
-        {domaines.map((dom) => {
+        {domainesFiltres.map((dom) => {
           const ouvert = domaineOuvert === dom.domaineId;
           const estVierge = dom.statut === 'vierge';
           const bgImg = DOMAIN_BG_BY_ID[dom.domaineId] ?? DOMAIN_BG_BY_ID.d1;

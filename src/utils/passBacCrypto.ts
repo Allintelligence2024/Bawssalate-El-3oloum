@@ -9,6 +9,8 @@ export const PASS_BAC_BASE_YEAR = 2027;
 export const PASS_BAC_MAX_YEAR = 2042;
 export const PASS_BAC_DEV_SECRET = 'BOUSSOLE-DEV-ONLY-SECRET-NOT-FOR-PROD-2027';
 
+export type PassBacTier = 'sciences' | 'math';
+
 export type VerificationFailureReason =
   | 'format'
   | 'unconfigured'
@@ -19,6 +21,7 @@ export type VerificationFailureReason =
 export type VerificationCodeResult =
   | {
       ok: true;
+      tier: PassBacTier;
       serial: number;
       expiryYear: number;
       expiresAtMs: number;
@@ -44,6 +47,7 @@ export interface GenererCodeParams {
   expiryYear: number;
   supportCode: string;
   secret: string;
+  tier?: PassBacTier;
   mode?: 0 | 1;
 }
 
@@ -340,7 +344,12 @@ function computeMask25(secretBytes: Uint8Array, tag55Bytes: Uint8Array): number 
 }
 
 function canonicalMessage(mode: number, expiryYear: number, serial: number, supportCode: string): string {
-  const binding = mode === 0 ? normaliserCodeSupport(supportCode) : 'UNIVERSAL';
+  const binding = normaliserCodeSupport(supportCode);
+  // mode 0 = sciences (100% rétrocompatible avec tous les codes existants)
+  // mode 1 = math (domaine HMAC distinct anti-switch : impossible de valider en tant que sciences)
+  if (mode === 1) {
+    return `BOUSSOLE-PASS-V1|MATH|${expiryYear}|${serial}|${binding}`;
+  }
   return `BOUSSOLE-PASS-V1|${mode}|${expiryYear}|${serial}|${binding}`;
 }
 
@@ -376,7 +385,12 @@ function unpack80Bits(bytes10: Uint8Array): { maskedPayload25: number; tag55Byte
 // ── توليد رمز (للاختبارات وأداة البائع الخاصّة فقط — لا يُضمّن أي سرّ هنا) ─────
 
 export function genererCodePassBac(params: GenererCodeParams): string {
-  const mode = params.mode ?? 0;
+  const mode: 0 | 1 =
+    params.tier !== undefined
+      ? params.tier === 'math'
+        ? 1
+        : 0
+      : (params.mode ?? 0);
   if (mode !== 0 && mode !== 1) {
     throw new Error('mode must be 0 or 1');
   }
@@ -391,8 +405,8 @@ export function genererCodePassBac(params: GenererCodeParams): string {
     throw new Error('secret must be at least 16 characters');
   }
   const normalizedSupport = normaliserCodeSupport(supportCode);
-  if (mode === 0 && !normalizedSupport) {
-    throw new Error('supportCode is required for mode 0');
+  if (!normalizedSupport) {
+    throw new Error('supportCode is required');
   }
 
   const secretBytes = utf8Encode(secret.trim());
@@ -436,16 +450,18 @@ export function verifierCodePassBac(params: VerifierCodeParams): VerificationCod
   const expiryYear = PASS_BAC_BASE_YEAR + yearOffset;
   const expiresAtMs = getExpiryTimestampMs(expiryYear);
 
-  if (mode !== 0) {
+  if (mode !== 0 && mode !== 1) {
     return { ok: false, reason: 'unsupported_mode' };
   }
+
+  const tier: PassBacTier = mode === 1 ? 'math' : 'sciences';
 
   if (serial < PASS_BAC_MIN_SERIAL || serial > PASS_BAC_MAX_SERIAL) {
     return { ok: false, reason: 'invalid' };
   }
 
   const normalizedSupport = normaliserCodeSupport(params.supportCode);
-  const expectedMsg = canonicalMessage(0, expiryYear, serial, normalizedSupport);
+  const expectedMsg = canonicalMessage(mode, expiryYear, serial, normalizedSupport);
   const expectedTag55 = extractTag55(hmacSha256(secretBytes, utf8Encode(expectedMsg)));
   if (!constantTimeEqual(tag55Bytes, expectedTag55)) {
     return { ok: false, reason: 'invalid' };
@@ -459,6 +475,7 @@ export function verifierCodePassBac(params: VerifierCodeParams): VerificationCod
 
   return {
     ok: true,
+    tier,
     serial,
     expiryYear,
     expiresAtMs,

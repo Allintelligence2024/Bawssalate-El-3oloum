@@ -263,7 +263,7 @@ export default function ModeExamenDemain({
     <div
       ref={conteneurRef}
       dir="rtl"
-      className="fixed inset-0 z-[90] overflow-y-auto bg-cream"
+      className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-cream"
       data-testid="mode-examen-demain"
     >
       <div className="mx-auto max-w-3xl px-4 pb-24 pt-5">

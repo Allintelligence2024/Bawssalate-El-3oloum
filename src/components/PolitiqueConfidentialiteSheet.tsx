@@ -41,7 +41,7 @@ export default function PolitiqueConfidentialiteSheet({ ouvert, onFermer }: Prop
       onClick={(e) => {
         if (e.target === e.currentTarget) onFermer();
       }}
-      className="studio-modal-backdrop fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className="studio-modal-backdrop fixed inset-0 z-[var(--z-toast)] flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
       <div className="studio-card flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-b-none rounded-t-3xl sm:rounded-3xl">
         <header className="flex items-start justify-between gap-3 border-b border-[var(--studio-border)] px-5 pb-3.5 pt-4">

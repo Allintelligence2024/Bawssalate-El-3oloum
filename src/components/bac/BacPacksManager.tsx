@@ -48,7 +48,7 @@ export default function BacPacksManager({ ouvert, onFermer, filiere }: Props) {
   }
 
   return (
-    <div className="studio-modal-backdrop fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" dir="rtl" data-testid="bac-packs-manager" onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
+    <div className="studio-modal-backdrop fixed inset-0 z-[var(--z-toast)] flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" dir="rtl" data-testid="bac-packs-manager" onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       <div className="studio-card w-full max-w-md space-y-3 rounded-b-none rounded-t-3xl p-4 sm:rounded-3xl">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-2.5">
           <p className="text-sm font-black text-[var(--studio-ink)]">أرشيف 2013–2022 (بدون إنترنت)</p>

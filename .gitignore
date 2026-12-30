@@ -15,6 +15,7 @@ __pycache__/
 .env.local
 .env.*.local
 .env.production
+.env.production.local
 private-licenses/
 
 # Certificats de test QA (clés privées — régénérer via New-SelfSignedCertificate)
@@ -94,3 +95,4 @@ dist-packs/
 
 # Captures QA locales (preuves Playwright, hors dépôt — même règle que plans/screenshots/)
 screenshots/
+videos/

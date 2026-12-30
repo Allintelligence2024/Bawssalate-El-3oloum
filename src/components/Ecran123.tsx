@@ -181,7 +181,7 @@ export default function Ecran123({ etat, jeux, titre, onFermer, onTentative }: P
           </div>
           <p className="petit doux mt-2">السند: {jeu.document}</p>
           <div className="mt-3 rounded-xl border border-forest/40 bg-sage-soft/60 px-3 py-2">
-            <p className="text-[10px] font-black tracking-wide text-forest">ما ينتظره المصحّح</p>
+            <p className="text-[10px] font-black text-forest">ما ينتظره المصحّح</p>
             <p className="mt-1 text-[13.5px] font-bold leading-relaxed text-forest-deep">{jeu.attendu}</p>
           </div>
           {attendu && (

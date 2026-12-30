@@ -201,7 +201,7 @@ export default function ArbreAnalyse({
               <Target className="h-5 w-5" strokeWidth={2.2} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">أولوية بوصلة التوجيه الآن</p>
+              <p className="text-xs font-extrabold text-[var(--studio-emerald)]">أولوية بوصلة التوجيه الآن</p>
               <h3 className="font-naskh mt-0.5 text-base font-black text-[var(--studio-ink)] sm:text-lg">
                 {prioriteDirecte.titre}
               </h3>
@@ -229,7 +229,7 @@ export default function ArbreAnalyse({
         >
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3.5 py-2.5">
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-[var(--studio-emerald)]">وحدتك الأقوى</p>
+              <p className="text-xs font-extrabold text-[var(--studio-emerald)]">وحدتك الأقوى</p>
               <p className="mt-0.5 truncate text-xs font-bold text-[var(--studio-ink)]">
                 {unitePlusForteMesuree
                   ? `الوحدة ${nb(unitePlusForteMesuree.numero)} · ${unitePlusForteMesuree.titre}`
@@ -252,10 +252,10 @@ export default function ArbreAnalyse({
             type="button"
             data-testid="btn-priority-unit-jump"
             onClick={() => ouvrirUnite(unitePrioritaireDiag.uniteId)}
-            className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-3.5 py-2.5 text-right transition hover:border-amber-500/70 active:scale-[0.99]"
+            className="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3.5 py-2.5 text-right transition hover:border-[var(--studio-emerald)] active:scale-[0.99]"
           >
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-[var(--studio-brass)]">
+              <p className="text-xs font-extrabold text-[var(--studio-emerald)]">
                 أولويتك الآن · افتحها ←
               </p>
               <p className="mt-0.5 truncate text-xs font-bold text-[var(--studio-ink)]">
@@ -264,7 +264,7 @@ export default function ArbreAnalyse({
             </div>
             <span
               data-testid="unit-priority-status"
-              className="tnum shrink-0 rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-surface)] px-2.5 py-1 text-xs font-black text-[var(--studio-brass)]"
+              className="tnum shrink-0 rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-surface)] px-2.5 py-1 text-xs font-black text-[var(--studio-emerald)]"
             >
               {unitePrioritaireDiag.mesureReelle && unitePrioritaireDiag.noteReelleSur20 !== null ? (
                 <span>
@@ -289,7 +289,7 @@ export default function ArbreAnalyse({
                 <button
                   type="button"
                   onClick={onOuvrirDiagnostic}
-                  className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-[var(--studio-emerald)] transition-colors hover:bg-[var(--studio-emerald-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                  className="min-h-[44px] rounded-xl px-2.5 text-xs font-bold text-[var(--studio-emerald)] transition-colors hover:bg-[var(--studio-emerald-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                 >
                   اختبار التموضع
                 </button>
@@ -299,7 +299,7 @@ export default function ArbreAnalyse({
                 data-testid="btn-toggle-error-notebook"
                 onClick={() => setDetailCarnet((v) => !v)}
                 aria-expanded={detailCarnet}
-                className="studio-btn-quiet min-h-[36px] px-3 text-xs font-extrabold text-[var(--studio-ink-muted)] hover:text-[var(--studio-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                className="studio-btn-quiet min-h-[44px] px-3 text-xs font-extrabold text-[var(--studio-ink-muted)] hover:text-[var(--studio-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               >
                 <span>{detailCarnet ? 'إخفاء السجلّ' : 'سجلّ الأخطاء والملاحظات'}</span>
                 <span
@@ -328,7 +328,7 @@ export default function ArbreAnalyse({
                         <button
                           type="button"
                           onClick={onExporterCarnet}
-                          className="studio-btn-quiet min-h-[36px] px-2.5 text-xs"
+                          className="studio-btn-quiet min-h-[44px] px-2.5 text-xs"
                         >
                           تصدير
                         </button>
@@ -336,7 +336,7 @@ export default function ArbreAnalyse({
                           <button
                             type="button"
                             onClick={() => setConfirmeCarnet(true)}
-                            className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-[var(--studio-danger-ink)] hover:bg-[var(--studio-danger-bg)]"
+                            className="min-h-[44px] rounded-xl px-2.5 text-xs font-bold text-[var(--studio-danger-ink)] hover:bg-[var(--studio-danger-bg)]"
                           >
                             مسح
                           </button>
@@ -347,7 +347,7 @@ export default function ArbreAnalyse({
                               setConfirmeCarnet(false);
                               onEffacerCarnet();
                             }}
-                            className="min-h-[36px] rounded-xl bg-rose-600 px-3 text-xs font-bold text-white"
+                            className="min-h-[44px] rounded-xl bg-rose-600 px-3 text-xs font-bold text-white"
                           >
                             تأكيد المسح
                           </button>
@@ -381,11 +381,11 @@ export default function ArbreAnalyse({
                             className="rounded-xl border border-[var(--studio-danger-border)] bg-[var(--studio-surface-muted)] p-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="rounded-md bg-[var(--studio-danger-bg)] px-2 py-0.5 text-[10.5px] font-black text-[var(--studio-danger-ink)]">
+                              <span className="rounded-md bg-[var(--studio-danger-bg)] px-2 py-0.5 text-xs font-black text-[var(--studio-danger-ink)]">
                                 {COMPETENCES_ONEC_META[err.competence].titre}
                               </span>
                               {UNITE_PAR_ID[err.uniteId] && (
-                                <span className="text-[10.5px] font-bold text-[var(--studio-ink-muted)]">
+                                <span className="text-xs font-bold text-[var(--studio-ink-muted)]">
                                   الوحدة {nb(UNITE_PAR_ID[err.uniteId].numero)} · {UNITE_PAR_ID[err.uniteId].titre}
                                 </span>
                               )}
@@ -400,7 +400,7 @@ export default function ArbreAnalyse({
                                 className="mt-2.5 space-y-2 border-t border-[var(--studio-border)] pt-2.5"
                               >
                                 {err.piege && (
-                                  <p className="rounded-lg border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-2 text-[11.5px] font-bold leading-relaxed text-[var(--studio-ink)]">
+                                  <p className="rounded-lg border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] px-2.5 py-2 text-xs font-bold leading-relaxed text-[var(--studio-ink)]">
                                     قاعدة التصحيح: {err.piege}
                                   </p>
                                 )}
@@ -420,7 +420,7 @@ export default function ArbreAnalyse({
                                             setChoixReessaiIdx(idx);
                                             if (estBon) validerReessaiErreur(err);
                                           }}
-                                          className={`w-full rounded-xl border px-3 py-2 text-right text-xs font-bold transition ${
+                                          className={`min-h-[44px] w-full rounded-xl border px-3 py-2 text-right text-xs font-bold transition ${
                                             choixReessaiIdx === idx && !estBon
                                               ? 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]'
                                               : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-ink)] hover:border-[var(--studio-emerald)]'
@@ -445,7 +445,7 @@ export default function ArbreAnalyse({
                                         onAllerUniteMasari?.(rep.cible.uniteId);
                                       }
                                     }}
-                                    className="progress-cta-emerald min-h-[38px] w-full rounded-xl px-3 text-xs font-black"
+                                    className="progress-cta-emerald min-h-[44px] w-full rounded-xl px-3 text-xs font-black"
                                   >
                                     أصلح هذا الخطأ الآن ←
                                   </button>
@@ -460,7 +460,7 @@ export default function ArbreAnalyse({
                                     setErreurReessaiId(err.id);
                                     setChoixReessaiIdx(null);
                                   }}
-                                  className="min-h-[34px] rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-black text-[var(--studio-success-ink)] transition hover:border-[var(--studio-emerald)]"
+                                  className="min-h-[44px] rounded-xl border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] px-3 text-xs font-black text-[var(--studio-success-ink)] transition hover:border-[var(--studio-emerald)]"
                                 >
                                   أعد المحاولة الآن ←
                                 </button>
@@ -475,11 +475,11 @@ export default function ArbreAnalyse({
                           key={f.id}
                           className="rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] p-2.5"
                         >
-                          <p className="text-[11px] font-bold text-[var(--studio-danger-ink)]">
+                          <p className="text-xs font-bold text-[var(--studio-danger-ink)]">
                             {f.contexte} · اخترت: {f.donne}
                           </p>
                           <p className="mt-1 text-xs leading-relaxed text-[var(--studio-ink)]">{f.diagnostic}</p>
-                          <p className="mt-1 text-[10px] text-[var(--studio-ink-muted)]">
+                          <p className="mt-1 text-xs text-[var(--studio-ink-muted)]">
                             {formatCourteAr(f.ts.slice(0, 10))}
                           </p>
                         </li>
@@ -503,7 +503,7 @@ export default function ArbreAnalyse({
                               {n.texte}
                             </p>
                             {n.ts && (
-                              <p className="mt-1 text-[10px] text-[var(--studio-ink-muted)]">
+                              <p className="mt-1 text-xs text-[var(--studio-ink-muted)]">
                                 {formatCourteAr(n.ts.slice(0, 10))}
                               </p>
                             )}
@@ -512,7 +512,7 @@ export default function ArbreAnalyse({
                             type="button"
                             onClick={() => onSupprimerNote(n.id)}
                             aria-label="حذف الملاحظة"
-                            className="min-h-[36px] min-w-[36px] shrink-0 text-xs font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-danger-ink)]"
+                            className="min-h-[44px] min-w-[44px] shrink-0 text-xs font-bold text-[var(--studio-ink-muted)] hover:text-[var(--studio-danger-ink)]"
                           >
                             ✕
                           </button>

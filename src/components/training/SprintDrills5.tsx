@@ -138,7 +138,7 @@ export default function SprintDrills5({
       ref={overlayRef}
       data-testid="sprint-drills-overlay"
       dir="rtl"
-      className="fixed inset-0 z-[110] overflow-y-auto bg-[var(--studio-canvas)]"
+      className="fixed inset-0 z-[var(--z-challenge)] overflow-y-auto bg-[var(--studio-canvas)]"
     >
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 py-5">
         <header className="mb-4 flex items-center justify-between gap-3">

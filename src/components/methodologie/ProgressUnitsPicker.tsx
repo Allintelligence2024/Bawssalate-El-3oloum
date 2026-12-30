@@ -87,7 +87,7 @@ export default function ProgressUnitsPicker({ onApplique }: Props) {
 
       {ouvert && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[120] overflow-y-auto bg-black/50 backdrop-blur-[1px]"
+          className="fixed inset-0 z-[var(--z-toast)] overflow-y-auto bg-black/50 backdrop-blur-[1px]"
           dir="rtl"
           role="dialog"
           aria-modal="true"

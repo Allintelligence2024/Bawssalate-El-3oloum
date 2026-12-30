@@ -102,7 +102,7 @@ export default function HeroProgression({ racine, etatEleve }: Props) {
         </div>
 
         <div className="min-w-0 flex-1 text-start">
-          <h2 className="font-naskh truncate text-xl font-black tracking-tight text-white sm:text-2xl">
+          <h2 className="font-naskh truncate text-xl font-black text-white sm:text-2xl">
             {racine.nom}
           </h2>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-emerald-100/80">

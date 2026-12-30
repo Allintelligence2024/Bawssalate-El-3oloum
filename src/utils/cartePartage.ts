@@ -208,13 +208,13 @@ export async function genererCartePartageBlob(
   ctx.stroke();
 
   ctx.fillStyle = estHoney ? '#f3d89b' : '#b4ecc8';
-  ctx.font = '700 28px Cairo, "IBM Plex Sans Arabic", sans-serif';
+  ctx.font = '700 28px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
   ctx.fillText(donnees.badgeAr, 540, badgeY + 32);
 
   if (estDefiPiege) {
     // ── تصميم بطاقة «تحدّي فخّ الباك» ──
     ctx.fillStyle = '#fffef8';
-    ctx.font = '900 50px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '900 50px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     const lignesTitre = decouperLignes(ctx, donnees.titreAr, 860).slice(0, 2);
     lignesTitre.forEach((ligne, idx) => {
       ctx.fillText(ligne, 540, badgeY + 138 + idx * 66);
@@ -233,7 +233,7 @@ export async function genererCartePartageBlob(
     let curY = cardY + 58;
     if (donnees.questionPiegeAr) {
       ctx.fillStyle = '#d7e8dc';
-      ctx.font = '700 26px Cairo, "IBM Plex Sans Arabic", sans-serif';
+      ctx.font = '700 26px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
       const qLines = decouperLignes(ctx, `السؤال: ${donnees.questionPiegeAr}`, 760).slice(0, 2);
       qLines.forEach((l) => {
         ctx.fillText(l, 540, curY);
@@ -244,7 +244,7 @@ export async function genererCartePartageBlob(
 
     const textePiege = `« ${donnees.enoncePiegeAr || donnees.sousTitreAr} »`;
     ctx.fillStyle = '#fffef8';
-    ctx.font = '800 38px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '800 38px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     const pLines = decouperLignes(ctx, textePiege, 760).slice(0, estStory ? 6 : 4);
     const blockStart = Math.max(curY + 26, cardY + cardH / 2 - ((pLines.length - 1) * 52) / 2 - 20);
     pLines.forEach((l, idx) => {
@@ -260,7 +260,7 @@ export async function genererCartePartageBlob(
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = '#f8e3b0';
-    ctx.font = '900 34px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '900 34px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     ctx.fillText('فخّ رسمي!', 325, btnsY + 41);
 
     dessinerRectArrondi(ctx, 570, btnsY, 370, 82, 24);
@@ -275,12 +275,12 @@ export async function genererCartePartageBlob(
     // تفاصيل الوحدة
     const metaY = btnsY + 132;
     ctx.fillStyle = '#d7e8dc';
-    ctx.font = '600 26px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '600 26px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     ctx.fillText(donnees.detailsAr[0] ?? donnees.sousTitreAr, 540, metaY);
   } else {
     // ── تصميم بطاقة الفخر والانتصار ──
     ctx.fillStyle = '#fffef8';
-    ctx.font = '800 48px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '800 48px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     const lignesTitre = decouperLignes(ctx, donnees.titreAr, 840).slice(0, 2);
     lignesTitre.forEach((ligne, idx) => {
       ctx.fillText(ligne, 540, badgeY + 132 + idx * 62);
@@ -297,18 +297,18 @@ export async function genererCartePartageBlob(
 
     ctx.fillStyle = estHoney ? '#f3d89b' : '#9ee0b8';
     const tailleScore = donnees.scorePrincipal.length > 10 ? 74 : 114;
-    ctx.font = `900 ${tailleScore}px Cairo, "IBM Plex Sans Arabic", sans-serif`;
+    ctx.font = `900 ${tailleScore}px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif`;
     ctx.fillText(donnees.scorePrincipal, 540, carteY + (estStory ? 130 : 108));
 
     ctx.fillStyle = '#f6f6ee';
-    ctx.font = '700 32px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '700 32px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     const lignesSous = decouperLignes(ctx, donnees.sousTitreAr, 740).slice(0, 2);
     lignesSous.forEach((ligne, idx) => {
       ctx.fillText(ligne, 540, carteY + (estStory ? 235 : 192) + idx * 40);
     });
 
     let detailY = carteY + carteH + 62;
-    ctx.font = '600 28px Cairo, "IBM Plex Sans Arabic", sans-serif';
+    ctx.font = '600 28px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
     for (const detail of donnees.detailsAr.slice(0, 3)) {
       dessinerRectArrondi(ctx, 140, detailY - 29, 800, 58, 18);
       ctx.fillStyle = 'rgba(10, 15, 12, 0.28)';
@@ -329,7 +329,7 @@ export async function genererCartePartageBlob(
   ctx.stroke();
 
   ctx.fillStyle = '#e3c98f';
-  ctx.font = '800 30px Cairo, "IBM Plex Sans Arabic", sans-serif';
+  ctx.font = '800 30px Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif';
   ctx.fillText('بوصلة العلوم · باك علوم تجريبية الجزائر', 540, footerLineY + 48);
 
   return new Promise((resolve) => {

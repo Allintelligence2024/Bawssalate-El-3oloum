@@ -97,7 +97,7 @@ export default function ConstructeurReponse({ jeu, progresConnu, onEvaluer, onOu
               }`}
             >
               {role && (
-                <span className="mb-1 block text-[10px] font-black tracking-wide opacity-80">
+                <span className="mb-1 block text-[10px] font-black opacity-80">
                   {estPiege ? '⚠ فخّ' : `✓ ${role}`}
                 </span>
               )}

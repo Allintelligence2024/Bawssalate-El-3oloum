@@ -86,7 +86,8 @@ function estHorsLigne(): boolean {
 
 /**
  * تسخين خفيف في الخلفية لصور الوحدة النشطة (`lecons/img/*`, `lecons/schemas/*`)
- * بعد حدث `load` لتفادي الصور المكسورة عند فتح أوّل درس في وضع PWA دون إنترنت،
+ * بالإضافة إلى أيقونات الوحدات وبطاقات Flashcards 3D (`assets/units/*`, `assets/flashcards/*`)
+ * بعد حدث `load` لتفادي الصور المكسورة عند فتح الدروس أو البطاقات في وضع PWA دون إنترنت،
  * دون إعاقة الإقلاع أو استهلاك باقة التلميذ عند تفعيل وضع توفير البيانات.
  */
 export function prechaufferImagesUniteActive(uniteForcee?: string): void {
@@ -97,6 +98,7 @@ export function prechaufferImagesUniteActive(uniteForcee?: string): void {
     ? uniteForcee
     : uniteActivePourPrechauffage();
   const motif = new RegExp(`^/lecons/(?:img|schemas)/(?:d\\d+-)?${uniteId}(?:[-_.]|$)`);
+  const motifInterface = /^\/assets\/(?:units|flashcards)\/[a-zA-Z0-9_.-]+\.webp$/;
 
   const lancer = () => {
     void (async () => {
@@ -107,7 +109,7 @@ export function prechaufferImagesUniteActive(uniteForcee?: string): void {
         const manifest = (await res.json()) as { images?: unknown };
         if (!Array.isArray(manifest.images)) return;
         const cibles = manifest.images.filter(
-          (u): u is string => typeof u === 'string' && motif.test(u),
+          (u): u is string => typeof u === 'string' && (motif.test(u) || motifInterface.test(u)),
         );
         for (const url of cibles) {
           if (estHorsLigne() || economieDonneesActive()) break;

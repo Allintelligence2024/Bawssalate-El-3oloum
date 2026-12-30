@@ -37,7 +37,7 @@ export default function CarteLecon({ lessonId, points, compact = false }: Props)
       <ol className="mt-3 space-y-2">
         {trois.map((texte, i) => (
           <li key={i} className="rounded-xl border border-line bg-paper px-3 py-2">
-            <p className="text-[10px] font-extrabold tracking-wide text-forest">{libelles[i]}</p>
+            <p className="text-xs font-extrabold text-forest">{libelles[i]}</p>
             <p className="mt-1 text-[13.5px] font-bold leading-relaxed text-ink">{texte}</p>
           </li>
         ))}

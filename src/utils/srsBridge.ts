@@ -1,5 +1,6 @@
 import type { Etat } from '../types';
 import { ajouterJours, aujourdhui, differenceJours } from './dates';
+import { estUniteDansFiliere, type FiliereBac } from './filiere';
 import { mettreAJourSrsFlashcard, type Qualite, SRS_FLASHCARD_EF_INIT, SRS_FLASHCARD_EF_MIN } from './srs';
 import { cartesErreursOuvertes, errorIdDepuisCarte, estCarteErreur, fusionnerCartesAvecErreurs, SRS_MAX_DAILY } from './errorToSrs';
 import { toutesLesCartesBanque, type CarteBanque } from './flashcardsBank';
@@ -21,6 +22,7 @@ export interface ContexteSessionSrs {
   etat: Etat;
   errorLog: ErrorLogEntry[];
   uniteActuelle?: string;
+  filiere?: FiliereBac;
   jour?: string;
   limite?: number;
 }
@@ -56,7 +58,10 @@ export function construireSessionSrs(ctx: ContexteSessionSrs): { session: CarteB
   const jour = ctx.jour ?? aujourdhui();
   const limite = Math.max(1, Math.min(ctx.limite ?? SRS_MAX_DAILY, SRS_MAX_DAILY));
   const erreurs = cartesErreursOuvertes(ctx.errorLog);
-  const toutes = fusionnerCartesAvecErreurs(toutesLesCartesBanque(), erreurs);
+  const toutesBrutes = fusionnerCartesAvecErreurs(toutesLesCartesBanque(), erreurs);
+  const toutes = ctx.filiere
+    ? toutesBrutes.filter((c) => estUniteDansFiliere(c.uniteId, ctx.filiere!))
+    : toutesBrutes;
   const uniques = new Map<string, CarteBanque>();
   for (const c of toutes) if (!uniques.has(c.id)) uniques.set(c.id, c);
   const ord = [...uniques.values()].sort((a, b) => {

@@ -121,9 +121,9 @@ export default function AudioMourchidBloc({
             <li
               key={piste.id}
               data-testid={`mourchid-capsule-row-${piste.id}`}
-              className={`rounded-xl border bg-paper px-3 py-2.5 transition-colors dark:border-[#1F4A3D] dark:bg-[#0D211B] ${
+              className={`rounded-xl border bg-paper px-3 py-2.5 transition-colors dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)] ${
                 enLecture || inlineVisible
-                  ? 'border-emerald-500/50 bg-sage-soft/25 dark:bg-[#122A23]'
+                  ? 'border-emerald-500/50 bg-sage-soft/25 dark:bg-[var(--studio-surface-muted)]'
                   : 'border-line'
               }`}
             >
@@ -136,8 +136,8 @@ export default function AudioMourchidBloc({
                       ? `إيقاف مؤقّت لكبسولة: ${piste.titreAr}`
                       : `تشغيل كبسولة: ${piste.titreAr}`
                   }
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
-                    enLecture ? 'bg-[#0B3A2C]' : 'bg-[#0F4C3A] hover:bg-[#136049]'
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-emerald)] ${
+                    enLecture ? 'bg-[var(--studio-cta-hover)]' : 'bg-[var(--studio-cta-bg)] hover:bg-[var(--studio-cta-hover)]'
                   }`}
                 >
                   {enLecture ? <IcoPauseRow /> : <IcoPlayRow />}
@@ -151,7 +151,7 @@ export default function AudioMourchidBloc({
 
                 <span
                   dir="ltr"
-                  className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute dark:bg-[#122A23]"
+                  className="shrink-0 rounded-full bg-[var(--studio-surface-muted)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--studio-ink-muted)]"
                 >
                   {formatDureeAudio(piste.dureeSecondes)}
                 </span>
@@ -160,20 +160,20 @@ export default function AudioMourchidBloc({
                   type="button"
                   aria-expanded={texteVisible}
                   onClick={() => setTexteOuvertId(texteVisible ? null : piste.id)}
-                  className="shrink-0 rounded-lg border border-line bg-bg px-2 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:border-emerald-500/50 dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-emerald-300"
+                  className="shrink-0 rounded-lg border border-line bg-bg px-2 py-1 text-[11px] font-bold text-emerald-700 transition-colors hover:border-emerald-500/50 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)] dark:text-emerald-300"
                 >
                   {texteVisible ? 'إخفاء' : 'النصّ'}
                 </button>
               </div>
 
               {texteVisible && (
-                <p className="mt-2.5 border-t border-line/70 pt-2 text-xs leading-relaxed text-ink-soft dark:border-[#1F4A3D]">
+                <p className="mt-2.5 border-t border-line/70 pt-2 text-xs leading-relaxed text-ink-soft dark:border-[var(--studio-border-strong)]">
                   {piste.texteAr}
                 </p>
               )}
 
               {inlineVisible && !audioGlobal && (
-                <div className="mt-2.5">
+                <div dir="rtl" className="mt-2.5">
                   <LecteurAudioMourchid piste={piste} compact baseUrl={baseUrl} />
                 </div>
               )}

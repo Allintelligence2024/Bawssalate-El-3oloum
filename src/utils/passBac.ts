@@ -11,8 +11,10 @@ import {
   normaliserCodePassBac16,
   normaliserCodeSupport,
   verifierCodePassBac,
+  type PassBacTier,
   type VerificationFailureReason,
 } from './passBacCrypto';
+import { UNITES_MATH_SET, type FiliereBac } from './filiere';
 import { getSupportCode } from './telemetry';
 
 export {
@@ -26,6 +28,7 @@ export {
   normaliserCodePassBac16,
   normaliserCodeSupport,
   verifierCodePassBac,
+  type PassBacTier,
 } from './passBacCrypto';
 
 export const CLE_PASS_BAC = 'boussole_pass_bac_v1';
@@ -67,6 +70,7 @@ export type RaisonPassBac =
 
 export interface PassBacLicencePersistee {
   code: string;
+  tier?: PassBacTier;
   serial: number;
   expiryYear: number;
   expiresAtMs: number;
@@ -77,6 +81,7 @@ export interface PassBacLicencePersistee {
 export interface PassBacEtat {
   actif: boolean;
   statut: PassBacStatut;
+  tier?: PassBacTier;
   saison: string;
   expireLe: string;
   serial?: number;
@@ -102,16 +107,16 @@ interface QuotaJour {
 
 // ── ثوابت التقطيع المجاني مقابل Pass Bac (500 دج) ────────────────────────────
 
-/** الوحدات المفتوحة بالكامل مجانًا (استدراك الفصل الأول: عطلة الشتاء) */
-export const UNITES_GRATUITES_COMPLETES: ReadonlySet<string> = new Set(['u1', 'u2']);
+/** الوحدات المفتوحة بالكامل مجانًا (الفصل الأول: و1–و3) */
+export const UNITES_GRATUITES_COMPLETES: ReadonlySet<string> = new Set(['u1', 'u2', 'u3']);
 
-/** هل الوحدة مفتوحة بالكامل مجانًا؟ (الوحدتان 1 و2 فقط؛ الوحدات 3–11 تتطلّب Pass Bac) */
+/** هل الوحدة مفتوحة بالكامل مجانًا؟ (و1–و3 مجانية؛ الوحدات 4–11 تتطلّب Pass Bac) */
 export function estUniteGratuite(uniteId?: string): boolean {
   if (!uniteId) return false;
   return UNITES_GRATUITES_COMPLETES.has(uniteId);
 }
 
-/** الدروس المفتوحة مجانًا (الوحدتان 1 و2 فقط — الوحدات 3–11 مقفلة بالكامل حتى تفعيل Pass Bac) */
+/** الدروس المفتوحة مجانًا (و1–و3 كاملة — الوحدات 4–11 مقفلة بالكامل حتى تفعيل Pass Bac) */
 export const PREMIERES_LECONS_GRATUITES: ReadonlySet<string> = new Set(
   UNITES.flatMap((u) => {
     if (UNITES_GRATUITES_COMPLETES.has(u.id)) {
@@ -134,8 +139,8 @@ export const VUES_METHODO_GRATUITES: ReadonlySet<string> = new Set([
   'analyse60s',
 ]);
 
-/** موضوعا البكالوريا الرسميان المفتوحان بالكامل مجانًا */
-export const SUJETS_BAC_GRATUITS: ReadonlySet<string> = new Set(['2026-1', '2026-2']);
+/** موضوع باك رسمي واحد مفتوح بالكامل مجانًا كمعاينة (دورة 2026 — موضوع 1، يغطي المجال 1 و1–و3) */
+export const SUJETS_BAC_GRATUITS: ReadonlySet<string> = new Set(['2026-1']);
 
 /** وحدات النصوص العلمية المجانية (النصّان العلميان للوحدة 1) */
 export const UNITES_TEXTES_SCIENTIFIQUES_GRATUITES: ReadonlySet<string> = new Set(['u1']);
@@ -155,7 +160,7 @@ export function estPassBacValide(
   return dateIso <= etat.expireLe && dateIso < DATE_EXPIRATION_PASS_BAC;
 }
 
-/** 1. الوحدات (Programme): u1 و u2 كاملتان + الدرس الأول من كل وحدة u3..u11 */
+/** 1. الوحدات (Programme): و1–و3 كاملات مجانًا؛ و4–و11 تتطلّب Pass Bac */
 export function estLeconGratuite(lessonId: string): boolean {
   return PREMIERES_LECONS_GRATUITES.has(lessonId);
 }
@@ -164,7 +169,70 @@ export function estJalonGratuit(uniteId: string): boolean {
   return UNITES_GRATUITES_COMPLETES.has(uniteId);
 }
 
-export function peutOuvrirItemProgramme(item: ItemChemin, passActif: boolean): boolean {
+/** قواعد الوصول المركزية المضادة للتبديل (Anti-Switch) */
+
+/** هل يملك التلميذ Pass Bac صالحًا للشعبة الحالية؟ */
+export function aPassPourFiliere(
+  passEtat: Pick<PassBacEtat, 'actif' | 'tier'> | null | undefined,
+  filiere: FiliereBac,
+): boolean {
+  if (!passEtat?.actif) return false;
+  const tier: PassBacTier = passEtat.tier === 'math' ? 'math' : 'sciences';
+  if (tier === 'sciences') return true;
+  return filiere === 'math';
+}
+
+/** هل الوحدة مفتوحة فعليًا وفقًا لمستوى Pass Bac الموقّع تشفيريًا؟ */
+export function estUniteDebloquee(
+  unitId: string,
+  passEtat: Pick<PassBacEtat, 'actif' | 'tier'> | null | undefined,
+): boolean {
+  if (UNITES_GRATUITES_COMPLETES.has(unitId)) return true;
+  if (!passEtat?.actif) return false;
+  const tier: PassBacTier = passEtat.tier === 'math' ? 'math' : 'sciences';
+  if (tier === 'sciences') return true;
+  // كود رياضيات (300 دج) يفتح وحدة المناعة (u4) فقط — و5 ← و11 مقفلة دائمًا
+  return unitId === 'u4';
+}
+
+/** هل تمرين البكالوريا مفتوح وفقًا لمستوى Pass Bac الموقّع تشفيريًا؟ */
+export function estExerciceBacDebloque(
+  sujetId: string,
+  exoUnitIds: readonly string[],
+  passEtat: Pick<PassBacEtat, 'actif' | 'tier'> | null | undefined,
+): boolean {
+  if (SUJETS_GRATUITS_CHECK(sujetId)) return true;
+  if (!passEtat?.actif) return false;
+  const tier: PassBacTier = passEtat.tier === 'math' ? 'math' : 'sciences';
+  if (tier === 'sciences') return true;
+  if (!exoUnitIds || exoUnitIds.length === 0) return false;
+  return exoUnitIds.every((uid) => UNITES_MATH_SET.has(uid));
+}
+
+function SUJETS_GRATUITS_CHECK(sujetId: string): boolean {
+  return SUJETS_BAC_GRATUITS.has(sujetId);
+}
+
+/** هل مسموح بالوصول إلى أداة/صوت/فرض غدًا لهذه الوحدة؟ */
+export function estUniteAutoriseeParTier(
+  unitId: string,
+  passEtat: Pick<PassBacEtat, 'actif' | 'tier'> | null | undefined,
+): boolean {
+  if (!passEtat?.actif) return UNITES_GRATUITES_COMPLETES.has(unitId);
+  const tier: PassBacTier = passEtat.tier === 'math' ? 'math' : 'sciences';
+  if (tier === 'sciences') return true;
+  return UNITES_MATH_SET.has(unitId);
+}
+
+export function peutOuvrirItemProgramme(
+  item: ItemChemin,
+  passActif: boolean,
+  passEtat?: Pick<PassBacEtat, 'actif' | 'tier'> | null,
+): boolean {
+  if (passEtat) {
+    const unitId = item.type === 'jalon' ? item.uniteId : UNITES.find((u) => u.lessonIds.includes(item.id) || (u.prerequis ?? []).includes(item.id))?.id;
+    if (unitId) return estUniteDebloquee(unitId, passEtat);
+  }
   if (passActif) return true;
   if (item.type === 'jalon') return estJalonGratuit(item.uniteId);
   return estLeconGratuite(item.id);
@@ -183,7 +251,7 @@ export function peutUtiliserXRay(usagesAujourdhui: number, passActif: boolean): 
   return passActif || usagesAujourdhui < LIMITE_XRAY_GRATUIT_JOUR;
 }
 
-/** 3. مواضيع البكالوريا: موضوعان رسميان (2026-1 و 2026-2) مجانًا؛ الباقي + المحاكاة 4سا30 + Ultimes بـ Pass Bac */
+/** 3. مواضيع البكالوريا: موضوع رسمي واحد (2026-1) مجانًا كاملًا كمعاينة؛ باقي المواضيع الرسمية + التدريبية + المحاكاة 4سا30 + Ultimes بـ Pass Bac */
 export function estSujetBacGratuit(sujetId: string): boolean {
   return SUJETS_BAC_GRATUITS.has(sujetId);
 }
@@ -420,6 +488,7 @@ export function chargerPassBac(options?: ChargerPassBacOptions): PassBacEtat {
       return {
         actif: true,
         statut: 'active',
+        tier: verif.tier,
         saison: `${verif.expiryYear - 1}-${verif.expiryYear}`,
         expireLe: `${verif.expiryYear}-07-01`,
         serial: verif.serial,
@@ -513,8 +582,16 @@ export function activerPassBacParCode(
     };
   }
 
+  // منع خفض الاشتراك: لا نرجع أبدًا من باقة العلوم (500 دج) إلى باقة الرياضيات (300 دج).
+  const actuel = chargerPassBac(options);
+  if (actuel.actif && (actuel.tier ?? 'sciences') === 'sciences' && verif.tier === 'math') {
+    reinitialiserRateLimit();
+    return { ok: true, etat: actuel };
+  }
+
   const licence: PassBacLicencePersistee = {
     code: verif.formattedCode,
+    tier: verif.tier,
     serial: verif.serial,
     expiryYear: verif.expiryYear,
     expiresAtMs: verif.expiresAtMs,
@@ -539,6 +616,7 @@ export function activerPassBacParCode(
   const etat: PassBacEtat = {
     actif: true,
     statut: 'active',
+    tier: verif.tier,
     saison: `${verif.expiryYear - 1}-${verif.expiryYear}`,
     expireLe: `${verif.expiryYear}-07-01`,
     serial: verif.serial,
@@ -606,6 +684,24 @@ export function enregistrerUsageXRayAujourdhui(dateIso = aujourdhui()): number {
   return incrementerQuotaJour(CLE_QUOTA_XRAY, dateIso);
 }
 
+export interface ContextePassBac {
+  raison: RaisonPassBac;
+  uniteId?: string;
+  uniteTitre?: string;
+}
+
+export type DemandePassBac = RaisonPassBac | ContextePassBac;
+
+export function normaliserDemandePassBac(demande?: DemandePassBac | null): ContextePassBac {
+  if (!demande) return { raison: 'general' };
+  if (typeof demande === 'string') return { raison: demande };
+  return {
+    raison: demande.raison ?? 'general',
+    uniteId: demande.uniteId,
+    uniteTitre: demande.uniteTitre,
+  };
+}
+
 export function abonnerPassBac(cb: (etat: PassBacEtat) => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const handler = () => cb(chargerPassBac());
@@ -617,17 +713,21 @@ export function abonnerPassBac(cb: (etat: PassBacEtat) => void): () => void {
   };
 }
 
-export function demanderPassBac(raison: RaisonPassBac = 'general'): void {
+export function demanderPassBac(demande: DemandePassBac = 'general'): void {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent<RaisonPassBac>(EVENEMENT_OUVRIR_PASS_BAC, { detail: raison }));
+    window.dispatchEvent(
+      new CustomEvent<ContextePassBac>(EVENEMENT_OUVRIR_PASS_BAC, {
+        detail: normaliserDemandePassBac(demande),
+      }),
+    );
   }
 }
 
-export function abonnerDemandePassBac(cb: (raison: RaisonPassBac) => void): () => void {
+export function abonnerDemandePassBac(cb: (contexte: ContextePassBac) => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const handler = (e: Event) => {
-    const custom = e as CustomEvent<RaisonPassBac>;
-    cb(custom.detail ?? 'general');
+    const custom = e as CustomEvent<DemandePassBac | ContextePassBac>;
+    cb(normaliserDemandePassBac(custom.detail ?? 'general'));
   };
   window.addEventListener(EVENEMENT_OUVRIR_PASS_BAC, handler);
   return () => window.removeEventListener(EVENEMENT_OUVRIR_PASS_BAC, handler);

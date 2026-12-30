@@ -73,10 +73,69 @@ describe('Phase A2 — SujetsOfficiels UX', () => {
       expect(el.getAttribute('class') ?? '').not.toContain('invert');
     });
 
-    // Unpin works cleanly
+    // Only one "مثبّتة · إلغاء" button exists (inside PinnedFigureBar)
+    expect(z.querySelector('[data-testid="btn-pin-figure"]')).toBeNull();
     const unpinBtn = z.querySelector('[data-testid="pinned-fig-unpin-btn"]') as HTMLButtonElement;
+    expect(unpinBtn).toBeTruthy();
+    const matchingUnpinLabels = Array.from(z.querySelectorAll('button')).filter((b) =>
+      b.textContent?.includes('مثبّتة · إلغاء'),
+    );
+    expect(matchingUnpinLabels).toHaveLength(1);
+
+    // Unpin works cleanly
     await act(async () => { unpinBtn.click(); });
     expect(z.querySelector('[data-testid="pinned-figure-bar"]')).toBeNull();
+    expect(z.querySelector('[data-testid="btn-pin-figure"]')).toBeTruthy();
+  });
+
+  it('exposes visible 2-column bac-mode-switcher below missions bar and switches smoothly', async () => {
+    const z = await renderSujet('boussole');
+    const switcher = z.querySelector('[data-testid="bac-mode-switcher"]');
+    expect(switcher).toBeTruthy();
+    expect(switcher?.textContent).toContain('تدريب موجّه');
+    expect(switcher?.textContent).toContain('لفهم الخطوات');
+    expect(switcher?.textContent).toContain('ورقة وقلم');
+    expect(switcher?.textContent).toContain('نمط الباك الحقيقي');
+
+    const boussoleBtn = z.querySelector('[data-testid="bac-mode-boussole-btn"]') as HTMLButtonElement;
+    const papierBtn = z.querySelector('[data-testid="bac-mode-papier-btn"]') as HTMLButtonElement;
+    expect(boussoleBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(papierBtn.getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => { papierBtn.click(); });
+    expect(papierBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(z.querySelector('[data-testid="papier-engagement-lock"]')).toBeTruthy();
+    expect(z.querySelector('[data-testid="sujets-exo-tab-2"]')?.getAttribute('aria-current')).toBe('true');
+
+    await act(async () => { boussoleBtn.click(); });
+    expect(boussoleBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(z.querySelector('[data-testid="sujets-exo-tab-2"]')?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('shows transfer bridge at end of guided exercise and switches to papier mode on click', async () => {
+    const z = await renderSujet('boussole');
+    // Start exercise from step 0
+    const startBtn = z.querySelector('[data-testid="btn-start-from-doc"]') as HTMLButtonElement | null;
+    expect(startBtn).toBeTruthy();
+    await act(async () => { startBtn!.click(); });
+
+    // Open options and jump to correction (sets etapeGuide = 3 where GrilleCorrection025 shows)
+    const optsBtn = z.querySelector('[data-testid="btn-sujets-options"]') as HTMLButtonElement;
+    await act(async () => { optsBtn.click(); });
+    const skipBtn = document.body.querySelector('[data-testid="btn-skip-to-correction"]') as HTMLButtonElement;
+    expect(skipBtn).toBeTruthy();
+    await act(async () => { skipBtn.click(); });
+
+    const bridge = z.querySelector('[data-testid="boussole-to-papier-bridge"]');
+    expect(bridge).toBeTruthy();
+    expect(bridge?.textContent).toContain('ورقة وقلم');
+
+    const transferBtn = z.querySelector('[data-testid="btn-transfer-to-papier"]') as HTMLButtonElement;
+    await act(async () => { transferBtn.click(); });
+
+    expect(z.querySelector('[data-testid="bac-mode-papier-btn"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(z.querySelector('[data-testid="papier-engagement-lock"]')).toBeTruthy();
+    expect(z.querySelector('[data-testid="sujets-exo-tab-2"]')?.getAttribute('aria-current')).toBe('true');
   });
 
   it('locks correction in papier mode until engagement, then saves auto-note and <=3 SRS mistakes', async () => {

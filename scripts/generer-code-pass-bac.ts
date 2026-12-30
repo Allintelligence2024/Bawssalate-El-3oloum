@@ -6,7 +6,7 @@
  * Lit VITE_PASS_BAC_SECRET depuis process.env ou .env.local (zéro secret intégré).
  *
  * Commandes :
- *   bun scripts/generer-code-pass-bac.ts --support EAF5-B68E [--year 2027] [--serial 1] [--note "Ahmed Oran"]
+ *   bun scripts/generer-code-pass-bac.ts --support EAF5-B68E [--tier=sciences|math] [--year 2027] [--serial 1] [--note "Ahmed Oran"]
  *   bun scripts/generer-code-pass-bac.ts --verify XXXX-XXXX-XXXX-XXXX --support EAF5-B68E
  */
 
@@ -20,6 +20,7 @@ import {
   genererCodePassBac,
   normaliserCodeSupport,
   verifierCodePassBac,
+  type PassBacTier,
 } from '../src/utils/passBacCrypto.ts';
 
 function readSecretFromEnvLocal(filePath: string): string {
@@ -53,6 +54,9 @@ function getSecret(): string {
 const args = process.argv.slice(2);
 
 function getArg(name: string): string | undefined {
+  const prefix = `--${name}=`;
+  const eq = args.find((a) => a.startsWith(prefix));
+  if (eq) return eq.slice(prefix.length);
   const idx = args.indexOf(`--${name}`);
   if (idx === -1 || idx + 1 >= args.length) return undefined;
   return args[idx + 1];
@@ -130,12 +134,21 @@ if (!Number.isInteger(serial) || serial < PASS_BAC_MIN_SERIAL || serial > PASS_B
   process.exit(1);
 }
 
+const tierRaw = (getArg('tier') ?? 'sciences').trim().toLowerCase();
+if (tierRaw !== 'sciences' && tierRaw !== 'math') {
+  console.error('Erreur : --tier doit être "sciences" (500 دج) ou "math" (300 دج).');
+  process.exit(1);
+}
+const tier: PassBacTier = tierRaw;
+const amountDa = tier === 'math' ? 300 : 500;
+const packLabel = tier === 'math' ? 'باقة شعبة الرياضيات' : 'باقة العلوم التجريبية';
+
 const code = genererCodePassBac({
   serial,
   expiryYear,
   supportCode,
   secret,
-  mode: 0,
+  tier,
 });
 
 const check = verifierCodePassBac({
@@ -143,7 +156,7 @@ const check = verifierCodePassBac({
   supportCode,
   secretOverride: secret,
 });
-if (!check.ok) {
+if (!check.ok || check.tier !== tier) {
   console.error('Échec critique d’auto-vérification :', check);
   process.exit(1);
 }
@@ -156,13 +169,14 @@ if (!hasFlag('no-log')) {
   }
   appendFileSync(
     csvPath,
-    `${new Date().toISOString()},${expiryYear},${serial},${supportCode},${code},"${note}"\n`,
+    `${new Date().toISOString()},${expiryYear},${serial},${supportCode},${code},"${tier} (${amountDa} DA) ${note}"\n`,
     'utf8',
   );
 }
 
 console.log('');
 console.log('=== PASS BAC GÉNÉRÉ (PRIVÉ) ===');
+console.log(`Filière      : ${packLabel} (${tier}) — ${amountDa} دج`);
 console.log(`Session      : ${expiryYear - 1}-${expiryYear} (expire le 1er juillet ${expiryYear} à 00:00 UTC+1)`);
 console.log(`Serial       : #${serial}`);
 console.log(`رمز الدعم    : ${supportRaw.toUpperCase()}`);
@@ -172,7 +186,7 @@ if (!hasFlag('no-log')) console.log(`Journal CSV  : private-licenses/ventes-${ex
 console.log('');
 console.log('Message WhatsApp prêt à copier :');
 console.log(
-  `مرحبا، هذا رمز تفعيل Pass Bac الخاص بهاتفك (${supportRaw.toUpperCase()}):\n` +
+  `مرحبا، هذا رمز تفعيل ${packLabel} (${amountDa} دج) الخاص بهاتفك (${supportRaw.toUpperCase()}):\n` +
     `${code}\n` +
     `صالح حتى 1 جويلية ${expiryYear} (يخدم بلا إنترنت). بالتوفيق في البكالوريا!`,
 );

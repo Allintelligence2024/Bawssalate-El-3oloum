@@ -17,7 +17,7 @@ interface Props {
   cartes: InfographieMindmap[];
   progression: ProgressionCartesVisuelles;
   afficherUnite?: boolean;
-  /** عند قفل الوحدة (u3..u11 بدون Pass Bac) يُعرض قفل ذهبي صغير ويُفتح ModalPassBac عند النقر */
+  /** عند قفل الوحدة (u4..u11 بدون Pass Bac) يُعرض قفل ذهبي صغير ويُفتح ModalPassBac عند النقر */
   verrouille?: boolean;
   onSelectionnerCarte: (carte: InfographieMindmap) => void;
 }

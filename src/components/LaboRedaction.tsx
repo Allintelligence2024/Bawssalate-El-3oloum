@@ -74,7 +74,7 @@ export default function LaboRedaction({
   }
 
   return (
-    <div dir="rtl" data-focus-shell="true" className="fixed inset-0 z-[90] overflow-y-auto bg-bg">
+    <div dir="rtl" data-focus-shell="true" className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-bg">
       <div className="sticky top-0 z-30 border-b border-line bg-paper/95 px-3 py-2 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
           <button

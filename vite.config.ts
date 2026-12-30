@@ -29,6 +29,9 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const COQUILLE = [
   'icons/favicon-32.png',
   'manifest.webmanifest',
+  'fonts/cairo-arabic.woff2',
+  'fonts/cairo-latin-ext.woff2',
+  'fonts/cairo-latin.woff2',
   'privacy.html',
   'icons/icon-192.webp',
   'icons/icon-512.webp',
@@ -53,6 +56,29 @@ const COQUILLE = [
   'assets/progress/ranks/rank-3-analyste.webp',
   'assets/progress/ranks/rank-4-expert.webp',
   'assets/progress/ranks/rank-5-champion.webp',
+  'assets/units/u1.webp',
+  'assets/units/u2.webp',
+  'assets/units/u3.webp',
+  'assets/units/u4.webp',
+  'assets/units/u5.webp',
+  'assets/units/u6.webp',
+  'assets/units/u7.webp',
+  'assets/units/u8.webp',
+  'assets/units/u9.webp',
+  'assets/units/u10.webp',
+  'assets/units/u11.webp',
+  'assets/flashcards/compass-ring-v1.webp',
+  'assets/flashcards/u1.webp',
+  'assets/flashcards/u2.webp',
+  'assets/flashcards/u3.webp',
+  'assets/flashcards/u4.webp',
+  'assets/flashcards/u5.webp',
+  'assets/flashcards/u6.webp',
+  'assets/flashcards/u7.webp',
+  'assets/flashcards/u8.webp',
+  'assets/flashcards/u9.webp',
+  'assets/flashcards/u10.webp',
+  'assets/flashcards/u11.webp',
 ];
 const CONTENU_FIXE: string[] = [];
 
@@ -103,6 +129,7 @@ function precacheManifest(): Plugin {
       ajouterVisuels('lecons/schemas', '/lecons/schemas', /\.webp$/);
       ajouterVisuels('mindmap/img', '/mindmap/img', /\.(webp|svg)$/);
       ajouterVisuels('assets/units', '/assets/units', /\.webp$/);
+      ajouterVisuels('assets/flashcards', '/assets/flashcards', /\.webp$/);
 
       const audios: string[] = [];
       for (const sous of ['lecons', 'mourchid']) {

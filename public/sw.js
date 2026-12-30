@@ -12,6 +12,9 @@ const BOUSSOLE = ['/boussole/index.html', '/boussole/cahier-bac-2022.pdf', '/bou
 const COQUILLE = [
   '/icons/favicon-32.png',
   '/manifest.webmanifest',
+  '/fonts/cairo-arabic.woff2',
+  '/fonts/cairo-latin-ext.woff2',
+  '/fonts/cairo-latin.woff2',
   '/privacy.html',
   '/icons/icon-192.webp',
   '/icons/icon-512.webp',
@@ -47,13 +50,14 @@ const coquilleValide = u => typeof u === 'string' && COQUILLE.includes(u);
 // à la première ouverture de la leçon ou de la carte mentale. Une base R2 externe sort du
 // périmètre du worker (origine différente) : le cache HTTP du navigateur prend le relais.
 const illustrationValide = u => typeof u === 'string' &&
-  (/^(?:\/(?:lecons|mindmap)\/img\/[a-zA-Z0-9_.-]+\.(?:webp|svg)|\/lecons\/schemas\/[a-zA-Z0-9_.-]+\.webp|\/assets\/units\/[a-zA-Z0-9_.-]+\.webp)$/.test(u));
+  (/^(?:\/(?:lecons|mindmap)\/img\/[a-zA-Z0-9_.-]+\.(?:webp|svg)|\/lecons\/schemas\/[a-zA-Z0-9_.-]+\.webp|\/assets\/(?:units|flashcards)\/[a-zA-Z0-9_.-]+\.webp)$/.test(u));
 // Phase 5 : les 65 MP3 (/audio/lecons/ et /audio/mourchid/) ne figurent dans aucun précache.
 // Ils sont servis à la demande (<audio preload="none">) et mis en cache après la première lecture.
 const audioValide = u => typeof u === 'string' &&
   /^\/audio\/(lecons|mourchid)\/[a-z0-9._-]+\.(mp3|opus|ogg|m4a)$/.test(u);
 const videoProgresValide = u => typeof u === 'string' &&
   /^\/assets\/progress\/ranks\/[a-z0-9._-]+\.(mp4|webm)$/.test(u);
+const fontValide = u => typeof u === 'string' && /^\/fonts\/[a-zA-Z0-9_.-]+\.woff2$/.test(u);
 
 /** `statiques` = coquille (toujours téléchargée). `contenu` = lourd (sur demande explicite).
  *  `images` et `audios` sont des lots médias optionnels, jamais inclus au précache d'office. */
@@ -82,6 +86,7 @@ function typeValide(url, res) {
   if (url.endsWith('.svg')) return type.includes('image/svg+xml') || type.includes('application/octet-stream');
   if (url.endsWith('.mp4')) return type.includes('video/mp4') || type.includes('application/octet-stream');
   if (url.endsWith('.webm')) return type.includes('video/webm') || type.includes('application/octet-stream');
+  if (url.endsWith('.woff2')) return type.includes('font/woff2') || type.includes('application/font-woff2') || type.includes('application/octet-stream');
   if (/\.(mp3|opus|ogg|m4a)$/.test(url)) return type.startsWith('audio/') || type.includes('application/octet-stream');
   return true;
 }
@@ -398,6 +403,7 @@ self.addEventListener('fetch', event => {
       !/^\/lecons\/[a-zA-Z0-9_.-]+\.html$/.test(url.pathname) &&
       !illustrationValide(url.pathname) &&
       !audioValide(url.pathname) &&
+      !fontValide(url.pathname) &&
       !BOUSSOLE.includes(url.pathname) && !COQUILLE.includes(url.pathname)) return;
   // Ne jamais substituer index.html à une leçon ou à un module absent.
   event.respondWith((async () => {

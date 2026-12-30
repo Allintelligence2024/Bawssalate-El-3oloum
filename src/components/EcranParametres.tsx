@@ -19,15 +19,23 @@ import { getSupportCode } from '../utils/telemetry';
 import { betaModeEnabled, chargerProfilBeta } from '../utils/betaTelemetry';
 import {
   LIBELLE_EXPIRATION_PASS_BAC_AR,
-  PRIX_PASS_BAC_DA,
+  aPassPourFiliere,
   type PassBacEtat,
 } from '../utils/passBac';
+import {
+  LIBELLE_FILIERE,
+  NOM_PAQUET_PAR_FILIERE,
+  getPrixPassBac,
+  type FiliereBac,
+} from '../utils/filiere';
 import { nb } from '../utils/dates';
 import { BdiLtr } from './BdiLtr';
 import PolitiqueConfidentialiteSheet from './PolitiqueConfidentialiteSheet';
 
 interface Props {
   passBac: PassBacEtat;
+  filiere: FiliereBac;
+  onChangerFiliere: (f: FiliereBac) => void;
   theme: 'light' | 'dark';
   onChangerTheme: (t: 'light' | 'dark') => void;
   onOuvrirPassBac: () => void;
@@ -36,11 +44,16 @@ interface Props {
 
 export default function EcranParametres({
   passBac,
+  filiere,
+  onChangerFiliere,
   theme,
   onChangerTheme,
   onOuvrirPassBac,
   onFermer,
 }: Props) {
+  const prixFiliere = getPrixPassBac(filiere);
+  const nomPaquet = NOM_PAQUET_PAR_FILIERE[filiere];
+  const passCouvreFiliere = aPassPourFiliere(passBac, filiere);
   useOverlayBackGuard(true, onFermer);
   const [supportCode] = useState<string>(() => getSupportCode());
   const [codeCopie, setCodeCopie] = useState(false);
@@ -73,23 +86,67 @@ export default function EcranParametres({
               data-testid="settings-back-btn"
               onClick={onFermer}
               aria-label="رجوع"
-              className="studio-btn-quiet inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-0"
+              className="studio-btn-quiet inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl p-0"
             >
               <ArrowRight className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
             <div>
-              <p className="text-[11px] font-bold text-[var(--studio-emerald)]">بوصلة العلوم</p>
+              <p className="text-xs font-bold text-[var(--studio-emerald)]">بوصلة العلوم</p>
               <h1 className="font-naskh text-xl font-black text-[var(--studio-ink)]">الإعدادات</h1>
             </div>
           </div>
         </header>
+
+        {/* الشعبة (علوم تجريبية / رياضيات) */}
+        <section
+          aria-label="الشعبة"
+          data-testid="settings-filiere-card"
+          className="studio-card space-y-3 p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-naskh text-sm font-black text-[var(--studio-ink)]">الشعبة</h2>
+            <span className="text-xs font-bold text-[var(--studio-emerald)]">
+              {LIBELLE_FILIERE[filiere]}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              data-testid="settings-filiere-sciences"
+              aria-pressed={filiere === 'sciences'}
+              onClick={() => onChangerFiliere('sciences')}
+              className={`flex min-h-[56px] flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-right transition ${
+                filiere === 'sciences'
+                  ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-ink)]'
+                  : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              <span className="text-xs font-black">شعبة علوم تجريبية</span>
+              <span className="mt-0.5 text-[11px] font-semibold opacity-80">11 وحدة · معامل 6 · 500 دج</span>
+            </button>
+            <button
+              type="button"
+              data-testid="settings-filiere-math"
+              aria-pressed={filiere === 'math'}
+              onClick={() => onChangerFiliere('math')}
+              className={`flex min-h-[56px] flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-right transition ${
+                filiere === 'math'
+                  ? 'border-[var(--studio-emerald)] bg-[var(--studio-emerald-soft)] text-[var(--studio-ink)]'
+                  : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)] text-[var(--studio-ink-muted)] hover:text-[var(--studio-ink)]'
+              }`}
+            >
+              <span className="text-xs font-black">شعبة رياضيات</span>
+              <span className="mt-0.5 text-[11px] font-semibold opacity-80">3 وحدات فقط · معامل 2 · 300 دج</span>
+            </button>
+          </div>
+        </section>
 
         {/* حالة Pass Bac */}
         <section
           aria-label="حالة Pass Bac"
           data-testid="settings-passbac-card"
           className={`studio-card flex flex-wrap items-center justify-between gap-3 p-4 ${
-            passBac.actif
+            passCouvreFiliere
               ? 'border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)]'
               : 'border-amber-400/40 bg-amber-400/8'
           }`}
@@ -97,35 +154,41 @@ export default function EcranParametres({
           <div className="flex min-w-0 items-center gap-3">
             <span
               className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                passBac.actif
+                passCouvreFiliere
                   ? 'bg-[var(--studio-emerald)] text-white'
-                  : 'bg-[#D4AF37] text-[#1b1406]'
+                  : 'bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]'
               }`}
               aria-hidden="true"
             >
-              {passBac.actif ? <ShieldCheck className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+              {passCouvreFiliere ? <ShieldCheck className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
             </span>
             <div className="min-w-0">
               <p className="font-naskh text-sm font-black text-[var(--studio-ink)]">
-                {passBac.actif ? (
+                {passCouvreFiliere ? (
                   <>
-                    <BdiLtr>Pass Bac</BdiLtr> مفعّل بالكامل ✓
+                    {NOM_PAQUET_PAR_FILIERE[passBac.tier === 'math' ? 'math' : 'sciences']} مفعّلة ✓
+                  </>
+                ) : passBac.actif && passBac.tier === 'math' && filiere === 'sciences' ? (
+                  <>
+                    باقة الرياضيات مفعّلة · افتح و5 ← و11 ({nb(500)} دج)
                   </>
                 ) : (
                   <>
-                    <BdiLtr>Pass Bac</BdiLtr> · {nb(PRIX_PASS_BAC_DA)} دج دفعة واحدة
+                    {nomPaquet} · {nb(prixFiliere)} دج دفعة واحدة
                   </>
                 )}
               </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-[var(--studio-ink-muted)]">
-                {passBac.actif ? (
+              <p className="mt-0.5 text-xs font-semibold text-[var(--studio-ink-muted)]">
+                {passCouvreFiliere ? (
                   <>
                     صالح حتى <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">1</BdiLtr> جويلية{' '}
                     <BdiLtr className="tnum font-bold text-[var(--studio-ink)]">{passBac.expiryYear ?? 2027}</BdiLtr>
                   </>
+                ) : filiere === 'math' ? (
+                  <>وحدة المناعة وتمارين الباك الموافقة لشعبة الرياضيات حتى {LIBELLE_EXPIRATION_PASS_BAC_AR}</>
                 ) : (
                   <>
-                    الوحدات <BdiLtr>3–11</BdiLtr>، مواضيع الباك والصوتيات حتى {LIBELLE_EXPIRATION_PASS_BAC_AR}
+                    الوحدات <BdiLtr>4–11</BdiLtr>، مواضيع الباك والصوتيات حتى {LIBELLE_EXPIRATION_PASS_BAC_AR}
                   </>
                 )}
               </p>
@@ -136,13 +199,13 @@ export default function EcranParametres({
             type="button"
             data-testid="settings-btn-passbac"
             onClick={onOuvrirPassBac}
-            className={`inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl px-4 text-xs font-black transition active:scale-[0.98] ${
-              passBac.actif
+            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-4 text-xs font-black transition active:scale-[0.98] ${
+              passCouvreFiliere
                 ? 'studio-btn-quiet'
-                : 'border border-[#c89f3d] bg-[#D4AF37] text-[#1b1406] shadow-xs hover:brightness-95'
+                : 'border border-[var(--studio-brass)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)] shadow-xs hover:brightness-95'
             }`}
           >
-            {passBac.actif ? 'إدارة التفعيل' : `تفعيل (${nb(PRIX_PASS_BAC_DA)} دج)`}
+            {passCouvreFiliere ? 'إدارة التفعيل' : `تفعيل (${nb(prixFiliere)} دج)`}
           </button>
         </section>
 
@@ -194,7 +257,7 @@ export default function EcranParametres({
                 الدعم والخصوصية
               </h2>
             </div>
-            <span className="text-[11px] font-bold text-[var(--studio-ink-muted)]">
+            <span className="text-xs font-bold text-[var(--studio-ink-muted)]">
               يعمل 100% دون إنترنت
             </span>
           </div>
@@ -220,7 +283,7 @@ export default function EcranParametres({
               type="button"
               data-testid="settings-btn-copy-support-code"
               onClick={copierCodeSupport}
-              className="studio-btn-quiet inline-flex min-h-[34px] items-center gap-1.5 px-2.5 text-[11px] font-extrabold"
+              className="studio-btn-quiet inline-flex min-h-[44px] items-center gap-1.5 px-2.5 text-xs font-extrabold"
             >
               {codeCopie ? (
                 <>
@@ -242,7 +305,7 @@ export default function EcranParametres({
               type="button"
               data-testid="settings-btn-privacy-policy"
               onClick={() => setPolitiqueOuverte(true)}
-              className="studio-btn-quiet inline-flex min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
+              className="studio-btn-quiet inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
               <span>سياسة الخصوصية</span>
@@ -250,18 +313,28 @@ export default function EcranParametres({
             <a
               href={buildSupportReportUrl({ screen: 'settings', supportCode })}
               data-testid="settings-btn-support-report"
-              className="studio-btn-quiet inline-flex min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
+              className="studio-btn-quiet inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
             >
               <LifeBuoy className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
               <span>الإبلاغ عن خطأ / الدعم</span>
             </a>
           </div>
 
-          <p className="border-t border-[var(--studio-border)] pt-2.5 text-center text-[11px] font-semibold leading-relaxed text-[var(--studio-ink-muted)]">
+          <p className="border-t border-[var(--studio-border)] pt-2.5 text-center text-xs font-semibold leading-relaxed text-[var(--studio-ink-muted)]">
             بوصلة العلوم تطبيق مراجعة مستقلّ غير تابع لوزارة التربية الوطنية أو{' '}
             <span className="whitespace-nowrap">
               <BdiLtr>ONEC</BdiLtr>.
-            </span>
+            </span>{' '}
+            ·{' '}
+            <a
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="settings-privacy-external-link"
+              className="font-bold text-[var(--studio-emerald)] underline underline-offset-2"
+            >
+              سياسة الخصوصية
+            </a>
           </p>
         </section>
       </div>

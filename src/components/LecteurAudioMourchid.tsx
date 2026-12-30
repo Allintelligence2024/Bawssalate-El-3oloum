@@ -256,13 +256,13 @@ export default function LecteurAudioMourchid({
 
   return (
     <section
-      className={`rounded-2xl border border-sage bg-paper ${compact ? 'p-3.5' : 'p-4'} shadow-sm`}
+      className={`rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] ${compact ? 'p-3.5' : 'p-4'} shadow-xs`}
       aria-label={`المُلخّص الصوتي: ${piste.titreAr}`}
     >
       <div className="flex items-start gap-3">
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sage-soft text-forest transition-shadow ${
-            enLectureAffichee || enLectureVoix ? 'ring-2 ring-forest/70' : ''
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)] transition-shadow ${
+            enLectureAffichee || enLectureVoix ? 'ring-2 ring-[var(--studio-emerald)]' : ''
           }`}
           data-etat-lecture={enLectureAffichee || enLectureVoix ? 'actif' : 'repos'}
           aria-hidden="true"
@@ -278,12 +278,12 @@ export default function LecteurAudioMourchid({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-forest">المُلخّص الصوتي</span>
-            <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute" dir="ltr">
+            <span className="text-xs font-bold text-[var(--studio-emerald)]">المُلخّص الصوتي</span>
+            <span className="rounded-full bg-[var(--studio-surface-muted)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--studio-ink-muted)]" dir="ltr">
               {formatDureeAudio(dureeAffichee)}
             </span>
             {!piste.reviewed && (
-              <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-bold text-forest-deep">
+              <span className="rounded-full bg-[var(--studio-amber-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--studio-amber-ink)]">
                 قيد المراجعة التربوية
               </span>
             )}
@@ -297,7 +297,7 @@ export default function LecteurAudioMourchid({
         <div
           dir="ltr"
           data-testid="audio-transport-bar"
-          className="mt-3 space-y-2 rounded-xl border border-line bg-cream/70 px-3 py-2.5"
+          className="mt-3 space-y-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-3 py-2.5"
         >
           <audio
             ref={audioRef}
@@ -329,13 +329,14 @@ export default function LecteurAudioMourchid({
             }}
           />
 
-          {/* الصف 1: شريط التقدّم والوقت بوضوح تام دون تداخل */}
-          <div className="flex items-center gap-2.5">
-            <span className="w-10 shrink-0 text-start text-[11px] font-bold tabular-nums text-mute">
+          {/* الصف 1: شريط التقدّم والوقت بترتيب LTR صريح: 0:00 يسارًا ← 1:33 يمينًا */}
+          <div dir="ltr" className="flex items-center gap-2.5">
+            <span className="w-10 shrink-0 text-start text-xs font-bold tabular-nums text-[var(--studio-ink-muted)]">
               {formatDureeAudio(positionAffichee)}
             </span>
             <input
               type="range"
+              dir="ltr"
               min={0}
               max={dureeTotale}
               step={1}
@@ -344,9 +345,9 @@ export default function LecteurAudioMourchid({
               onChange={(e) => deplacerCurseur(Number(e.target.value))}
               aria-label="تقدّم التسجيل الصوتي"
               aria-valuetext={`${formatDureeAudio(positionAffichee)} من ${formatDureeAudio(dureeTotale)}`}
-              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-forest disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[var(--studio-emerald)] disabled:cursor-not-allowed disabled:opacity-50"
             />
-            <span className="w-10 shrink-0 text-end text-[11px] font-bold tabular-nums text-mute">
+            <span className="w-10 shrink-0 text-end text-xs font-bold tabular-nums text-[var(--studio-ink-muted)]">
               {formatDureeAudio(dureeTotale)}
             </span>
           </div>
@@ -358,10 +359,10 @@ export default function LecteurAudioMourchid({
               onClick={reculer10Secondes}
               disabled={indisponible}
               aria-label="رجوع عشر ثوانٍ"
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-ink-soft hover:border-forest disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2.5 py-1 text-xs font-bold text-[var(--studio-ink-soft)] hover:border-[var(--studio-emerald)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <IcoRecul10 />
-              <span>−10s</span>
+              <span dir="ltr">−10s</span>
             </button>
 
             <button
@@ -369,7 +370,7 @@ export default function LecteurAudioMourchid({
               onClick={basculerLecture}
               disabled={indisponible}
               aria-label={enLectureAffichee ? 'إيقاف مؤقّت للملخّص الصوتي' : 'تشغيل المُلخّص الصوتي'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-paper shadow-sm transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-cream disabled:text-mute"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--studio-cta-bg)] text-white shadow-sm transition-colors hover:bg-[var(--studio-cta-hover)] disabled:cursor-not-allowed disabled:bg-[var(--studio-surface-muted)] disabled:text-[var(--studio-ink-muted)]"
             >
               {enLectureAffichee ? <IcoPause /> : <IcoLecture />}
             </button>
@@ -379,7 +380,7 @@ export default function LecteurAudioMourchid({
               onClick={changerVitesse}
               disabled={indisponible}
               aria-label={`سرعة التشغيل الحالية ${vitesse}`}
-              className="min-h-[34px] min-w-[44px] rounded-lg border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-forest hover:border-forest disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2.5 py-1 text-xs font-bold text-[var(--studio-emerald)] hover:border-[var(--studio-emerald)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {vitesse}×
             </button>
@@ -392,7 +393,7 @@ export default function LecteurAudioMourchid({
       )}
 
       {(erreurReseau || horsLigneSansCache) && (
-        <p role="status" className="mt-2 rounded-xl border border-gold/40 bg-gold-soft/50 px-3 py-2 text-xs leading-relaxed text-forest-deep">
+        <p role="status" className="mt-2 rounded-xl border border-[var(--studio-amber-border)] bg-[var(--studio-amber-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--studio-amber-ink)]">
           {MESSAGE_AUDIO_HORS_LIGNE}
         </p>
       )}
@@ -402,7 +403,7 @@ export default function LecteurAudioMourchid({
           type="button"
           onClick={() => setTexteOuvertManuel(!texteOuvert)}
           aria-expanded={texteOuvert}
-          className="text-xs font-bold text-forest hover:underline"
+          className="min-h-[44px] text-xs font-bold text-[var(--studio-emerald)] hover:underline"
         >
           {texteOuvert ? 'إخفاء النصّ الكامل للملخّص' : 'اقرأ النصّ الكامل للملخّص'}
         </button>
@@ -421,14 +422,14 @@ export default function LecteurAudioMourchid({
                 onFin: () => setEnLectureVoix(false),
               });
             }}
-            className="rounded-lg border border-forest/40 bg-sage-soft px-2.5 py-1 text-[11px] font-extrabold text-forest-deep hover:bg-sage"
+            className="min-h-[44px] rounded-xl border border-[var(--studio-emerald)]/40 bg-[var(--studio-emerald-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--studio-emerald)] hover:brightness-95"
           >
             {enLectureVoix ? 'إيقاف القراءة الصوتية' : 'استمع بالقراءة الفورية'}
           </button>
         )}
       </div>
       {texteOuvert && (
-        <p className="mt-2 rounded-xl border border-line bg-cream/50 p-3 text-sm leading-relaxed text-ink">
+        <p className="mt-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] p-3 text-sm leading-relaxed text-[var(--studio-ink)]">
           {piste.texteAr}
         </p>
       )}

@@ -1,0 +1,32 @@
+name = "boussole-chargily-pass-bac"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# "test" -> https://pay.chargily.net/test/api/v2
+# "live" -> https://pay.chargily.net/api/v2
+CHARGILY_MODE = "test"
+
+# Masque CIB partout tant que "false" (force payment_method: "edahabia")
+CIB_ENABLED = "false"
+
+# URL publique de la PWA pour le bouton retour Web (/?passCode=...)
+APP_WEB_URL = "https://bawssalate-el-3oloum.pages.dev"
+
+# Origines autorisées pour CORS (séparées par des virgules, ou "*" en dev/test)
+ALLOWED_ORIGINS = "*"
+
+[[kv_namespaces]]
+binding = "PASS_BAC_ORDERS"
+id = "994dc4600d2040578380395da56213df"
+preview_id = "b883b4af668b436ebf100565e573e517"
+
+# Secrets à définir via CLI (JAMAIS en dur ici) :
+#   bunx wrangler secret put CHARGILY_SECRET_KEY
+#   bunx wrangler secret put PASS_BAC_SECRET
+#   (optionnel, cron anti-pause Supabase) :
+#   bunx wrangler secret put SUPABASE_URL
+#   bunx wrangler secret put SUPABASE_ANON_KEY
+
+[triggers]
+crons = ["0 6 */3 * *"]

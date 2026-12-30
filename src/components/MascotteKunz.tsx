@@ -72,7 +72,7 @@ export default function MascotteKunz({
       )}
       <div className="relative min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-[10px] font-extrabold tracking-wide opacity-75">
+          <p className="truncate text-[10px] font-extrabold opacity-75">
             بوصلة العلوم
           </p>
           <div className="flex shrink-0 items-center gap-1.5">

@@ -57,7 +57,7 @@ export default function MiniLecteurAudio({ enModePleinEcran = false, docked = fa
           data-testid="mini-audio-toggle"
           onClick={basculerLecture}
           aria-label={actif ? 'إيقاف مؤقّت للصوت' : 'تشغيل الصوت'}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F4C3A] text-white transition-transform active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--studio-cta-bg)] text-white transition-transform active:scale-95"
         >
           {actif ? (
             <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -77,12 +77,12 @@ export default function MiniLecteurAudio({ enModePleinEcran = false, docked = fa
             <span />
             <span />
           </span>
-          <p className="truncate text-[11.5px] font-extrabold text-ink">
+          <p className="truncate text-xs font-extrabold text-[var(--studio-ink)]">
             {piste.titreAr}
           </p>
         </div>
 
-        <span className="tnum hidden shrink-0 text-[10.5px] font-bold text-mute sm:inline">
+        <span className="tnum hidden shrink-0 text-xs font-bold text-[var(--studio-ink-muted)] sm:inline">
           <BdiLtr>{`${formatDureeAudio(position)} / ${formatDureeAudio(dureeTotale)}`}</BdiLtr>
         </span>
 
@@ -92,7 +92,7 @@ export default function MiniLecteurAudio({ enModePleinEcran = false, docked = fa
           data-testid="mini-audio-speed"
           onClick={cyclerVitesse}
           aria-label={`سرعة الصوت ${vitesse}`}
-          className="flex h-7 min-w-[36px] shrink-0 items-center justify-center rounded-lg border border-line bg-bg px-1.5 text-[10.5px] font-extrabold text-forest hover:border-forest/50"
+          className="flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] px-1.5 text-xs font-extrabold text-[var(--studio-emerald)] hover:border-[var(--studio-emerald)]"
         >
           <BdiLtr>{`${vitesse}×`}</BdiLtr>
         </button>
@@ -103,7 +103,7 @@ export default function MiniLecteurAudio({ enModePleinEcran = false, docked = fa
           data-testid="mini-audio-close"
           onClick={fermer}
           aria-label="إغلاق المشغّل الصوتي"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-bg hover:text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--studio-ink-muted)] transition-colors hover:bg-[var(--studio-surface-muted)] hover:text-[var(--studio-ink)]"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

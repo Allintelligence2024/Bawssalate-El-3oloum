@@ -95,7 +95,7 @@ export default function BoussoleAideSheet({
         aria-modal="true"
         aria-label="كيفاش نجاوب؟"
         data-testid={`${testId}-sheet`}
-        className="fixed inset-0 z-[110] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+        className="fixed inset-0 z-[var(--z-challenge)] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget) setOuvert(false);
         }}

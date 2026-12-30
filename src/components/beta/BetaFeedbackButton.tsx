@@ -23,7 +23,7 @@ export default function BetaFeedbackButton() {
         type="button"
         data-testid="beta-feedback-btn"
         onClick={() => setOuvert(true)}
-        className="studio-btn-quiet fixed bottom-24 left-3 z-[110] min-h-[40px] rounded-full px-3 text-[11px] font-extrabold shadow-sm"
+        className="studio-btn-quiet fixed bottom-24 left-3 z-[var(--z-challenge)] min-h-[40px] rounded-full px-3 text-[11px] font-extrabold shadow-sm"
       >
         بلّغ عن مشكل
       </button>

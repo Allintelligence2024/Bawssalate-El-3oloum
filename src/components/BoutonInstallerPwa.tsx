@@ -115,10 +115,11 @@ export function IndicateurHorsLigne() {
     <div
       role="status"
       dir="rtl"
-      className="fixed inset-x-0 top-16 z-30 border-b border-gold-soft bg-paper/95 px-4 py-2 text-center shadow-sm backdrop-blur"
+      data-testid="offline-banner"
+      className="border-b border-[var(--studio-brass-border)] bg-[var(--studio-surface)]/95 px-4 py-2 text-center shadow-xs backdrop-blur"
     >
-      <p className="mx-auto flex max-w-3xl items-center justify-center gap-2 text-xs font-bold text-forest-deep">
-        <span className="block h-4 w-4 shrink-0 text-honey-ink" aria-hidden="true">
+      <p className="mx-auto flex max-w-3xl items-center justify-center gap-2 text-xs font-bold text-[var(--studio-ink)]">
+        <span className="block h-4 w-4 shrink-0 text-[var(--studio-brass)]" aria-hidden="true">
           <IcoWifiOff />
         </span>
         <span>أنت دون إنترنت — التطبيق والدروس المحفوظة يعملون عادي، وكل تقدّمك يُحفظ على جهازك.</span>

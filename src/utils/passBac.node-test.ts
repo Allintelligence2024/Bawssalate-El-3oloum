@@ -27,9 +27,9 @@ import {
 } from './passBac';
 import { genererCodePassBac, getExpiryTimestampMs, verifierCodePassBac } from './passBacCrypto';
 
-test('Programme : Unités 1 et 2 complètes + 1er cours de u3..u11 gratuits', () => {
+test('Programme : Unités 1, 2 et 3 complètes gratuites ; u4..u11 verrouillées', () => {
   for (const u of UNITES) {
-    if (u.id === 'u1' || u.id === 'u2') {
+    if (u.id === 'u1' || u.id === 'u2' || u.id === 'u3') {
       for (const lid of u.lessonIds) {
         assert.equal(estLeconGratuite(lid), true, `${u.id}:${lid} doit être gratuit`);
         assert.equal(peutOuvrirItemProgramme({ type: 'lecon', id: lid }, false), true);
@@ -37,14 +37,13 @@ test('Programme : Unités 1 et 2 complètes + 1er cours de u3..u11 gratuits', ()
       assert.equal(estJalonGratuit(u.id), true, `jalon ${u.id} doit être gratuit`);
       assert.equal(peutOuvrirItemProgramme({ type: 'jalon', uniteId: u.id }, false), true);
     } else {
-      const [premier, ...reste] = u.lessonIds;
-      assert.equal(estLeconGratuite(premier), true, `1er cours de ${u.id} (${premier}) doit être gratuit`);
-      for (const lid of reste) {
+      for (const lid of u.lessonIds) {
         assert.equal(estLeconGratuite(lid), false, `${u.id}:${lid} doit exiger Pass Bac`);
         assert.equal(peutOuvrirItemProgramme({ type: 'lecon', id: lid }, false), false);
         assert.equal(peutOuvrirItemProgramme({ type: 'lecon', id: lid }, true), true);
       }
       assert.equal(estJalonGratuit(u.id), false, `jalon ${u.id} doit exiger Pass Bac`);
+      assert.equal(peutOuvrirItemProgramme({ type: 'jalon', uniteId: u.id }, false), false);
       assert.equal(peutOuvrirItemProgramme({ type: 'jalon', uniteId: u.id }, true), true);
     }
   }
@@ -66,10 +65,11 @@ test('Méthodologie : diagnostic, dictionnaire/carnet et surligneur gratuits ; r
   assert.equal(peutUtiliserXRay(25, true), true);
 });
 
-test('Sujets Bac : 2 sujets (2026-1, 2026-2) gratuits ; autres sujets, simulation 4h30 et Ultimes Pass Bac', () => {
+test('Sujets Bac : 1 sujet officiel (2026-1) gratuit ; autres sujets, simulation 4h30 et Ultimes Pass Bac', () => {
   assert.equal(estSujetBacGratuit('2026-1'), true);
-  assert.equal(estSujetBacGratuit('2026-2'), true);
+  assert.equal(estSujetBacGratuit('2026-2'), false);
   assert.equal(peutOuvrirSujetBac('2026-1', false), true);
+  assert.equal(peutOuvrirSujetBac('2026-2', false), false);
   assert.equal(peutOuvrirSujetBac('2025-1', false), false);
   assert.equal(peutOuvrirSujetBac('2025-1', true), true);
   assert.equal(peutLancerSimulation4h30(false), false);

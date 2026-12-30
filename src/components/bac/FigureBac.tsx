@@ -69,7 +69,7 @@ export default function FigureBac({ figure, className = '', onDemanderPack }: Pr
   if (!src) return <div className="h-24 w-full animate-pulse rounded-xl bg-[var(--studio-surface-muted)]" aria-hidden="true" />;
 
   const modale = zoomOpen ? (
-    <div className="fixed inset-0 z-[120] flex flex-col bg-black/75 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label={figure.labelAr} dir="rtl" data-testid="figurebac-zoom-modal" onClick={(e) => { if (e.target === e.currentTarget) fermer(); }}>
+    <div className="fixed inset-0 z-[var(--z-toast)] flex flex-col bg-black/75 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label={figure.labelAr} dir="rtl" data-testid="figurebac-zoom-modal" onClick={(e) => { if (e.target === e.currentTarget) fermer(); }}>
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--studio-border)] bg-[var(--studio-surface)] px-3 py-2 dark:border-[#1F4A3D] dark:bg-[#0D211B]">
         <p className="truncate text-xs font-bold text-[var(--studio-ink)]"><ScientificText text={figure.labelAr} /></p>
         <div className="flex items-center gap-1.5">

@@ -180,12 +180,12 @@ export default function LecteurLecon({
 
   return (
     <div ref={conteneurRef} dir="rtl" className="flex min-h-dvh flex-col bg-cream">
-      <header className="sticky top-0 z-20 border-b border-line bg-paper px-4 pb-3 pt-4 dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+      <header className="sticky top-0 z-20 border-b border-line bg-paper px-4 pb-3 pt-4 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <button
             type="button"
             onClick={onFermer}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-mute transition-colors hover:bg-sage-soft dark:bg-[#122A23] dark:text-[#D1E3DB]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-mute transition-colors hover:bg-sage-soft dark:bg-[var(--studio-surface-muted)] dark:text-[#D1E3DB]"
             aria-label="رجوع"
           >
             <span className="block h-5 w-5">
@@ -207,7 +207,7 @@ export default function LecteurLecon({
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg transition-colors ${
                 favori
                   ? 'bg-gold-soft text-forest-deep'
-                  : 'bg-cream text-mute hover:bg-sage-soft dark:bg-[#122A23]'
+                  : 'bg-cream text-mute hover:bg-sage-soft dark:bg-[var(--studio-surface-muted)]'
               }`}
             >
               {favori ? '★' : '☆'}
@@ -219,7 +219,7 @@ export default function LecteurLecon({
           <nav
             role="tablist"
             aria-label="أقسام الدرس"
-            className={`mx-auto mt-3 grid max-w-3xl gap-1 rounded-2xl border border-line bg-cream p-1 dark:border-[#1F4A3D] dark:bg-[#081612] ${
+            className={`mx-auto mt-3 grid max-w-3xl gap-1 rounded-2xl border border-line bg-cream p-1 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-canvas)] ${
               ongletsDisponibles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
             }`}
           >
@@ -239,7 +239,7 @@ export default function LecteurLecon({
                   }}
                   className={`min-h-[38px] rounded-xl px-2 text-xs font-extrabold transition-colors ${
                     actif
-                      ? 'bg-paper text-forest shadow-xs dark:bg-[#122A23] dark:text-emerald-300'
+                      ? 'bg-paper text-forest shadow-xs dark:bg-[var(--studio-surface-muted)] dark:text-emerald-300'
                       : 'text-mute hover:text-ink'
                   }`}
                 >
@@ -284,12 +284,12 @@ export default function LecteurLecon({
                 {(showAll || activeCoursId === 'mission') && lecon?.missionAr && (
                   <div
                     data-testid="lecon-block-mission"
-                    className="card space-y-2 p-4 dark:border-[#1F4A3D] dark:bg-[#0D211B]"
+                    className="card space-y-2 p-4 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]"
                   >
                     <p className="eyebrow">الإشكالية العلمية</p>
                     <p className="text-sm font-bold leading-relaxed text-ink">{lecon.missionAr}</p>
                     {lecon.mechanismAr.length > 0 && (
-                      <p className="rounded-xl border border-line/70 bg-bg/70 px-3 py-2 text-xs leading-relaxed text-ink-soft dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB]">
+                      <p className="rounded-xl border border-line/70 bg-bg/70 px-3 py-2 text-xs leading-relaxed text-ink-soft dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)] dark:text-[#D1E3DB]">
                         ستكتشف في هذا الدرس {nb(lecon.mechanismAr.length)} خطوات سببية مترابطة داخل المحاكي التفاعلي في الخطوة التالية.
                       </p>
                     )}
@@ -302,7 +302,7 @@ export default function LecteurLecon({
                   hidden={!showAll && activeCoursId !== 'simulateur'}
                   className={
                     showAll || activeCoursId === 'simulateur'
-                      ? 'overflow-hidden rounded-2xl border border-line bg-paper shadow-sm dark:border-[#1F4A3D] dark:bg-[#0D211B]'
+                      ? 'overflow-hidden rounded-2xl border border-line bg-paper shadow-sm dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]'
                       : 'hidden'
                   }
                 >
@@ -330,7 +330,7 @@ export default function LecteurLecon({
                   (lecon?.commonErrorAr || (lecon?.vocabulary && lecon.vocabulary.length > 0)) && (
                     <div
                       data-testid="lecon-block-piege"
-                      className="card space-y-3 p-4 dark:border-[#1F4A3D] dark:bg-[#0D211B]"
+                      className="card space-y-3 p-4 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]"
                     >
                       {lecon?.commonErrorAr && (
                         <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 dark:border-amber-400/35 dark:bg-amber-400/10">
@@ -352,7 +352,7 @@ export default function LecteurLecon({
                             {lecon.vocabulary.map((v) => (
                               <span
                                 key={v}
-                                className="chip text-xs font-bold dark:border-[#1F4A3D] dark:bg-[#122A23]"
+                                className="chip text-xs font-bold dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]"
                               >
                                 {v}
                               </span>
@@ -376,7 +376,7 @@ export default function LecteurLecon({
                   setShowAll(false);
                   remonterEnHaut();
                 }}
-                className="flex w-full items-center justify-center rounded-xl border border-line bg-paper px-4 py-3 text-xs font-extrabold text-forest transition-colors hover:border-forest hover:bg-sage-soft dark:border-[#1F4A3D] dark:bg-[#0D211B] dark:text-emerald-300"
+                className="flex w-full items-center justify-center rounded-xl border border-line bg-paper px-4 py-3 text-xs font-extrabold text-forest transition-colors hover:border-forest hover:bg-sage-soft dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)] dark:text-emerald-300"
               >
                 الانتقال إلى الخلاصة والصوت ←
               </button>
@@ -386,7 +386,7 @@ export default function LecteurLecon({
           {onglet === 'resume' && (
             <div role="tabpanel" data-testid="lesson-panel-resume" className="space-y-4">
               {/* مشغّل الصوت الواحد دائمًا ظاهر في أعلى تبويب الخلاصة والصوت */}
-              <div className="card p-4 dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+              <div className="card p-4 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]">
                 <p className="eyebrow">الملخّص الذهبي والصوت</p>
                 <h2 className="font-naskh mt-1 text-lg font-bold text-ink">
                   {titreLecon(lessonId)}
@@ -411,7 +411,7 @@ export default function LecteurLecon({
                 {(showAll || activeResumeId === 'synthese') && lecon && lecon.mechanismAr.length > 0 && (
                   <div
                     data-testid="lecon-block-synthese"
-                    className="card space-y-3 p-4 dark:border-[#1F4A3D] dark:bg-[#0D211B]"
+                    className="card space-y-3 p-4 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]"
                   >
                     <p className="text-[11px] font-bold text-forest dark:text-emerald-300">
                       الخطوات السببية
@@ -420,7 +420,7 @@ export default function LecteurLecon({
                       {lecon.mechanismAr.map((etape, i) => (
                         <div
                           key={i}
-                          className="flex items-start gap-3 rounded-xl border border-line bg-cream/50 px-3 py-2.5 dark:border-[#1F4A3D] dark:bg-[#122A23]"
+                          className="flex items-start gap-3 rounded-xl border border-line bg-cream/50 px-3 py-2.5 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]"
                         >
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-forest text-[10px] font-bold text-paper dark:bg-emerald-600">
                             {i + 1}
@@ -431,7 +431,7 @@ export default function LecteurLecon({
                     </div>
 
                     {lecon.evidenceAr && (
-                      <div className="rounded-xl border border-line/70 bg-bg/60 p-3 dark:border-[#1F4A3D] dark:bg-[#122A23]">
+                      <div className="rounded-xl border border-line/70 bg-bg/60 p-3 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]">
                         <p className="text-[11px] font-bold text-forest dark:text-emerald-300">
                           الدليل الوثائقي
                         </p>
@@ -441,7 +441,7 @@ export default function LecteurLecon({
                       </div>
                     )}
 
-                    <div className="border-t border-line pt-3 dark:border-[#1F4A3D]">
+                    <div className="border-t border-line pt-3 dark:border-[var(--studio-border-strong)]">
                       <BoutonMoustakchif
                         question={`اشرح لي درس ${titreLecon(lessonId)}`}
                         origine={lessonId}
@@ -458,7 +458,7 @@ export default function LecteurLecon({
                   (lecon.vocabulary.length > 0 || lecon.commonErrorAr) && (
                     <div
                       data-testid="lecon-block-regles"
-                      className="card space-y-4 p-4 dark:border-[#1F4A3D] dark:bg-[#0D211B]"
+                      className="card space-y-4 p-4 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]"
                     >
                       {lecon.vocabulary.length > 0 && (
                         <div>
@@ -473,7 +473,7 @@ export default function LecteurLecon({
                                   key={v}
                                   type="button"
                                   onClick={() => setMotOuvert(motOuvert === v ? null : v)}
-                                  className={`chip text-xs font-bold dark:border-[#1F4A3D] dark:bg-[#122A23] ${
+                                  className={`chip text-xs font-bold dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)] ${
                                     t ? 'cursor-pointer hover:border-forest' : 'cursor-default'
                                   } ${motOuvert === v ? 'border-forest bg-sage-soft/60 dark:bg-[#18382F]' : ''}`}
                                   aria-expanded={motOuvert === v}
@@ -484,7 +484,7 @@ export default function LecteurLecon({
                             })}
                           </div>
                           {motOuvert && termeGlossaire(motOuvert) && (
-                            <p className="mt-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink dark:border-[#1F4A3D] dark:bg-[#122A23]">
+                            <p className="mt-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]">
                               <span className="font-bold">{motOuvert}</span>
                               <span className="text-mute"> ← بالفرنسية: </span>
                               <span dir="ltr" className="font-bold text-forest-deep dark:text-emerald-300">

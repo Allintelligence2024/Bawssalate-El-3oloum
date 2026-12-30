@@ -100,12 +100,12 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         aria-label="نقاط الخبرة وأيام النشاط"
         className={`flex h-9 items-center gap-1.5 rounded-xl border px-2 py-1 text-start shadow-sm transition active:scale-[0.97] sm:h-10 sm:gap-2 sm:px-2.5 ${
           gain
-            ? 'border-gold bg-gold-soft/80'
-            : 'border-line bg-surface hover:border-gold/45'
+            ? 'border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)]'
+            : 'border-[var(--studio-border)] bg-[var(--studio-surface)] hover:border-[var(--studio-emerald)]/35'
         }`}
       >
         <span
-          className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] border border-honey-line bg-gold-soft text-honey-ink sm:h-7 sm:w-7 sm:rounded-[9px]"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-[8px] border border-[var(--studio-success-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)] sm:h-7 sm:w-7 sm:rounded-[9px]"
           aria-hidden="true"
         >
           <IcoEclair className="h-3.5 w-3.5" />
@@ -113,7 +113,7 @@ export default function BaguetteXp({ etat, onDeconnexion, onCreerCompte, resetKe
         <span className="flex flex-col justify-center leading-none">
           <span
             data-testid="header-xp-value"
-            className="tnum block whitespace-nowrap text-[11.5px] font-black leading-none text-forest-deep sm:text-[12px]"
+            className="tnum block whitespace-nowrap text-xs font-black leading-none text-[var(--studio-ink)]"
           >
             <BdiLtr>{gain ?? xpTexte(xp)}</BdiLtr>
           </span>

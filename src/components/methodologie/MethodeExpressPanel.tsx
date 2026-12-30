@@ -135,7 +135,7 @@ function ChargementModule() {
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-[110] grid place-items-center bg-[var(--studio-canvas)] text-sm font-bold text-[var(--studio-ink-muted)]"
+      className="fixed inset-0 z-[var(--z-challenge)] grid place-items-center bg-[var(--studio-canvas)] text-sm font-bold text-[var(--studio-ink-muted)]"
     >
       جاري فتح المحطّة...
     </div>

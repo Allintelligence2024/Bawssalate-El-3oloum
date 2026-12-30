@@ -77,7 +77,7 @@ export default function FocusShell({
       dir="rtl"
       data-testid={testId}
       data-focus-shell="true"
-      className="studio-page fixed inset-0 z-[90] flex h-dvh w-screen flex-col bg-[var(--studio-canvas)] text-[var(--studio-ink)]"
+      className="studio-page fixed inset-0 z-[var(--z-overlay)] flex h-dvh w-screen flex-col bg-[var(--studio-canvas)] text-[var(--studio-ink)]"
     >
       {/* 1. شريط علوي مدمج بارتفاع 48px فقط — صفر SVG */}
       <header

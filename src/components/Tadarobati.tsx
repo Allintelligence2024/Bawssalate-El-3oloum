@@ -17,9 +17,16 @@ import {
 import { nb } from '../utils/dates';
 import type { TypeDefi } from '../utils/defis';
 import {
+  UNITES_MATH_SET,
+  chargerFiliere,
+  getMetaExamenFiliere,
+  type FiliereBac,
+} from '../utils/filiere';
+import {
   abonnerPassBac,
-  estPassBacActif,
-  peutOuvrirSujetBac,
+  chargerPassBac,
+  estExerciceBacDebloque,
+  type PassBacEtat,
 } from '../utils/passBac';
 import { sonClic } from '../utils/son';
 import type { Qualite } from '../utils/srs';
@@ -62,6 +69,8 @@ interface Props {
   onTravailEffectue?: () => void;
   onOuvrirLecon?: (lessonId: string) => void;
   passActif?: boolean;
+  passEtat?: PassBacEtat;
+  filiere?: FiliereBac;
   stationMethodoInitiale?: ModuleAcademieActif;
   mouleSqueletteInitial?: MouleSqueletteId;
   onStationMethodoConsommee?: () => void;
@@ -82,14 +91,21 @@ export default function Tadarobati({
   onTravailEffectue,
   onOuvrirLecon,
   passActif: passProp,
+  passEtat: passEtatProp,
+  filiere: filiereProp,
   stationMethodoInitiale = null,
   mouleSqueletteInitial,
   onStationMethodoConsommee,
   onStationActiveChange,
 }: Props) {
+  const filiereActive: FiliereBac = filiereProp ?? chargerFiliere();
+  const estMath = filiereActive === 'math';
+  const metaExamen = getMetaExamenFiliere(filiereActive);
   const [ongletActif, setOngletActif] = useState<OngletStudioBac>('methodologie');
   const [carnetPocheOuvert, setCarnetPocheOuvert] = useState(false);
-  const [passActif, setPassActif] = useState<boolean>(() => passProp ?? estPassBacActif());
+  const [passEtatLocal, setPassEtatLocal] = useState<PassBacEtat>(() => passEtatProp ?? chargerPassBac());
+  const passEtatEffectif = passEtatProp ?? passEtatLocal;
+  const passActif = passProp ?? passEtatEffectif.actif;
   const [episodesVersion, setEpisodesVersion] = useState(0);
 
   useEffect(() => {
@@ -99,10 +115,10 @@ export default function Tadarobati({
   }, [stationMethodoInitiale]);
 
   useEffect(() => {
-    if (passProp !== undefined) setPassActif(passProp);
-  }, [passProp]);
+    if (passEtatProp) setPassEtatLocal(passEtatProp);
+  }, [passEtatProp]);
 
-  useEffect(() => abonnerPassBac((e) => setPassActif(e.actif)), []);
+  useEffect(() => abonnerPassBac((e) => setPassEtatLocal(e)), []);
 
   useEffect(() => {
     const majEp = () => setEpisodesVersion((v) => v + 1);
@@ -147,7 +163,13 @@ export default function Tadarobati({
   const dernierReadiness = etat.examensReadiness?.[etat.examensReadiness.length - 1];
   const uniteActive = etat.onboarding?.uniteDepart;
 
-  const sujetsAccesRapide = SUJETS_PUBLIES.slice(0, 4);
+  const sujetsCompatibles = useMemo(() => {
+    if (!estMath) return SUJETS_PUBLIES;
+    return SUJETS_PUBLIES.filter((s) =>
+      s.exercices.some((e) => e.unites.length > 0 && e.unites.every((uid) => UNITES_MATH_SET.has(uid))),
+    );
+  }, [estMath]);
+  const sujetsAccesRapide = sujetsCompatibles.slice(0, 4);
   const scoresEpisodes = useMemo(() => {
     void episodesVersion;
     return chargerScoresEpisodesBac();
@@ -162,7 +184,7 @@ export default function Tadarobati({
     <div
       dir="rtl"
       data-testid="bac-studio-page"
-      className="studio-page mx-auto max-w-3xl space-y-5 px-4 pt-5 sm:px-5 sm:pt-6"
+      className="studio-page studio-card-lg mx-auto max-w-3xl space-y-5 px-4 pt-5 sm:px-5 sm:pt-6"
     >
       {/* ترويسة ثابتة «الباك والمنهجية» + تبويبين نظيفين */}
       <header className="studio-enter space-y-3" style={{ '--studio-stagger': 0 } as React.CSSProperties}>
@@ -248,19 +270,28 @@ export default function Tadarobati({
             <div className="relative z-10 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[10.5px]">
-                    5 ن · 7 ن · 8 ن
+                  <span
+                    data-testid="bac-exam-format-pill"
+                    className="studio-brass-tag tnum px-2 py-0.5 text-xs"
+                  >
+                    {estMath
+                      ? `${metaExamen.dureeAr} · ${metaExamen.structureAr} · معامل ${nb(metaExamen.coeff)}`
+                      : '5 ن · 7 ن · 8 ن'}
                   </span>
-                  <span className="tnum text-[11px] font-bold text-emerald-300/90">
-                    {nb(Math.max(0, NOMBRE_SUJETS_PUBLIES - 2))} مواضيع رسمية (<BdiLtr>2024–2026</BdiLtr>) + موضوعان تدريبيان <span className="whitespace-nowrap">(<BdiLtr>2023</BdiLtr>)</span>
+                  <span className="tnum text-xs font-bold text-emerald-300/90">
+                    {estMath
+                      ? 'تمارين باك رسمية موافقة لبرنامج شعبة الرياضيات (البروتينات والمناعة)'
+                      : `${nb(Math.max(0, NOMBRE_SUJETS_PUBLIES - 2))} مواضيع رسمية (2024–2026) + موضوعان تدريبيان (2023)`}
                   </span>
                 </div>
 
                 <h2 className="font-naskh mt-2 text-lg font-black leading-snug text-[#F3F6F4] sm:text-2xl">
-                  مواضيع الباك الرسمية (<BdiLtr>2023–2026</BdiLtr>)
+                  {estMath ? 'تمارين الباك لشعبة الرياضيات' : <>مواضيع الباك الرسمية (<BdiLtr>2023–2026</BdiLtr>)</>}
                 </h2>
                 <p className="mt-1 text-xs font-medium leading-relaxed text-[#9BB3A8]">
-                  اختر موضوعًا ثمّ حلّه تمرينًا بتمرين (ت1، ت2، ت3) على راحتك بلا مؤقّت، مع تصحيح مفصّل لكلّ خطوة.
+                  {estMath
+                    ? 'تمارين البروتينات والمناعة فقط (مع استبعاد الإنزيمات والعصبي والطاقة والجيولوجيا) بشبكة تنقيط 0.25.'
+                    : 'اختر موضوعًا ثمّ حلّه تمرينًا بتمرين (ت1، ت2، ت3) على راحتك بلا مؤقّت، مع تصحيح مفصّل لكلّ خطوة.'}
                 </p>
               </div>
 
@@ -277,29 +308,41 @@ export default function Tadarobati({
               aria-label="وصول سريع لأحدث الدورات"
             >
               {sujetsAccesRapide.map((s) => {
-                const verrouille = !peutOuvrirSujetBac(s.id, passActif);
+                const exosCibles = estMath
+                  ? s.exercices.filter((e) => e.unites.length > 0 && e.unites.every((uid) => UNITES_MATH_SET.has(uid)))
+                  : s.exercices;
+                const verrouille = !exosCibles.some((e) =>
+                  estExerciceBacDebloque(s.id, e.unites, passEtatEffectif),
+                );
                 const bilan = calculerBilanEpisodesSujet(s, scoresEpisodes);
                 return (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => ouvrirSujetRapide(s.id, s.annee)}
-                    className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-bold text-[#E6F1EC] transition hover:bg-white/[0.12] active:scale-[0.97]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-emerald-200/15 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-[#E6F1EC] transition hover:bg-white/[0.12] active:scale-[0.97]"
                   >
                     <span className="tnum whitespace-nowrap">
                       باك {nb(s.annee)} · م{nb(s.numero)}
                     </span>
                     {bilan.episodesFaits > 0 && (
-                      <span className="tnum rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-black text-emerald-200">
+                      <span className="tnum rounded bg-emerald-400/20 px-1.5 py-0.5 text-xs font-black text-emerald-200">
                         <BdiLtr>{`${bilan.totalNote}/20`}</BdiLtr>
                       </span>
                     )}
-                    {verrouille && (
+                    {verrouille ? (
                       <span
                         className="studio-lock-glyph scale-75 text-[#E8CB73]"
                         aria-label="Pass Bac"
                       />
-                    )}
+                    ) : !passActif ? (
+                      <span
+                        data-testid={`badge-sujet-gratuit-${s.id}`}
+                        className="shrink-0 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-emerald-200"
+                      >
+                        مجاني
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -343,7 +386,7 @@ export default function Tadarobati({
                   <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)] sm:text-base">
                     تحدّي وثيقة باك (5 د)
                   </h3>
-                  <span className="studio-brass-tag tnum px-2 py-0.5 text-[10px]">
+                  <span className="studio-brass-tag tnum px-2 py-0.5 text-xs">
                     وثيقة رسمية · 0.25 ن
                   </span>
                 </div>
@@ -360,7 +403,7 @@ export default function Tadarobati({
 
           <p
             data-testid="tadarobati-boite-outils-titre"
-            className="px-1 pt-1 text-[11px] font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]"
+            className="px-1 pt-1 text-xs font-extrabold tracking-[0.14em] text-[var(--studio-ink-muted)]"
           >
             صندوق الأدوات · تدريبات إضافية
           </p>
@@ -386,8 +429,8 @@ export default function Tadarobati({
                 <h3 className="font-naskh text-sm font-black text-[var(--studio-ink)]">
                   قاعة الامتحان
                 </h3>
-                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">
-                  المكان الوحيد لمحاكاة امتحان باك كامل تحت مؤقّت حقيقي (4 ساعات ونصف).
+                <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
+                  {`المكان الوحيد لمحاكاة امتحان باك كامل تحت مؤقّت حقيقي (${estMath ? 'ساعتان ونصف' : '4 ساعات ونصف'}).`}
                 </p>
               </div>
               <span className="studio-chevron-inline shrink-0 text-[var(--studio-ink-muted)]" aria-hidden="true" />
@@ -416,12 +459,12 @@ export default function Tadarobati({
                     اختبار الجاهزية (<BdiLtr>/20</BdiLtr>)
                   </h3>
                   {dernierReadiness && (
-                    <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-[10px]">
+                    <span className="studio-brass-tag tnum shrink-0 px-2 py-0.5 text-xs">
                       <BdiLtr>{`${dernierReadiness.noteSur20.toFixed(1)}/20`}</BdiLtr>
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-[11.5px] font-medium text-[var(--studio-ink-muted)]">
+                <p className="mt-0.5 text-xs font-medium text-[var(--studio-ink-muted)]">
                   اختبار تشخيصي سريع يحدّد لك الوحدات التي تحتاج مراجعة أولًا.
                 </p>
               </div>

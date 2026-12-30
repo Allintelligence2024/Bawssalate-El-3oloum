@@ -37,7 +37,7 @@ function libelleFleche(f: EtatFlechePlan): string {
 const TON_STYLE: Record<'emerald' | 'rose' | 'amber' | 'sky', string> = {
   emerald: 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)]',
   rose: 'border-[var(--studio-danger-border)] bg-[var(--studio-danger-bg)] text-[var(--studio-danger-ink)]',
-  amber: 'border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]',
+  amber: 'border-[var(--studio-amber-border)] bg-[var(--studio-amber-bg)] text-[var(--studio-amber-ink)]',
   sky: 'border-sky-500/45 bg-sky-500/10 text-[var(--studio-ink)]',
 };
 
@@ -204,7 +204,7 @@ export default function PlanSchemaBuilder({ config, onErreur, onTermine }: Props
                               : flechesValidees
                                 ? 'border-[var(--studio-success-border)] bg-[var(--studio-success-bg)] text-[var(--studio-success-ink)]'
                                 : valFleche !== '؟'
-                                  ? 'border-[var(--studio-brass)] bg-[var(--studio-brass-soft)] text-[var(--studio-ink)]'
+                                  ? 'border-[var(--studio-amber)] bg-[var(--studio-amber-bg)] text-[var(--studio-amber-ink)]'
                                   : 'border-dashed border-[var(--studio-border-strong)] bg-[var(--studio-surface)] text-[var(--studio-ink-muted)]'
                           }`}
                         >

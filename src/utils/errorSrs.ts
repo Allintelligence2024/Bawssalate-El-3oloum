@@ -29,6 +29,7 @@ export interface LastResumeState {
 
 export const ERROR_SRS_KEY = 'boussole_error_srs_v1';
 export const LAST_RESUME_KEY = 'boussole_last_resume_v1';
+export const EVENT_SRS_UPDATED = 'boussole-srs-updated';
 export const ERROR_SRS_MAX = 150;
 export const LAST_RESUME_TTL_MS = 48 * 60 * 60 * 1000;
 
@@ -123,6 +124,9 @@ export function saveErrorSrs(items: ErrorSrsItem[]): void {
   try {
     if (typeof localStorage === 'undefined') return;
     localStorage.setItem(ERROR_SRS_KEY, JSON.stringify(items.slice(-ERROR_SRS_MAX)));
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new Event(EVENT_SRS_UPDATED));
+    }
   } catch {
     // no-op
   }

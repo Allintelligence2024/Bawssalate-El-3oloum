@@ -24,6 +24,13 @@ import ReglageRappel from './ReglageRappel';
 import CarteHorsLigne from './CarteHorsLigne';
 import { uniteDeLaClasse } from '../utils/moteur';
 import { UNITES, UNITE_PAR_ID } from '../data/programme';
+import {
+  LIBELLE_FILIERE,
+  chargerFiliere,
+  getNumeroAfficheUnite,
+  getUnitesPourFiliere,
+  type FiliereBac,
+} from '../utils/filiere';
 import { syncActive } from '../utils/sync';
 import { BdiLtr } from './BdiLtr';
 import { dateBacEffective } from '../config/annee';
@@ -88,6 +95,8 @@ interface Props {
   etatEleve?: EtatEleve;
   prioriteDirecte?: RecommandationBoussole;
   onLancerCibleBoussole?: (cible: CibleBoussole) => void;
+  filiere?: FiliereBac;
+  onChangerFiliere?: (f: FiliereBac) => void;
 }
 
 async function exporterJson(paquet: unknown, nomFichier: string, titre: string): Promise<string> {
@@ -188,9 +197,13 @@ export default function Ana({
   etatEleve,
   prioriteDirecte,
   onLancerCibleBoussole,
+  filiere: filiereProp,
+  onChangerFiliere,
 }: Props) {
   void passBac;
   void onOuvrirPassBac;
+  const filiereActive: FiliereBac = filiereProp ?? chargerFiliere();
+  const unitesFiliere = getUnitesPourFiliere(filiereActive);
   const [voletLocal, setVoletLocal] = useState<'analyse' | 'reglages'>(voletInitial ?? 'analyse');
   const volet = voletInitial ?? voletLocal;
   const setVolet = (v: 'analyse' | 'reglages') => {
@@ -317,8 +330,8 @@ export default function Ana({
 
       {/* ═══ القسم 1: مستواي (شريحة الوحدة المدمجة + لوحة التقدّم + Pass Bac) ═══ */}
       <div hidden={volet !== 'analyse'} className="space-y-4">
-        {/* شريحة مدمجة قابلة للنقر في أعلى مستواي تفتح نافذة اختيار الوحدة بالدارجة */}
-        <div className="flex items-center justify-between gap-2">
+        {/* شريحة مدمجة قابلة للنقر في أعلى مستواي تفتح نافذة اختيار الوحدة بالدارجة + شارة الشعبة */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             data-testid="mostaway-unit-pill"
@@ -329,10 +342,20 @@ export default function Ana({
             className="inline-flex min-h-[38px] max-w-full items-center gap-2 rounded-2xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--studio-ink)] transition hover:border-[var(--studio-emerald)] hover:text-[var(--studio-emerald)] active:scale-[0.98] disabled:opacity-70"
           >
             <span className="truncate">
-              في الليسي: الوحدة <BdiLtr>{nb(uniteActuelleObj.numero)}</BdiLtr> · {uniteActuelleObj.titre}
+              في الليسي: الوحدة <BdiLtr>{nb(getNumeroAfficheUnite(uniteActuelleObj.id, filiereActive))}</BdiLtr> · {uniteActuelleObj.titre}
             </span>
             <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--studio-emerald)]" aria-hidden="true" />
           </button>
+          {onChangerFiliere && (
+            <button
+              type="button"
+              data-testid="mostaway-filiere-badge"
+              onClick={() => onChangerFiliere(filiereActive === 'math' ? 'sciences' : 'math')}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface-muted)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--studio-emerald)] transition hover:border-[var(--studio-emerald)]"
+            >
+              <span>{LIBELLE_FILIERE[filiereActive]}</span>
+            </button>
+          )}
         </div>
 
         {selecteurUniteOuvert && (
@@ -371,8 +394,9 @@ export default function Ana({
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2">
-                {UNITES.map((u) => {
+                {unitesFiliere.map((u) => {
                   const actif = u.id === uniteActuelleObj.id;
+                  const numAff = getNumeroAfficheUnite(u.id, filiereActive);
                   return (
                     <button
                       key={u.id}
@@ -388,8 +412,8 @@ export default function Ana({
                           : 'border-[var(--studio-border)] bg-[var(--studio-surface-muted)]/60 text-[var(--studio-ink-muted)] hover:border-[var(--studio-border-strong)] hover:text-[var(--studio-ink)]'
                       }`}
                     >
-                      <span className="tnum text-[10.5px] font-black text-[var(--studio-emerald)]">
-                        الوحدة <BdiLtr>{nb(u.numero)}</BdiLtr>
+                      <span className="tnum text-xs font-black text-[var(--studio-emerald)]">
+                        الوحدة <BdiLtr>{nb(numAff)}</BdiLtr>
                       </span>
                       <span className="mt-0.5 line-clamp-1 text-xs font-extrabold text-[var(--studio-ink)]">
                         {u.titre}
@@ -468,7 +492,7 @@ export default function Ana({
           {(() => {
             const cible = dateBacEffective(etat.dateBac, aujourdhui());
             return (
-              <p className="mt-2 text-[11px] text-[var(--studio-ink-muted)] tnum">
+              <p className="mt-2 text-xs text-[var(--studio-ink-muted)] tnum">
                 {formatJourAr(cible)} · يتبقّى{' '}
                 {nb(Math.max(0, differenceJours(aujourdhui(), cible)))} يومًا على الباك.
               </p>
@@ -558,7 +582,7 @@ export default function Ana({
                 <p className="mt-1 text-xs text-[var(--studio-ink-muted)]">
                   {wilaya ? `${wilaya.nom} — ${etat.compte.daira}` : 'ولايتك غير محدّدة'}
                 </p>
-                <p className="mt-1 text-[11px] text-[var(--studio-ink-muted)]">
+                <p className="mt-1 text-xs text-[var(--studio-ink-muted)]">
                   عضو منذ {formatJourAr(etat.compte.creeLe.slice(0, 10))}
                 </p>
               </div>

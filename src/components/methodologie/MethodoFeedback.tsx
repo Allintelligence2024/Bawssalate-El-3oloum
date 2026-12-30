@@ -55,7 +55,7 @@ export function BoutonAideStation({
       </button>
       {ouvert && (
         <div
-          className="studio-modal-backdrop fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          className="studio-modal-backdrop fixed inset-0 z-[var(--z-toast)] flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="مساعدة"
@@ -227,7 +227,7 @@ export function BoutonRappelRegle({ onClick }: { onClick: () => void }) {
       </button>
       {ouvert && (
         <div
-          className="studio-modal-backdrop fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          className="studio-modal-backdrop fixed inset-0 z-[var(--z-toast)] flex items-end justify-center p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="تذكير بالقاعدة"

@@ -17,10 +17,18 @@
   --studio-emerald: #0f6b4e;
   --studio-emerald-bright: #10b981;
   --studio-emerald-soft: rgba(16, 185, 129, 0.1);
+  /* CTA principal — dégradé/teinte unifiés WCAG AA >= 5.4:1 en Dark & Light */
+  --studio-cta-bg: #047857;
+  --studio-cta-hover: #065f46;
   --studio-brass: #7c580f;
   --studio-brass-bright: #d4af37;
   --studio-brass-soft: rgba(212, 175, 55, 0.12);
   --studio-brass-border: rgba(180, 140, 32, 0.28);
+  /* Ambre-Orange : pièges, erreurs à revoir, alertes non destructives */
+  --studio-amber: #d97706;
+  --studio-amber-ink: #9a3412;
+  --studio-amber-bg: rgba(234, 88, 12, 0.11);
+  --studio-amber-border: rgba(217, 119, 6, 0.34);
   --studio-hero-bg: linear-gradient(155deg, #0c3527 0%, #09261c 56%, #071e16 100%);
   --studio-hero-sheen: radial-gradient(75% 58% at 50% 0%, rgba(52, 211, 153, 0.16) 0%, rgba(16, 185, 129, 0) 70%);
   --studio-hero-border: rgba(167, 243, 208, 0.16);
@@ -49,6 +57,10 @@
   --studio-brass-bright: #e6c667;
   --studio-brass-soft: rgba(212, 175, 55, 0.12);
   --studio-brass-border: rgba(212, 175, 55, 0.28);
+  --studio-amber: #fb923c;
+  --studio-amber-ink: #fed7aa;
+  --studio-amber-bg: rgba(251, 146, 60, 0.16);
+  --studio-amber-border: rgba(251, 146, 60, 0.42);
   --studio-hero-bg: linear-gradient(155deg, #103226 0%, #0c251c 56%, #081a13 100%);
   --studio-hero-sheen: radial-gradient(75% 58% at 50% 0%, rgba(52, 211, 153, 0.15) 0%, rgba(16, 185, 129, 0) 72%);
   --studio-hero-border: rgba(167, 243, 208, 0.12);
@@ -81,23 +93,14 @@
 }
 
 /* توحيد البطاقات الرئيسية في الأبواب الأربعة (اليوم · الوحدات · الباك والمنهجية · مستواي) بـ 24px */
-[data-testid='home-study-desk'] .studio-card,
-[data-testid='masari-curriculum-library'] .studio-card,
-[data-testid='masari-curriculum-library'] .studio-science-plate,
-[data-testid='bac-studio-page'] .studio-card,
-[data-testid='mostaway-unit-panel'],
-[data-testid='ana-card-pass-bac'],
-[data-testid='ana-support-privacy-card'] {
+.studio-card-lg,
+.studio-card-lg .studio-card,
+.studio-card-lg .studio-science-plate {
   border-radius: 1.5rem;
 }
 
-[data-theme='dark'] [data-testid='home-study-desk'] .studio-card,
-[data-theme='dark'] [data-testid='masari-curriculum-library'] .studio-card,
-[data-theme='dark'] [data-testid='masari-curriculum-library'] .studio-science-plate,
-[data-theme='dark'] [data-testid='bac-studio-page'] .studio-card,
-[data-theme='dark'] [data-testid='mostaway-unit-panel'],
-[data-theme='dark'] [data-testid='ana-card-pass-bac'],
-[data-theme='dark'] [data-testid='ana-support-privacy-card'] {
+[data-theme='dark'] .studio-card-lg .studio-card,
+[data-theme='dark'] .studio-card-lg .studio-science-plate {
   box-shadow:
     0 14px 32px -20px rgba(0, 0, 0, 0.78),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -142,7 +145,6 @@
   background: linear-gradient(180deg, #047857 0%, #065f46 100%);
   color: #ffffff;
   font-weight: 800;
-  letter-spacing: -0.005em;
   border: 1px solid rgba(167, 243, 208, 0.28);
   box-shadow: 0 10px 24px -10px rgba(4, 120, 87, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   transition: filter 160ms ease, transform 140ms ease, box-shadow 180ms ease;
@@ -168,7 +170,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 0.75rem;
   border: 1px solid var(--studio-border);
   background: var(--studio-surface-muted);
@@ -432,6 +434,7 @@
 
 /* خلفية معتمة كاملة للنوافذ المنبثقة تغطّي 100% من الشاشة بلا تسريب بطاقات تحتها */
 .studio-modal-backdrop {
+  z-index: var(--z-modal);
   background: rgba(13, 43, 32, 0.72);
   backdrop-filter: blur(10px);
 }

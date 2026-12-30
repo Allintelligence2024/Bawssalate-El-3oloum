@@ -106,7 +106,7 @@ export default function Inscription({ compte, onValide, onInvite, onFermer, onSu
   }
 
   return (
-    <div className="fixed inset-0 z-[90] overflow-y-auto bg-forest-deep">
+    <div className="fixed inset-0 z-[var(--z-overlay)] overflow-y-auto bg-forest-deep">
       {/* هالة ذهبية خلفية */}
       <div
         className="pointer-events-none fixed left-1/2 top-0 h-[60vmin] w-[60vmin] -translate-x-1/2 rounded-full opacity-40 blur-3xl"

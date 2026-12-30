@@ -111,8 +111,8 @@ export default function BibliothequeResumesLecons() {
     return (
       <li
         key={piste.lessonId}
-        className={`rounded-xl border bg-paper p-3 transition-colors dark:border-[#1F4A3D] dark:bg-[#0D211B] ${
-          ouvert ? 'border-emerald-500/50 bg-sage-soft/20 dark:bg-[#122A23]' : 'border-line'
+        className={`rounded-xl border bg-paper p-3 transition-colors dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)] ${
+          ouvert ? 'border-emerald-500/50 bg-sage-soft/20 dark:bg-[var(--studio-surface-muted)]' : 'border-line'
         }`}
       >
         <div className="flex items-center gap-2.5">
@@ -127,8 +127,8 @@ export default function BibliothequeResumesLecons() {
             }
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${
               ouvert
-                ? 'bg-[#0B3A2C] text-white'
-                : 'bg-[#0F4C3A] text-white hover:bg-[#136049]'
+                ? 'bg-[var(--studio-cta-hover)] text-white'
+                : 'bg-[var(--studio-cta-bg)] text-white hover:bg-[var(--studio-cta-hover)]'
             }`}
           >
             {ouvert ? <IcoStopMini /> : <IcoPlayMini />}
@@ -147,7 +147,7 @@ export default function BibliothequeResumesLecons() {
 
           <div className="flex shrink-0 flex-col items-end gap-1">
             <span
-              className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute dark:bg-[#122A23]"
+              className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold tabular-nums text-mute dark:bg-[var(--studio-surface-muted)]"
               dir="ltr"
             >
               {formatDureeAudio(piste.dureeSecondes)}
@@ -222,7 +222,7 @@ export default function BibliothequeResumesLecons() {
             setTexteMasqueId(null);
           }}
           placeholder="ابحث عن درس أو مفهوم (مثال: الاستنساخ، كالفن، المغماتيت)..."
-          className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink placeholder:text-mute focus:border-emerald-500/60 focus:outline-none dark:border-[#1F4A3D] dark:bg-[#0D211B]"
+          className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-xs text-ink placeholder:text-mute focus:border-emerald-500/60 focus:outline-none dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]"
         />
       </div>
 
@@ -238,7 +238,7 @@ export default function BibliothequeResumesLecons() {
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
             uniteActive === 'toutes'
               ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
-              : 'border border-line bg-cream text-ink-soft hover:border-emerald-500/40 dark:border-[#1F4A3D] dark:bg-[#122A23]'
+              : 'border border-line bg-cream text-ink-soft hover:border-emerald-500/40 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]'
           }`}
         >
           الكل ({nb(pistes.length)})
@@ -252,7 +252,7 @@ export default function BibliothequeResumesLecons() {
             className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition-colors ${
               uniteActive === unite.id
                 ? 'border border-emerald-600/35 bg-emerald-700/10 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
-                : 'border border-line bg-cream text-ink-soft hover:border-emerald-500/40 dark:border-[#1F4A3D] dark:bg-[#122A23]'
+                : 'border border-line bg-cream text-ink-soft hover:border-emerald-500/40 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]'
             }`}
           >
             الوحدة {nb(unite.numero)}: {unite.titre} ({nb(liste.length)})
@@ -271,19 +271,19 @@ export default function BibliothequeResumesLecons() {
             return (
               <div
                 key={unite.id}
-                className="overflow-hidden rounded-2xl border border-line bg-bg/50 dark:border-[#1F4A3D] dark:bg-[#081612]"
+                className="overflow-hidden rounded-2xl border border-line bg-bg/50 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-canvas)]"
               >
                 <button
                   type="button"
                   onClick={() => basculerUnite(unite.id)}
                   aria-expanded={depliee}
-                  className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start transition-colors hover:bg-sage-soft/40 dark:hover:bg-[#122A23]"
+                  className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-start transition-colors hover:bg-sage-soft/40 dark:hover:bg-[var(--studio-surface-muted)]"
                 >
                   <div className="min-w-0">
                     <span className="text-xs font-extrabold text-ink">
                       الوحدة {nb(unite.numero)}: {unite.titre}
                     </span>
-                    <span className="ms-2 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-mute dark:bg-[#122A23]">
+                    <span className="ms-2 rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold text-mute dark:bg-[var(--studio-surface-muted)]">
                       {nb(liste.length)} دروس
                     </span>
                   </div>
@@ -297,7 +297,7 @@ export default function BibliothequeResumesLecons() {
                   </span>
                 </button>
                 {depliee && (
-                  <ul className="space-y-2 border-t border-line/70 p-2.5 dark:border-[#1F4A3D]">
+                  <ul className="space-y-2 border-t border-line/70 p-2.5 dark:border-[var(--studio-border-strong)]">
                     {liste.map(renderPisteItem)}
                   </ul>
                 )}

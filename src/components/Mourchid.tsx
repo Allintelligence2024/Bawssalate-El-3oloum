@@ -131,7 +131,7 @@ function BulleTexteProgressif({ texte }: { texte: string }) {
             className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
               evOuvert
                 ? 'border-emerald-600/45 bg-emerald-700/12 text-forest-deep dark:border-emerald-500/45 dark:bg-emerald-500/15 dark:text-emerald-300'
-                : 'border-line bg-bg text-ink-soft hover:border-emerald-500/50 dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB]'
+                : 'border-line bg-bg text-ink-soft hover:border-emerald-500/50 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)] dark:text-[#D1E3DB]'
             }`}
           >
             <span>📄 الدليل الوثائقي</span>
@@ -146,7 +146,7 @@ function BulleTexteProgressif({ texte }: { texte: string }) {
             className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
               trapOuvert
                 ? 'border-amber-500/50 bg-amber-500/15 text-amber-900 dark:border-amber-400/45 dark:bg-amber-400/15 dark:text-amber-200'
-                : 'border-line bg-bg text-ink-soft hover:border-amber-500/50 dark:border-[#1F4A3D] dark:bg-[#122A23] dark:text-[#D1E3DB]'
+                : 'border-line bg-bg text-ink-soft hover:border-amber-500/50 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)] dark:text-[#D1E3DB]'
             }`}
           >
             <span>⚠️ خطأ يطيّح في الباك</span>
@@ -157,7 +157,7 @@ function BulleTexteProgressif({ texte }: { texte: string }) {
       {evOuvert && parsed.evidenceText && (
         <div
           data-testid="chat-evidence-panel"
-          className="rounded-xl border border-emerald-500/30 bg-sage-soft/40 p-2.5 text-xs leading-relaxed text-ink dark:border-emerald-500/30 dark:bg-[#122A23]"
+          className="rounded-xl border border-emerald-500/30 bg-sage-soft/40 p-2.5 text-xs leading-relaxed text-ink dark:border-emerald-500/30 dark:bg-[var(--studio-surface-muted)]"
         >
           <p className="mb-1 font-extrabold text-emerald-700 dark:text-emerald-300">الدليل الوثائقي</p>
           <p className="whitespace-pre-line">{parsed.evidenceText}</p>
@@ -378,13 +378,13 @@ export default function Mourchid({
       className={`flex w-full flex-col bg-bg ${onglet === 'chat' ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}
     >
       {/* الترويسة الثابتة مع 3 تبويبات واضحة */}
-      <header className="sticky top-0 z-20 shrink-0 border-b border-line bg-paper px-4 pb-3 pt-[max(0.875rem,env(safe-area-inset-top))] dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+      <header className="sticky top-0 z-20 shrink-0 border-b border-line bg-paper px-4 pb-3 pt-[max(0.875rem,env(safe-area-inset-top))] dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]">
         <div className="mx-auto w-full max-w-3xl">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={retour}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg text-ink-soft transition-colors hover:border-emerald-500/50 hover:bg-sage-soft dark:border-[#1F4A3D] dark:bg-[#122A23]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-bg text-ink-soft transition-colors hover:border-emerald-500/50 hover:bg-sage-soft dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface-muted)]"
               aria-label="رجوع"
             >
               <span className="block h-5 w-5">
@@ -422,7 +422,7 @@ export default function Mourchid({
 
           {/* شريط التبويبات الثلاثة */}
           <div
-            className="mt-3 grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-bg p-1 dark:border-[#1F4A3D] dark:bg-[#081612]"
+            className="mt-3 grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-bg p-1 dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-canvas)]"
             role="tablist"
             aria-label="أقسام بوصلة العلوم"
           >
@@ -548,8 +548,8 @@ export default function Mourchid({
                     <div
                       className={`max-w-[88%] rounded-2xl border p-3.5 text-sm leading-relaxed sm:max-w-[80%] ${
                         estCoach
-                          ? 'border-line bg-paper text-ink shadow-xs dark:border-[#1F4A3D] dark:bg-[#0D211B]'
-                          : 'border-emerald-700/40 bg-[#0F4C3A] text-white'
+                          ? 'border-line bg-paper text-ink shadow-xs dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]'
+                          : 'border-emerald-700/40 bg-[var(--studio-cta-bg)] text-white'
                       }`}
                     >
                       {estCoach && (
@@ -662,7 +662,7 @@ export default function Mourchid({
           </main>
 
           {/* مشغّل الصوت المدمج فوق شريط الإدخال (صفر تداخل مع زر الإرسال) */}
-          <div className="shrink-0 border-t border-line bg-paper dark:border-[#1F4A3D] dark:bg-[#0D211B]">
+          <div className="shrink-0 border-t border-line bg-paper dark:border-[var(--studio-border-strong)] dark:bg-[var(--studio-surface)]">
             <MiniLecteurAudio docked />
             <form
               onSubmit={(e) => {
@@ -691,7 +691,7 @@ export default function Mourchid({
                   type="submit"
                   disabled={!saisie.trim()}
                   aria-label="إرسال السؤال"
-                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[#0F4C3A] px-4 text-xs font-extrabold text-white transition-colors hover:bg-[#136049] disabled:opacity-45"
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-600/40 bg-[var(--studio-cta-bg)] px-4 text-xs font-extrabold text-white transition-colors hover:bg-[var(--studio-cta-hover)] disabled:opacity-45"
                 >
                   <span className="block h-4 w-4">
                     <IcoEnvoyer />

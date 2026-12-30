@@ -6,6 +6,7 @@
 // صفر شخصية كرتونية، صفر «استكشف»، صفر جدار بطاقات أو أرقام مخيفة.
 
 import { useEffect, useMemo, useState } from 'react';
+import { FileText } from 'lucide-react';
 import { dateBacEffective } from '../config/annee';
 import type { ItemChemin } from '../data/programme';
 import type { Etat } from '../types';
@@ -29,6 +30,7 @@ import { tapLight } from '../utils/haptics';
 import type { CibleBoussole, RecommandationBoussole } from '../utils/invitationMoustakchif';
 import Session5MinRunner from './session/Session5MinRunner';
 import DefiChaineMecanismes from './methodologie/DefiChaineMecanismes';
+import BoussoleMark from './BoussoleMark';
 
 interface Props {
   etat: Etat;
@@ -78,6 +80,8 @@ function aUneMicroVictoire(etat: Etat): boolean {
 
 export default function Principal({
   etat,
+  passActif = false,
+  onOuvrirFlashcards,
   onOuvrirSujetsBac,
   onOuvrirSujetBacCible,
   onOuvrirStationMethode,
@@ -178,7 +182,7 @@ export default function Principal({
       id="home-hero"
       data-testid="home-study-desk"
       dir="rtl"
-      className="studio-page mx-auto flex max-w-xl flex-col gap-4 px-4 pt-5 sm:pt-8"
+      className="studio-page studio-card-lg mx-auto flex max-w-xl flex-col gap-4 px-4 pt-5 sm:pt-8"
     >
       {sessionOpen && (
         <Session5MinRunner
@@ -193,7 +197,7 @@ export default function Principal({
       )}
 
       {chaineCibleId !== null && (
-        <div className="fixed inset-0 z-[110] overflow-y-auto bg-[var(--studio-canvas)]" dir="rtl">
+        <div className="fixed inset-0 z-[var(--z-challenge)] overflow-y-auto bg-[var(--studio-canvas)]" dir="rtl">
           <DefiChaineMecanismes
             chainIdInitiale={chaineCibleId || undefined}
             onFermer={() => {
@@ -264,7 +268,7 @@ export default function Principal({
                 <span className="text-xs font-black whitespace-nowrap">
                   <span aria-hidden="true">{opt.emoji}</span> {opt.label}
                 </span>
-                <span className="tnum mt-0.5 text-[11px] font-bold opacity-90">
+                <span className="tnum mt-0.5 text-xs font-bold opacity-90">
                   {opt.dureeLabel}
                 </span>
               </button>
@@ -323,6 +327,63 @@ export default function Principal({
           </button>
         </div>
       )}
+
+      {/* اختصاران عاليا القيمة أسفل بطاقة الطاقة */}
+      <section
+        aria-label="اختصارات سريعة"
+        data-testid="home-quick-shortcuts"
+        className="grid grid-cols-2 gap-3"
+      >
+        <button
+          type="button"
+          data-testid="home-shortcut-flashcards"
+          onClick={() => {
+            tapLight();
+            onOuvrirFlashcards?.();
+          }}
+          className="studio-card studio-card-interactive flex min-h-[88px] flex-col items-start justify-between gap-2 p-3.5 text-right"
+        >
+          <span
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-emerald-soft)] text-[var(--studio-emerald)]"
+            aria-hidden="true"
+          >
+            <BoussoleMark size={24} ariaLabel="" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-naskh text-[13.5px] font-black leading-tight text-[var(--studio-ink)]">
+              البطاقات 3D
+            </span>
+            <span className="tnum mt-0.5 block text-[11px] font-bold text-[var(--studio-ink-muted)]">
+              {dueMistakesCount > 0 ? `${nb(dueMistakesCount)} للمراجعة اليوم` : 'مراجعة بالحلقة'}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="home-shortcut-bac"
+          onClick={() => {
+            tapLight();
+            onOuvrirSujetsBac?.(false);
+          }}
+          className="studio-card studio-card-interactive flex min-h-[88px] flex-col items-start justify-between gap-2 p-3.5 text-right"
+        >
+          <span
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--studio-brass-border)] bg-[var(--studio-brass-soft)] text-[var(--studio-brass)]"
+            aria-hidden="true"
+          >
+            <FileText className="h-5 w-5" strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-naskh text-[13.5px] font-black leading-tight text-[var(--studio-ink)]">
+              {passActif ? 'مواضيع الباك' : 'موضوع باك مجاني'}
+            </span>
+            <span className="mt-0.5 block text-[11px] font-bold text-[var(--studio-ink-muted)]">
+              {passActif ? '6 مواضيع رسمية' : 'جرّب شبكة 0.25'}
+            </span>
+          </span>
+        </button>
+      </section>
 
       {/* دعوة هادئة لحفظ التقدّم بعد أول إنجاز فعلي فقط */}
       {invitation && (

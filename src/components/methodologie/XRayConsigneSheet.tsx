@@ -109,7 +109,7 @@ export function XRayConsigneSheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onFermer();
       }}
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/55 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[var(--z-toast)] flex items-end justify-center bg-black/55 backdrop-blur-[1px] sm:items-center sm:p-4"
     >
       <div className="max-h-[78dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[var(--studio-border-strong)] bg-[var(--studio-surface)] p-4 pb-6 text-[var(--studio-ink)] shadow-2xl dark:border-emerald-800/60 dark:bg-[#0D211B] sm:rounded-3xl sm:p-5">
         {/* مقبض السحب العلوي */}
