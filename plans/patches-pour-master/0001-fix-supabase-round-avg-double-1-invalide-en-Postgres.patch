@@ -1,0 +1,32 @@
+From afbd1c92d25f4a3b2dd5b9637f675037184c5dd5 Mon Sep 17 00:00:00 2001
+From: Allintelligence2024
+ <214288092+Allintelligence2024@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 18:11:37 +0000
+Subject: [PATCH 1/2] fix(supabase): round(avg(double),1) invalide en Postgres
+ -> cast numeric (vue v_beta_station_friction)
+
+L'application du fichier 20261219_beta_telemetry.sql echouait sur la base
+Supabase avec: ERROR 42883 function round(double precision, integer) does not exist.
+Le cast ::numeric avant round(..., 1) corrige la vue v_beta_station_friction.
+La base a deja ete migree avec ce correctif.
+
+Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
+---
+ supabase/migrations/20261219_beta_telemetry.sql | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/supabase/migrations/20261219_beta_telemetry.sql b/supabase/migrations/20261219_beta_telemetry.sql
+index a909d8d..f422ba5 100644
+--- a/supabase/migrations/20261219_beta_telemetry.sql
++++ b/supabase/migrations/20261219_beta_telemetry.sql
+@@ -85,8 +85,8 @@ select
+        else null end as error_rate_pct,
+   count(*) filter (where event_type = 'station_step_result'
+                     and coalesce((payload ->> 'wentToRevenge')::boolean, false)) as to_revenge,
+-  round(avg((payload ->> 'durationSec')::double precision) filter (
+-    where event_type = 'station_step_result'), 1) as avg_duration_sec,
++  round((avg((payload ->> 'durationSec')::double precision) filter (
++    where event_type = 'station_step_result'))::numeric, 1) as avg_duration_sec,
+   count(*) filter (where event_type = 'station_abandoned') as abandoned
+ from public.beta_telemetry_events
+ where event_type in ('station_step_result', 'station_abandoned')
